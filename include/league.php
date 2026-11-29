@@ -34,6 +34,22 @@ function show_league_buttons($id, $name, $flags)
 	}
 }
 
+// What is under "Management" in the menu "≡" of a league: on its own page and on its card in the lists
+// (see card_menu() in include/cards.php). For whoever manages it.
+function league_manage_items($id, $name)
+{
+	return array
+	(
+		new MenuItem('league_upcoming_series.php?id=' . $id, get_label('Series'), get_label('[0] series', $name)),
+		new MenuItem(null, null, null),
+		new MenuItem('league_managers.php?id=' . $id, get_label('Users'), get_label('Managers and referees of [0]', $name)),
+		new MenuItem('league_pairs.php?id=' . $id, get_label('Pairs'), get_label('[0] pairs', $name)),
+		new MenuItem(null, null, null),
+		new MenuItem('league_scorings.php?id=' . $id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $name)),
+		new MenuItem('league_tournament_schemas.php?id=' . $id, get_label('Tournament schemas'), get_label('Ready-made ways to set up a tournament in [0]', $name)),
+	);
+}
+
 class LeaguePageBase extends PageBase
 {
 	protected $id;
@@ -100,55 +116,36 @@ class LeaguePageBase extends PageBase
 			
 		if ($this->is_manager)
 		{
-			$menu[] = new MenuItem('#other', get_label('Management'), NULL, array
-			(
-				new MenuItem('league_upcoming_series.php?id=' . $this->id, get_label('Series'), get_label('[0] series', $this->name)),
-				// new MenuItem('league_adverts.php?id=' . $this->id, get_label('Adverts'), get_label('[0] adverts', $this->name)),
-				new MenuItem(null, null, null),
-				new MenuItem('league_managers.php?id=' . $this->id, get_label('Users'), get_label('Managers and referees of [0]', $this->name)),
-				new MenuItem('league_pairs.php?id=' . $this->id, get_label('Pairs'), get_label('[0] pairs', $this->name)),
-				new MenuItem(null, null, null),
-				new MenuItem('league_scorings.php?id=' . $this->id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $this->name)),
-				new MenuItem('league_tournament_schemas.php?id=' . $this->id, get_label('Tournament schemas'), get_label('Ready-made ways to set up a tournament in [0]', $this->name)),
-				// new MenuItem(null, null, null),
-				// new MenuItem('league_log.php?id=' . $this->id, get_label('Log'), get_label('[0] log', $this->name)),
-			));
+			$menu[] = new MenuItem('#other', get_label('Management'), NULL, league_manage_items($this->id, $this->name));
 		}
-		
-		echo '<table class="head" width="100%">';
-		
-		echo '<tr><td colspan="3">';
-		PageBase::show_menu($menu);
-		echo '</td></tr>';
-		if (($this->flags & LEAGUE_FLAG_CLOSED) != 0)
+
+		$h = new EntityHeader($this->name, get_label('Leagues'), 'leagues.php');
+		$h->off = ($this->flags & LEAGUE_FLAG_CLOSED) != 0;
+		if ($this->is_manager && !$h->off)
 		{
-			$dark = 'darker';
-			$light = 'dark';
+			$h->prep = new MenuItem('league_management.php?id=' . $this->id, get_label('Management'), get_label('Manage [0].', $this->name));
 		}
-		else
+		if ($h->off)
 		{
-			$dark = 'dark';
-			$light = 'light';
+			$h->sub = '<span class="chip off">' . get_label('closed') . '</span>';
 		}
-		
+
 		$league_pic = new Picture(LEAGUE_PICTURE);
-		echo '<tr><td width="1"><table class="bordered"><tr><td class="' . $dark . '" valign="top" style="min-width:28px; padding:4px;">';
-		show_league_buttons($this->id, $this->name, $this->flags);
-		echo '</td><td class="' . $light . '" style="min-width:' . TNAIL_WIDTH . 'px; padding: 4px 3px 1px 4px;">';
 		$league_pic->set($this->id, $this->name, $this->flags);
+		$h->art = PageBase::capture(function() use ($league_pic) { $league_pic->show(TNAILS_DIR, false); });
+		$h->actions = PageBase::capture(function() { show_league_buttons($this->id, $this->name, $this->flags); });
+
 		if ($this->url != '')
 		{
-			echo '<a href="' . $this->url . '" target="blank">';
-			$league_pic->show(TNAILS_DIR, false);
-			echo '</a>';
+			$h->fact('link', '<a href="' . $this->url . '" target="_blank">' . PageBase::url_host($this->url) . '</a>');
 		}
-		else
+		list ($clubs) = Db::record(get_label('league'), 'SELECT count(*) FROM league_clubs WHERE league_id = ? AND flags = 0', $this->id);
+		if ($clubs > 0)
 		{
-			$league_pic->show(TNAILS_DIR, false);
+			$h->fact('users', '<a href="league_clubs.php?id=' . $this->id . '">' . get_label('Clubs') . ': ' . $clubs . '</a>');
 		}
-		echo '</td></tr></table><td valign="top"><h2 class="league">' . $this->name . '</h2><br><h3>' . $this->_title . '</h3></td><td valign="top" align="right">';
-		show_back_button();
-		echo '</td></tr></table>';
+
+		$this->show_entity_header($h, $menu);
 	}
 }
 

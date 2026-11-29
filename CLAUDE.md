@@ -44,6 +44,8 @@ Bit-flag based, defined in `include/constants.php`. Eight levels from player to 
 - Vanilla JS + jQuery, compiled with Google Closure Compiler.
 - Source files in `js/src/`, compiled outputs in `js/`.
 - Multilingual: each module has per-language files (e.g., `game_en.js`, `game_ru.js`, `game_ua.js`). Supported languages: English, Russian, Ukrainian.
+- The look of the pages (from the v3 design preview): `new_look.css` (tokens, header, the dark title band, tabs, footer, and the restyling of the old markup inside `.nl`), `new_look.js` (header dropdowns, drawer) and the self-hosted fonts in `fonts/`. Like `tabs.js`, the two are plain files at the root, loaded as they are and not compiled. `PageBase` (`include/page_base.php`) builds the header, the menu of the site (`get_main_menu()`), the band (`show_title_band()` — whatever `show_title()` prints goes on it, an entity's tabs moved to its bottom edge) and the footer. A page with a look of its own overrides `content_class()` (the game does).
+- The toolbar of a list follows one pattern (described at `.tb-inline` in `new_look.css`): the first line says what and where - the filter by name (`card_search_field()` / `card_search_condition()` in `include/cards.php`; `game_search_*` for games), the club/city/country, the switch of the list (`card_seg()`: past/future, a result), and the dates when there is no club/city/country; the second line (`.tb-line`) says which - the dates, the types, the three-state filters at its right end. A list with a filter or two keeps them on the first line (`.tb-inline`) and has one line.
 
 ### OBS Studio Overlays
 - `plugins/obs/` — the pages shown as browser sources in OBS Studio. Over the picture: `overlay.php`, and `players.php` / `gamestats.php`, which are the same drawing with one half left out. All three are built by `obs.php` and refreshed by `obs.js`; `obs.css` holds the look and `fonts/` the two self-hosted fonts.
@@ -83,6 +85,8 @@ if ($condition)
 ## Localization
 
 All user-visible strings must be wrapped in the `get_label` function. The string argument must be in English. Translations for each language are stored in `labels.php` in the corresponding directory (e.g., alongside the PHP file that uses them). Never hardcode translated strings directly — always use `get_label`.
+
+When one English word needs different translations in different places (gender, number, a menu tab against a list), add a context after a tilde: `get_label('closed~fem')` (`'закрыта'`), `'closed~plural'` (`'закрытые'`), `'Series~singular'` (`'Серия'`). The context is part of the key, so each gets its own translation; where there is no translation (English) `get_label()` cuts it off and shows just the word. Do not use a trailing space or look-alike letters for this.
 
 ## Key Domain Concepts
 

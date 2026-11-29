@@ -3,10 +3,16 @@
 require_once 'include/general_page_base.php';
 require_once 'include/pages.php';
 require_once 'include/league.php';
+require_once 'include/series.php';
 require_once 'include/city.php';
 require_once 'include/country.php';
 require_once 'include/image.php';
 require_once 'include/user_location.php';
+require_once 'include/cards.php';
+require_once 'include/checkbox_filter.php';
+
+define('FLAG_FILTER_CLOSED', 0x0001);
+define('FLAG_FILTER_NOT_CLOSED', 0x0002);
 
 define('ROW_COUNT', DEFAULT_ROW_COUNT);
 define('COLUMN_COUNT', DEFAULT_COLUMN_COUNT);
@@ -30,86 +36,73 @@ class Page extends GeneralPageBase
 			$condition->add(' WHERE user_id = ?', $_profile->user_id);
 		}
 		
-		$column_count = 0;
-		$leagues_count = 0;
+		$count = 0;
 		$query = new DbQuery('SELECT id, name FROM league_requests l', $condition);
 		while ($row = $query->next())
 		{
 			list ($id, $name) = $row;
-		
-			if ($column_count == 0)
+			if ($count++ == 0)
 			{
-				if ($leagues_count == 0)
-				{
-					echo '<p><table class="bordered" width="100%"><tr class="darker"><td colspan="' . COLUMN_COUNT . '">' . get_label('Pending requests for creating a league') . ':</td></tr>';
-				}
-				else
-				{
-					echo '</tr>';
-				}
-				echo '<tr>';
+				echo '<section class="tiles-sec"><div class="sec-hd"><h2>' . get_label('Pending requests for creating a league') . '</h2></div><div class="tiles">';
 			}
-
-			echo '<td width="' . COLUMN_WIDTH . '%" align="center" valign="bottom" class="light">';
-			
-			echo '<table class="transp" width="100%">';
+			echo '<div class="tile"><img class="logo" src="images/' . ICONS_DIR . 'league.png" alt=""><div class="who-txt"><span class="who-name">' . $name . '</span></div>';
 			if ($admin)
 			{
-				echo '<tr class="darker"><td align="left" style="padding:2px;">';
+				echo '<div class="tile-actions">';
 				echo '<button class="icon" onclick="mr.acceptLeague(' . $id . ')" title="' . get_label('Accept [0]', $name) . '"><img src="images/accept.png" border="0"></button>';
 				echo '<button class="icon" onclick="mr.declineLeague(' . $id . ')" title="' . get_label('Decline [0]', $name) . '"><img src="images/delete.png" border="0"></button>';
-				echo '</td></tr>';
+				echo '</div>';
 			}
-			echo '<tr><td align="center">';
-			echo '<img src="images/' . ICONS_DIR . 'league.png" width="' . ICON_WIDTH . '" height="' . ICON_HEIGHT . '"><br><b>' . $name . '</b>';
-			echo '</td></tr>';
-			echo '</table>';
-			echo '</td>';
-			
-			++$leagues_count;
-			++$column_count;
-			if ($column_count >= COLUMN_COUNT)
-			{
-				$column_count = 0;
-			}
+			echo '</div>';
 		}
-		if ($leagues_count > 0)
+		if ($count > 0)
 		{
-			if ($column_count > 0)
-			{
-				echo '<td colspan="' . (COLUMN_COUNT - $column_count) . '">&nbsp;</td>';
-			}
-			echo '</tr></table></p>';
+			echo '</div></section>';
 		}
+	}
+	
+	protected function title_actions()
+	{
+		return PageBase::create_button('league');
 	}
 
 	protected function show_body()
 	{
 		global $_profile, $_page, $_lang;
 		
-		echo '<p><table class="transp" width="100%">';
-		echo '<tr><td>';
+		// Closed leagues as a filter of three states, as the other lists have them: all of them,
+		// only the closed ones, or none of them - the last is where the list starts. The old address
+		// with "closed" in it still opens the closed ones.
+		$filter = FLAG_FILTER_NOT_CLOSED;
+		if (isset($_REQUEST['filter']))
+		{
+			$filter = (int)$_REQUEST['filter'];
+		}
+		else if (isset($_REQUEST['closed']))
+		{
+			$filter = FLAG_FILTER_CLOSED;
+		}
+		$condition = new SQL(' WHERE TRUE');
+
+		// The toolbar of a list (see new_look.css), in one line: the name, the place, closed.
+		$search = card_search_condition($condition, 'l.name_id');
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
+		echo '<div class="toolbar">' . card_search_field($search, get_label('League name'));
+		echo '<div class="tb-field">';
 		$ccc_filter->show(get_label('Filter [0] by club/city/country.', get_label('leagues')));
-		echo ' <input type="checkbox" class="toggle" id="closed" onclick="filterClosed()"';
-		if (isset($_REQUEST['closed']))
-		{
-			echo ' checked';
-		}
-		echo '> ' . get_label('Show closed leagues');
-		echo '</td></tr></table></p>';
-		
+		echo '</div><div class="tb-inline">';
+		show_checkbox_filter(array(get_label('closed~plural')), $filter, 'filterClosed');
+		echo '</div></div>';
+
 		$this->show_requests();
-		
-		$closed = isset($_REQUEST['closed']);
-		$condition = new SQL(' WHERE (l.flags & ' . LEAGUE_FLAG_CLOSED);
-		if ($closed)
+
+		if ($filter & FLAG_FILTER_CLOSED)
 		{
-			$condition->add(') <> 0');
+			$condition->add(' AND (l.flags & ' . LEAGUE_FLAG_CLOSED . ') <> 0');
 		}
-		else
+		if ($filter & FLAG_FILTER_NOT_CLOSED)
 		{
-			$condition->add(') = 0');
+			$condition->add(' AND (l.flags & ' . LEAGUE_FLAG_CLOSED . ') = 0');
 		}
 		
 		$ccc_id = $ccc_filter->get_id();
@@ -134,87 +127,60 @@ class Page extends GeneralPageBase
 		}
 		
 		$page_size = ROW_COUNT * COLUMN_COUNT;
-		$column_count = 0;
-		$leagues_count = 0;
-		if ($_profile != NULL && !$closed)
-		{
-			--$page_size;
-			++$column_count;
-			++$leagues_count;
-		}
-		
 		list ($count) = Db::record(get_label('league'), 'SELECT count(*) FROM leagues l ', $condition);
-		
 		show_pages_navigation($page_size, $count);
 		
 		$query = new DbQuery(
-			'SELECT l.id, nl.name, l.flags, l.web_site FROM leagues l' .
+			'SELECT l.id, nl.name, l.flags, l.web_site, (SELECT count(*) FROM league_clubs lc WHERE lc.league_id = l.id AND lc.flags = 0),' .
+			' (SELECT count(*) FROM series s WHERE s.league_id = l.id AND (s.flags & ' . SERIES_FLAG_CANCELED . ') = 0) FROM leagues l' .
 			' JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0', $condition);
 		$query->add(' ORDER BY nl.name LIMIT ' . ($_page * $page_size) . ',' . $page_size);
 		
 		$league_pic = new Picture(LEAGUE_PICTURE);
-			
-		if ($_profile != NULL && !$closed)
-		{
-			echo '<table class="bordered" width="100%"><tr>';
-			echo '<td width="' . COLUMN_WIDTH . '%" align="center" valign="center" class="light">';	
-			echo '<table class="transp" width="100%">';
-			echo '<tr><td align="center"><a href="#" onclick="mr.createLeague()">' . get_label('Create league');
-			echo '<br><img src="images/create_big.png" border="0" width="' . ICON_WIDTH . '" height="' . ICON_HEIGHT . '">';
-			echo '</td></tr></table>';
-			echo '</td>';
-		}
+		$leagues_count = 0;
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $url) = $row;
-			
-			if ($column_count == 0)
+			list ($id, $name, $flags, $url, $clubs, $series_count) = $row;
+			$closed = ($flags & LEAGUE_FLAG_CLOSED) != 0;
+			if ($leagues_count++ == 0)
 			{
-				if ($leagues_count == 0)
-				{
-					echo '<table class="bordered" width="100%">';
-				}
-				else
-				{
-					echo '</tr>';
-				}
-				echo '<tr>';
+				// The tiles of series.php: as wide, all as tall, the numbers in frames on the right.
+				echo '<div class="tiles wide">';
 			}
-
-			echo '<td width="' . COLUMN_WIDTH . '%" align="center" valign="bottom" class="light">';
-			
-			echo '<table class="transp" width="100%">';
-			
-			if ($_profile != NULL)
-			{
-				echo '<tr class="darker"><td align="left" style="padding:2px;">';
-				show_league_buttons($id, $name, $flags);
-				echo '</td></tr>';
-			}
-			
-			echo '<tr><td align="center"><a href="league_main.php?bck=1&id=' . $id . '">';
 			$league_pic->set($id, $name, $flags);
-			$league_pic->show(ICONS_DIR, false);
-			echo '<br><b>' . $name . '</b>';
-			echo '</a></td></tr>';
-			
-			echo '</table>';
-			echo '</td>';
-			
-			++$leagues_count;
-			++$column_count;
-			if ($column_count >= COLUMN_COUNT)
+			// The menu "≡" of a league for whoever manages it, as on its own page - see card_menu().
+			$menu = '';
+			if ($_profile != NULL && $_profile->is_league_manager($id))
 			{
-				$column_count = 0;
+				$menu = card_menu(
+					PageBase::capture(function() use ($id, $name, $flags) { show_league_buttons($id, $name, $flags); }),
+					$closed ? NULL : new MenuItem('league_management.php?id=' . $id, get_label('Management'), get_label('Manage [0].', $name)),
+					$closed ? array() : league_manage_items($id, $name));
 			}
+			echo '<div class="tile' . ($closed ? ' is-off' : '') . '">' . $menu . card_logo($league_pic, $name);
+			echo '<div class="who-txt"><a class="who-name" href="league_main.php?bck=1&id=' . $id . '">' . $name . '</a>';
+			if (!empty($url))
+			{
+				echo '<span class="who-sub">' . PageBase::icon('link') . PageBase::url_host($url) . '</span>';
+			}
+			if ($closed)
+			{
+				echo '<span class="tile-meta"><span class="chip off">' . get_label('closed~fem') . '</span></span>';
+			}
+			echo '</div>';
+			echo '<div class="tile-side tile-nums">';
+			echo '<a class="tile-num" href="league_clubs.php?bck=1&id=' . $id . '" title="' . get_label('Clubs') . '"><b>' . $clubs . '</b><span>' . get_label('Clubs') . '</span></a>';
+			echo '<a class="tile-num" href="league_series.php?bck=1&id=' . $id . '" title="' . get_label('Series') . '"><b>' . $series_count . '</b><span>' . get_label('Series') . '</span></a>';
+			echo '</div>';
+			echo '</div>';
 		}
 		if ($leagues_count > 0)
 		{
-			if ($column_count > 0)
-			{
-				echo '<td colspan="' . (COLUMN_COUNT - $column_count) . '">&nbsp;</td>';
-			}
-			echo '</tr></table>';
+			echo '</div>';
+		}
+		else
+		{
+			echo '<p class="empty">' . get_label('No leagues found.') . '</p>';
 		}
 		show_pages_navigation($page_size, $count);
 	}
@@ -225,7 +191,7 @@ class Page extends GeneralPageBase
 ?>
 		function filterClosed()
 		{
-			goTo({closed: ($("#closed").attr("checked") ? null : undefined), page: undefined});
+			goTo({filter: checkboxFilterFlags(), closed: undefined, page: undefined});
 		}
 <?php
 	}

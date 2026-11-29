@@ -407,8 +407,8 @@ function get_series_types()
 {
 	return array(
 		SERIES_TYPE_SEASON => get_label('Season'),
-		SERIES_TYPE_SERIES => get_label('Series of tournaments'),
-		SERIES_TYPE_RECURRING => get_label('Recurring tournament'));
+		SERIES_TYPE_SERIES => get_label('Tour'),
+		SERIES_TYPE_RECURRING => get_label('Annual'));
 }
 
 // The shape a series of this type usually has. The type is derived from the three properties, not
@@ -594,8 +594,8 @@ function get_series_type_filter_names()
 {
 	return array(
 		SERIES_TYPE_SEASON => get_label('seasons'),
-		SERIES_TYPE_SERIES => get_label('series of tournaments'),
-		SERIES_TYPE_RECURRING => get_label('recurring tournaments'));
+		SERIES_TYPE_SERIES => get_label('tours'),
+		SERIES_TYPE_RECURRING => get_label('annuals'));
 }
 
 // Which types a list shows. $default is what it shows before anybody touches the checkboxes, and
@@ -639,12 +639,13 @@ function series_type_filter_condition($types, $series_alias = 's')
 // $on_change names a function to call instead.
 function show_series_type_filter($types, $on_change = NULL)
 {
-	echo get_label('Types') . ':';
+	echo '<span class="fchips"><span class="fchips-label">' . get_label('Types') . ':</span>';
 	foreach (get_series_type_filter_names() as $t => $name)
 	{
 		$bit = series_type_filter_bit($t);
-		echo ' <input type="checkbox" class="toggle" id="stf' . $bit . '" onclick="stf()"' . (($types & $bit) ? ' checked' : '') . '> ' . $name;
+		echo ' <label class="fchip"><input type="checkbox" class="toggle" id="stf' . $bit . '" onclick="stf()"' . (($types & $bit) ? ' checked' : '') . '>' . $name . '</label>';
 	}
+	echo '</span>';
 ?>
 	<script>
 		function seriesTypeFilterFlags()
@@ -923,7 +924,7 @@ function show_series_buttons($id, $start_time, $duration, $flags, $owner)
 		{
 			if (($flags & SERIES_FLAG_CANCELED) != 0)
 			{
-				echo '<button class="icon" onclick="mr.restoreSeries(' . $id . ')"><img src="images/undelete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.restoreSeries(' . $id . ')" title="' . get_label('Restore the series') . '"><img src="images/undelete.png" border="0"></button>';
 			}
 			else
 			{
@@ -964,6 +965,24 @@ function get_subseries_csv($series_id)
 			return $csv;
 		}
 	}
+}
+
+// What is under "Management" in the menu "≡" of a series: on its own page and on its card in the lists
+// (see card_menu() in include/cards.php). For whoever manages it.
+function series_manage_items($id, $name)
+{
+	return array
+	(
+		// Also a button on the clubs page, where the owner is in front of you. Here is where a
+		// manager looks for it.
+		new MenuItem('javascript:mr.transferSeries(' . $id . ')', get_label('Transfer the series'), get_label('Give the series to another club or league.')),
+		new MenuItem('series_clubs.php?id=' . $id, get_label('Clubs'), get_label('Clubs allowed to enter their tournaments into [0]', $name)),
+		new MenuItem('series_regs.php?id=' . $id, get_label('Users'), get_label('Managers and referees of [0]', $name)),
+		new MenuItem(null, null, null),
+		new MenuItem('series_finance.php?id=' . $id, get_label('Financial report'), get_label('Financial report of the [0]', $name)),
+		new MenuItem(null, null, null),
+		new MenuItem('series_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name)),
+	);
 }
 
 class SeriesPageBase extends PageBase
@@ -1047,12 +1066,11 @@ class SeriesPageBase extends PageBase
 		// ends the request, so the error page it was announcing stopped at its heading and
 		// never got its footer, and with the footer went every dialog on it. See
 		// PageBase::run.
-		echo '<table class="head" width="100%">';
 
 		$is_manager = is_series_manager($this->owner, $this->id);
 		$menu = array
 		(
-			new MenuItem('series_info.php?id=' . $this->id, get_label('Sеriеs '), get_label('General series information')),
+			new MenuItem('series_info.php?id=' . $this->id, get_label('Series~singular'), get_label('General series information')),
 			new MenuItem('series_standings.php?id=' . $this->id, get_label('Standings'), get_label('Series standings')),
 			new MenuItem('series_series.php?id=' . $this->id, get_label('Subseries'), get_label('Subseries of this series')),
 			new MenuItem('series_tournaments.php?id=' . $this->id, get_label('Tournaments'), get_label('Tournaments of this series')),
@@ -1078,100 +1096,62 @@ class SeriesPageBase extends PageBase
 		);
 		if ($is_manager)
 		{
-			$manager_menu = array
-			(
-				// Also a button on the clubs page, where the owner is in front of you. Here is
-				// where a manager looks for it.
-				new MenuItem('javascript:mr.transferSeries(' . $this->id . ')', get_label('Transfer the series'), get_label('Give the series to another club or league.')),
-				new MenuItem('series_clubs.php?id=' . $this->id, get_label('Clubs'), get_label('Clubs allowed to enter their tournaments into [0]', $this->name)),
-				new MenuItem('series_regs.php?id=' . $this->id, get_label('Users'), get_label('Managers and referees of [0]', $this->name)),
-				new MenuItem(null, null, null),
-				new MenuItem('series_finance.php?id=' . $this->id, get_label('Financial report'), get_label('Financial report of the [0]', $this->name)),
-				new MenuItem(null, null, null),
-				new MenuItem('series_extra_points.php?id=' . $this->id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $this->name)),
-			);
-			$menu[] = new MenuItem('#management', get_label('Management'), NULL, $manager_menu);
+			$menu[] = new MenuItem('#management', get_label('Management'), NULL, series_manage_items($this->id, $this->name));
 		}
-		
-		echo '<tr><td colspan="4">';
-		PageBase::show_menu($menu);
-		echo '</td></tr>';
-		
-		echo '<tr><td rowspan="2" valign="top" align="left" width="1">';
-		echo '<table class="bordered ';
-		if (($this->flags & SERIES_FLAG_CANCELED) != 0)
+
+		$h = new EntityHeader($this->name, get_label('Series'), 'series.php');
+		$h->off = ($this->flags & SERIES_FLAG_CANCELED) != 0;
+		if ($is_manager && !$this->owner->is_closed())
 		{
-			echo 'dark';
+			$h->prep = new MenuItem('series_preparation.php?id=' . $this->id, get_label('Preparation'), get_label('Getting [0] ready.', $this->name));
 		}
-		else
-		{
-			echo 'light';
-		}
-		echo '"><tr><td width="1" valign="top" style="padding:4px;" class="dark">';
-		show_series_buttons(
-			$this->id,
-			$this->start_time,
-			$this->duration,
-			$this->flags,
-			$this->owner);
-		echo '</td><td width="' . ICON_WIDTH . '" style="padding: 4px;">';
+
 		$series_pic = new Picture(SERIES_PICTURE);
 		$series_pic->set($this->id, $this->name, $this->flags);
-		$series_pic->show(TNAILS_DIR, false);
-		echo '</td></tr></table></td>';
-		
-		echo '<td rowspan="2" valign="top"><h2 class="series">' . $this->name . '</h2><br><h3>' . $this->_title;
-		$time = time();
-		echo '</h3><p class="subtitle">' . series_period($this->start_time, $this->duration, $this->timezone) . '</p>';
+		$h->art = PageBase::capture(function() use ($series_pic) { $series_pic->show(TNAILS_DIR, false); });
+		$h->actions = PageBase::capture(function() { show_series_buttons($this->id, $this->start_time, $this->duration, $this->flags, $this->owner); });
+
 		// A series with no dates is always under way, which is what series_period() already says.
-		if (($this->flags & SERIES_FLAG_FINISHED) == 0 && !series_is_infinite($this->start_time))
+		if ($h->off)
 		{
-			echo '<p class="subtitle"><i>(';
-			if ($this->start_time < $time)
+			$h->sub = '<span class="chip off">' . get_label('Canceled') . '</span>';
+		}
+		else if (($this->flags & SERIES_FLAG_FINISHED) != 0)
+		{
+			$h->sub = '<span class="chip done">' . get_label('finished') . '</span>';
+		}
+		else if (!series_is_infinite($this->start_time))
+		{
+			if ($this->start_time < time())
 			{
-				echo get_label('playing now');
+				$h->sub = '<span class="chip live">' . get_label('playing now') . '</span>';
 			}
 			else
 			{
-				echo get_label('not started yet');
+				$h->sub = '<span class="chip">' . get_label('not started yet') . '</span>';
 			}
-			echo ')</i></p>';
 		}
-		echo '</td>';
-		
-		echo '<td valign="top" align="right">';
-		show_back_button();
-		echo '</td></tr><tr><td align="right" valign="bottom"><table><tr>';
 
-		// The series this one is a part of, then the league or the club running it.
-		$parent_pic = new SeriesPicture();
-		foreach ($this->parent_series as $s)
+		$h->fact('cal', series_period($this->start_time, $this->duration, $this->timezone));
+		$h->fact($this->owner->is_league() ? 'trophy' : 'users', PageBase::entity_link($this->owner_pic, $this->owner->name, $this->owner->url()));
+
+		// The series this one is a part of, with what it is worth in each, as a tournament shows it.
+		if (count($this->parent_series) > 0)
 		{
-			echo '<td align="center" width="64">';
-			$pic = $parent_pic->set($s->id, $s->name, $s->flags, $s->owner);
-			// "<its league or club>: <parent series>". Set explicitly because the title Picture
-			// builds from the fallback chain puts the two the other way round.
-			$pic->custom_title = $s->name;
-			if (!is_null($s->owner->name) && $s->owner->name != $s->name)
+			$parent_pic = new SeriesPicture();
+			$parents = '';
+			foreach ($this->parent_series as $s)
 			{
-				$pic->custom_title = $s->owner->name . ': ' . $s->name;
+				$parents .= PageBase::entity_link($parent_pic->set($s->id, $s->name, $s->flags, $s->owner), $s->name);
+				if ($s->stars > 0)
+				{
+					$parents .= '<span class="stars">' . tournament_stars_str($s->stars, false) . '</span>';
+				}
 			}
-			$pic->show(ICONS_DIR, true, 48);
-			// What this series is worth in the parent, as the header of a tournament shows it.
-			if ($s->stars > 0)
-			{
-				echo '<br><font style="color:#B8860B; font-size:12px;">' . tournament_stars_str($s->stars) . '</font>';
-			}
-			echo '</td>';
+			$h->fact('layers', $parents);
 		}
 
-		echo '<td align="center">';
-		$this->owner_pic->show(ICONS_DIR, true, 48);
-		echo '</td>';
-
-		echo '</tr></table></td></tr>';
-		
-		echo '</table>';
+		$this->show_entity_header($h, $menu);
 	}
 }
 

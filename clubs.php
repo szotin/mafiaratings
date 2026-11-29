@@ -7,6 +7,12 @@ require_once 'include/city.php';
 require_once 'include/country.php';
 require_once 'include/image.php';
 require_once 'include/user_location.php';
+require_once 'include/cards.php';
+require_once 'include/club_cards.php';
+require_once 'include/checkbox_filter.php';
+
+define('FLAG_FILTER_CLOSED', 0x0001);
+define('FLAG_FILTER_NOT_CLOSED', 0x0002);
 
 define('ROW_COUNT', DEFAULT_ROW_COUNT);
 define('COLUMN_COUNT', DEFAULT_COLUMN_COUNT);
@@ -14,42 +20,49 @@ define('COLUMN_WIDTH', (100 / COLUMN_COUNT));
 
 class Page extends GeneralPageBase
 {
+	protected function title_actions()
+	{
+		return PageBase::create_button('club');
+	}
+	
 	protected function show_body()
 	{
 		global $_profile, $_lang, $_page;
 		
-		$closed = isset($_REQUEST['closed']);
-		$root_only = isset($_REQUEST['root']);
-		
-		echo '<p><table class="transp" width="100%">';
-		echo '<tr><td>';
+		// Closed clubs as a filter of three states, as the other lists have them: all of them, only
+		// the closed ones, or none of them - the last is where the list starts. The old address with
+		// "closed" in it, which added the closed ones to the rest, still does.
+		$filter = FLAG_FILTER_NOT_CLOSED;
+		if (isset($_REQUEST['filter']))
+		{
+			$filter = (int)$_REQUEST['filter'];
+		}
+		else if (isset($_REQUEST['closed']))
+		{
+			$filter = 0;
+		}
+
+		$delimiter = ' AND ';
+		$condition = new SQL(' WHERE TRUE');
+
+		// The toolbar of a list (see new_look.css), in one line: the name, the place, closed.
+		$search = card_search_condition($condition, 'c.name_id');
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
+		echo '<div class="toolbar">' . card_search_field($search, get_label('Club name'));
+		echo '<div class="tb-field">';
 		$ccc_filter->show(get_label('Filter [0] by club/city/country.', get_label('clubs')));
-		echo '<input type="checkbox" class="toggle" id="closed" onclick="filter()"';
-		if (isset($_REQUEST['closed']))
+		echo '</div><div class="tb-inline">';
+		show_checkbox_filter(array(get_label('closed~plural')), $filter, 'filterClosed');
+		echo '</div></div>';
+
+		if ($filter & FLAG_FILTER_CLOSED)
 		{
-			echo ' checked';
-		}
-		echo '> ' . get_label('Show closed clubs');
-		
-		echo ' <input type="checkbox" class="toggle" id="root" onclick="filter()"';
-		if (isset($_REQUEST['root']))
-		{
-			echo ' checked';
-		}
-		echo '> ' . get_label('Root clubs only');
-		echo '</td></tr></table></p>';
-		
-		$delimiter = ' WHERE ';
-		$condition = new SQL();
-		if (!$closed)
-		{
-			$condition->add($delimiter . '(c.flags & ' . CLUB_FLAG_CLOSED . ') = 0');
+			$condition->add($delimiter . '(c.flags & ' . CLUB_FLAG_CLOSED . ') <> 0');
 			$delimiter = ' AND ';
 		}
-		if ($root_only)
+		if ($filter & FLAG_FILTER_NOT_CLOSED)
 		{
-			$condition->add($delimiter . 'c.parent_id IS NULL');
+			$condition->add($delimiter . '(c.flags & ' . CLUB_FLAG_CLOSED . ') = 0');
 			$delimiter = ' AND ';
 		}
 		$ccc_id = $ccc_filter->get_id();
@@ -74,15 +87,6 @@ class Page extends GeneralPageBase
 		}
 		
 		$page_size = ROW_COUNT * COLUMN_COUNT;
-		$column_count = 0;
-		$clubs_count = 0;
-		if ($_profile != NULL && !$closed)
-		{
-			--$page_size;
-			++$column_count;
-			++$clubs_count;
-		}
-		
 		$user_id = -1;
 		if ($_profile != NULL)
 		{
@@ -90,8 +94,6 @@ class Page extends GeneralPageBase
 		}
 		
 		list ($count) = Db::record(get_label('club'), 'SELECT count(*) FROM clubs c ' .
-				' LEFT OUTER JOIN club_regs u ON u.user_id = ? AND u.club_id = c.id' .
-				' JOIN cities i ON c.city_id = i.id',
 				' LEFT OUTER JOIN club_regs u ON u.user_id = ? AND u.club_id = c.id' .
 				' JOIN cities i ON c.city_id = i.id',
 			$user_id, $condition);
@@ -106,70 +108,17 @@ class Page extends GeneralPageBase
 				' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0',
 			$user_id, $condition);
 		$query->add(' ORDER BY ISNULL(u.flags), games DESC, nc.name LIMIT ' . ($_page * $page_size) . ',' . $page_size);
-			
-		if ($_profile != NULL && !$closed)
-		{
-			echo '<table class="bordered" width="100%"><tr>';
-			echo '<td width="' . COLUMN_WIDTH . '%" align="center" valign="top" class="light">';	
-			echo '<table class="transp" width="100%">';
-			echo '<tr><td align="left" class="light wide">';
-			show_club_buttons(-1, '', 0, 0);
-			echo '</td></tr><tr><td align="center"><a href="#" onclick="mr.createClub()">' . get_label('Create [0]', get_label('club'));
-			echo '<br><img src="images/create_big.png" border="0" width="' . ICON_WIDTH . '" height="' . ICON_HEIGHT . '">';
-			echo '</td></tr></table>';
-			echo '</td>';
-		}
+		
+		$clubs = array();
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $url, $city_name, $memb_flags) = $row;
-			
-			if ($column_count == 0)
-			{
-				if ($clubs_count == 0)
-				{
-					echo '<table class="bordered" width="100%">';
-				}
-				else
-				{
-					echo '</tr>';
-				}
-				echo '<tr>';
-			}
-
-			echo '<td width="' . COLUMN_WIDTH . '%" align="center" valign="top" class="light">';
-			
-			echo '<table class="transp" width="100%">';
-			if ($_profile != NULL)
-			{
-				echo '<tr class="darker"><td align="left" style="padding:2px;">';
-				show_club_buttons($id, $name, $flags, $memb_flags);
-				echo '</td></tr>';
-			}
-			
-			echo '<tr><td align="center"><a href="club_main.php?bck=1&id=' . $id . '">';
-			echo '<b>' . $name . '</b><br>';
-			$this->club_pic->set($id, $name, $flags);
-			$this->club_pic->show(ICONS_DIR, false);
-			echo '<br></a>' . $city_name . '<br>';
-			
-			echo '</td></tr></table>';
-			echo '</td>';
-			
-			++$clubs_count;
-			++$column_count;
-			if ($column_count >= COLUMN_COUNT)
-			{
-				$column_count = 0;
-			}
+			$club = new stdClass();
+			list ($club->id, $club->name, $club->flags, $url, $club->city, $memb_flags, $club->games) = $row;
+			$club->mine = !is_null($memb_flags);
+			$clubs[] = $club;
 		}
-		if ($clubs_count > 0)
-		{
-			if ($column_count > 0)
-			{
-				echo '<td colspan="' . (COLUMN_COUNT - $column_count) . '">&nbsp;</td>';
-			}
-			echo '</tr></table>';
-		}
+		// The tiles: see include/club_cards.php, shared by every list of clubs.
+		club_tiles_show($clubs, get_label('No clubs found.'));
 		show_pages_navigation($page_size, $count);
 	}
 	
@@ -177,14 +126,9 @@ class Page extends GeneralPageBase
 	{
 		parent::js();
 ?>
-		function filter()
+		function filterClosed()
 		{
-			var params = 
-			{
-				closed: $("#closed").attr("checked") ? null : undefined,
-				root: $("#root").attr("checked") ? null : undefined
-			};
-			goTo(params);
+			goTo({filter: checkboxFilterFlags(), closed: undefined, root: undefined, page: undefined});
 		}
 <?php
 	}

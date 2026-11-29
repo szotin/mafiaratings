@@ -7,6 +7,8 @@ require_once 'include/series.php';
 require_once 'include/ccc_filter.php';
 require_once 'include/checkbox_filter.php';
 require_once 'include/datetime.php';
+require_once 'include/cards.php';
+require_once 'include/series_cards.php';
 
 define('PAGE_SIZE', SERIES_PAGE_SIZE);
 
@@ -19,6 +21,12 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NOT_CANCELED | FLAG_FILTER_NOT_EMPTY);
 
 class Page extends GeneralPageBase
 {
+	// The button that makes a series, beside the menu "≡" of the band. See PageBase::create_button().
+	protected function title_actions()
+	{
+		return PageBase::create_button('series');
+	}
+
 	protected function prepare()
 	{
 		parent::prepare();
@@ -28,7 +36,8 @@ class Page extends GeneralPageBase
 			$this->filter = (int)$_REQUEST['filter'];
 		}
 		
-		$this->types = get_series_type_filter();
+		// Every type at first: the list tells them apart by look (see the classes of the tiles below).
+		$this->types = get_series_type_filter(SERIES_TYPE_FILTER_ALL);
 
 		$this->future = false;
 		if (isset($_REQUEST['future']))
@@ -41,20 +50,6 @@ class Page extends GeneralPageBase
 	{
 		global $_profile, $_page, $_lang;
 		
-		echo '<p><table class="transp" width="100%">';
-		echo '<tr><td>';
-		show_date_filter();
-		echo '&emsp;&emsp;';
-		if (!$this->future)
-		{
-			show_checkbox_filter(array(get_label('unplayed series'), get_label('canceled series')), $this->filter);
-		}
-		// The type filter belongs on both tabs: a recurring tournament is always under way, so the
-		// future tab is exactly where one shows up. It keeps to the right, out of the way of the others.
-		echo '</td><td align="right" nowrap>';
-		show_series_type_filter($this->types);
-		echo '</td></tr></table></p>';
-
 		$condition = new SQL(
 			' FROM series s' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -96,18 +91,33 @@ class Page extends GeneralPageBase
 			$condition->add(' AND s.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
 		}
 		
-		echo '<div class="tab">';
-		echo '<button ' . ($this->future ? '' : 'class="active" ') . 'onclick="goTo({future:0,page:0})">' . get_label('Past') . '</button>';
-		echo '<button ' . (!$this->future ? '' : 'class="active" ') . 'onclick="goTo({future:1,page:0})">' . get_label('Future') . '</button>';
+		// The toolbar of a list (see new_look.css): the name, the switch and - there is no place to
+		// filter by - the dates; then the types and the three-state filters.
+		$search = card_search_condition($condition, 's.name_id');
+		echo '<div class="toolbar">' . card_search_field($search, get_label('Series name'));
+		echo card_seg(array(
+			array(card_url(array('future' => NULL, 'page' => NULL)), get_label('Past'), !$this->future),
+			array(card_url(array('future' => 1, 'page' => NULL)), get_label('Future'), $this->future)), get_label('Series'));
+		echo '<div class="tb-dates">';
+		show_date_filter();
 		echo '</div>';
-		echo '<div class="tabcontent">';
+		// The type filter belongs on both tabs: a recurring tournament is always under way, so the
+		// future tab is exactly where one shows up. It goes on a line of its own with the other
+		// filters: after the dates there is no room for it.
+		echo '<div class="tb-line">';
+		show_series_type_filter($this->types);
+		if (!$this->future)
+		{
+			show_checkbox_filter(array(get_label('unplayed series'), get_label('canceled series')), $this->filter);
+		}
+		echo '</div></div>';
 		
 		list ($count) = Db::record(get_label('series'), 'SELECT count(*)', $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		$colunm_counter = 0;
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, ' . series_owner_fields() . ',' .
+			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
 			' (SELECT count(*) FROM series_tournaments WHERE series_id = s.id) as tournaments',
 			$condition);
 		if ($this->future)
@@ -120,52 +130,16 @@ class Page extends GeneralPageBase
 		}
 		$query->add(' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
 		
-		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="th-long darker">';
-		echo '<td colspan="2" align="center">' . get_label('Series') . '</td>';
-		echo '<td width="60" align="center">' . get_label('Tournaments') . '</td></tr>';
-		
-		$timezone = get_timezone();
-		$now = time();
-		$series_pic = new Picture(SERIES_PICTURE);
+		$list = array();
 		while ($row = $query->next())
 		{
-			list ($series_id, $series_name, $series_flags, $series_time, $series_duration, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $tournaments_count) = $row;
-			$owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
-			// A recurring tournament is always under way. Saying so adds nothing to its type.
-			$playing = ($now >= $series_time && $now < $series_time + $series_duration && !series_is_infinite($series_time));
-			if ($playing)
-			{
-				echo '<tr class="dark">';
-			}
-			else
-			{
-				echo '<tr>';
-			}
-			
-			echo '<td width="60" class="dark" align="center" valign="center">';
-			$series_pic->set($series_id, $series_name, $series_flags);
-			$series_pic->show(ICONS_DIR, true, 60);
-			echo '</td>';
-			
-			echo '<td><table width="100%" class="transp"><tr>';
-			echo '<td width="60" align="center" valign="center">';
-			$owner->picture()->show(ICONS_DIR, false, 40);
-			echo '</td><td>';
-			echo '<b><a href="series_standings.php?bck=1&id=' . $series_id . '">' . $series_name;
-			if ($playing)
-			{
-				echo ' (' . get_label('playing now') . ')';
-			}
-			echo '</b><br>' . series_period($series_time, $series_duration, $timezone) . '</a></td>';
-			echo '</tr></table>';
-			echo '</td>';
-			
-			echo '<td align="center"><a href="series_tournaments.php?bck=1&id=' . $series_id . '">' . $tournaments_count . '</a></td>';
-			
-			echo '</tr>';
+			$series = new stdClass();
+			list ($series->id, $series->name, $series->flags, $series->start_time, $series->duration, $series->max_stars, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $series->tournaments) = $row;
+			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			$list[] = $series;
 		}
-		echo '</table>';
+		// The tiles: see include/series_cards.php, shared by every list of series.
+		series_tiles_show($list, get_label('No series found.'));
 		show_pages_navigation(PAGE_SIZE, $count);
 	}
 }

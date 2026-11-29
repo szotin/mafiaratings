@@ -6,6 +6,7 @@ require_once 'include/scoring.php';
 require_once 'include/club.php';
 require_once 'include/checkbox_filter.php';
 require_once 'include/datetime.php';
+require_once 'include/cards.php';
 
 define('FLAG_FILTER_TOURNAMENT', 0x0001);
 define('FLAG_FILTER_NO_TOURNAMENT', 0x0002);
@@ -39,7 +40,7 @@ class Page extends ClubPageBase
 		}
 		else
 		{
-			$this->min_games = round($this->games_count / 100) * 10;
+			$this->min_games = (int)round($this->games_count / 100) * 10;
 			$this->min_games -= $this->min_games % 10;
 		}
 	}
@@ -96,45 +97,29 @@ class Page extends ClubPageBase
 			$sort = $_REQUEST['sort'];
 		}
 		
-		if (isset($_REQUEST['min']))
-		{
-			$min_games = $_REQUEST['min'];
-		}
-		else
-		{
-			$min_games = round($this->games_count / 100) * 10;
-			$min_games -= $min_games % 10;
-		}
 	
-		echo '<p><table class="transp" width="100%"><tr><td>';
-		show_roles_select($roles, 'filterChanged()', get_label('Use only the stats of a specific role.'));
-		echo '&emsp;&emsp;';
+		// The toolbar of a list (see new_look.css): the place, the dates and how many games a player
+		// needs on the first line; on the second the kinds of games, and at its right end what is
+		// counted - the nomination and the role.
+		echo '<div class="toolbar">';
+		echo '<div class="tb-dates">';
 		show_date_filter();
-		echo '&emsp;&emsp;';
-		echo ' <select id="min" onchange="filterChanged()" title="' . get_label('Show only players who played not less than a specific number of games.') . '">';
-		$max_option = round($this->games_count / 20) * 10;
-		for ($i = 0; $i <= $max_option; $i += 10)
-		{
-			if ($i == 0)
-			{
-				show_option($i, $this->min_games, get_label('All players'));
-			}
-			else
-			{
-				show_option($i, $this->min_games, get_label('[0] or more games', $i));
-			}
-		}
+		echo '</div>';
+		echo '<select id="min" class="tb-end" onchange="filterChanged()" title="' . get_label('Show only players who played not less than a specific number of games.') . '">';
+		echo card_min_games_options($this->min_games, $this->games_count);
 		echo '</select>';
-		echo '&emsp;&emsp;';
+		echo '<div class="tb-line tb-start">';
 		show_checkbox_filter(array(get_label('tournament games'), get_label('rating games')), $this->filter, 'filterChanged');
-		echo '</td><td align="right">';
-		echo '<select id="nom" onchange="filterChanged()">';
+		echo '<div class="tb-pair">';
+		echo '<select id="nom" onchange="filterChanged()" title="' . get_label('Nomination to view.') . '">';
 		for ($i = 0; $i < count($noms); ++$i)
 		{
 			show_option($i, $nom, $noms[$i][0]);
 		}
 		echo '</select>';
-		echo '</td></tr></table></p>';
+		show_roles_select($roles, 'filterChanged()', get_label('Use only the stats of a specific role.'));
+		echo '</div></div>';
+		echo '</div>';
 		
 		$condition = get_roles_condition($roles);
 		if ($this->filter & FLAG_FILTER_TOURNAMENT)
@@ -173,7 +158,7 @@ class Page extends ClubPageBase
 				' LEFT OUTER JOIN club_regs cu ON cu.club_id = g.club_id AND cu.user_id = u.id' .
 				' WHERE g.club_id = ? AND (g.flags & '.GAME_FLAG_CANCELED.') = 0',
 			$this->id, $condition);
-		$query->add(' GROUP BY p.user_id HAVING cnt > ?', $min_games);
+		$query->add(' GROUP BY p.user_id HAVING cnt >= ?', $this->min_games);
 		
 		if ($sort & 2)
 		{
@@ -195,52 +180,32 @@ class Page extends ClubPageBase
 			$query->add(' ORDER BY val DESC, abs DESC, cnt DESC LIMIT 10');
 		}
 		
-		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="th-long darker"><td width="40">&nbsp;</td>';
-		echo '<td colspan="3">' . get_label('Player') . '</td>';
-		echo '<td width="100" align="center">' . get_label('Games played') . '</td>';
-		echo '<td width="100" align="center">';
+		// The table of the v3 design (see ratings.php): the place, the player, the club, the numbers.
+		echo '<div class="sheet"><table class="tbl">';
+		echo '<thead><tr><th class="rk" scope="col">#</th>';
+		echo '<th scope="col">' . get_label('Player') . '</th>';
+		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
+		echo '<th class="num p3" scope="col">' . get_label('Games played') . '</th>';
+		// Two columns to sort by, each either way: a click on the one it is sorted by turns the order over.
 		if ($sort & 2)
 		{
-			if ($sort & 1)
-			{
-				echo '&#x25B2; <a href="javascript:goTo({sort:2})">';
-			}
-			else
-			{
-				echo '&#x25BC; <a href="javascript:goTo({sort:3})">';
-			}
+			echo '<th class="num" scope="col" aria-sort="' . (($sort & 1) ? 'ascending' : 'descending') . '"><a class="th-sort" href="' . (($sort & 1) ? 'javascript:goTo({sort:2})' : 'javascript:goTo({sort:3})') . '">';
 		}
 		else
 		{
-			echo '<a href="javascript:goTo({sort:2})">';
+			echo '<th class="num" scope="col"><a class="th-sort" href="javascript:goTo({sort:2})">';
 		}
-		echo get_label('Absolute') . '</a></td>';
-		echo '<td width="100" align="center">';
+		echo get_label('Absolute') . '</a></th>';
 		if (($sort & 2) == 0)
 		{
-			if ($sort & 1)
-			{
-				echo '&#x25B2; <a href="javascript:goTo({sort:0})">';
-			}
-			else
-			{
-				echo '&#x25BC; <a href="javascript:goTo({sort:1})">';
-			}
+			echo '<th class="num" scope="col" aria-sort="' . (($sort & 1) ? 'ascending' : 'descending') . '"><a class="th-sort" href="' . (($sort & 1) ? 'javascript:goTo({sort:0})' : 'javascript:goTo({sort:1})') . '">';
 		}
 		else
 		{
-			echo '<a href="javascript:goTo({sort:0})">';
+			echo '<th class="num" scope="col"><a class="th-sort" href="javascript:goTo({sort:0})">';
 		}
-		if ($noms[$nom][3])
-		{
-			echo '%';
-		}
-		else
-		{
-			echo get_label('Per game');
-		}
-		echo '</a></td></tr>';
+		echo ($noms[$nom][3] ? '%' : get_label('Per game')) . '</a></th>';
+		echo '</tr></thead><tbody>';
 		
 		$club_reg_pic = new Picture(USER_CLUB_PICTURE, $this->user_pic);
 		
@@ -250,21 +215,13 @@ class Page extends ClubPageBase
 			++$number;
 			list ($id, $name, $flags, $games_played, $abs, $val, $club_id, $club_name, $club_flags, $club_reg_flags) = $row;
 
-			echo '<tr class="light"><td align="center" class="dark">' . $number . '</td>';
-			echo '<td width="50">';
+			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
 			$club_reg_pic->set($id, $name, $club_reg_flags, 'c' . $this->id)->set($id, $name, $flags);
-			$club_reg_pic->show(ICONS_DIR, true, 50);
-			echo '</td><td><a href="user_info.php?id=' . $id . '&bck=1">' . cut_long_name($name, 45) . '</a></td>';
-			echo '<td width="50" align="center">';
-			if (!is_null($club_id))
-			{
-				$this->club_pic->set($club_id, $club_name, $club_flags);
-				$this->club_pic->show(ICONS_DIR, true, 40);
-			}
-			echo '</td>';
-			echo '<td align="center">' . $games_played . '</td>';
-			echo '<td width="100" align="center">' . number_format($abs, 0) . '</td>';
-			echo '<td width="100" align="center">';
+			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($club_reg_pic, $id, $name, '') . '<span class="who-txt"><span class="who-name">' . $name . '</span></span></a></td>';
+			echo '<td class="p2">' . card_club($this->club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="num p3 dim">' . $games_played . '</td>';
+			echo '<td class="num' . (($sort & 2) ? ' strong' : '') . '">' . number_format($abs, 0) . '</td>';
+			echo '<td class="num' . (($sort & 2) == 0 ? ' strong' : '') . '">';
 			if ($noms[$nom][3])
 			{
 				echo number_format($val * 100, 1) . '%';
@@ -275,7 +232,7 @@ class Page extends ClubPageBase
 			}
 			echo '</td></tr>';
 		}
-		echo '</table>';
+		echo '</tbody></table></div>';
 	}
 	
 	protected function js()

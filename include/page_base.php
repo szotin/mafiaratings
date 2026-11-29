@@ -83,11 +83,12 @@ class PageBase
 			if ($this->_locked && !$this->_admin)
 			{
 				$title_shown = true;
+				$this->open_content();
 				$this->show_lock_page();
 			}
 			else
 			{
-				$this->show_title();
+				$this->show_title_band();
 				$title_shown = true;
 				$this->show_body();
 			}
@@ -140,7 +141,11 @@ class PageBase
 					// second time - see the count() of the series in TournamentPageBase. The
 					// base heading is the title the page was run under and a back button, and
 					// both of those are known whatever prepare() did.
-					PageBase::show_title();
+					$this->show_title_band(true);
+				}
+				else
+				{
+					$this->open_content();
 				}
 				if (!$footer_shown)
 				{
@@ -169,6 +174,70 @@ class PageBase
 		}
 	}
 	
+	// The heading of the page goes on the dark band across the top - the page's title, or the
+	// picture, name and tabs of the club, event, tournament... it belongs to - and everything
+	// after it on the sheet of the page below. A page whose heading prints nothing (the game)
+	// gets no band. $base_title: the plain heading of PageBase rather than the page's own; see
+	// the catch in run().
+	private function show_title_band($base_title = false)
+	{
+		ob_start();
+		try
+		{
+			if ($base_title)
+			{
+				PageBase::show_title();
+			}
+			else
+			{
+				$this->show_title();
+			}
+		}
+		catch (Exception $e)
+		{
+			ob_end_clean();
+			throw $e;
+		}
+		$title = ob_get_clean();
+		if (trim($title) != '')
+		{
+			// The menu of a club, an event, a tournament... is the first row of its heading, but in the
+			// look of the site its tabs run along the bottom edge of the band: moved to the end.
+			if (preg_match('#<nav class="tabs">.*?</nav>#s', $title, $matches))
+			{
+				$title = str_replace($matches[0], '', $title) . $matches[0];
+			}
+			echo '<section class="mast"><div class="wrap">' . $title . '</div></section>';
+		}
+		$this->open_content();
+	}
+
+	private $_content_open = false;
+
+	private function open_content()
+	{
+		if (!$this->_content_open)
+		{
+			echo '<div class="wrap page ' . $this->content_class() . '">';
+			$this->_content_open = true;
+		}
+	}
+
+	// The class of <body>, for a page that is not drawn the way the others are: the game takes the
+	// whole window, without the header and the footer of the site (game-full in game_look.css).
+	protected function body_class()
+	{
+		return '';
+	}
+
+	// The class of the sheet the page's content is on. 'nl' restyles the markup every page shares -
+	// the bordered tables, buttons, inputs - in the look of the site. A page with a look of its own,
+	// as the game is, returns something else.
+	protected function content_class()
+	{
+		return 'nl';
+	}
+
 	private function show_lock_page()
 	{
 		global $_profile;
@@ -195,6 +264,8 @@ class PageBase
 		echo '<head>';
 		echo '<title>' . PRODUCT_NAME . ': ' . $this->_title . '</title>';
 		echo '<META content="text/html; charset=utf-8" http-equiv=Content-Type>';
+		echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
+		echo '<link rel="icon" type="image/svg+xml" href="images/favicon.svg">';
 		switch ($this->_indexing_policy)
 		{
 		case INDEXING_POLICY_NONE:
@@ -224,6 +295,7 @@ class PageBase
 		
 		echo '<link rel="stylesheet" href="' . versioned_asset('desktop.css') . '" type="text/css" media="screen" />';
 		echo '<link rel="stylesheet" href="' . versioned_asset('common.css') . '" type="text/css" media="screen" />';
+		echo '<link rel="stylesheet" href="' . versioned_asset('new_look.css') . '" type="text/css" />';
 		$this->add_headers();
 		show_back_tab_script();
 		echo '</head>';
@@ -234,112 +306,119 @@ class PageBase
 			set_back_tab_page($this->_title, $uri);
 		}
 
-		echo '<body>';
-		
-		echo '<ul id="header-lang-menu" style="display:none;position:absolute;width:42px;text-align:left;z-index:2147483647;">';
-		$lang = LANG_NO;
-		while (($lang = get_next_lang($lang, LANG_ALL_VISUAL)) != LANG_NO)
-		{
-			echo '<li><a href="javascript:mr.browserLangChange(\'' . get_lang_code($lang) . '\')" title="' . get_lang_str($lang) . '">' . get_short_lang_str($lang) . '</a></li>';
-		}
-		echo '</ul>';
-		
-		echo '<table border="0" cellpadding="5" cellspacing="0" width="' . PAGE_WIDTH . '" align="center">';
-		echo '<tr class="header">';
+		$body_class = $this->body_class();
+		echo $body_class == '' ? '<body>' : '<body class="' . $body_class . '">';
+		echo '<a class="skip" href="#main">' . get_label('Skip to content') . '</a>';
+
+		$menu = PageBase::get_main_menu();
+
+		echo '<header class="hd"><div class="wrap">';
 		if ($this->_locked && $this->_admin)
 		{
-			echo '<td class="header" width="48"><a onclick="mr.lockSite(false)"><img src="images/repairs.png" title="The site is locked" width="48"/></a></td>';
+			echo '<a class="hd-lock" onclick="mr.lockSite(false)" title="The site is locked"><img src="images/repairs.png" alt=""></a>';
 		}
-		if (is_ratings_server())
+		echo '<a class="brand" href="index.php?bck=0" title="' . get_label('Home') . '"><span class="wm-a">Mafia</span><span class="wm-b">Ratings</span></a>';
+
+		echo '<nav class="nav" aria-label="' . get_label('Menu') . '">';
+		PageBase::show_nav_items($menu);
+		echo '</nav>';
+
+		echo '<div class="hd-tools">';
+		echo '<button type="button" class="search-btn" data-open-search aria-label="' . get_label('Search') . '" title="' . get_label('Search') . ' (Ctrl+K)">' . PageBase::icon('search') . '<span>' . get_label('Search') . '</span><kbd>/</kbd></button>';
+		if ($_profile != NULL)
 		{
-			echo '<td class="header"><a href="index.php"><img src="images/title_r.png" /></a></td>';
+			// What can be made on the site - a game day, a tournament, a club - chosen on
+			// create.php, which then makes it step by step. Like the logo and Play, it starts the history
+			// of the pages visited anew (bck=0): what is made is not a step back from where one was.
+			echo '<a class="btn-new" href="create.php?bck=0" title="' . get_label('Create') . '">' . PageBase::icon('plus') . '<span>' . get_label('Create') . '</span></a>';
+			echo '<a class="btn-create" href="game.php?bck=0" title="' . get_label('The game') . '">' . PageBase::icon('play') . '<span>' . get_label('Play') . '</span></a>';
+		}
+
+		if ($_session_state == SESSION_NO_USER || $_session_state == SESSION_LOGIN_FAILED || $_profile == NULL)
+		{
+			// A visitor has neither Create nor Play, so the languages fit the row. For a user they
+			// are in the menu of the avatar: the row keeps the words of its buttons and the field
+			// of the search instead.
+			PageBase::show_lang_switch();
+			echo '<div class="nav-more hd-login">';
+			echo '<button type="button" class="btn-login" aria-expanded="false">' . PageBase::icon('user') . '<span>' . get_label('Login') . '</span></button>';
+			echo '<div class="menu menu-right login-panel" hidden>';
+			echo '<form action="javascript:login()">';
+			echo '<label>' . get_label('Login') . '<input id="header-username" autocomplete="username"></label>';
+			echo '<label>' . get_label('Password') . '<input type="password" id="header-password" autocomplete="current-password"></label>';
+			echo '<label class="chk"><input type="checkbox" id="header-remember" checked> ' . get_label('remember me') . '</label>';
+			echo '<button type="submit" class="btn">' . get_label('Login') . '</button>';
+			echo '</form>';
+			echo '<div class="menu-sep"></div>';
+			echo '<a href="javascript:mr.resetPassword()">' . get_label('I forgot my password. Please help me!') . '</a>';
+			echo '<a href="javascript:mr.createAccount()">' . get_label('Create user account') . '</a>';
+			echo '</div></div>';
 		}
 		else
 		{
-			echo '<td class="header"><img src="images/title.png" /></td>';
-		}
-		if ($_session_state == SESSION_NO_USER || $_session_state == SESSION_LOGIN_FAILED)
-		{
-			echo '<td class="header" align="right"><form action="javascript:login()">';
-			echo get_label('Login') . ':&nbsp;<input id="header-username" class="in-header short">&nbsp;';
-			echo get_label('Password') . ':&nbsp;<input type="password" id="header-password" class="in-header short">&nbsp;';
-			echo '<input value="Login" class="in-header" type="submit"><br>';
-			echo '<input class="in-header" type="checkbox" id="header-remember" checked>'.get_label('remember me').'</form></td>';
-			echo '<td  class="header" align="right">';
-			echo '<a href="index.php" onMouseEnter="javascript:setCurrentMenu(null)" title="' . get_label('Home') . '"><img src="images/home.png" /></a></>';
-			echo '<a href="javascript:mr.resetPassword()" title="' . get_label('I forgot my password. Please help me!') . '"><img src="images/password.png"></a>';
-			echo '<a href="javascript:mr.createAccount()" title="' . get_label('Create user account') . '"><img src="images/create_user.png"></a>';
-		}
-		else if ($_profile != NULL)
-		{
-			$club = NULL;
-			if ($_profile->user_club_id != NULL && isset($_profile->clubs[$_profile->user_club_id]))
-			{
-				$club = $_profile->clubs[$_profile->user_club_id];
-			}
-			
-			echo '<td valign="middle" align="right">';
-			echo '<a href="index.php" onMouseEnter="javascript:setCurrentMenu(null)" title="' . get_label('Home') . '"><img src="images/home.png" /></a></>';
-			// echo '<a href="ratings.php" onMouseEnter="javascript:setCurrentMenu(null)" title="' . get_label('Ratings') . '"><img src="images/clubs.png" /></a>';
-			echo '<a href="game.php?bck=0" onMouseEnter="javascript:setCurrentMenu(null)" title="' . get_label('The game') . '"><img src="images/thegame.png" /></a>';
-			if ($club != NULL)
-			{
-				echo ' <a href="club_main.php?id=' . $club->id . '" title="' . $club->name . '" id="header-club"  onMouseEnter="javascript:';
-				if (count($_profile->clubs) > 1)
-				{
-					echo 'showClubMenu()">';
-				}
-				else
-				{
-					echo 'setCurrentMenu(null)">';
-				}
-				$this->club_pic->set($club->id, $club->name, $club->club_flags);
-				$this->club_pic->show(ICONS_DIR, false, 48); //, ' class="round"');
-				echo '</a> ';
-			}
-			echo ' <a id="header-user" onMouseEnter="javascript:showUserMenu()" href="user_info.php?id=' . $_profile->user_id . '" title="' . $_profile->user_name . '">';
+			echo '<div class="nav-more hd-user">';
+			echo '<button type="button" class="hd-avatar" aria-expanded="false" title="' . $_profile->user_name . '">';
 			$this->user_pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
-			$this->user_pic->show(ICONS_DIR, false, 48); //, ' class="round"');
-			echo '</a> ';
-			
-			echo '<ul id="header-user-menu" style="display:none;position:absolute;width:150px;text-align:left;z-index:2147483647;">';
-			echo '<li><a href="user_info.php?id=' . $_profile->user_id . '" title="' . get_label('Statistics for [0]', $_profile->user_name) . '"><img src="images/user.png" class="menu_image"> ' . get_label('My statistics') . '</a></li>';
-			echo '<li><a href="javascript:mr.editUser(' . $_profile->user_id . ')" title="' . get_label('Account settings') . '"><img src="images/settings.png" class="menu_image"> ' . get_label('My account') . '</a></li>';
-			echo '<li><a href="javascript:mr.changePassword()" title="' . get_label('Change password') . '"><img src="images/key.png" class="menu_image"> ' . get_label('Change password') . '</a></li>';
+			$this->user_pic->show(ICONS_DIR, false, 36);
+			echo '</button>';
+			echo '<div class="menu menu-right" hidden>';
+			echo '<div class="menu-who">' . $_profile->user_name . '</div>';
+			echo '<div class="menu-lang"><span>' . get_label('Language') . '</span>';
+			PageBase::show_lang_switch();
+			echo '</div>';
+			echo '<a href="user_info.php?id=' . $_profile->user_id . '">' . get_label('My statistics') . '</a>';
+			echo '<a href="javascript:mr.editUser(' . $_profile->user_id . ')">' . get_label('My account') . '</a>';
+			echo '<a href="javascript:mr.changePassword()">' . get_label('Change password') . '</a>';
 			if ($_profile->user_accounts_count > 1)
 			{
-				echo '<li><a href="merge_user.php?id=' . $_profile->user_id . '" title="' . get_label('Merge accounts with the same email to current account.') . '"><img src="images/merge.png" class="menu_image"> ' . get_label('Merge my accounts') . '</a></li>';
+				echo '<a href="merge_user.php?id=' . $_profile->user_id . '" title="' . get_label('Merge accounts with the same email to current account.') . '">' . get_label('Merge my accounts') . '</a>';
 			}
-			echo '<li><a href="javascript:logout()" title="' . get_label('Logout from [0]', PRODUCT_NAME) . '"><img src="images/logout.png" class="menu_image"> ' . get_label('Log out') . '</a></li>';
-			echo '</ul>';
-			
-			if (count($_profile->clubs) > 1)
+			$clubs_shown = false;
+			foreach ($_profile->clubs as $c)
 			{
-				echo '<ul id="header-club-menu" style="display:none;position:absolute;text-align:left;z-index:2147483647;">';
-				foreach ($_profile->clubs as $c)
+				if (($c->club_flags & CLUB_FLAG_CLOSED) != 0)
 				{
-					if ($c->id != $club->id && ($c->club_flags & CLUB_FLAG_CLOSED) == 0)
-					{
-						echo '<li><a href="club_main.php?id=' . $c->id . '">';
-						$this->club_pic->set($c->id, $c->name, $c->club_flags);
-						$this->club_pic->show(ICONS_DIR, false, 48, 48, ' class="menu_image"');
-						echo ' ' . $c->name . '</a></li>';
-					}
+					continue;
 				}
-				echo '</ul>';
+				if (!$clubs_shown)
+				{
+					echo '<div class="menu-sep"></div><div class="menu-label">' . get_label('My clubs') . '</div>';
+					$clubs_shown = true;
+				}
+				echo '<a class="menu-club" href="club_main.php?id=' . $c->id . '">';
+				$this->club_pic->set($c->id, $c->name, $c->club_flags);
+				$this->club_pic->show(ICONS_DIR, false, 22);
+				echo '<span>' . $c->name . '</span></a>';
 			}
+			echo '<div class="menu-sep"></div>';
+			echo '<a href="javascript:logout()">' . get_label('Log out') . '</a>';
+			echo '</div></div>';
 		}
-		$next_lang = get_next_lang($_lang, LANG_ALL_VISUAL); 
-		if ($next_lang == LANG_NO)
+
+		echo '<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="' . get_label('Menu') . '">' . PageBase::icon('menu') . '</button>';
+		echo '</div>'; // hd-tools
+		echo '</div></header>';
+
+		// The same menu, for a screen too narrow for the row in the header.
+		echo '<div class="drawer" id="drawer" hidden><div class="drawer-scrim" data-close></div>';
+		echo '<div class="drawer-panel" role="dialog" aria-modal="true" aria-label="' . get_label('Menu') . '" tabindex="-1">';
+		echo '<div class="drawer-top"><a class="brand" href="index.php?bck=0"><span class="wm-a">Mafia</span><span class="wm-b">Ratings</span></a>';
+		echo '<button type="button" class="drawer-close" data-close aria-label="' . get_label('Close') . '">' . PageBase::icon('close') . '</button></div>';
+		echo '<nav class="drawer-body">';
+		if ($_profile != NULL)
 		{
-			$next_lang = LANG_ENGLISH;
+			echo '<a class="btn drawer-create" href="game.php?bck=0">' . PageBase::icon('play') . '<span>' . get_label('Play') . '</span></a>';
+			echo '<a class="btn ghost drawer-create" href="create.php?bck=0">' . PageBase::icon('plus') . '<span>' . get_label('Create') . '</span></a>';
 		}
-		echo '</td><td width="32"><a id="header-lang" onMouseEnter="showLangMenu()" title="' . get_label('Change language') . '" href="javascript:mr.browserLangChange(\'' . get_lang_code($next_lang) . '\')"><span class="menu-lang">' . get_short_lang_str($_lang) . '</span></a>';
-		
-		echo '</td></tr></table>';
-		echo '<table class="main" border="0" cellpadding="5" cellspacing="0" width="' . PAGE_WIDTH . '" align="center">';
-		echo '<tr>';
-		echo '<td valign="top">';
+		PageBase::show_drawer_items($menu);
+		echo '</nav>';
+		echo '<div class="drawer-foot"><span>' . get_label('Language') . '</span>';
+		PageBase::show_lang_switch();
+		echo '</div></div></div>';
+
+		PageBase::show_search_dialog();
+
+		echo '<main id="main" tabindex="-1">';
 
 		$this->_state = PAGE_STATE_HEADER;
 
@@ -359,99 +438,733 @@ class PageBase
 
 	final function show_footer()
 	{
-		global $_agent;
-		
 		if ($this->_state != PAGE_STATE_HEADER)
 		{
 			return;
 		}
-		
-		echo '</td></tr></table>';
-			
-		echo '<table border="0" cellpadding="5" cellspacing="0" width="' . PAGE_WIDTH . '" align="center">';
-		echo '<tr><td class="header">';
-		
-		echo '<img src="images/transp.png" width="1" height="24">';
-			
-		// facebook like button
-/*		if ($this->_facebook)
+
+		if ($this->_content_open)
 		{
-			// echo '<script src="http://connect.facebook.net/en_US/all.js#xfbml=1"></script><fb:like href="' . PRODUCT_URL . '" layout="button_count" show_faces="false" width="' . MENU_WIDTH . '"></fb:like>';
-			echo '<iframe src="http://www.facebook.com/plugins/like.php?href=www.mafiaworld.ca&amp;layout=button_count&amp;show_faces=false&amp;width=450&amp;action=like&amp;font&amp;colorscheme=light&amp;height=21" scrolling="no" frameborder="0" style="border:none; overflow:hidden; width:450px; height:21px;" allowTransparency="true"></iframe>';
-		}*/
-		
-		if (empty($_POST) && !isset($this->no_selectors))
+			echo '</div>';
+			$this->_content_open = false;
+		}
+		echo '</main>';
+
+		echo '<footer class="ft"><div class="wrap">';
+		echo '<a class="brand" href="index.php?bck=0"><span class="wm-a">Mafia</span><span class="wm-b">Ratings</span></a>';
+		echo '<nav class="ft-nav">';
+		foreach (PageBase::get_main_menu() as $item)
 		{
-			echo '<td class="header" align="right" valign="top">';
-			foreach ($_GET as $key => $value)
+			if (!is_null($item->page) && is_null($item->submenu))
 			{
-				echo '<input type="hidden" name="' . $key . '" value="' . $value . '">';
+				echo '<a href="' . $item->page . '">' . $item->text . '</a>';
 			}
 		}
-		
+		echo '</nav>';
+		echo '<p class="ft-note">&copy; ' . date('Y') . ' ' . PRODUCT_NAME;
 		if (REQUEST_PROFILING > 0)
 		{
-			echo '</td><td class="header" align="right">' . number_format(microtime(true) - $this->start, 3) . ' sec';
+			echo ' &middot; ' . number_format(microtime(true) - $this->start, 3) . ' sec';
 		}
-		echo '</td></tr></table>';
-		// Correct fb_xd_fragment bug in IE
-		// echo '<script>document.getElementsByTagName(\'html\')[0].style.display=\'block\';</script>';
-		// ...
-		
+		echo '</p>';
+		echo '</div></footer>';
+
 		// Keeps a row of tabs to one row, with a menu for those that do not fit - see tabs.js.
 		echo '<script src="' . versioned_asset('tabs.js') . '"></script>';
+		// The header: its menus, the drawer, the language - see new_look.js.
+		echo '<script src="' . versioned_asset('new_look.js') . '"></script>';
 		echo '<div id="dlg"></div>';
 		echo '<div id="loading"><img style="margin-top:20px;z-index:2147483647;" src="images/loading.gif" alt="' . get_label('Loading..') . '"/><h4>' . get_label('Please wait..') . '</h4></div>';
 		echo '</body></html>';
 		$this->_state = PAGE_STATE_FOOTER;
 	}
-	
-	// service functions
-	static function show_menu($menu, $id = 'menubar')
+
+	// The menu of the whole site, in the header, the drawer and the footer. Items with a submenu
+	// are the dropdowns; a NULL page in a submenu is a separator.
+	static function get_main_menu()
 	{
-		$url = substr(strtolower(get_page_name()), 1);
-		if ($id != NULL)
+		global $_profile;
+
+		$ccc = '';
+		if (isset($_REQUEST['ccc']))
 		{
-			echo '<ul id="' . $id . '" style="display:none;">';
-		}
-		else
-		{
-			echo '<ul style="display:none;">';
+			$ccc = '?ccc=' . urlencode($_REQUEST['ccc']);
 		}
 
+		$menu = array
+		(
+			new MenuItem('ratings.php' . $ccc, get_label('Ratings'), get_label('Players ratings')),
+			new MenuItem('tournaments.php' . $ccc, get_label('Tournaments'), get_label('Tournaments history')),
+			new MenuItem('series.php', get_label('Series'), get_label('Series history')),
+			new MenuItem('leagues.php' . $ccc, get_label('Leagues'), get_label('Leagues list')),
+			new MenuItem('clubs.php' . $ccc, get_label('Clubs'), get_label('Clubs list')),
+			// The games are under More: the row of the header keeps room for the words of its
+			// buttons and for the field of the search.
+			new MenuItem('#more', get_label('More'), NULL, array
+			(
+				new MenuItem('games.php' . $ccc, get_label('Games'), get_label('List of all played games')),
+				new MenuItem('events.php' . $ccc, get_label('Events'), get_label('Events history')),
+				new MenuItem('broadcasts.php', get_label('Broadcasts'), get_label('Broadcasts from various events.')),
+				new MenuItem('seatings.php', get_label('Seatings'), get_label('Seating arrangements')),
+				new MenuItem(NULL, get_label('Reports'), NULL),
+				new MenuItem('stats.php' . $ccc, get_label('General stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
+				new MenuItem('by_numbers.php' . $ccc, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
+				new MenuItem('nominations.php' . $ccc, get_label('Nomination winners'), get_label('Custom nomination winners. For example who had most warnings, or who was checked by sheriff most often.')),
+				new MenuItem('referees.php' . $ccc, get_label('Referees'), get_label('Referees statistics')),
+				new MenuItem('competition.php' . $ccc, get_label('Competition chart'), get_label('Competition chart at the top of the rating.')),
+				new MenuItem(NULL, get_label('Resources'), NULL),
+				new MenuItem('rules.php', get_label('Rulebook'), get_label('Rules of the game in [0]', PRODUCT_NAME)),
+				new MenuItem('photo_albums.php' . $ccc, get_label('Photos'), get_label('Photo albums')),
+				new MenuItem('videos.php' . $ccc, get_label('Videos'), get_label('Videos from various events.')),
+			)),
+		);
+
+		// What only an administrator manages is not in this menu: it is the menu "≡" on the band of
+		// every page of the whole site - see get_admin_menu().
+
+		// A page picked from the menu of the site starts the way over: bck=0 empties the list the
+		// button "Back" goes through (see include/session.php), so it does not lead back into
+		// wherever one happened to be before.
 		foreach ($menu as $item)
 		{
-			echo '<li';
-			if (is_null($item->page))
+			$item->page = PageBase::menu_url($item->page);
+			if (!is_null($item->submenu))
 			{
-				echo ' type="separator">';
+				foreach ($item->submenu as $sub)
+				{
+					$sub->page = PageBase::menu_url($sub->page);
+				}
+			}
+		}
+		return $menu;
+	}
+
+	private static function menu_url($page)
+	{
+		if (is_null($page) || $page == '' || $page[0] == '#')
+		{
+			return $page;
+		}
+		return $page . (strpos($page, '?') === false ? '?' : '&') . 'bck=0';
+	}
+
+	// Is this item the page being shown? Compares the script names, not the parameters.
+	private static function is_current_page($page)
+	{
+		if (is_null($page) || $page == '' || $page[0] == '#')
+		{
+			return false;
+		}
+		$script = basename(strtolower(get_page_name()));
+		$pos = strpos($page, '?');
+		$item_script = strtolower($pos === false ? $page : substr($page, 0, $pos));
+		return $item_script == $script;
+	}
+
+	private static function is_current_menu($item)
+	{
+		if (PageBase::is_current_page($item->page))
+		{
+			return true;
+		}
+		if (!is_null($item->submenu))
+		{
+			foreach ($item->submenu as $sub)
+			{
+				if (PageBase::is_current_page($sub->page))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static function show_menu_link($item, $class = NULL)
+	{
+		echo '<a href="' . $item->page . '"';
+		if ($class != NULL)
+		{
+			echo ' class="' . $class . '"';
+		}
+		if ($item->title != NULL)
+		{
+			echo ' title="' . htmlspecialchars($item->title, ENT_QUOTES) . '"';
+		}
+		if ($item->new_window)
+		{
+			echo ' target="_blank"';
+		}
+		if (PageBase::is_current_page($item->page))
+		{
+			echo ' aria-current="page"';
+		}
+		echo '><span>' . $item->text . '</span></a>';
+	}
+
+	// The items of a dropdown: links, and separators that may carry the name of the group after them.
+	private static function show_dropdown_items($submenu)
+	{
+		$first = true;
+		foreach ($submenu as $sub)
+		{
+			if (is_null($sub->page))
+			{
+				if (!$first)
+				{
+					echo '<div class="menu-sep" role="separator"></div>';
+				}
+				if (!empty($sub->text))
+				{
+					echo '<div class="menu-label">' . $sub->text . '</div>';
+				}
 			}
 			else
 			{
-				if (strpos($item->page, $url) !== false)
+				PageBase::show_menu_link($sub);
+			}
+			$first = false;
+		}
+	}
+
+	// A row of links with dropdowns: the header's navigation, and the tabs of the clubs, events,
+	// tournaments... (see show_menu()).
+	static function show_nav_items($menu)
+	{
+		foreach ($menu as $item)
+		{
+			if (is_null($item->page))
+			{
+				continue;
+			}
+			if (is_null($item->submenu))
+			{
+				PageBase::show_menu_link($item);
+				continue;
+			}
+			echo '<div class="nav-more' . (PageBase::is_current_menu($item) ? ' is-active' : '') . '">';
+			echo '<button type="button" aria-expanded="false">' . $item->text . PageBase::icon('chevron') . '</button>';
+			echo '<div class="menu" hidden>';
+			PageBase::show_dropdown_items($item->submenu);
+			echo '</div></div>';
+		}
+	}
+
+	// The menu on a narrow screen. "More" exists only because the row of the header has no room: in the
+	// drawer, which has, its first items join the sections of the site, and each label inside it -
+	// "Reports", "Resources", "Management" - starts a group of its own.
+	private static function show_drawer_items($menu)
+	{
+		echo '<div class="drawer-group">';
+		echo '<a class="dl" href="index.php"><span>' . get_label('Home') . '</span></a>';
+		foreach ($menu as $item)
+		{
+			if (!is_null($item->page) && is_null($item->submenu))
+			{
+				PageBase::show_menu_link($item, 'dl');
+			}
+		}
+		foreach ($menu as $item)
+		{
+			if (is_null($item->submenu))
+			{
+				continue;
+			}
+			// The items of "More" before its first label are sections of the site like the others;
+			// any other submenu opens a group under its own name.
+			if ($item->page != '#more')
+			{
+				echo '</div><div class="drawer-group"><div class="drawer-label">' . $item->text . '</div>';
+			}
+			foreach ($item->submenu as $sub)
+			{
+				if (!is_null($sub->page))
 				{
-					echo ' class="ui-state-disabled"';
+					PageBase::show_menu_link($sub, 'dl');
 				}
-				echo '><a href="' . $item->page . '"';
-				if ($item->title != NULL)
+				else if (!empty($sub->text))
 				{
-					echo ' title="' . $item->title . '"';
-				}
-				if ($item->new_window)
-				{
-					echo ' target="_blank"';
-				}
-				echo '>' . $item->text . '</a>';
-				if ($item->submenu != NULL)
-				{
-					PageBase::show_menu($item->submenu, NULL);
+					echo '</div><div class="drawer-group"><div class="drawer-label">' . $sub->text . '</div>';
 				}
 			}
-			echo '</li>';
 		}
-		echo '</ul>';
+		echo '</div>';
 	}
-	
+
+	private static function show_lang_switch()
+	{
+		global $_lang;
+
+		echo '<div class="lang" role="group" aria-label="' . get_label('Language') . '">';
+		$lang = LANG_NO;
+		while (($lang = get_next_lang($lang, LANG_ALL_VISUAL)) != LANG_NO)
+		{
+			$code = get_lang_code($lang);
+			echo '<button type="button" onclick="mr.browserLangChange(\'' . $code . '\')" aria-pressed="' . ($lang == $_lang ? 'true' : 'false') . '" title="' . get_lang_str($lang) . '">' . get_short_lang_str($lang) . '</button>';
+		}
+		echo '</div>';
+	}
+
+	// The search of the header: a dialog with one field, filled as one types from
+	// api/control/search.php by new_look.js. The words the script needs are given to it here, in
+	// the language of the page.
+	private static function show_search_dialog()
+	{
+		$words = array(
+			'player' => get_label('Players'),
+			'club' => get_label('Clubs'),
+			'tournament' => get_label('Tournaments'),
+			'league' => get_label('Leagues'),
+			'series' => get_label('Series'),
+			'none' => get_label('Nothing found.'),
+			'short' => get_label('Type at least two letters.'),
+			'error' => get_label('The search failed. Please try again.'));
+		echo '<div class="search-dlg" id="search" hidden data-words="' . htmlspecialchars(json_encode($words), ENT_QUOTES, 'UTF-8') . '">';
+		echo '<div class="drawer-scrim" data-close></div>';
+		echo '<div class="search-box" role="dialog" aria-modal="true" aria-label="' . get_label('Search') . '">';
+		echo '<div class="search-field">' . PageBase::icon('search');
+		echo '<input type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" spellcheck="false"';
+		echo ' placeholder="' . get_label('Find a player, club or tournament') . '" aria-label="' . get_label('Find a player, club or tournament') . '">';
+		echo '<button type="button" class="search-close" data-close aria-label="' . get_label('Close') . '">Esc</button></div>';
+		echo '<ul class="search-results" id="search-results" role="listbox" aria-label="' . get_label('Search') . '"></ul>';
+		echo '<div class="search-hint">' . get_label('[0] to choose, Enter to open, Esc to close', '&uarr;&darr;') . '</div>';
+		echo '</div></div>';
+	}
+
+	// The few line icons the header needs, drawn inline so that they take the colour of the text.
+	static function icon($name)
+	{
+		switch ($name)
+		{
+		case 'search':
+			$path = '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>';
+			break;
+		case 'play':
+			$path = '<path d="M7 5v14l11-7z"/>';
+			break;
+		case 'user':
+			$path = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>';
+			break;
+		case 'menu':
+			$path = '<path d="M4 7h16M4 12h16M4 17h16"/>';
+			break;
+		case 'close':
+			$path = '<path d="M6 6l12 12M18 6L6 18"/>';
+			break;
+		case 'chevron':
+			$path = '<path d="M6 9l6 6 6-6"/>';
+			break;
+		case 'chev-l':
+			$path = '<path d="M15 6l-6 6 6 6"/>';
+			break;
+		case 'chev-r':
+			$path = '<path d="M9 6l6 6-6 6"/>';
+			break;
+		case 'cal':
+			$path = '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
+			break;
+		case 'pin':
+			$path = '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>';
+			break;
+		case 'users':
+			$path = '<circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19.5c0-3.3 2.8-5.3 6.2-5.3s6.2 2 6.2 5.3"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17.6 14.5c2.2.6 3.6 2.4 3.6 5"/>';
+			break;
+		case 'layers':
+			$path = '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>';
+			break;
+		case 'trophy':
+			$path = '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8.5 20.5h7"/>';
+			break;
+		case 'link':
+			$path = '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>';
+			break;
+		case 'coin':
+			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-1-1.6-1.6-2.8-1.6-1.6 0-2.8.9-2.8 2.2 0 3 5.8 1.5 5.8 4.4 0 1.3-1.3 2.2-3 2.2-1.3 0-2.5-.6-3-1.7M12 6v1.6M12 16.4V18"/>';
+			break;
+		case 'lang':
+			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/>';
+			break;
+		case 'status':
+			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
+			break;
+		case 'video':
+			$path = '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>';
+			break;
+		case 'photo':
+			$path = '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.5-4.5-8 8"/>';
+			break;
+		case 'plus':
+			$path = '<path d="M12 5v14M5 12h14"/>';
+			break;
+		case 'globe':
+			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/>';
+			break;
+		default:
+			return '';
+		}
+		return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' . $path . '</svg>';
+	}
+
+	// The menu of a club, an event, a tournament... shown as the row of tabs under its name.
+	// $id is kept for the callers; nothing looks for it any more.
+	static function show_menu($menu, $id = 'menubar')
+	{
+		echo '<nav class="tabs"><div class="tabs-inner">';
+		PageBase::show_nav_items($menu);
+		echo '</div></nav>';
+	}
+
+	// What a piece of code prints, as a string - for the parts of an entity's heading drawn by
+	// functions that print (Picture::show, the buttons of a club or a tournament).
+	static function capture($print)
+	{
+		ob_start();
+		try
+		{
+			$print();
+		}
+		catch (Exception $e)
+		{
+			ob_end_clean();
+			throw $e;
+		}
+		return ob_get_clean();
+	}
+
+	// The site a web address is on, for showing the address short: "mafiaclub.com".
+	static function url_host($url)
+	{
+		$host = parse_url($url, PHP_URL_HOST);
+		if (empty($host))
+		{
+			return $url;
+		}
+		return preg_replace('#^www\.#', '', $host);
+	}
+
+	// A small picture with a name, linking to its page: the club of a tournament, the series it
+	// is in. $name defaults to the picture's own.
+	static function entity_link($pic, $name = NULL, $url = NULL)
+	{
+		if (is_null($name))
+		{
+			$name = $pic->title();
+		}
+		if (is_null($url))
+		{
+			$url = $pic->hyperlink();
+		}
+		return '<a class="ent" href="' . $url . '">' . PageBase::capture(function() use ($pic) { $pic->show(ICONS_DIR, false, 22, 22); }) . '<span>' . $name . '</span></a>';
+	}
+
+	// The menu "≡" on the band and on the cards of the lists: the buttons of an entity - edit,
+	// delete, play the game... - as its first items, each with the picture it had and its title for
+	// the words; after them the page it is prepared or managed on ($lead, a MenuItem or NULL); and
+	// after that the pages it is managed on ($items, MenuItems as in a dropdown: a NULL page is a
+	// separator, with the name of the group after it if it has text). Each group apart from the
+	// next by a line. $buttons is what the show_*_buttons() functions print: <button onclick="..."
+	// title="..."><img src="images/..."></button> each, and a transparent picture holding the place
+	// when there is none. Anything else in it - not a button of that shape - is returned as it is,
+	// before the menu. '' when there is nothing at all.
+	//
+	// The menu is opened from the lists as well as from the page of the entity, so every page it
+	// leads to leads back (bck=1).
+	static function manage_menu($buttons, $items, $lead = NULL)
+	{
+		$rest = trim(preg_replace('#<img src="images/transp.png"[^>]*>#', '', $buttons));
+		$list = '';
+		// The page the entity is prepared or managed on has the fields of the entity as its first
+		// tab, so the button that edited them in a dialog goes.
+		if (!is_null($lead))
+		{
+			$rest = preg_replace('#<button\b[^>]*\bonclick="mr\.edit[A-Za-z]*\([^>]*>\s*<img\b[^>]*\bsrc="images/edit\.png"[^>]*>\s*</button>#', '', $rest);
+		}
+		if (preg_match_all('#<button\b([^>]*)>\s*<img\b[^>]*\bsrc="images/([^"]+)"[^>]*>\s*</button>#', $rest, $matches, PREG_SET_ORDER))
+		{
+			foreach ($matches as $m)
+			{
+				if (!preg_match('#\bonclick="([^"]*)"#', $m[1], $onclick))
+				{
+					continue;
+				}
+				$title = preg_match('#\btitle="([^"]*)"#', $m[1], $t) ? $t[1] : '';
+				$list .= '<button type="button" role="menuitem" onclick="this.closest(\'details\').open = false; ' . $onclick[1] . '"><img src="images/' . $m[2] . '" alt="">' . $title . '</button>';
+				$rest = str_replace($m[0], '', $rest);
+			}
+		}
+		$rest = trim($rest);
+
+		$current = false;
+		if (!is_null($lead))
+		{
+			if ($list != '')
+			{
+				$list .= '<div class="menu-sep" role="separator"></div>';
+			}
+			ob_start();
+			PageBase::show_dropdown_items(array(PageBase::menu_item_back($lead)));
+			$list .= ob_get_clean();
+			$current = PageBase::is_current_page($lead->page);
+		}
+		if (count($items) > 0)
+		{
+			if ($list != '')
+			{
+				$list .= '<div class="menu-sep" role="separator"></div>';
+			}
+			$back_items = array();
+			foreach ($items as $item)
+			{
+				$back_items[] = PageBase::menu_item_back($item);
+				$current = $current || PageBase::is_current_page($item->page);
+			}
+			ob_start();
+			PageBase::show_dropdown_items($back_items);
+			$list .= ob_get_clean();
+		}
+		if ($list == '')
+		{
+			return $rest;
+		}
+		$label = get_label('Management');
+		return $rest . '<details class="row-menu eh-menu' . ($current ? ' is-active' : '') . '"><summary title="' . $label . '" aria-label="' . $label . '">' . PageBase::icon('menu') . '</summary><div class="rm-list" role="menu">' . $list . '</div></details>';
+	}
+
+	// A copy of a link of a menu that leads back to where it was followed from (bck=1) - unless it
+	// says where it goes back to itself, or is no page (a separator, an anchor, a script).
+	private static function menu_item_back($item)
+	{
+		$page = $item->page;
+		if (is_null($page) || $page == '' || $page[0] == '#' || stripos($page, 'javascript:') === 0 || preg_match('#[?&]bck=#', $page))
+		{
+			return $item;
+		}
+		$copy = clone $item;
+		$copy->page = $page . (strpos($page, '?') === false ? '?' : '&') . 'bck=1';
+		return $copy;
+	}
+	// Whose a thing of each kind can be for the user looking: for an event, a tournament, a series and
+	// an address the clubs - and for a series the leagues - where they may make one, as array('c12' =>
+	// name, 'l3' => name); NULL for a club and a league, which are nobody's. A kind with an empty list
+	// cannot be made. create.php offers what this says, and the buttons that lead to it are shown
+	// by it - see create_button().
+	private static $create_owners = NULL;
+	static function create_owners($type)
+	{
+		global $_profile, $_lang;
+
+		if ($_profile == NULL)
+		{
+			return array();
+		}
+		if (is_null(PageBase::$create_owners))
+		{
+			$referee_clubs = array();
+			$manager_clubs = array();
+			foreach ($_profile->clubs as $club)
+			{
+				if (($club->club_flags & CLUB_FLAG_CLOSED) != 0)
+				{
+					continue;
+				}
+				if (($club->flags & (USER_PERM_REFEREE | USER_PERM_MANAGER)) != 0)
+				{
+					$referee_clubs['c' . $club->id] = $club->name;
+				}
+				if (($club->flags & USER_PERM_MANAGER) != 0)
+				{
+					$manager_clubs['c' . $club->id] = $club->name;
+				}
+			}
+			$leagues = array();
+			if ($_profile->is_admin())
+			{
+				$query = new DbQuery('SELECT l.id, n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ' . $_lang . ') <> 0 WHERE (l.flags & ' . LEAGUE_FLAG_CLOSED . ') = 0 ORDER BY n.name');
+			}
+			else
+			{
+				$query = new DbQuery('SELECT l.id, n.name FROM league_managers m JOIN leagues l ON l.id = m.league_id JOIN names n ON n.id = l.name_id AND (n.langs & ' . $_lang . ') <> 0 WHERE m.user_id = ? AND (m.flags & ' . USER_PERM_MANAGER . ') <> 0 AND (l.flags & ' . LEAGUE_FLAG_CLOSED . ') = 0 ORDER BY n.name', $_profile->user_id);
+			}
+			while ($row = $query->next())
+			{
+				list($league_id, $league_name) = $row;
+				$leagues['l' . $league_id] = $league_name;
+			}
+			PageBase::$create_owners = array(
+				'event' => $referee_clubs,
+				'tournament' => $manager_clubs,
+				'series' => $leagues + $manager_clubs,
+				'club' => NULL,
+				'league' => NULL,
+				'address' => $referee_clubs);
+		}
+		return array_key_exists($type, PageBase::$create_owners) ? PageBase::$create_owners[$type] : array();
+	}
+
+	// "Create a tournament" - a button on the band, left of its menu "≡", leading to create.php. Shown
+	// only where create.php would make it: $owner ('c12', 'l3') is whose it is to be, and where the
+	// user may not make one for that owner there is no button. $params fill the form in from where the
+	// button is - the series a tournament goes into, the address of a game day, the league a club
+	// joins; see create.php.
+	static function create_button($type, $owner = NULL, $params = array())
+	{
+		global $_profile;
+
+		if ($_profile == NULL)
+		{
+			return '';
+		}
+		$owners = PageBase::create_owners($type);
+		if (!is_null($owners) && (count($owners) == 0 || (!is_null($owner) && !isset($owners[$owner]))))
+		{
+			return '';
+		}
+		$url = 'create.php?bck=1&type=' . $type;
+		if (!is_null($owner))
+		{
+			$url .= '&owner=' . $owner;
+		}
+		foreach ($params as $name => $value)
+		{
+			$url .= '&' . $name . '=' . (int)$value;
+		}
+		switch ($type)
+		{
+			case 'league':
+				$text = get_label('Create league');
+				break;
+			case 'series':
+				$text = get_label('Create [0]', get_label('sеriеs'));
+				break;
+			default:
+				$text = get_label('Create [0]', get_label($type));
+				break;
+		}
+		return '<a class="btn eh-create" href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">' . PageBase::icon('plus') . '<span>' . $text . '</span></a>';
+	}
+
+	// What a page of an entity offers to create, on its band left of the menu "≡" - "Create a
+	// tournament" on the tournaments of a club. See create_button().
+	protected function create_action()
+	{
+		return '';
+	}
+
+	// The pages of the whole site only an administrator manages: the menu "≡" of the band of every
+	// page that is not one of an entity (see show_title()).
+	static function get_admin_menu()
+	{
+		global $_profile;
+
+		if ($_profile == NULL || !$_profile->is_admin())
+		{
+			return array();
+		}
+		$ccc = '';
+		if (isset($_REQUEST['ccc']))
+		{
+			$ccc = '?ccc=' . urlencode($_REQUEST['ccc']);
+		}
+		return array
+		(
+			new MenuItem('users.php' . $ccc, get_label('Users'), get_label('Manage [0] users', PRODUCT_NAME)),
+			new MenuItem('pairs.php' . $ccc, get_label('Pairs'), get_label('Global pair policies')),
+			new MenuItem('countries.php' . $ccc, get_label('Countries'), get_label('Manage countries')),
+			new MenuItem('cities.php' . $ccc, get_label('Cities'), get_label('Manage cities')),
+			new MenuItem('currencies.php' . $ccc, get_label('Currencies'), get_label('Manage currencies')),
+			new MenuItem(NULL, NULL, NULL),
+			new MenuItem('scorings.php' . $ccc, get_label('Rules'), get_label('Game rules and scoring systems of [0]', PRODUCT_NAME)),
+			new MenuItem('sounds.php' . $ccc, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.')),
+			new MenuItem(NULL, NULL, NULL),
+			new MenuItem('game_issues.php' . $ccc, get_label('Game issues'), get_label('List of the games that have issues.')),
+			new MenuItem('game_bugs.php' . $ccc, get_label('Game bugs'), get_label('List of the bug reports in the game.')),
+			new MenuItem('duplicated_games.php' . $ccc, get_label('Duplicated games'), get_label('Search for duplicated games suspects.')),
+			new MenuItem('duplicated_users.php' . $ccc, get_label('Duplicated users'), get_label('Merge duplicated user accounts.')),
+			new MenuItem(NULL, NULL, NULL),
+			new MenuItem('repairs.php' . $ccc, get_label('Repairs'), get_label('Repairing broken things')),
+			new MenuItem('maintenance_tasks.php' . $ccc, get_label('Maintenance tasks'), get_label('Manage recuring maintanance scripts')),
+			new MenuItem('log.php' . $ccc, get_label('Log'), get_label('Log')),
+		);
+	}
+
+	// The heading of a club, an event, a tournament, a series, a league, a player or an address on
+	// the band: where it is on the site, its picture and name, a line of facts about it, what can
+	// be done with it, and its tabs. $h is an EntityHeader.
+	protected function show_entity_header($h, $menu)
+	{
+		echo '<div class="eh-top"><nav class="crumbs" aria-label="' . get_label('Breadcrumb') . '">';
+		if (!empty($h->section))
+		{
+			echo '<a href="' . $h->section_url . '">' . $h->section . '</a>' . PageBase::icon('chev-r');
+		}
+		// The name of the page after the name of the entity - unless this is its main page, the
+		// first of its tabs, where the name says it all.
+		$main_page = count($menu) > 0 ? basename(parse_url($menu[0]->page, PHP_URL_PATH)) : '';
+		if (!empty($this->_title) && $this->_title != $h->name && $main_page != '' && $main_page != basename($_SERVER['SCRIPT_NAME']))
+		{
+			echo '<a href="' . $menu[0]->page . '">' . $h->name . '</a>' . PageBase::icon('chev-r') . '<span aria-current="page">' . $this->_title . '</span>';
+		}
+		else
+		{
+			echo '<span aria-current="page">' . $h->name . '</span>';
+		}
+		echo '</nav>';
+		show_back_button();
+		echo '</div>';
+
+		echo '<header class="eh' . ($h->off ? ' is-off' : '') . '">';
+		echo '<div class="eh-art' . ($h->round ? ' round' : '') . ($h->cover ? ' cover' : '') . '">' . $h->art . '</div>';
+		echo '<div class="eh-main"><h1>' . $h->name . '</h1>';
+		if (!empty($h->sub))
+		{
+			echo '<p class="eh-sub">' . $h->sub . '</p>';
+		}
+		echo '</div>';
+
+		// What can be done with the entity - its buttons (edit, delete...) and the pages it is managed
+		// on, the tab "Management" of old - is one menu "≡" beside the name rather than a row of icons
+		// and a tab. See manage_menu().
+		$manage = array();
+		$tabs = array();
+		foreach ($menu as $item)
+		{
+			if (!is_null($item->submenu) && $item->text == get_label('Management'))
+			{
+				$manage = $item->submenu;
+			}
+			else
+			{
+				$tabs[] = $item;
+			}
+		}
+		$menu = $tabs;
+		$actions = $this->create_action() . PageBase::manage_menu($h->actions, $manage, $h->prep);
+		if (!empty($h->side) || !empty($actions))
+		{
+			echo '<div class="eh-side">' . $h->side;
+			if (!empty($actions))
+			{
+				echo '<div class="eh-actions">' . $actions . '</div>';
+			}
+			echo '</div>';
+		}
+		if (count($h->facts) > 0)
+		{
+			echo '<dl class="eh-facts">';
+			foreach ($h->facts as $fact)
+			{
+				echo '<div><dt>' . PageBase::icon($fact[0]) . '</dt><dd>' . $fact[1] . '</dd></div>';
+			}
+			echo '</dl>';
+		}
+		echo '</header>';
+
+		if (count($menu) > 0)
+		{
+			PageBase::show_menu($menu);
+		}
+	}
+
 	// virtual section these functions should be overriden
 	protected function prepare()
 	{
@@ -459,14 +1172,22 @@ class PageBase
 	
 	protected function standard_title()
 	{
-		return '<h3>' . $this->_title . '</h3>';
+		// The titles are written as sentences - "Ratings." - for the title of the window; a heading
+		// on the band goes without the full stop. Only a single one goes: "..." stays.
+		$title = $this->_title;
+		if (substr($title, -1) == '.' && substr($title, -2) != '..')
+		{
+			$title = substr($title, 0, -1);
+		}
+		return '<h1>' . $title . '</h1>';
 	}
 	
 	protected function show_title()
 	{
-		echo '<table class="head" width="100%"><tr><td>' . $this->standard_title() . '</td><td align="right" valign="top">';
+		echo '<div class="page-hd"><div>' . $this->standard_title() . '</div><div class="page-hd-side">';
+		echo '<div class="page-hd-acts">' . PageBase::manage_menu('', PageBase::get_admin_menu()) . '</div>';
 		show_back_button();
-		echo '</td></tr></table>';	
+		echo '</div></div>';
 	}
 	
 	protected function show_body()
@@ -674,6 +1395,38 @@ class MenuItem
 		$this->text = $text;
 		$this->submenu = $submenu;
 		$this->new_window = $new_window;
+	}
+}
+
+// What PageBase::show_entity_header() draws. Everything that is html is printed as it is.
+class EntityHeader
+{
+	public $section;          // the part of the site the entity is listed in, for the crumbs
+	public $section_url;
+	public $name;
+	public $art = '';         // the picture
+	public $round = false;    // a person's picture is round
+	public $cover = false;    // the art is a cover (card_cover()), wider than a logo
+	public $sub = '';         // a line under the name: where it is up to, its stars
+	public $facts = array();  // array(icon, html) each, see fact()
+	public $side = '';        // to the right of the name: a rating, a button to apply
+	public $actions = '';     // the icon buttons of the managers
+	public $prep = NULL;      // a MenuItem: the page it is prepared or managed on, first in its menu "≡"
+	public $off = false;      // closed or canceled
+
+	function __construct($name, $section, $section_url)
+	{
+		$this->name = $name;
+		$this->section = $section;
+		$this->section_url = $section_url;
+	}
+
+	function fact($icon, $html)
+	{
+		if (!is_null($html) && $html !== '')
+		{
+			$this->facts[] = array($icon, $html);
+		}
 	}
 }
 

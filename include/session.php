@@ -486,8 +486,14 @@ function login($user_id, $remember = 1)
 	remember_user($remember);
 	
 	session_unset();
-	// Assign variables to session
-	session_regenerate_id(true);
+	// A new session id for the one who logged in, the old one thrown away. Throwing it away can
+	// fail - on Windows the file of a session cannot be deleted while another request of the same
+	// browser holds it open - and then PHP leaves the id as it was. The id changes all the same;
+	// the old file is left to the garbage collector of sessions.
+	if (!@session_regenerate_id(true))
+	{
+		session_regenerate_id(false);
+	}
 	
 	$_SESSION['profile'] = $_profile;
 	$_SESSION['lang_code'] = get_lang_code($_lang);
@@ -920,7 +926,7 @@ function get_back_tab_id()
 
 	if (!headers_sent())
 	{
-		setcookie(BACK_TAB_COOKIE, $id, 0, '/');
+		setcookie(BACK_TAB_COOKIE, $id, 0, get_cookie_path());
 	}
 	$_back_tab_id = $id;
 	return $id;
@@ -937,8 +943,8 @@ function show_back_tab_script()
 {
 	$id = get_back_tab_id();
 	echo '<script>(function(){';
-	echo 'var n="' . BACK_TAB_COOKIE . '",t="' . $id . '";';
-	echo 'function s(v){document.cookie=n+"="+v+";path=/"+(v?"":";max-age=0");}';
+	echo 'var n="' . BACK_TAB_COOKIE . '",t="' . $id . '",p="' . get_cookie_path() . '";';
+	echo 'function s(v){document.cookie=n+"="+v+";path="+p+(v?"":";max-age=0");}';
 	echo 's("");';
 	echo 'window.addEventListener("pageshow",function(){s("");});';
 	// Still here a few seconds later means the page was not left after all (the leaving was cancelled,

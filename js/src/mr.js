@@ -469,13 +469,8 @@ var mr = new function()
 			if (now)
 				url += '&now=1';
 			
-			dlg.form(url, function(obj)
-			{
-				if (!now && isSet(obj.mailing))
-					dlg.form("form/event_mailing_create.php?events=" + obj.events + '&type=' + obj.mailing, refr, 500, refr);
-				else
-					refr();
-			});
+			// The invitation is not offered by itself: it is made on the tab of the mailings.
+			dlg.form(url, refr);
 		}
 		else
 			dlg.infoForm("form/event_create_select_club.php?now=" + (now ? 1 : 0));
@@ -490,7 +485,7 @@ var mr = new function()
 	{
 		json.post("api/ops/event.php", { op: "restore", event_id: id }, function(obj)
 		{
-			dlg.form("form/event_mailing_create.php?events=" + id + '&type=4', refr, 500, refr);
+			dlg.form("form/event_mailing_create.php?events=" + id + '&type=4', refr, 640, refr);
 		});
 	}
 
@@ -501,17 +496,9 @@ var mr = new function()
 
 	this.editEvent = function(id)
 	{
-		dlg.form("form/event_edit.php?event_id=" + id, function(obj)
-		{
-			if (isSet(obj.mailing))
-			{
-				dlg.form("form/event_mailing_create.php?events=" + id + '&type=' + obj.mailing, refr, 500, refr);
-			}
-			else
-			{
-				refr();
-			}
-		});
+		// A change of the time or the address is not told to the players by itself: a mailing is
+		// made on the tab of the mailings, when it is wanted.
+		dlg.form("form/event_edit.php?event_id=" + id, refr);
 	}
 
 	this.createEventMailing = function(events, mailingType)
@@ -519,14 +506,14 @@ var mr = new function()
 		var url = "form/event_mailing_create.php?events=" + events;
 		if (isNumber(mailingType))
 		{
-			url += mailingType;
+			url += '&type=' + mailingType;
 		}
-		dlg.form(url, refr, 500, refr);
+		dlg.form(url, refr, 640, refr);
 	}
 	
 	this.editEventMailing = function(mailingId)
 	{
-		dlg.form('form/event_mailing_edit.php?mailing_id=' + mailingId, refr, 500);
+		dlg.form('form/event_mailing_edit.php?mailing_id=' + mailingId, refr, 640);
 	}
 	
 	this.deleteEventMailing = function(mailingId)
@@ -1211,7 +1198,7 @@ var mr = new function()
 	
 	this.watchGameVideo = function(gameId)
 	{
-		dlg.page("form/game_video.php?game=" + gameId);
+		dlg.infoForm("form/game_video.php?game=" + gameId);
 	}
 	
 	this.fiimGameForm = function(gameId)
@@ -1333,17 +1320,17 @@ var mr = new function()
 	
 	this.eventUserPhoto = function(userId, eventId)
 	{
-		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&event_id=" + eventId, 400);
+		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&event_id=" + eventId, 560);
 	}
 	
 	this.tournamentUserPhoto = function(userId, tournamentId)
 	{
-		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&tournament_id=" + tournamentId, 400);
+		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&tournament_id=" + tournamentId, 560);
 	}
 	
 	this.clubUserPhoto = function(userId, clubId)
 	{
-		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&club_id=" + clubId, 400);
+		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&club_id=" + clubId, 560);
 	}
 	
 	this.editUser = function(userId)

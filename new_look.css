@@ -1,0 +1,2137 @@
+/* ==========================================================================
+   Mafia Ratings - the new look (from the v3 design preview).
+   Light-blue desk, white data sheets, navy ink, one warm accent: the stencil
+   red of the logo. Golos Text for every word (Cyrillic-native), Oswald
+   (condensed, uppercase) for display type, ranks and big numbers. A dark navy
+   band carries the title of every page; the content sits on sheets below it.
+
+   Loaded after desktop.css and common.css: the second half of this file
+   restyles the markup every page already has (bordered tables, rows dark and
+   darker, buttons, inputs, jQuery UI dialogs) inside .nl, the sheet of the page.
+   ========================================================================== */
+
+@font-face { font-family: "Golos Text"; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(fonts/golos-cyrillic-ext.woff2) format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
+@font-face { font-family: "Golos Text"; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(fonts/golos-cyrillic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Golos Text"; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(fonts/golos-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Golos Text"; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(fonts/golos-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(fonts/oswald-cyrillic.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(fonts/oswald-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(fonts/oswald-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --sky:        #EBF1F8;
+  --sky-deep:   #D8E4F0;
+  --paper:      #FFFFFF;
+  --frost:      #F3F7FB;
+
+  --ink:        #13233A;
+  --ink-soft:   #2C3D55;
+  --slate:      #516580;
+  --mist:       #8193A8;
+  --rule:       #D6E0EB;
+  --rule-soft:  #EDF1F6;
+  --rule-strong:#BCCADA;
+
+  --night:      #0B1422;
+  --night-2:    #121F35;
+  --night-3:    #1A2B47;
+  --night-line: rgba(255, 255, 255, 0.10);
+  --night-text: #EAF0F8;
+  --night-dim:  #A3B4CB;
+
+  --red:        #C8232C;
+  --red-hi:     #E0343C;
+  --red-soft:   #FCECEC;
+  --red-glow:   rgba(200, 35, 44, 0.42);
+  --link:       #1C56B8;
+  --link-soft:  #E7EFFC;
+
+  --up:         #11794A;  --up-soft:   #E2F3E9;
+  --down:       #C0301B;  --down-soft: #FCEAE6;
+  --gold:       #9A6B05;
+
+  --font: "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Oswald", "Golos Text", system-ui, sans-serif;
+
+  --hd-h: 60px;
+  --r-sheet: 16px;
+  --r-ctl: 9px;
+  --gutter: 16px;
+  --maxw: 1240px;
+  --shadow-card: 0 1px 2px rgba(11, 20, 34, .05), 0 12px 32px -16px rgba(11, 20, 34, .25);
+  --shadow-pop: 0 18px 50px -20px rgba(11, 20, 34, .45);
+}
+@media (min-width: 640px) { :root { --gutter: 24px; } }
+@media (min-width: 1080px) { :root { --hd-h: 68px; --gutter: 32px; } }
+
+/* =================================================================== base */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--hd-h) + 12px); }
+body {
+  margin: 0;
+  font: 400 14px/1.5 var(--font);
+  color: var(--ink);
+  background: var(--sky);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+body.is-locked { overflow: hidden; }
+main { flex: 1 0 auto; }
+main:focus { outline: none; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--red); }
+:focus-visible { outline: 2.5px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: 12px; top: -48px; z-index: 100; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: var(--r-ctl); }
+.skip:focus { top: 10px; color: #fff; }
+
+.wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); }
+.ic { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* =================================================================== header */
+
+.hd {
+  position: sticky; top: 0; z-index: 40;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(11,20,34,.06), 0 8px 24px -18px rgba(11,20,34,.35);
+}
+.hd .wrap { height: var(--hd-h); display: flex; align-items: center; gap: 18px; }
+.hd-lock img { width: 32px; height: 32px; }
+
+.brand { display: inline-flex; align-items: baseline; gap: .28em; padding: 4px 0; flex: none;
+  font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height: 1; letter-spacing: .03em;
+  text-transform: uppercase; white-space: nowrap; color: var(--ink); }
+.brand:hover { color: var(--ink); }
+.brand .wm-b { color: var(--red); }
+.brand:hover .wm-b { color: var(--red-hi); }
+@media (min-width: 1080px) { .brand { font-size: 25px; } }
+@media (max-width: 419px) { .brand { font-size: 19px; } }
+
+.nav { display: none; align-self: stretch; align-items: stretch; gap: 2px; margin-left: 4px; }
+@media (min-width: 1080px) { .nav { display: flex; } }
+.nav > a, .nav > .nav-more > button {
+  position: relative; display: flex; align-items: center; gap: 4px; padding: 0 11px;
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; font-size: 15px;
+  color: var(--ink-soft); background: none; border: 0; cursor: pointer;
+}
+.nav > a:hover, .nav > .nav-more > button:hover { color: var(--red); }
+.nav > a[aria-current], .nav > .nav-more.is-active > button { color: var(--ink); }
+.nav > a[aria-current]::after, .nav > .nav-more.is-active > button::after {
+  content: ""; position: absolute; left: 11px; right: 11px; bottom: 0; height: 3px;
+  background: var(--red); border-radius: 3px 3px 0 0; box-shadow: 0 -2px 10px var(--red-glow);
+}
+
+.nav-more { position: relative; display: flex; }
+.nav-more > button .ic { width: 14px; height: 14px; transition: transform .15s; }
+.nav-more > button[aria-expanded="true"] .ic { transform: rotate(180deg); }
+
+/* dropdowns: header menus, user menu, the tabs' submenus */
+.menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 230px; max-height: 75vh; overflow-y: auto; padding: 6px;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; text-align: left;
+  box-shadow: 0 18px 40px -18px rgba(19, 35, 58, 0.35);
+  font: 500 14px/1.4 var(--font); color: var(--ink); text-transform: none; letter-spacing: 0;
+}
+.nav > .nav-more > .menu { top: 100%; }
+.menu[hidden] { display: none; }
+.menu.menu-right, .menu.menu-flip { left: auto; right: 0; }
+.menu a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--ink); white-space: nowrap; }
+.menu a:hover { background: var(--frost); color: var(--ink); }
+.menu a[aria-current] { color: var(--red); }
+.menu .menu-sep { height: 1px; background: var(--rule); margin: 6px 8px; }
+.menu .menu-label { padding: 6px 12px 2px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+.menu .menu-who { padding: 8px 12px; font-weight: 650; border-bottom: 1px solid var(--rule); margin-bottom: 6px; }
+.menu a.menu-club { display: flex; align-items: center; gap: 10px; }
+.menu a.menu-club img { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--rule); background: #fff; object-fit: cover; }
+
+.hd-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.btn-create { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px 0 11px; border-radius: 999px;
+  background: var(--red); color: #fff; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; font-size: 14.5px;
+  box-shadow: 0 8px 18px -8px var(--red-glow); white-space: nowrap; }
+.btn-create:hover { background: var(--red-hi); color: #fff; }
+.btn-create .ic { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+/* on a phone the game is in the menu of the site: the header keeps the room */
+@media (max-width: 639px) { .hd .btn-create { display: none; } }
+
+.lang { display: inline-flex; padding: 3px; gap: 2px; background: var(--night); border: 1px solid var(--night); border-radius: 999px; }
+.hd .lang { display: none; }
+@media (min-width: 760px) { .hd .lang { display: inline-flex; } }
+/* the languages in the menu of the avatar - a user's header has no room for them in its row */
+.hd .menu-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--rule); margin-bottom: 6px; }
+.hd .menu-lang > span { font-size: 13.5px; color: var(--slate); }
+.hd .menu-lang .lang { display: inline-flex; }
+.lang button { min-width: 34px; height: 30px; padding: 0 8px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font: 600 13px var(--font); color: var(--night-dim); }
+.lang button:hover { color: #fff; }
+.lang button[aria-pressed="true"] { background: var(--red); color: #fff; }
+
+.btn-login { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  background: var(--sky); border: 1px solid transparent; color: var(--ink);
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; font-size: 14.5px; }
+.btn-login:hover { border-color: var(--rule-strong); }
+@media (max-width: 539px) { .btn-login span { display: none; } .btn-login { width: 38px; padding: 0; justify-content: center; } }
+
+.login-panel { width: 290px; padding: 14px; }
+.login-panel form { display: grid; gap: 10px; margin: 0; }
+.login-panel label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--slate); }
+.login-panel label.chk { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--ink-soft); }
+.login-panel input:not([type=checkbox]) { height: 38px; padding: 0 10px; border: 1px solid var(--mist); border-radius: var(--r-ctl); font: 500 14px var(--font); color: var(--ink); background: var(--paper); width: 100%; }
+.login-panel input:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px var(--link-soft); }
+.login-panel .btn { width: 100%; }
+.login-panel a { white-space: normal; font-size: 13px; color: var(--link); }
+
+.hd-avatar { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+  background: var(--sky-deep); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--rule-strong); }
+.hd-avatar:hover, .hd-avatar[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--red); }
+.hd-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.burger { display: grid; place-items: center; width: 42px; height: 42px; margin-right: -8px; border: 0; background: none; border-radius: var(--r-ctl); cursor: pointer; color: var(--ink); }
+.burger:hover { background: var(--frost); }
+.burger .ic { width: 24px; height: 24px; }
+@media (min-width: 1080px) { .burger { display: none; } }
+/* the menu does not fit the row (see fitHeader() in new_look.js): it goes into the drawer */
+.hd.is-snug .search-btn { min-width: 0; width: 38px; padding: 0; justify-content: center; }
+.hd.is-snug .search-btn span, .hd.is-snug .search-btn kbd, .hd.is-snug .btn-create span { display: none; }
+.hd.is-snug .btn-create { width: 38px; padding: 0; }
+.hd.is-tight .nav { display: none; }
+.hd.is-tight .burger { display: grid; }
+
+/* ------------------------------------------------------------ mobile drawer */
+.drawer { position: fixed; inset: 0; z-index: 60; }
+.drawer[hidden] { display: none; }
+.drawer-scrim { position: absolute; inset: 0; background: rgba(19, 35, 58, 0.42); opacity: 0; transition: opacity .2s; }
+.drawer-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(88vw, 360px);
+  background: var(--paper); display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform .22s cubic-bezier(.2,.8,.2,1);
+  box-shadow: -20px 0 40px -20px rgba(19,35,58,.4);
+}
+.drawer-panel:focus { outline: none; }
+.drawer.is-open .drawer-scrim { opacity: 1; }
+.drawer.is-open .drawer-panel { transform: none; }
+.drawer-top { display: flex; align-items: center; justify-content: space-between; height: var(--hd-h); padding: 0 12px 0 20px; border-bottom: 1px solid var(--rule); }
+.drawer-top .brand { font-size: 20px; }
+.drawer-close { display: grid; place-items: center; width: 42px; height: 42px; border: 0; background: none; border-radius: var(--r-ctl); cursor: pointer; color: var(--ink); }
+.drawer-close:hover { background: var(--frost); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 12px 12px 24px; overscroll-behavior: contain; }
+.drawer-group + .drawer-group { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.drawer-label { padding: 4px 12px 6px; font-size: 13px; font-weight: 600; color: var(--slate); }
+.drawer a.dl { display: flex; align-items: center; min-height: 46px; padding: 0 12px; border-radius: 10px;
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; font-size: 17px; color: var(--ink); }
+.drawer a.dl:hover { background: var(--frost); color: var(--ink); }
+.drawer a.dl[aria-current] { background: var(--night); color: #fff; }
+.drawer-create { width: 100%; margin: 4px 0 12px; }
+.drawer-create .ic { fill: currentColor; stroke: none; width: 16px; height: 16px; }
+.drawer-foot { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.drawer-foot span { font-size: 14px; color: var(--slate); }
+@media (prefers-reduced-motion: reduce) { .drawer-panel, .drawer-scrim { transition: none; } }
+
+/* ------------------------------------------------------------ search */
+.search-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; cursor: pointer;
+  background: var(--sky); color: var(--slate); font: 400 14px var(--font); }
+.search-btn:hover { color: var(--ink); border-color: var(--rule-strong); }
+.search-btn .ic { width: 18px; height: 18px; }
+.search-btn span { display: none; }
+.search-btn kbd { display: none; margin-left: auto; padding: 2px 6px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--paper); font: 600 11px/1 var(--font); color: var(--slate); }
+@media (min-width: 760px) { .search-btn { padding: 0 12px 0 12px; } .search-btn span { display: inline; } }
+/* with the menu in the row the search is a field, as in the design - its word, its key - and the buttons
+   keep their words; they lose them only when the row really does not hold them (is-snug, see fitHeader()
+   in new_look.js), and the menu items close up first */
+@media (min-width: 1080px) { .search-btn { min-width: 190px; } .search-btn kbd { display: inline; } }
+@media (min-width: 1080px) and (max-width: 1279px) {
+  .hd .wrap { gap: 12px; }
+  .nav > a, .nav > .nav-more > button { padding: 0 8px; font-size: 14px; letter-spacing: .04em; }
+  .nav > a[aria-current]::after, .nav > .nav-more.is-active > button::after { left: 8px; right: 8px; }
+}
+@media (max-width: 419px) {
+  .hd .wrap { gap: 8px; }
+  .hd-tools { gap: 4px; }
+  .search-btn, .btn-create, .btn-login { width: 36px; height: 36px; }
+  .hd-avatar { width: 36px; height: 36px; }
+  .brand { font-size: 18px; }
+}
+/* nor can the header be wider than the screen, whatever font a phone ends up drawing it with:
+   the logo gives way first, the buttons never */
+.hd .wrap { min-width: 0; }
+.hd .brand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.hd .hd-tools { flex: none; }
+/* and whatever is still too wide, the page itself never scrolls sideways */
+html, body { overflow-x: clip; }
+/* a phone that zooms its pages (Android: a large font, or Chrome's own zoom) leaves them a screen of
+   220-350 pixels however wide it is: the logo goes to two lines rather than being cut, and the edges narrow */
+@media (max-width: 359px) {
+  :root { --gutter: 12px; }
+  .hd .brand { flex-direction: column; align-items: flex-start; gap: 1px; font-size: 14px; }
+  .hd .wrap, .hd-tools { gap: 4px; }
+  .search-btn, .btn-login, .hd-avatar { width: 32px; height: 32px; }
+}
+
+.search-dlg { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding: 10vh 16px 16px; }
+.search-dlg[hidden] { display: none; }
+.search-dlg .drawer-scrim { opacity: 1; }
+.search-box { position: relative; width: min(640px, 100%); max-height: 76vh; display: flex; flex-direction: column; background: var(--paper); border-radius: 16px; box-shadow: 0 30px 80px -24px rgba(19,35,58,.55); overflow: hidden; }
+.search-field { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--rule); }
+.search-field > .ic { width: 20px; height: 20px; color: var(--slate); }
+.search-dlg.is-busy .search-field > .ic { animation: search-busy 1s ease-in-out infinite; }
+@keyframes search-busy { 50% { opacity: .3; } }
+.search-field input { flex: 1; min-width: 0; height: 56px; border: 0; outline: 0; background: none; font: 500 17px var(--font); color: var(--ink); }
+.search-field input::placeholder { color: var(--slate); font-weight: 400; }
+.search-field input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.search-close { padding: 4px 7px; border: 1px solid var(--rule-strong); border-radius: 6px; background: none; cursor: pointer; font: 600 12px var(--font); color: var(--slate); }
+.search-close:hover { color: var(--ink); }
+.search-results { overflow-y: auto; margin: 0; padding: 6px; list-style: none; overscroll-behavior: contain; }
+.search-results:empty { display: none; }
+.search-group { padding: 10px 10px 4px; font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+.search-results a { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; color: var(--ink); }
+.search-results a[aria-selected="true"] { background: var(--frost); color: var(--ink); }
+.search-results a[aria-selected="true"] .search-name { color: var(--red); }
+.search-pic { flex: none; width: 34px; height: 34px; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,20,34,.08); }
+.search-pic.round { border-radius: 50%; }
+.search-pic img { width: 100%; height: 100%; object-fit: contain; }
+.search-pic.round img { object-fit: cover; }
+.search-pic.is-empty { background: var(--night); color: #fff; font: 600 13px var(--font-display); box-shadow: none; }
+.search-txt { min-width: 0; }
+.search-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-results .s { display: block; font-size: 13px; color: var(--slate); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-empty { padding: 28px 20px; color: var(--slate); text-align: center; }
+.search-hint { padding: 10px 16px; border-top: 1px solid var(--rule); background: var(--frost); font-size: 13px; color: var(--slate); }
+@media (max-width: 639px) {
+  .search-dlg { padding: 0; }
+  .search-box { width: 100%; max-height: 100%; height: 100%; border-radius: 0; }
+  .search-hint { display: none; }
+}
+
+/* =================================================================== the band (masthead) */
+
+.mast {
+  position: relative; color: var(--night-text);
+  background:
+    radial-gradient(760px 340px at 88% -12%, rgba(200,35,44,.38), transparent 62%),
+    radial-gradient(620px 360px at -6% 118%, rgba(56,92,170,.38), transparent 64%),
+    linear-gradient(180deg, #0D1729 0%, var(--night) 100%);
+}
+.mast::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%);
+}
+.mast > .wrap { position: relative; padding-top: 24px; padding-bottom: 28px; }
+.mast:has(.tabs) > .wrap { padding-bottom: 0; }
+@media (min-width: 760px) { .mast > .wrap { padding-top: 30px; padding-bottom: 36px; } }
+
+.mast a { color: #fff; }
+.mast a:hover { color: #FFB4B4; }
+.mast h1, .mast h2, .mast h3 {
+  margin: 0; padding: 0; color: #fff; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .01em; font-weight: 600; line-height: 1.05;
+}
+.mast h1 { font-size: 34px; }
+.mast h2 { font-size: 30px; }
+.mast h3 { font-size: 18px; color: var(--night-dim); font-weight: 500; letter-spacing: .04em; }
+@media (min-width: 760px) { .mast h1 { font-size: 46px; } .mast h2 { font-size: 40px; } }
+.mast h2.club, .mast h2.event, .mast h2.address, .mast h2.user, .mast h2.league, .mast h2.tournament, .mast h2.series { color: #fff; }
+.mast p, .mast .subtitle { color: var(--night-dim); }
+.mast .subtitle { font-size: 14px; margin: 6px 0 0; padding-left: 0; }
+.mast > .wrap > table > tbody > tr > td { padding: 4px 10px 4px 0; vertical-align: top; }
+.mast td > br { display: none; }
+/* on a narrow screen the cells of the old heading table go one under another */
+@media (max-width: 759px) {
+  .mast > .wrap > table, .mast > .wrap > table > tbody, .mast > .wrap > table > tbody > tr, .mast > .wrap > table > tbody > tr > td { display: block; width: auto !important; max-width: 100%; }
+  .mast > .wrap > table > tbody > tr > td[align="right"] { text-align: left; }
+  .mast > .wrap > table table.bordered img { max-width: 160px; height: auto; }
+  .mast h1 { font-size: 28px; } .mast h2 { font-size: 26px; }
+}
+.mast h2 + h3 { margin-top: 10px; }
+.mast h4 { color: var(--night-dim); padding: 0; }
+
+/* the identity part of an entity's band is still the old table; on the dark it goes transparent */
+.mast table, .mast tr, .mast td, .mast th { background: transparent; color: inherit; border-color: var(--night-line); }
+.mast table.bordered, .mast table.bordered td { border: 0; }
+.mast table.bordered { border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.06); box-shadow: 0 0 0 1px var(--night-line), 0 14px 30px -12px rgba(0,0,0,.6); }
+.mast .dark, .mast .darker, .mast .darkest { background: rgba(255,255,255,.08) !important; }
+.mast .light, .mast .lighter, .mast .lightest { background: transparent !important; }
+.mast td.dark a, .mast td.darker a { color: #fff; }
+.mast img { border-radius: 10px; }
+.mast button.icon { background: rgba(255,255,255,.16); border-color: transparent; border-radius: 50%; }
+.mast button.icon:hover { background: rgba(255,255,255,.26); }
+.mast button.icon img { border-radius: 0; filter: brightness(1.15); }
+.mast :focus-visible { outline-color: #fff; }
+
+/* the title of a page and, at the top right of it whatever the length of the title, the way back -
+   where the heading of a club or a tournament has it too */
+.page-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
+.page-hd > div:first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.page-hd-side { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+
+/* the way back: a glass pill on the band */
+a.back { float: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 14px 0 12px; border-radius: 999px;
+  background: rgba(255,255,255,.08); border: 1px solid var(--night-line); color: var(--night-text);
+  font: 500 14px var(--font-display); text-transform: uppercase; letter-spacing: .05em; }
+a.back::before { content: "\2190"; font-family: var(--font); }
+a.back span { background: none; padding: 0; line-height: 1; }
+a.back:hover { background: rgba(255,255,255,.16); color: #fff; }
+a.back:active span { padding: 0; }
+.page a.back { background: var(--paper); border-color: var(--rule-strong); color: var(--ink); }
+.page a.back:hover { background: var(--frost); }
+
+/* the heading of a club, event, tournament, series, league, player, address (.eh) */
+.eh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-top: 8px; font-size: 13.5px; color: var(--night-dim); }
+.crumbs a { color: var(--night-dim); }
+.crumbs a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.crumbs span[aria-current] { color: var(--night-text); }
+.crumbs .ic { width: 14px; height: 14px; color: rgba(255,255,255,.35); }
+
+.eh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: center; }
+.eh-art { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; background: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px -12px rgba(0,0,0,.6); }
+.eh-art a, .eh-art > span, .eh-art a > span { display: block; width: 100%; height: 100%; }
+.eh-art img { width: 100% !important; height: 100% !important; object-fit: contain; border-radius: 0 !important; display: block; }
+/* the "closed" mark Picture::show puts over a club's picture */
+.eh-art img + img { position: absolute; left: 0 !important; top: 0; margin: 0 !important; }
+.eh-art.round { border-radius: 50%; }
+.eh-art.round img { object-fit: cover; }
+/* a tournament: a cover as on the cards of the main page - the logo whole over a blurred copy of it */
+.eh-art.cover { position: relative; width: 128px; background: var(--night-2); }
+.eh-art.cover a { position: absolute; inset: 0; }
+.eh-art.cover .cv-blur { position: absolute; inset: -16px; }
+.eh-art.cover img.cv-logo { position: absolute; inset: 8% 0; width: 100% !important; height: 84% !important; object-fit: contain; }
+.eh-art.cover .pc-mono { font-size: 30px; }
+.eh-art.cover img.pc-club { left: 8px; bottom: 8px; width: 22px !important; height: 22px !important; border-radius: 6px !important; background: #fff; }
+@media (min-width: 760px) { .eh-art.cover { width: 170px; } .eh-art.cover .pc-mono { font-size: 40px; } }
+.eh.is-off .eh-art { filter: grayscale(1); opacity: .7; }
+.eh-main { min-width: 0; }
+.mast .eh h1 { font-size: 30px; line-height: 1.02; overflow-wrap: anywhere; }
+.eh-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--night-dim); font-size: 14px; }
+.eh-sub:empty { display: none; }
+.eh-ext img { display: block; border-radius: 4px; }
+.eh-side { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.eh-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.eh-actions > img { display: none; }
+.mast .eh-actions button.icon { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.18); transition: background .15s, border-color .15s; }
+.mast .eh-actions button.icon:hover { background: rgba(255,255,255,.26); border-color: rgba(255,255,255,.34); }
+.mast .eh-actions button.icon img { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+/* the few pictures drawn in black would vanish on the dark band: drawn white there */
+.mast button.icon img[src*="clear.png"], .mast button.icon img[src*="game.png"], .mast button.icon img[src*="function.png"],
+.mast button.icon img[src*="objection.png"], .mast button.icon img[src*="user.png"] { filter: invert(1); }
+.eh-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; }
+.eh-facts > div { display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--night-line); color: var(--night-text); font-size: 13.5px; min-width: 0; }
+.eh-facts dt { display: contents; }
+.eh-facts dt .ic { width: 15px; height: 15px; color: var(--night-dim); }
+.eh-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; min-width: 0; }
+.eh-facts a:hover { color: #FFB4B4; }
+@media (min-width: 760px) {
+  .eh { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 22px; }
+  .eh-art { width: 96px; height: 96px; border-radius: 20px; }
+  .mast .eh h1 { font-size: 46px; }
+  .eh-side { grid-column: 3; grid-row: 1; justify-content: flex-end; }
+  .eh-facts { grid-column: 2 / -1; }
+}
+
+/* a picture with a name: the club of a tournament, the series it is in */
+a.ent { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: #fff; }
+a.ent > span:first-child { display: contents; }
+a.ent img { width: 22px !important; height: 22px !important; border-radius: 6px !important; background: #fff; object-fit: contain; flex: none; }
+a.ent img + img { display: none; }
+a.ent > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.stars { color: #F2C14E; letter-spacing: 1px; font-size: 13px; }
+
+/* a short status: playing now, finished, canceled */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .06em;
+  background: rgba(255,255,255,.10); color: var(--night-text); }
+.chip.live { background: var(--red); color: #fff; box-shadow: 0 8px 24px -10px var(--red-glow); }
+.chip.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: chip-pulse 1.6s ease-in-out infinite; }
+.chip.off { background: rgba(255,255,255,.06); color: var(--night-dim); text-decoration: line-through; }
+@keyframes chip-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .chip.live::before { animation: none; } }
+
+/* a big number beside the name: a player's place in the ratings */
+.bignum { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.mast a.bignum:hover { color: inherit; }
+.bignum b { font: 600 56px/0.9 var(--font-display); color: #fff; }
+.bignum span { margin-top: 6px; font-size: 13px; color: var(--night-dim); }
+.bignum strong { color: #fff; font-weight: 700; }
+@media (min-width: 760px) { .bignum b { font-size: 72px; } }
+@media (max-width: 759px) {
+  .bignum { flex-direction: row; align-items: baseline; gap: 10px; }
+  .bignum b { font-size: 36px; }
+}
+
+/* the button to apply for a tournament */
+.mast button.eh-cta { height: 42px; padding: 0 20px; border-radius: 999px; border: 0; cursor: pointer; background: var(--red); color: #fff;
+  font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; box-shadow: 0 10px 26px -12px var(--red-glow); }
+.mast button.eh-cta:hover { background: var(--red-hi); }
+.mast button.eh-cta.ghost { background: rgba(255,255,255,.08); box-shadow: 0 0 0 1px var(--night-line); }
+.mast button.eh-cta.ghost:hover { background: rgba(255,255,255,.16); }
+
+/* tabs - the menu of a club, event, tournament... on the bottom edge of its band */
+.tabs { margin: 22px 0 0; }
+.tabs-inner { display: flex; flex-wrap: wrap; gap: 2px; }
+.tabs-inner > a, .tabs-inner > .nav-more > button {
+  position: relative; flex: none; display: flex; align-items: center; gap: 4px; padding: 12px 13px 14px;
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; font-size: 15px;
+  color: var(--night-dim); white-space: nowrap; background: none; border: 0; cursor: pointer;
+}
+/* the text of the first tab lines up with the text above it, on every row the tabs wrap into */
+.tabs-inner { margin-left: -13px; }
+@media (max-width: 759px) {
+  .tabs-inner { margin-left: -10px; gap: 0; }
+  .tabs-inner > a, .tabs-inner > .nav-more > button { padding: 10px 10px 12px; font-size: 14px; }
+  .tabs-inner > a[aria-current]::after, .tabs-inner > .nav-more.is-active > button::after { left: 10px; right: 10px; }
+  .eh-facts > div { padding: 5px 10px 5px 8px; font-size: 13px; }
+}
+.tabs-inner > a:hover, .tabs-inner > .nav-more > button:hover { color: #fff; }
+.tabs-inner > a[aria-current], .tabs-inner > .nav-more.is-active > button { color: #fff; }
+.tabs-inner > a[aria-current]::after, .tabs-inner > .nav-more.is-active > button::after {
+  content: ""; position: absolute; left: 13px; right: 13px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
+  background: var(--red); box-shadow: 0 -2px 12px var(--red-glow);
+}
+.mast .menu a { color: var(--ink); }
+.mast .menu a:hover { color: var(--ink); }
+.mast .menu a[aria-current] { color: var(--red); }
+.mast .menu .menu-label { color: var(--slate); }
+
+/* =================================================================== the page and the footer */
+
+.page { padding-top: 26px; padding-bottom: 56px; }
+@media (min-width: 1080px) { .page { padding-top: 32px; padding-bottom: 72px; } }
+.page.game-page { padding-top: 12px; }
+
+.ft { margin-top: auto; border-top: 1px solid var(--sky-deep); background: var(--sky); }
+.ft .wrap { display: grid; gap: 18px; padding-top: 28px; padding-bottom: 32px; }
+.ft .brand { font-size: 18px; color: var(--ink-soft); }
+.ft-nav { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; }
+.ft-nav a { color: var(--ink-soft); font-weight: 500; }
+.ft-nav a:hover { color: var(--red); }
+.ft-note { margin: 0; font-size: 13px; color: var(--slate); }
+@media (min-width: 900px) { .ft .wrap { grid-template-columns: auto 1fr; align-items: center; } .ft-nav { justify-content: flex-end; } .ft-note { grid-column: 1 / -1; } }
+
+/* buttons of the new markup */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 20px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--red); color: #fff; font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap;
+  box-shadow: 0 10px 24px -10px var(--red-glow); }
+.btn:hover { background: var(--red-hi); color: #fff; }
+/* the old fixed width of a button (.norm, 100px) is too narrow for its words in the new type: as wide as
+   the words, no narrower than it was */
+input[type=submit].norm, input[type=button].norm, button.norm { width: auto; min-width: 100px; text-align: center; }
+
+/* =================================================================== blocks of the new markup */
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.cols > * { min-width: 0; }
+@media (min-width: 1080px) {
+  .cols { grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; }
+  .cols.wide-rail { grid-template-columns: minmax(0, 1fr) 380px; }
+}
+.stack > * + * { margin-top: 28px; }
+.rail > * + * { margin-top: 30px; }
+
+.home-page h2, .home-page h3 { margin: 0; padding: 0; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .01em; font-weight: 600; color: var(--ink); line-height: 1.15; }
+.sec-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sec-hd h2 { font-size: 19px; }
+.sec-hd .sub, .home-page p.sub { margin: 2px 0 0; font-size: 13px; color: var(--slate); }
+.more { font-size: 14px; font-weight: 550; color: var(--red); white-space: nowrap; }
+.more:hover { color: var(--red-hi); text-decoration: underline; text-underline-offset: 3px; }
+.dim { color: var(--slate); }
+.page .chip { background: var(--frost); color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--rule); height: 22px; padding: 0 9px; font-size: 11.5px; }
+.page .chip.live { background: var(--red); color: #fff; box-shadow: none; }
+.rail-box { padding: 18px 20px; border-radius: var(--r-sheet); background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); }
+
+/* a player: a round picture (or initials) with a name and a line under it */
+.av { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--sky-deep); display: grid; place-items: center; font-size: 14px; font-weight: 650; color: var(--ink-soft); }
+.av img { width: 100%; height: 100%; object-fit: cover; }
+.av.sm { width: 28px; height: 28px; font-size: 12px; }
+.av.lg { display: inline-grid; width: 48px; height: 48px; font-size: 17px; vertical-align: middle; }
+.av.t1 { background: #DCE8F6; color: #24466F; } .av.t2 { background: #E4E1F3; color: #423A75; }
+.av.t3 { background: #DDEFEA; color: #1F5A4B; } .av.t4 { background: #F3E6DC; color: #6E4325; }
+.av.t5 { background: #E9ECF1; color: #3B4657; } .av.t6 { background: #F4E1E4; color: #722A36; }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.who-txt { min-width: 0; }
+.who-name { display: block; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-sub { display: block; font-size: 13px; color: var(--slate); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.who-sub:empty { display: none; }
+
+/* a movement in a ranking */
+.mv { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 38px; height: 24px; padding: 0 6px; border-radius: 7px; font-size: 13px; font-weight: 700; }
+.mv.up { background: var(--up-soft); color: var(--up); }
+.mv.dn { background: var(--down-soft); color: var(--down); }
+.mv.new { background: var(--link-soft); color: var(--link); font-size: 11.5px; letter-spacing: .02em; }
+
+/* a numbered list of players */
+.rank-list { list-style: none; margin: 0; padding: 0; }
+.rank-list li { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rule-soft); }
+.rank-list li:first-child { border-top: 0; }
+.rank-list .n { font: 600 16px var(--font-display); color: var(--slate); text-align: center; }
+.rank-list li:nth-child(-n+3) .n { color: var(--red); }
+.rank-list .v { font-weight: 700; font-size: 15px; text-align: right; white-space: nowrap; }
+.rank-list a.who::after { content: ""; position: absolute; inset: 0; }
+.rank-list li:hover .who-name { color: var(--red); }
+
+/* a date as a little calendar page */
+.dstamp { display: grid; place-items: center; align-content: center; gap: 1px; width: 48px; height: 48px; border-radius: 12px; background: var(--paper); box-shadow: inset 0 0 0 1px rgba(11,20,34,.08); line-height: 1; }
+.dstamp .m { font-size: 10.5px; font-weight: 700; color: var(--red); letter-spacing: .04em; }
+.dstamp .d { font-size: 19px; font-weight: 700; color: var(--ink); }
+
+/* a list of events */
+.elist { list-style: none; margin: 0; padding: 0; }
+.elist li { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--sky-deep); }
+.elist li:first-child { border-top: 0; }
+.elist .t { min-width: 0; }
+.elist .t a { font-weight: 650; color: var(--ink); }
+.elist .t a::after { content: ""; position: absolute; inset: 0; }
+.elist li:hover .t a { color: var(--red); }
+.elist .meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; font-size: 13px; color: var(--slate); }
+.elist .meta > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.elist .meta .ic { width: 14px; height: 14px; color: var(--mist); }
+.elist .end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 13px; color: var(--slate); }
+.elist .end span { display: inline-flex; align-items: center; gap: 5px; }
+.elist .end .ic { width: 14px; height: 14px; color: var(--mist); }
+.elist .end b { font-size: 15px; color: var(--ink); }
+@media (max-width: 459px) {
+  .elist li { grid-template-columns: 40px minmax(0, 1fr); }
+  .elist .dstamp { width: 40px; height: 40px; } .elist .dstamp .d { font-size: 16px; }
+  .elist .end { grid-column: 2; flex-direction: row; gap: 10px; }
+}
+
+/* tournament cards */
+.posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 18px; }
+.pcard { position: relative; display: flex; flex-direction: column; background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-card); border: 1px solid rgba(11,20,34,.06); transition: transform .18s, box-shadow .18s; }
+.pcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-pop); }
+.pc-cover, .feat-cover { position: relative; overflow: hidden; background: var(--night); }
+.pc-cover { aspect-ratio: 16 / 9; background: var(--sky-deep); }
+/* a light ground: on a dark one the dark logos of clubs were hardly seen */
+.pc-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,20,34,0) 60%, rgba(11,20,34,.12)); pointer-events: none; }
+.pc-cover .cv-blur { opacity: .35; }
+/* a logo is not a photo: it sits whole in the middle, over a blurred copy of itself */
+.cv-blur { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(22px) saturate(1.2); opacity: .55; }
+.cv-logo { position: absolute; inset: 12% 0; width: 100%; height: 76%; object-fit: contain; }
+.pc-fallback { position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(260px 160px at 80% 0%, rgba(200,35,44,.45), transparent 70%), radial-gradient(240px 160px at 0% 100%, rgba(56,92,170,.45), transparent 70%), var(--night); }
+.pc-mono { font: 700 54px var(--font-display); letter-spacing: .02em; color: rgba(255,255,255,.9); }
+.pc-club { position: absolute; left: 14px; bottom: 12px; width: 34px; height: 34px; border-radius: 9px; background: #fff; z-index: 1; object-fit: contain; }
+.pc-date { position: absolute; left: 12px; top: 12px; z-index: 1; padding: 5px 10px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12.5px; font-weight: 650; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
+.pc-stars { position: absolute; right: 12px; top: 12px; z-index: 1; padding: 3px 8px; border-radius: 999px; background: rgba(11,20,34,.62); }
+.pc-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
+.pcard h3 { font-size: 19px; }
+.pcard h3 a { color: var(--ink); }
+.pcard h3 a::after { content: ""; position: absolute; inset: 0; }
+.pcard:hover h3 a { color: var(--red); }
+.pc-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--slate); }
+.pc-meta span, .pc-foot span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.pc-meta .ic, .pc-foot .ic { width: 14px; height: 14px; color: var(--mist); }
+.pc-foot { margin-top: auto; padding-top: 8px; display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13.5px; border-top: 1px solid var(--rule); }
+.pc-win .ic { color: #C79100; }
+.pc-win b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .pcard { transition: none; } .pcard:hover { transform: none; } }
+
+/* =================================================================== the main page */
+
+.home-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 14px 6px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--night-line); font-size: 13.5px; font-weight: 550; color: var(--night-text); }
+.mast p.eyebrow { color: var(--night-text); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: #3DDC84; box-shadow: 0 0 0 4px rgba(61,220,132,.2); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,132,.5); } 100% { box-shadow: 0 0 0 10px rgba(61,220,132,0); } }
+@media (prefers-reduced-motion: no-preference) { .pulse { animation: pulse 2.2s ease-out infinite; } }
+
+/* the club/city/country filter, on the band */
+.home-filter { display: flex; align-items: center; gap: 10px; }
+.home-filter .dd-wrap { flex: 1 1 auto; min-width: 0; }
+.home-filter .eh-menu { flex: none; }
+.toolbar > .eh-menu { margin-left: auto; }
+.home-filter input.dropdown { width: 270px; height: 36px; padding: 0 36px 0 14px; border-radius: 999px; border: 1px solid var(--night-line); background: rgba(255,255,255,.08); color: #fff; font: 400 14px var(--font); }
+.home-filter input.dropdown { text-overflow: ellipsis; }
+.home-filter input.dropdown::placeholder { color: var(--night-dim); }
+.home-filter input.dropdown:focus { outline: none; border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.12); }
+.home-filter button.dropdown-btn { color: var(--night-dim); }
+.home-filter button.dropdown-btn:hover { color: #fff; }
+
+.now-grid { display: grid; gap: 28px; margin-top: 8px; }
+@media (min-width: 1000px) { .now-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 44px; align-items: start; } }
+.mast .now-main h1 { margin: 12px 0 16px; padding: 0; font-weight: 700; font-size: 32px; line-height: 1; }
+.now-main h1 span { display: block; }
+.now-main h1 .accent { color: var(--red-hi); text-shadow: 0 0 40px rgba(224,52,60,.35); }
+@media (min-width: 760px) { .mast .now-main h1 { font-size: 48px; } }
+.now-main h1 span { display: inline; }
+.now-main h1 .accent { margin-left: .2em; }
+.mast .now-none { font-size: 16px; }
+
+/* the tournament of the day */
+.feat { display: grid; overflow: hidden; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+  border: 1px solid var(--night-line); box-shadow: 0 24px 60px -28px rgba(0,0,0,.7); }
+@media (min-width: 640px) { .feat { grid-template-columns: 300px minmax(0, 1fr); } }
+.feat-cover { min-height: 170px; background: var(--night-2); }
+.mast .feat-cover img { border-radius: 0; }
+.mast .feat-cover .pc-club { border-radius: 9px; }
+.feat-when { position: absolute; left: 12px; top: 12px; z-index: 1; }
+.feat-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mast .feat-body h2 { font-size: 24px; }
+.feat-body h2 a:hover { color: #FFC2C2; }
+.feat-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--night-dim); }
+.feat-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.feat-meta .ic { width: 15px; height: 15px; }
+.feat-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mast a.ql { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 12px; font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em;
+  color: #fff; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.mast a.ql:first-child { background: var(--red); box-shadow: 0 10px 24px -10px var(--red-glow); }
+.mast a.ql:hover { color: #fff; background: rgba(255,255,255,.16); }
+.mast a.ql:first-child:hover { background: var(--red-hi); }
+.rel { display: inline-flex; align-items: center; gap: .3em; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650; background: rgba(11,20,34,.6); color: #fff; }
+.rel.soon { background: var(--red); }
+.rel.live { background: #1F9D5C; }
+
+/* next up, and the tournaments that last the whole season */
+.now-side { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.mast .now-h { font: 500 15px var(--font-display); letter-spacing: .05em; color: var(--night-dim); margin-bottom: 8px; }
+.next-list, .season-list { list-style: none; margin: 0; padding: 0; }
+.next-list li { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--night-line); }
+.next-list li:first-child { border-top: 0; }
+.next-list .dstamp { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--night-line); }
+.next-list .dstamp .d { color: #fff; }
+.next-list .t { min-width: 0; }
+.next-list .t a { font-weight: 650; }
+.next-list .t a::after { content: ""; position: absolute; inset: 0; }
+.next-list li:hover .t a { color: #FFC2C2; }
+.next-list .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: 13px; color: var(--night-dim); }
+.season-list li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; font-size: 14px; min-width: 0; }
+.mast .season-list a { color: var(--night-text); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mast .season-list a:hover { color: #fff; }
+.season-list .dim { color: var(--night-dim); font-size: 12.5px; white-space: nowrap; }
+.dot-live { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #3DDC84; transform: translateY(-1px); }
+.mast a.now-more { display: inline-block; font-size: 14px; font-weight: 600; color: #FFB4B4; }
+.mast a.now-more:hover { color: #fff; }
+
+/* the series in progress */
+.seasons { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.season { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: var(--paper); border-radius: var(--r-sheet); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); }
+.season-hd .sub { margin: 0 0 2px; }
+.season-hd h3 { font-size: 20px; line-height: 1.1; }
+.season-hd h3 a:hover { color: var(--red); }
+.season-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--slate); }
+.season-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: auto 0 0; font-size: 13px; }
+.season-foot .dim { display: inline-flex; align-items: center; gap: 5px; }
+.season-foot .ic { width: 14px; height: 14px; }
+
+/* adverts of the clubs */
+.ads { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ads li { display: grid; gap: 10px; padding: 16px 18px; border-radius: var(--r-sheet); background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); }
+.ad-club { display: flex; align-items: center; gap: 10px; }
+.ad-club img { width: 36px; height: 36px; border-radius: 9px; object-fit: contain; flex: none; }
+.ad-club > span { display: flex; flex-direction: column; font-size: 13px; color: var(--slate); }
+.ad-club b { font-size: 14.5px; color: var(--ink); }
+.ad-msg { line-height: 1.55; overflow-wrap: anywhere; }
+.ad-msg img { max-width: 100%; height: auto; }
+
+/* "Happening now": what is on, starts within a day or has just finished, in groups, each row with
+   a stamp of when it starts */
+.home-now { background: var(--paper); border-radius: 20px; box-shadow: var(--shadow-card); padding: 18px 18px 14px; }
+@media (min-width: 640px) { .home-now { padding: 22px 24px 18px; } }
+.home-now .sec-hd { margin-bottom: 6px; }
+.home-now .sec-hd .sub { max-width: 60ch; }
+.ngroup { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; font: 700 12px var(--font); text-transform: uppercase; letter-spacing: .07em; color: var(--slate); }
+.ngroup::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--rule-strong); }
+.ngroup.g-live { color: var(--up); }
+.ngroup.g-live::before { background: #2BB673; box-shadow: 0 0 0 4px rgba(43,182,115,.18); }
+.ngroup.g-soon { color: var(--red); }
+.ngroup.g-soon::before { background: var(--red); }
+.nlist { list-style: none; margin: 0; padding: 0; display: grid; }
+.nrow { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.nlist .nrow:first-child { border-top: 0; }
+.nrow.is-done, .nrow.is-later { opacity: .9; }
+.nstamp { display: grid; place-items: center; align-content: center; gap: 2px; width: 52px; height: 52px; border-radius: 12px; background: var(--frost); line-height: 1; }
+.nstamp b { font: 600 17px var(--font-display); color: var(--ink); }
+.nstamp small { font-size: 10.5px; font-weight: 700; color: var(--red); max-width: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nrow-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.nkind { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--slate); }
+.nkind .ic { width: 13px; height: 13px; }
+.nst { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.nst.live { background: var(--up-soft); color: var(--up); }
+.nst.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2BB673; animation: nst-pulse 1.6s ease-in-out infinite; }
+@keyframes nst-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .nst.live::before { animation: none; } }
+.nst.soon { background: var(--red-soft); color: var(--red); }
+.nst.done { background: var(--frost); color: var(--slate); }
+a.nrow-name, a.nrow-name:link, a.nrow-name:visited { display: block; margin-top: 3px; font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+a.nrow-name:hover { color: var(--red); }
+.nrow .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 13px; color: var(--slate); }
+.nrow .meta span { display: inline-flex; align-items: center; gap: 5px; }
+.nrow .meta .ic { width: 14px; height: 14px; }
+.nrow-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.home-now a.ql { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; font: 600 13px var(--font); background: var(--frost); color: var(--ink); text-decoration: none; }
+.home-now a.ql .ic { width: 15px; height: 15px; }
+.home-now a.ql:hover { background: var(--night); color: #fff; }
+.home-now a.ql.bc { background: var(--night); color: #fff; }
+.home-now a.ql.bc:hover { background: var(--red); }
+.nquiet { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--frost); color: var(--ink-soft); font-size: 14px; }
+.nquiet .ic { flex: none; width: 18px; height: 18px; color: var(--slate); }
+
+/* "On air": the tables that can be read in words, each with its light */
+.home-live .sec-hd { align-items: flex-start; }
+.bcnone { margin: 4px 0 8px; font-size: 13.5px; color: var(--slate); }
+.bclist { list-style: none; margin: 0; padding: 0; display: grid; }
+.bcrow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.bclist .bcrow:first-child { border-top: 0; }
+.bcl { width: 10px; height: 10px; border-radius: 50%; background: var(--rule-strong); }
+.bcl.on { background: #2BB673; box-shadow: 0 0 0 4px rgba(43,182,115,.2); }
+.bcl.idle { background: #E0A100; }
+.bct { min-width: 0; display: grid; gap: 2px; }
+.bct a, .bct a:link, .bct a:visited { font-weight: 650; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bct a:hover { color: var(--red); }
+.bct .dim { font-size: 12.5px; color: var(--slate); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.bcgo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--frost); color: var(--ink); }
+a.bcgo:hover { background: var(--night); color: #fff; }
+a.bcgo .ic { width: 16px; height: 16px; }
+
+/* phones: what is happening, what is on air, the best players, then the series */
+@media (max-width: 1079px) {
+  .home > .stack, .home > .rail { display: contents; }
+  .home > .stack > *, .home > .rail > * { margin-top: 0 !important; min-width: 0; }
+  .home > .stack > .home-adverts { order: 0; }
+  .home > .stack > .home-now { order: 1; }
+  .home > .rail > .home-live { order: 2; }
+  .home > .rail > .home-best { order: 3; }
+  .home > .stack > .home-seasons { order: 4; }
+}
+@media (max-width: 639px) {
+  .home-filter, .home-filter input.dropdown { width: 100%; }
+  .feat-cover { min-height: 0; aspect-ratio: 16 / 7; }
+}
+/* a narrow cover has no room for both the date at its top and the logo at its bottom */
+@media (max-width: 359px) {
+  .feat-cover { aspect-ratio: auto; min-height: 120px; }
+  .feat-body { padding: 14px 16px 16px; gap: 6px; }
+  .mast .feat-body h2 { font-size: 21px; }
+  .mast a.ql { height: 36px; padding: 0 12px; font-size: 14px; }
+  .next-list li:nth-child(n+3), .season-list li:nth-child(n+4) { display: none; }
+  .now-grid { gap: 20px; }
+}
+
+/* =================================================================== lists: tournaments, clubs, leagues, series */
+
+.page .chip.off { background: var(--frost); color: var(--slate); text-decoration: line-through; }
+.mast .page-hd-side .btn { height: 38px; padding: 0 16px; border-radius: 999px; }
+.mast .page-hd-side .btn .ic { width: 16px; height: 16px; }
+.mast a.btn:hover { color: #fff; }
+.page p.empty { margin: 24px 0; padding: 28px; border-radius: var(--r-sheet); background: var(--paper); border: 1px dashed var(--rule-strong); color: var(--slate); text-align: center; }
+
+/* the filters of a list, on one line that wraps */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 18px; }
+/* the three-way filters take a line of their own under the rest: strung after the dates they did not fit
+   and broke wherever they happened to reach */
+div.switch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.toolbar .switch-row { flex: 1 0 100%; margin: 0; }
+/* a line of the toolbar of its own for several filters together (the types and the three-way filters of
+   the series): they share it rather than each taking one */
+.toolbar .tb-line { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.toolbar .tb-line .switch-row { flex: 0 1 auto; margin-left: auto; }
+/* Two selects that belong together - the nomination and the role - side by side at the right end. */
+.toolbar .tb-line .tb-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+/* The last control of the first line pushed to its right end, over the pair below. */
+.toolbar > .tb-end { margin-left: auto; }
+/* The toolbar of a list, the same everywhere as far as the list allows:
+   - the first line says what and where: the filter by name (it takes the room that is left), the
+     club/city/country, the switch of the list (past/future, a result); the dates too when there is
+     no club/city/country;
+   - the second line (.tb-line) says which: the dates, the types, and the three-state filters at its
+     right end;
+   - a list with a filter or two keeps them on the first line (.tb-inline) and has one line. */
+.toolbar .tb-inline { flex: none; display: flex; align-items: center; }
+.toolbar .tb-inline .switch-row { flex: none; margin: 0; }
+.toolbar .tb-field { display: flex; align-items: center; }
+.nl input.dropdown, .home-page input.dropdown { width: 300px; height: 38px !important; padding: 0 34px 0 14px !important; border-radius: 999px !important; }
+/* the arrow of a dropdown field (the club/city/country filter), drawn over the right end of the field */
+button.dropdown-btn { position: relative; top: 0; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0 8px 0 -34px; padding: 0; border: 0 !important; border-radius: 50%;
+  background: none; color: var(--slate); cursor: pointer; vertical-align: middle; }
+button.dropdown-btn:hover, button.dropdown-btn:active { padding: 0; border: 0; background: var(--frost); color: var(--ink); }
+button.dropdown-btn .ic { width: 16px; height: 16px; }
+.dd-wrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+/* the field keeps the width its hint needs even in a narrow cell of an old table, where it would
+   shrink with the cell; on a phone it is the width of the screen at most */
+.nl :not(.home-filter) > .dd-wrap { min-width: min(300px, calc(100vw - 32px)); }
+.nl :not(.home-filter) > .dd-wrap > input.dropdown { width: 100%; min-width: 0; }
+/* centred by top and bottom, not by a transform: the hover of the round buttons moves them with one */
+.dd-wrap button.dropdown-btn, .dd-wrap button.small_icon { position: absolute; top: calc(50% - 14px); right: 6px; margin: 0 !important; transform: none; }
+.dd-wrap button.small_icon { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.dd-wrap button.small_icon img { max-width: 12px; max-height: 12px; }
+.home-filter .dd-wrap button.small_icon { background: rgba(255,255,255,.12); }
+.home-filter .dd-wrap button.small_icon:hover { background: rgba(255,255,255,.22); }
+.home-filter .dd-wrap button.small_icon img { filter: invert(1); }
+.mast button.dropdown-btn:hover { background: rgba(255,255,255,.12); }
+.toolbar .tb-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--slate); font-size: 13.5px; }
+.nl .toolbar .tb-dates input[type=date] { height: 38px !important; border-radius: 999px !important; padding: 0 12px !important; }
+.toolbar .tb-dates button.small_icon { width: 30px; height: 30px; }
+
+/* past / future */
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
+.seg a { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; font: 500 14px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--slate); }
+.nl .seg a:link, .nl .seg a:visited { color: var(--slate); }
+.seg a:hover, .nl .seg a:hover { color: var(--ink); }
+.seg a[aria-current], .nl .seg a[aria-current]:link, .nl .seg a[aria-current]:visited { background: var(--night); color: #fff; }
+
+/* A filter, and any other switch that takes effect the moment it is touched, is drawn one way
+   everywhere: a round mark - empty when off, a tick on a dark ground when on. A filter with three answers
+   (all / only these / none of these, include/checkbox_filter.php) adds a cross for its third answer, on
+   the same dark ground: no colour tells the answers apart, the mark does. In a toolbar the mark and its words make a chip together, the words working as the
+   mark does. Underneath, an on/off one is still the checkbox with the class toggle it always was. */
+.fchips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fchips-label { font-size: 13.5px; color: var(--slate); margin-right: 2px; }
+.fchip, span.switch-item { display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0; padding: 0 14px 0 8px; border-radius: 999px; cursor: pointer; user-select: none;
+  background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: 13.5px; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+.fchip:hover, span.switch-item:hover { box-shadow: inset 0 0 0 1px var(--mist); }
+span.switch-item > span.switch-text { padding: 0; }
+.fchip:has(input:checked) { background: var(--frost); box-shadow: inset 0 0 0 1px var(--ink-soft); color: var(--ink); }
+.fchip:has(input:focus-visible) { outline: 2.5px solid var(--link); outline-offset: 2px; }
+.fchip input[type="checkbox"].toggle:focus-visible { outline: 0; }
+input[type="checkbox"].toggle, span.tri-filter { appearance: none; -webkit-appearance: none; position: relative; flex: none; display: inline-grid; place-items: center;
+  width: 20px; height: 20px; min-width: 0; margin: 0 4px; padding: 0; vertical-align: middle; border: 0; border-radius: 50%;
+  background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-strong); cursor: pointer; transition: background-color .12s; }
+.fchip input[type="checkbox"].toggle, span.switch-item span.tri-filter { margin: 0 !important; }
+input[type="checkbox"].toggle::after, span.tri-filter::after { content: ""; position: static; width: auto; height: auto; border-radius: 0; background: none;
+  font-size: 12px; font-weight: 700; line-height: 1; color: #fff; transition: none; }
+input[type="checkbox"].toggle:checked { background: var(--ink-soft); box-shadow: none; }
+input[type="checkbox"].toggle:checked::after { content: "\2713"; }
+input[type="checkbox"].toggle:disabled { opacity: .4; cursor: default; }
+input[type="checkbox"].toggle:not(:first-child) { margin-left: 16px; }
+span.tri-filter i { display: none; }
+span.tri-filter.yes, span.tri-filter.no { background: var(--ink-soft); box-shadow: none; }
+span.tri-filter.yes::after { content: "\2713"; }
+span.tri-filter.no::after { content: "\2715"; }
+span.switch-item:has(.tri-filter.yes), span.switch-item:has(.tri-filter.no) { background: var(--frost); box-shadow: inset 0 0 0 1px var(--ink-soft); color: var(--ink); }
+
+/* the month a group of cards belongs to */
+.posters > .grp { grid-column: 1 / -1; margin: 10px 0 -4px; font-size: 15px; letter-spacing: .06em; color: var(--slate); }
+.posters > .grp:first-child { margin-top: 0; }
+.nl .posters > h3.grp { margin: 10px 0 -4px; font-size: 15px; color: var(--slate); }
+.nl .posters > h3.grp:first-child { margin-top: 0; }
+.pcard.is-off .pc-cover { filter: grayscale(1); opacity: .65; }
+/* a video (include/video_cards.php): the picture YouTube makes of it fills the cover, with "play"
+   over it and the language in the corner */
+.vcard .pc-cover { background: var(--night); }
+.vcard .vc-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.vcard .vc-play { position: absolute; left: 50%; top: 50%; z-index: 1; width: 52px; height: 52px; margin: -26px 0 0 -26px; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(11,20,34,.62); color: #fff; box-shadow: 0 8px 20px -8px rgba(0,0,0,.6); transition: background .15s, transform .15s; }
+.vcard .vc-play .ic { width: 22px; height: 22px; margin-left: 3px; fill: currentColor; }
+.vcard:hover .vc-play { background: var(--red); transform: scale(1.06); }
+.vcard .vc-lang { position: absolute; right: 10px; top: 10px; z-index: 1; padding: 3px 8px; border-radius: 999px; background: rgba(11,20,34,.62); color: #fff; font-size: 12px; font-weight: 650; letter-spacing: .04em; }
+.toolbar .tb-langs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; font-size: 13.5px; color: var(--slate); }
+.toolbar .tb-langs:empty { display: none; }
+.toolbar .tb-langs + a.btn.tb-create { margin-left: 8px; }
+.pcard.is-off h3 a { color: var(--slate); }
+.pc-foot { justify-content: space-between; }
+/* the numbers keep their width; the winner's name gives way to them and ends in an ellipsis */
+.pc-nums, .pc-foot span.pc-nums { flex: none; min-width: auto; display: inline-flex; align-items: center; gap: 12px; margin-left: auto; color: var(--slate); }
+.pc-foot span.pc-win { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.pc-win .ic { flex: none; }
+.pc-nums > * { display: inline-flex; align-items: center; gap: 4px; }
+.pc-nums a { position: relative; z-index: 1; color: var(--slate); }
+.nl .pc-nums a:link, .nl .pc-nums a:visited { color: var(--slate); }
+.pc-nums a:hover, .nl .pc-nums a:hover { color: var(--red); }
+/* a broadcast as a card (show_broadcast_tile() in include/broadcast.php): a low dark cover with the
+   kind of it - a recording or a text - and its sign in the middle */
+.bcard .bc-cover { aspect-ratio: auto; height: 104px; display: grid; place-items: center;
+  background: radial-gradient(120% 140% at 85% 0%, rgba(200,35,44,.55), transparent 60%), var(--night); }
+.bcard .bc-cover::after { display: none; }
+.bcard .bc-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.bcard .bc-icon .ic { width: 24px; height: 24px; color: #fff; }
+.bcard .bc-icon .ic path[d^="M7 5"] { fill: currentColor; }
+.bcard:hover .bc-icon { background: var(--red); box-shadow: none; }
+.bcard h3 { font-size: 17px; }
+.bcard .bc-lines { display: block; line-height: 1.45; color: var(--ink-soft); }
+.bcard .pc-meta .club { position: relative; z-index: 1; font-size: 13px; }
+.bcard .bc-state { display: inline-flex; align-items: center; gap: 8px; color: var(--slate); }
+/* a line a list adds to a tournament card (include/tournament_cards.php): the result of a player,
+   the stage of a tournament in a series and whether it is paid for */
+.pc-res { margin-top: 2px; color: var(--ink-soft); }
+.pc-res .medal { font-size: 15px; }
+.pc-res a { position: relative; z-index: 1; }
+.pc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.pc-tags .chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pc-tags .chip.stage { background: var(--frost); color: var(--ink-soft); }
+.pc-tags .chip.unpaid { background: #FCF4F4; color: var(--red); }
+/* a link in the meta line of a card (the scoring of a round) is above the link of the whole card */
+.pc-meta a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.nl .pc-meta a:link, .nl .pc-meta a:visited { color: var(--slate); }
+.nl .pc-meta a:hover { color: var(--red); }
+.pc-meta a b { color: var(--ink-soft); }
+/* the buttons of a manager on the cover of a card, in its bottom right corner: the dates and the stars
+   are at its top, the logo of the club at its bottom left */
+.pc-actions { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 4px; max-width: calc(100% - 64px); }
+.nl .pc-actions button.icon { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; background: rgba(255,255,255,.88); }
+.nl .pc-actions button.icon:hover { background: #fff; }
+.nl .pc-actions button.icon img { width: 18px; height: 18px; }
+.pcard.is-off .pc-cover .pc-actions { filter: none; }
+/* a line of a toolbar with its filters on the left, and a button that makes something new at its end */
+.toolbar .tb-line.tb-start .switch-row { margin-left: 0; }
+.toolbar a.btn.tb-create { margin-left: auto; height: 36px; padding: 0 16px 0 12px; font-size: 14px; }
+.toolbar a.btn.tb-create .ic { width: 16px; height: 16px; }
+.nl .toolbar a.btn.tb-create:link, .nl .toolbar a.btn.tb-create:visited { color: #fff; }
+.nl .pcard h3 { margin: 0; }
+.nl .pcard h3 a:link, .nl .pcard h3 a:visited { color: var(--ink); }
+.nl .pcard:hover h3 a { color: var(--red); }
+
+/* tiles: a club, a league, a series */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+.tiles.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); grid-auto-rows: 1fr; }
+.tiles-sec { margin-bottom: 26px; }
+.tile { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px; border-radius: var(--r-sheet); background: var(--paper);
+  border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); transition: transform .18s, box-shadow .18s; }
+.tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+.tile .logo { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: contain; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,20,34,.06); }
+.tile .logo.is-empty { display: grid; place-items: center; background: var(--night); color: #fff; font: 600 18px var(--font-display); }
+.tile .who-txt { flex: 1; }
+.tile .who-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.nl .tile a.who-name:link, .nl .tile a.who-name:visited { color: var(--ink); }
+.tile a.who-name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tile:hover .who-name, .nl .tile:hover a.who-name:link, .nl .tile:hover a.who-name:visited { color: var(--red); }
+.tile .who-sub { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+.tile .who-sub .ic, .tile-meta .ic { width: 14px; height: 14px; color: var(--mist); }
+.tile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 13px; color: var(--slate); }
+.tile-meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.tile-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: none; max-width: 40%; }
+.tile-actions > img { display: none; }
+.nl .tile-actions button.icon { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; }
+.nl .tile-actions button.icon img { width: 18px; height: 18px; }
+.tile-num { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; min-width: 56px; padding: 6px 8px; border-radius: 12px; background: var(--frost); }
+.tile-num b { font: 600 22px/1 var(--font-display); color: var(--ink); }
+.tile-num span { margin-top: 3px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--slate); }
+.nl a.tile-num:link, .nl a.tile-num:visited { color: var(--slate); }
+.tile-num:hover b { color: var(--red); }
+.tile.is-off .logo { filter: grayscale(1); opacity: .6; }
+.tile.is-off .who-name { color: var(--slate) !important; }
+.tile.is-mine { box-shadow: inset 3px 0 0 var(--red), var(--shadow-card); }
+/* the type of a series (series.php): a stripe of its colour down the left edge, its name in a chip */
+.tile.st-season { box-shadow: inset 4px 0 0 #8A97A8, var(--shadow-card); }
+.tile.st-series { box-shadow: inset 4px 0 0 #E0A800, var(--shadow-card); }
+.tile.st-recurring { box-shadow: inset 4px 0 0 #1F8A5B, var(--shadow-card); }
+/* the type over the number of tournaments, in the same place on every tile */
+.tile-side { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.tile-side .st-chip { justify-content: center; text-align: center; white-space: nowrap; }
+.tile-meta:empty { display: none; }
+/* two numbers side by side (the clubs and the series of a league) */
+.tile-side.tile-nums { flex-direction: row; gap: 6px; }
+/* the state of a club in a league or a series, the role of a player in a club (include/club_cards.php) */
+.tile .chip.pending { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--frost); color: var(--ink-soft); }
+.sheet + .tiles { margin-top: 18px; }
+.toolbar .tb-note { font-size: 13.5px; color: var(--slate); }
+.toolbar .tb-note + button, .toolbar .tb-note + .btn { margin-left: auto; }
+/* a club of the viewer (clubs.php) */
+.tile .chip.mine { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #FCEDEE; color: #B0252E; }
+/* the buttons of a manager as a line of their own under the name */
+.tile .tile-actions.under { justify-content: flex-start; max-width: none; margin-top: 6px; }
+.nl .tile .tile-actions.under button.icon { width: 28px; height: 28px; }
+.nl .tile .tile-actions.under button.icon img { width: 15px; height: 15px; }
+/* the line of the subseries of a series (series_series.php): its stars, unpaid, the other series it
+   is in and its players - links above the link of the whole tile */
+.tile-meta .chip.unpaid { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #FCF4F4; color: var(--red); }
+.ss-extra .ss-parent, .ss-extra .ss-players { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 4px; }
+.ss-extra .ss-parent + .ss-parent { margin-left: 4px; }
+.tile .pc-res { position: relative; z-index: 1; }
+.tile .st-chip { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: .01em; }
+.tile.st-season .st-chip { background: #EDF0F4; color: #4A5668; }
+.tile.st-series .st-chip { background: #FDF3D6; color: #8A6400; }
+.tile.st-recurring .st-chip { background: #E3F3EA; color: #19714A; }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
+
+/* the filter field where the page has no .nl to give it the look of a field (the main page) */
+.home-page input.dropdown { border: 1px solid var(--rule-strong); background: var(--paper); font: 400 14px var(--font); color: var(--ink); }
+.home-page input.dropdown:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px var(--link-soft); }
+
+/* people of a tournament: participants, applicants, referees - each in a card of the same height */
+.people-sec { margin-bottom: 26px; }
+.people-sec .sec-hd h2 { margin: 0; font-size: 19px; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.nl a.person, .nl a.person:link, .nl a.person:visited { color: var(--ink); }
+a.person { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 14px; text-align: center; border-radius: var(--r-sheet);
+  background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); transition: transform .18s, box-shadow .18s; }
+a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+.person-pic { width: 72px; height: 72px; margin-bottom: 8px; border-radius: 50%; overflow: hidden; background: var(--sky-deep); flex: none; }
+.person-pic > span { display: block; width: 100%; height: 100%; }
+.person-pic img { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 0 !important; display: block; }
+.person-pic img + img { display: none; }
+.person-name { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; font-size: 14.5px; line-height: 1.25; }
+.person-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-name > span { display: contents; }
+.person-name img { width: 18px !important; height: 18px !important; border-radius: 4px; flex: none; object-fit: contain; }
+.person-name img + img { display: none; }
+.person-sub { font-size: 12.5px; color: var(--slate); line-height: 1.35; }
+.person-rating { margin-top: auto; padding-top: 6px; font-size: 12.5px; color: var(--slate); }
+.person-rating b { color: var(--ink); font-size: 13.5px; }
+.nl a.person:hover .person-name b { color: var(--red); }
+@media (max-width: 459px) { .people { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { a.person { transition: none; } a.person:hover { transform: none; } }
+
+/* comments under the content of a page */
+.comments-sec { margin-top: 28px; padding: 18px 20px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
+.comments-sec:empty, .comments-sec:has(> #comments:empty) { display: none; }
+.comments-sec textarea.wide_comment { width: 100% !important; max-width: 100%; min-height: 40px; border-radius: 10px; font: 400 14px var(--font); padding: 9px 12px; }
+.comments-sec table { width: 100%; }
+
+/* an award of the standings: a wreath with "MVP" or the role in the middle of it */
+.award { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: 0 1px; vertical-align: middle; }
+.award > img, .award > span { grid-area: 1 / 1; }
+.award > img { width: 36px; height: auto; }
+.award span.mvp, .award span.best-in-role { position: static; margin: 0; opacity: 1; }
+.award span.mvp { font: 700 9.5px/1 var(--font); letter-spacing: .02em; color: #7A5A00; transform: translateY(-3px); }
+.award span.best-in-role { transform: translateY(-3px); }
+.award span.best-in-role img { display: block; width: 21px; height: 21px; opacity: .7; }
+
+/* the pages of a list */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 18px 0; }
+.pager .pg { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 10px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--ink-soft); background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
+.nl .pager a.pg:link, .nl .pager a.pg:visited { color: var(--ink-soft); }
+.pager a.pg:hover, .nl .pager a.pg:hover { color: var(--red); box-shadow: inset 0 0 0 1px var(--mist); }
+.pager .pg[aria-current] { background: var(--night); color: #fff; box-shadow: none; }
+.pager .pg-step, .pager .pg-end { font-size: 18px; line-height: 1; }
+.pager .pg.is-off { color: var(--rule-strong); background: transparent; }
+.pager .pg-gap { padding: 0 4px; color: var(--mist); }
+@media (max-width: 639px) { .pager .pg-end { display: none; } }
+@media (max-width: 639px) {
+  .nl .toolbar input.dropdown, .toolbar .tb-field, .toolbar .dd-wrap { width: 100%; }
+  .tile-num { min-width: 44px; }
+  .tile-num span { display: none; }
+}
+
+/* =================================================================== the old markup, restyled */
+
+.nl { font-size: 14px; }
+.nl a:link, .nl a:visited { color: var(--ink); }
+.nl a:hover { color: var(--red); }
+.nl h1, .nl h2, .nl h3, .nl h4 { padding-left: 0; margin: 0 0 10px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .01em; font-weight: 600; color: var(--ink); line-height: 1.15; }
+.nl h2 { font-size: 24px; }
+.nl h3 { font-size: 19px; }
+.nl h4 { font-size: 16px; }
+/* a section of a long settings page - a round of a tournament's broadcasts, a part of the stream
+   settings: room above it and a hairline, so that the sections do not run into each other */
+.nl h3.stream-section { margin: 34px 0 14px; padding-top: 22px; border-top: 1px solid var(--rule); }
+.nl h3.stream-section:first-child, .nl p + h3.stream-section { margin-top: 18px; }
+.nl p + h3.stream-section { border-top: 0; padding-top: 0; }
+.nl p { line-height: 1.55; }
+
+/* bordered tables are the data sheets */
+.nl table.bordered {
+  /* no padding: common.css gives it 4px, and the dark header then stood inside the rounded corners
+     with square ones of its own */
+  border: 0; border-collapse: separate; border-spacing: 0; padding: 0; background: var(--paper);
+  border-radius: var(--r-sheet); box-shadow: var(--shadow-card); outline: 1px solid rgba(11,20,34,.06); outline-offset: -1px; overflow: hidden;
+}
+.nl table.bordered > tbody > tr > td, .nl table.bordered > tbody > tr > th, .nl table.bordered > tr > td, .nl table.bordered > tr > th,
+.nl table.bordered > thead > tr > th, .nl table.bordered > thead > tr > td {
+  border: 0; border-top: 1px solid var(--rule-soft); padding: 9px 10px; vertical-align: middle;
+}
+.nl table.bordered > tbody > tr:first-child > td, .nl table.bordered > tbody > tr:first-child > th { border-top: 0; }
+.nl table.bordered.light, .nl table.bordered .light, .nl .light { background-color: var(--paper); }
+.nl .lighter { background-color: #FAFCFE; }
+.nl .lightest { background-color: var(--paper); }
+.nl .dark { background-color: #F2F6FB; }
+.nl .darker { background-color: #E6EEF7; }
+.nl .darkest { background-color: #D8E4F0; }
+/* the player picked out on a page - the seating of a tournament, say: a warm marker, not one more
+   shade of the sheet */
+.nl table td.hlt, .nl table tr.hlt > td { background-color: #FFE29A !important; font-weight: 600; }
+.nl table td.hlt a:link, .nl table td.hlt a:visited, .nl table tr.hlt > td a:link, .nl table tr.hlt > td a:visited { color: var(--ink); }
+.nl .light a:link, .nl .light a:visited, .nl .dark a:link, .nl .dark a:visited, .nl .darker a:link, .nl .darker a:visited,
+.nl .lighter a:link, .nl .lighter a:visited, .nl .lightest a:link, .nl .lightest a:visited, .nl .darkest a:link, .nl .darkest a:visited { background-color: transparent; color: var(--ink); }
+.nl .light a:hover, .nl .dark a:hover, .nl .darker a:hover, .nl .lighter a:hover { color: var(--red); }
+/* a link drawn as an icon button keeps its circle in a shaded cell (the rules above clear the ground of links) */
+.nl :is(.light, .dark, .darker, .lighter, .lightest, .darkest) a.icon:is(:link, :visited) { background-color: rgba(19,35,58,.13); }
+.nl :is(.light, .dark, .darker, .lighter, .lightest, .darkest) a.icon:hover { background-color: rgba(19,35,58,.22); }
+
+/* the first row of a sheet, when it is darker, is its header: a dark bar */
+.nl table.bordered > tbody > tr.darker:first-child > td, .nl table.bordered > tbody > tr.darker:first-child > th,
+.nl table.bordered > tbody > tr.th > td, .nl table.bordered > tbody > tr.th-short > td, .nl table.bordered > tbody > tr.th-long > td,
+.nl table.bordered > tbody > tr.th > th, .nl table.bordered > tbody > tr.th-short > th, .nl table.bordered > tbody > tr.th-long > th,
+.nl table.bordered > thead > tr > th, .nl table.bordered > thead > tr > td {
+  background: var(--night); color: #C3D0E2; font-family: var(--font-display); font-size: 13px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .06em; border-top: 0;
+}
+.nl table.bordered > tbody > tr.darker:first-child a:link, .nl table.bordered > tbody > tr.darker:first-child a:visited,
+.nl table.bordered > tbody > tr.th a:link, .nl table.bordered > tbody > tr.th a:visited,
+.nl table.bordered > tbody > tr.th-short a:link, .nl table.bordered > tbody > tr.th-short a:visited,
+.nl table.bordered > tbody > tr.th-long a:link, .nl table.bordered > tbody > tr.th-long a:visited { color: #fff; }
+.nl table.bordered > tbody > tr.darker:first-child img.icon, .nl table.bordered > tbody > tr.th img.icon { filter: invert(1) brightness(1.4); }
+/* the role pictures - town, mafia, sheriff, don - are drawn dark: light on the dark header of a table */
+:is(.nl table.bordered > tbody > tr.darker:first-child, .nl table.bordered > tbody > tr.th, .nl table.bordered > tbody > tr.th-short, .nl table.bordered > tbody > tr.th-long, .nl table.bordered > thead > tr)
+  :is(img[src$="images/civ.png"], img[src$="images/maf.png"], img[src$="images/don.png"], img[src$="images/sheriff.png"]) { filter: invert(1) brightness(1.6); }
+/* the buttons in the dark header of a table - the plus that adds a row - get a circle lighter than the
+   header, as on the dark band, not the darker one they have on the page */
+:is(.nl table.bordered > tbody > tr.darker:first-child, .nl table.bordered > tbody > tr.th, .nl table.bordered > tbody > tr.th-short, .nl table.bordered > tbody > tr.th-long, .nl table.bordered > thead > tr)
+  :is(button.icon, button.small_icon, button.big_icon) { background: rgba(255,255,255,.3); }
+:is(.nl table.bordered > tbody > tr.darker:first-child, .nl table.bordered > tbody > tr.th, .nl table.bordered > tbody > tr.th-short, .nl table.bordered > tbody > tr.th-long, .nl table.bordered > thead > tr)
+  :is(button.icon, button.small_icon, button.big_icon):hover { background: rgba(255,255,255,.42); }
+/* a column the table can be sorted by, in its header: dim until chosen, bright once it is - as the role
+   pictures beside it are */
+.nl table.bordered a.sort-off:link, .nl table.bordered a.sort-off:visited { color: rgba(255,255,255,.5) !important; }
+.nl table.bordered a.sort-off:hover { color: #fff !important; }
+.nl table.bordered .sort-on { color: #fff; }
+.nl table.bordered > tbody > tr:not(.darker):not(.th):not(.th-short):not(.th-long):hover > td { background-color: #F6F9FC; }
+/* a seating (tournament_seating.php): every seat a framed cell of its own, with room between them */
+.nl table.bordered.seat-grid { border-collapse: separate; border-spacing: 6px; padding: 4px; }
+.nl table.bordered.seat-grid > tbody > tr > td { border: 1px solid var(--rule); border-radius: 12px; padding: 8px 4px; background-color: var(--paper); }
+/* the numbers of the seats over the columns and the names of the rows at their left are not seats:
+   no frames, nothing under them (the shade of the old class "dark" is taken off them too) */
+.nl table.bordered.seat-grid > tbody > tr { background: none; }
+.nl table.bordered.seat-grid > tbody > tr:first-child > td { border: 0; padding: 4px; background: none !important; }
+.nl table.bordered.seat-grid > tbody > tr > td:first-child { border: 0; background: none !important; }
+.nl table.bordered.seat-grid > tbody > tr:not(.darker):not(.th):not(.th-short):not(.th-long):hover > td { background-color: var(--paper); }
+.nl table.bordered.seat-grid > tbody > tr > td:not(:first-child):hover { border-color: var(--mist); }
+td[data-pick] { cursor: pointer; }
+/* the players a player met (the PvP stats of a seating): ten framed cells of one size a row */
+.nl table.transp.seat-cards { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 6px; }
+.nl table.transp.seat-cards > tbody > tr > td { height: 132px; padding: 8px 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); vertical-align: middle; font-size: 13px; line-height: 1.3; }
+.nl table.transp.seat-cards td table.transp td { height: auto !important; }
+.nl table.transp.seat-cards > tbody > tr > td:hover { border-color: var(--mist); }
+.nl table.transp.seat-cards > tbody > tr > td.hlt { border-color: var(--red); background: #FCF4F4; }
+.nl table.transp.seat-cards > tbody > tr > td[colspan] { border: 0; background: none; }
+.nl table.bordered.seat-grid > tbody > tr > td.hlt { border-color: var(--red); background-color: #FCF4F4; }
+.nl table.bordered.seat-grid > tbody > tr.dark > td:not(:first-child) { background-color: var(--frost); }
+
+/* dialog forms and plain layout tables stay light */
+.nl table.dialog_form, .nl table.dialog_form td, .nl table.dialog_form th { border: 0; }
+.nl table.dialog_form td { padding: 6px 8px; }
+.nl table.transp, .nl table.transp td, .nl table.transp th, .nl table.transp tr { border: 0; padding: 0; }
+.nl table.head td { padding: 4px; }
+
+/* inputs */
+.nl input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image]):not([type=file]),
+.nl select, .nl textarea, .ui-dialog input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]),
+.ui-dialog select, .ui-dialog textarea {
+  min-height: 34px; padding: 4px 10px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--paper);
+  font: 400 14px var(--font); color: var(--ink);
+}
+.nl textarea, .ui-dialog textarea { padding: 8px 10px; }
+.nl input:focus, .nl select:focus, .nl textarea:focus, .ui-dialog input:focus, .ui-dialog select:focus, .ui-dialog textarea:focus {
+  outline: none; border-color: var(--link); box-shadow: 0 0 0 3px var(--link-soft);
+}
+.nl input[type=checkbox], .nl input[type=radio] { accent-color: var(--red); }
+
+/* input buttons: light; submit buttons: red */
+.nl input[type=submit], .nl input[type=button] {
+  min-height: 34px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--paper); cursor: pointer;
+  font: 500 14px var(--font); color: var(--ink);
+}
+.nl input[type=submit]:hover, .nl input[type=button]:hover { background: var(--frost); border-color: var(--mist); }
+.nl input[type=submit] { background: var(--red); border-color: var(--red); color: #fff; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; }
+.nl input[type=submit]:hover { background: var(--red-hi); border-color: var(--red-hi); }
+
+/* a plain button of the old pages - "Accept application", "Make seating" - in the look of the input
+   buttons beside it: light, rounded, its picture (if any) small and before the words */
+.nl button:not([class]), .ui-dialog .ui-dialog-content button:not([class]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px; vertical-align: middle;
+  border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--paper); color: var(--ink); font: 500 14px var(--font); cursor: pointer; white-space: nowrap;
+}
+.nl button:not([class]):hover, .ui-dialog .ui-dialog-content button:not([class]):hover { background: var(--frost); border-color: var(--mist); }
+.nl button:not([class]):disabled, .ui-dialog .ui-dialog-content button:not([class]):disabled { opacity: .5; cursor: default; }
+.nl button:not([class]) img, .ui-dialog .ui-dialog-content button:not([class]) img { width: auto; height: auto; max-width: 18px; max-height: 18px; vertical-align: middle; }
+
+/* icon buttons - edit, delete, create... - everywhere: a circle a shade off the background it is on,
+   darker on a light page, lighter on the dark band (see .mast .eh-actions) */
+.nl button.icon, .nl a.icon, .nl button.small_icon, .nl button.big_icon,
+.ui-dialog button.icon, .ui-dialog button.small_icon, .ui-dialog button.big_icon {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; margin: 1px 2px; padding: 0; vertical-align: middle;
+  border: 0 !important; border-radius: 50%; background: rgba(19,35,58,.13); cursor: pointer;
+  box-shadow: none; transition: background .15s, transform .15s;
+}
+.nl button.small_icon, .ui-dialog button.small_icon { width: 28px; height: 28px; }
+/* a cell of icon buttons keeps them on one line: the column grows to hold them instead */
+.nl td:has(> button.icon), .nl th:has(> button.icon), .ui-dialog td:has(> button.icon) { white-space: nowrap; }
+/* the buttons that upload a picture or put it back - a picture over its words, a card of its own */
+button.upload { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; min-width: 110px; padding: 10px 12px; vertical-align: top;
+  border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--paper); color: var(--ink); font: 500 13px/1.25 var(--font); cursor: pointer; }
+button.upload:hover { background: var(--frost); border-color: var(--mist); }
+/* a picture with no words on it - the logo row of a form - is as wide as the picture */
+button.upload:not(:has(br)) { min-width: 0; padding: 8px; }
+/* the buttons over a seating (include/preparation.php): what is done to it as a whole on the left,
+   rearranging it on the right, in one line - a size smaller, so that four of them fit the card */
+.nl .seat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.nl .seat-bar > div { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+.nl .seat-bar button:not([class]) { min-height: 32px; padding: 0 10px; font-size: 13px; }
+button.upload img { width: 56px !important; height: 56px !important; border-radius: 8px; object-fit: cover; }
+.ui-dialog table.dialog_form td:has(> button.upload) { padding-left: 12px; }
+
+/* the hidden message jQuery UI puts after a field with hints, for screen readers ("15 results are
+   available..."): it is hidden by clipping, which hides it but still lets its words widen the box it is
+   in - a dialog grew a sideways scroll bar of it. Hidden the way that takes no room at all. */
+.ui-helper-hidden-accessible { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+  overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+/* a field with its own small button after it - the clear button of a player picker - takes the width
+   of its cell less the button, so that the two always fit the cell together */
+.ui-dialog table.dialog_form td:has(> input ~ button.small_icon), .ui-dialog table.dialog_form td:has(> input ~ button.icon) { white-space: nowrap; }
+.ui-dialog table.dialog_form input:has(~ button.small_icon), .ui-dialog table.dialog_form input:has(~ button.icon) { width: calc(100% - 38px) !important; min-width: 0; }
+.nl button.big_icon, .ui-dialog button.big_icon { width: 48px; height: 48px; }
+.nl button.icon img, .nl a.icon img, .nl button.small_icon img, .ui-dialog button.icon img, .ui-dialog button.small_icon img { max-width: 18px; max-height: 18px; width: auto; height: auto; border-radius: 0 !important; }
+.nl button.small_icon img, .ui-dialog button.small_icon img { max-width: 14px; max-height: 14px; }
+.nl button.big_icon img, .ui-dialog button.big_icon img { max-width: 28px; max-height: 28px; border-radius: 0 !important; }
+.nl button.icon:hover, .nl a.icon:hover, .nl button.small_icon:hover, .nl button.big_icon:hover,
+.ui-dialog button.icon:hover, .ui-dialog button.small_icon:hover, .ui-dialog button.big_icon:hover { background: rgba(19,35,58,.22); transform: translateY(-1px); }
+.nl button.icon[checked], .nl button.big_icon[checked], .ui-dialog button.icon[checked] { background: var(--red); }
+.nl button.icon:disabled, .ui-dialog button.icon:disabled { opacity: .4; cursor: default; transform: none; }
+@media (prefers-reduced-motion: reduce) { .nl button.icon, .ui-dialog button.icon { transition: none; } .nl button.icon:hover { transform: none; } }
+
+/* the tabs inside a page (see tabs.js): a line of uppercase labels, the open one underlined in red;
+   what they open is a sheet */
+.nl .tab { border: 0; border-bottom: 1px solid var(--rule-strong); background: transparent; }
+.nl .tab button { position: relative; min-height: 0; padding: 10px 14px 12px; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--slate);
+  font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; transition: color .15s; }
+.nl .tab button:hover { background: transparent; color: var(--ink); }
+.nl .tab button.active { background: transparent; color: var(--ink); }
+.nl .tab button.active::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--red); }
+.nl .tabcontent { margin-top: 14px; padding: 16px; border: 0; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
+.nl .tabcontent table.bordered { box-shadow: none; outline: 1px solid var(--rule-soft); }
+/* a table of the v3 design is a sheet of its own: the tab around it is not another one */
+.nl .tabcontent:has(> .sheet) { padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.tab-menu { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px -18px rgba(19, 35, 58, 0.35); font-family: var(--font); }
+.tab-menu-item { border-radius: 8px; }
+.tab-menu-item:hover { background: var(--frost); }
+
+/* the pages of a list */
+.nl td.nav a:link, .nl td.nav a:visited { color: var(--ink); }
+
+/* a picture of a user, a club... in a sheet: soft corners */
+.nl table.bordered img:not(.icon):not([width="16"]):not([width="20"]) { border-radius: 6px; }
+
+/* tables wider than the screen scroll inside the page rather than the page sideways */
+@media (max-width: 1079px) { .nl { overflow-x: auto; } }
+
+/* =================================================================== the standings screens */
+
+/* tournament_screen.php and event_screen.php: the standings on a screen in the hall, read from
+   across it - the dark of the band of the site, big type, the places that matter in red */
+body.scr { display: block; min-height: 100vh; margin: 0; padding: 22px 26px 26px; color: var(--night-text);
+  background: radial-gradient(900px 420px at 92% -10%, rgba(200,35,44,.30), transparent 62%), radial-gradient(760px 420px at -6% 110%, rgba(56,92,170,.30), transparent 64%), linear-gradient(180deg, #0D1729 0%, var(--night) 100%) fixed; }
+body.scr a { color: inherit; }
+body.scr h1, body.scr h2 { margin: 0; padding: 0; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .01em; color: #fff; }
+body.scr center > h2 { margin: 6px 0 16px; font-size: 22px; font-weight: 500; color: var(--night-dim); }
+
+/* the title: the name of the tournament and its picture */
+table.scr-hd { margin-bottom: 18px; border-collapse: collapse; }
+table.scr-hd td { padding: 0; vertical-align: middle; }
+table.scr-hd h2 { font-size: clamp(30px, 3.4vw, 56px); font-weight: 600; line-height: 1; }
+table.scr-hd img { border-radius: 14px; box-shadow: 0 14px 30px -12px rgba(0,0,0,.6); }
+
+/* the columns of the standings, side by side */
+table.scr-cols { border-collapse: separate; border-spacing: 18px 0; margin: 0 -18px; width: calc(100% + 36px); }
+table.scr-cols > tbody > tr > td { padding: 0; vertical-align: top; }
+
+/* a column: a dark sheet, a row per player */
+body.scr table.bordered { width: 100%; border: 0; border-collapse: separate; border-spacing: 0; border-radius: 16px; overflow: hidden;
+  background: rgba(255,255,255,.045); box-shadow: 0 0 0 1px var(--night-line), 0 24px 50px -30px rgba(0,0,0,.8); }
+body.scr table.bordered tr, body.scr table.bordered td, body.scr table.bordered th { border: 0; background: transparent; color: var(--night-text); }
+body.scr table.bordered td { padding: 6px 10px; border-top: 1px solid var(--night-line); font: 500 clamp(14px, 1.15vw, 20px)/1.2 var(--font); vertical-align: middle; }
+body.scr table.bordered tr.th > td, body.scr table.bordered tr.th-long > td, body.scr table.bordered tr.darker > td {
+  border-top: 0; padding: 9px 8px; background: rgba(255,255,255,.06); color: var(--night-dim);
+  font: 500 clamp(11px, .85vw, 14px)/1.15 var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+body.scr table.bordered tr.th + tr.th > td { border-top: 1px solid var(--night-line); }
+body.scr table.bordered tr:nth-child(even):not(.th):not(.th-long):not(.darker) > td { background: rgba(255,255,255,.025); }
+
+/* the place, the sum: the figures read first */
+body.scr table.bordered tr:not(.th):not(.th-long):not(.darker) > td:first-child { width: 2.4em; padding-left: 14px; font: 600 clamp(18px, 1.6vw, 28px)/1 var(--font-display); color: var(--night-dim); background: transparent; }
+body.scr table.bordered tr.top > td:first-child { color: var(--red-hi) !important; }
+body.scr table.bordered td.dark:not(:first-child), body.scr table.bordered td.lighter { font: 600 clamp(17px, 1.5vw, 26px)/1 var(--font-display); color: #fff; background: rgba(200,35,44,.16) !important; }
+body.scr table.bordered td:nth-child(3) { font-weight: 600; color: #fff; }
+
+/* the pictures: a player round, a club on white */
+body.scr table.bordered img { border-radius: 50%; object-fit: cover; }
+body.scr table.bordered td:nth-child(4) img { border-radius: 8px; background: #fff; object-fit: contain; }
+body.scr table.bordered img + img { display: none; }
+
+/* the settings button and form, for the manager */
+body.scr button.icon { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); cursor: pointer; }
+body.scr button.icon:hover { background: rgba(255,255,255,.22); }
+body.scr button.icon img { width: 16px; height: 16px; border-radius: 0; }
+body.scr > h1 { margin-bottom: 18px; font-size: 34px; }
+body.scr table.dialog_form { max-width: 560px; border-collapse: collapse; }
+body.scr table.dialog_form, body.scr table.dialog_form tr, body.scr table.dialog_form td { border: 0; background: transparent; }
+body.scr table.dialog_form td { padding: 7px 8px 7px 0; color: var(--night-dim); }
+body.scr input:not([type=checkbox]):not([type=submit]) { height: 36px; padding: 0 12px; border: 1px solid var(--night-line); border-radius: 9px; background: rgba(255,255,255,.08); color: #fff; font: 400 15px var(--font); }
+body.scr input[type=checkbox] { accent-color: var(--red); }
+body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--red); color: #fff; font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; cursor: pointer; }
+
+/* =================================================================== jQuery UI */
+
+.ui-widget { font-family: var(--font); font-size: 14px; }
+.ui-widget input, .ui-widget select, .ui-widget textarea, .ui-widget button { font-family: var(--font); }
+.ui-widget-overlay { background: rgba(11, 20, 34, .55); opacity: 1; }
+/* a dialog: a dark title bar, a white sheet, the buttons at the bottom */
+.ui-dialog { padding: 0; border: 0 !important; border-radius: 16px; overflow: hidden; background: var(--paper) !important; box-shadow: 0 30px 80px -24px rgba(19,35,58,.6); max-width: calc(100vw - 16px); }
+.ui-dialog .ui-dialog-titlebar { position: relative; padding: 14px 56px 14px 20px; border: 0; border-radius: 0; background: var(--night); background-image: none; color: #fff; }
+.ui-dialog .ui-dialog-title { float: none; display: block; margin: 0; font: 500 18px/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-dialog .ui-dialog-titlebar-close { position: absolute; right: 12px; top: 50%; width: 32px; height: 32px; margin: -16px 0 0; padding: 0; border: 0 !important; border-radius: 8px;
+  background: rgba(255,255,255,.08) !important; display: grid; place-items: center; cursor: pointer; }
+.ui-dialog .ui-dialog-titlebar-close:hover, .ui-dialog .ui-dialog-titlebar-close:focus { background: rgba(255,255,255,.18) !important; }
+.ui-dialog .ui-dialog-titlebar-close .ui-icon { display: none; }
+.ui-dialog .ui-dialog-titlebar-close::before { content: "\00d7"; color: #fff; font: 400 24px/1 var(--font); }
+.ui-dialog .ui-dialog-content, .ui-dialog.ui-widget-content, .ui-dialog .ui-widget-content { background: var(--paper); background-image: none; border: 0; color: var(--ink); }
+.ui-dialog .ui-dialog-content { padding: 18px 20px; font-size: 14px; line-height: 1.5; max-height: calc(100vh - 150px); overflow-y: auto; }
+.ui-dialog .ui-dialog-content a { color: var(--link); }
+.ui-dialog .ui-dialog-buttonpane { margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid var(--rule); background: var(--frost); }
+.ui-dialog .ui-dialog-buttonpane button { margin: 4px 0 4px 8px; padding: 0 18px; height: 40px; border-radius: 10px; font: 500 14px var(--font-display); text-transform: uppercase; letter-spacing: .05em;
+  background: var(--paper); background-image: none; border: 1px solid var(--rule-strong); color: var(--ink); cursor: pointer; }
+.ui-dialog .ui-dialog-buttonpane button .ui-button-text { padding: 0; line-height: 1; }
+.ui-dialog .ui-dialog-buttonpane button:first-child { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 10px 24px -12px var(--red-glow); }
+.ui-dialog .ui-dialog-buttonpane button:hover { filter: brightness(1.05); }
+.ui-dialog .ui-dialog-buttonpane button:first-child:hover { background: var(--red-hi); }
+
+/* what kind of message it is: an error, a warning, a question (see dlg in js/src/common.js) */
+.ui-dialog.dlg-error .ui-dialog-titlebar { background: var(--down); }
+.ui-dialog.dlg-warning .ui-dialog-titlebar { background: #8A5A00; }
+/* A phone, held either way: a dialog takes the whole screen - its title (with the cross) at the top,
+   its buttons at the bottom, and what is between them scrolls. jQuery UI places and sizes it with
+   inline styles, so these win with !important; and it shows and hides it with an inline display, so
+   the column is only made of a dialog that is not hidden. */
+@media (max-width: 640px), (max-height: 500px) {
+  .ui-dialog { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none;
+    border-radius: 0; box-shadow: none; }
+  .ui-dialog:not([style*="display: none"]) { display: flex !important; flex-direction: column; }
+  .ui-dialog .ui-dialog-titlebar, .ui-dialog .ui-dialog-buttonpane { flex: none; }
+  .ui-dialog .ui-dialog-content { flex: 1 1 auto; width: auto !important; height: auto !important; min-height: 0 !important; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+}
+.ui-dialog.dlg-error .ui-dialog-content, .ui-dialog.dlg-warning .ui-dialog-content, .ui-dialog.dlg-info .ui-dialog-content, .ui-dialog.dlg-confirm .ui-dialog-content { padding: 22px 22px 20px; font-size: 15px; }
+.ui-dialog.dlg-error .ui-dialog-buttonpane button:first-child { background: var(--ink); border-color: var(--ink); box-shadow: none; }
+
+/* the forms in a dialog: a column of labels, a column of fields, a hairline between the rows */
+.ui-dialog table.dialog_form, .nl table.dialog_form { border: 0 !important; border-collapse: separate; border-spacing: 0; background: transparent; }
+.ui-dialog table.dialog_form > tbody > tr, .ui-dialog table.dialog_form > tbody > tr > td, .ui-dialog table.dialog_form > tbody > tr > th,
+.nl table.dialog_form > tbody > tr, .nl table.dialog_form > tbody > tr > td, .nl table.dialog_form > tbody > tr > th { border: 0 !important; background: transparent; }
+.ui-dialog table.dialog_form > tbody > tr > td, .ui-dialog table.dialog_form > tbody > tr > th { padding: 8px 8px; vertical-align: middle; }
+.ui-dialog table.dialog_form > tbody > tr > td:first-child { padding-left: 0; color: var(--slate); font-size: 13.5px; font-weight: 500; }
+.ui-dialog table.dialog_form > tbody > tr > td:last-child { padding-right: 0; }
+.ui-dialog table.dialog_form > tbody > tr + tr > td, .ui-dialog table.dialog_form > tbody > tr + tr > th { border-top: 1px solid var(--rule-soft) !important; }
+.ui-dialog table.dialog_form table.dialog_form > tbody > tr > td { border-top: 0 !important; padding: 3px 6px 3px 0; }
+.ui-dialog table.dialog_form .dark, .ui-dialog table.dialog_form .darker, .ui-dialog table.dialog_form .light, .ui-dialog table.dialog_form .lighter { background: transparent !important; }
+.ui-dialog table.bordered { border-collapse: separate; border-spacing: 0; border: 1px solid var(--rule) !important; border-radius: 10px; overflow: hidden; }
+.ui-dialog table.bordered td, .ui-dialog table.bordered th, .ui-dialog table.bordered tr { border: 0 !important; border-top: 1px solid var(--rule-soft) !important; padding: 6px 8px; }
+
+/* fields */
+.ui-dialog input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]):not([type=image]),
+.ui-dialog select, .ui-dialog textarea { max-width: 100%; min-height: 36px; box-sizing: border-box; }
+/* a text area of a dialog is as wide as its cell: the width its columns give it (cols="80") is,
+   in this type, wider than the dialog, and the dialog scrolls sideways */
+.ui-dialog textarea[cols] { width: 100%; min-width: 240px; }
+.ui-dialog select, .nl select { -webkit-appearance: none; appearance: none; padding-right: 30px !important; cursor: pointer;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23516580' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
+.ui-dialog select[multiple], .nl select[multiple] { padding-right: 10px !important; background-image: none !important; }
+.ui-dialog input[type=checkbox], .ui-dialog input[type=radio] { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--red); cursor: pointer; }
+.ui-dialog input[type=file] { max-width: 100%; font: 400 13px var(--font); color: var(--slate); }
+.ui-dialog input[type=file]::file-selector-button, .nl input[type=file]::file-selector-button { margin-right: 10px; height: 34px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--paper); color: var(--ink); font: 500 13.5px var(--font); cursor: pointer; }
+.ui-dialog input[disabled], .ui-dialog select[disabled], .ui-dialog textarea[disabled] { background-color: var(--frost) !important; color: var(--slate); cursor: not-allowed; }
+.ui-dialog input[type=submit], .ui-dialog input[type=button] { min-height: 34px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--paper); cursor: pointer; font: 500 14px var(--font); color: var(--ink); }
+.ui-dialog input[type=submit]:hover, .ui-dialog input[type=button]:hover { background: var(--frost); }
+.ui-dialog fieldset { margin: 10px 0; padding: 10px 14px 12px; border: 1px solid var(--rule); border-radius: 12px; }
+.ui-dialog legend { padding: 0 6px; font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+.ui-dialog h3, .ui-dialog h4 { padding-left: 0; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
+.ui-dialog hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
+
+/* phones: a form's labels go above their fields (the dialog itself takes the whole screen - see above) */
+@media (max-width: 639px) {
+  .ui-dialog .ui-dialog-content { padding: 14px 16px; }
+  .ui-dialog table.dialog_form, .ui-dialog table.dialog_form > tbody, .ui-dialog table.dialog_form > tbody > tr, .ui-dialog table.dialog_form > tbody > tr > td { display: block; width: auto !important; }
+  .ui-dialog table.dialog_form > tbody > tr > td { padding: 2px 0 6px; text-align: left !important; }
+  .ui-dialog table.dialog_form > tbody > tr > td:first-child { padding-top: 10px; }
+  .ui-dialog table.dialog_form > tbody > tr + tr > td { border-top: 0 !important; }
+  .ui-dialog table.dialog_form > tbody > tr + tr { border-top: 1px solid var(--rule-soft); }
+  .ui-dialog input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]):not([type=image]), .ui-dialog select, .ui-dialog textarea { width: 100% !important; }
+  .ui-dialog .ui-dialog-buttonpane .ui-dialog-buttonset { display: flex; gap: 8px; float: none; }
+  .ui-dialog .ui-dialog-buttonpane button { flex: 1; margin: 0; }
+}
+
+/* the dropdown of hints under a field */
+.ui-autocomplete.ui-menu { background: var(--paper); z-index: 2000 !important; max-height: 50vh; overflow-y: auto; }
+.ui-menu .ui-menu-item a { padding: 7px 10px; border: 0 !important; border-radius: 8px; color: var(--ink); line-height: 1.3; }
+.ui-menu .ui-menu-item a.ui-state-focus, .ui-menu .ui-menu-item a.ui-state-hover, .ui-menu .ui-menu-item a.ui-state-active { margin: 0; background: var(--frost); background-image: none; color: var(--ink); }
+.ui-autocomplete-category { padding: 8px 10px 4px; font: 500 12px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+
+/* "Please wait" while a request is under way */
+#loading { position: fixed; left: 50%; top: 50%; width: auto; height: auto; margin: 0; padding: 18px 26px; transform: translate(-50%, -50%); border-radius: 14px;
+  background: var(--paper); box-shadow: 0 24px 60px -20px rgba(19,35,58,.5); text-align: center; z-index: 10000; }
+#loading img { display: none; }
+#loading::before { content: ""; display: block; width: 28px; height: 28px; margin: 0 auto 10px; border: 3px solid var(--rule); border-top-color: var(--red); border-radius: 50%; animation: loading-spin .8s linear infinite; }
+#loading h4 { margin: 0; padding: 0; font: 500 14px var(--font); color: var(--ink-soft); }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+
+.ui-tabs { padding: 0; border: 0; background: transparent; }
+.ui-tabs .ui-tabs-nav { padding: 0; border: 0; border-bottom: 1px solid var(--rule-strong); border-radius: 0; background: transparent; }
+.ui-tabs .ui-tabs-nav li { margin: 0 2px -1px 0; border: 0; background: transparent; }
+.ui-tabs .ui-tabs-nav li a { padding: 10px 14px 12px; font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--slate); }
+.ui-tabs .ui-tabs-nav li.ui-tabs-active { border-bottom: 3px solid var(--red); }
+.ui-tabs .ui-tabs-nav li.ui-tabs-active a { color: var(--ink); }
+.ui-tabs .ui-tabs-panel { padding: 16px 0 0; }
+/* tabs inside a dialog have less room than on a page: plain words, closer together */
+.ui-dialog .ui-tabs .ui-tabs-nav li a { padding: 8px 10px 10px; font: 500 14px var(--font); text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.ui-dialog .ui-tabs .ui-tabs-nav li { margin-right: 0; }
+
+.ui-menu { padding: 6px; border-radius: 12px; border: 1px solid var(--rule); box-shadow: 0 18px 40px -18px rgba(19, 35, 58, 0.35); }
+/* every menu of jQuery UI, not only the hints under a field - the menu of the languages of a name
+   (NameControl, js/src/mr.js), say: the paper of the page rather than the gray of the old theme */
+.ui-menu.ui-widget-content { background: var(--paper); background-image: none; color: var(--ink); font: 500 14px var(--font); }
+.ui-menu.ui-widget-content a, .ui-menu.ui-widget-content a:link, .ui-menu.ui-widget-content a:visited { color: var(--ink); text-decoration: none; }
+.ui-menu .ui-menu-item { border-radius: 8px; }
+/* a line between groups of items: the theme draws it in the colour of the menu itself */
+.ui-menu .ui-menu-divider { height: 0; margin: 6px 4px !important; border: 0; border-top: 1px solid var(--rule-strong) !important; background: none; }
+/* the names of something in several languages (NameControl, js/src/mr.js): a row for each, with
+   room between them, the language beside its field */
+table.transp:has(img[src="images/sync.png"]) { border-spacing: 0 8px; border-collapse: separate; margin: -8px 0; }
+table.transp:has(img[src="images/sync.png"]) td { padding: 0 6px 0 0; vertical-align: middle; }
+table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; font-size: 13px; color: var(--slate); }
+
+
+/* the photos of an album, an event, a player */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); gap: 10px; }
+.photo-grid a { display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--night); box-shadow: var(--shadow-card); }
+.photo-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
+.photo-grid a:hover img { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .photo-grid img { transition: none; } .photo-grid a:hover img { transform: none; } }
+
+/* printing: the content alone, black on white, without the menus, the filters and the buttons */
+@media print {
+  @page { margin: 14mm 12mm; }
+  .hd, .ft, .tabs, .drawer, .search-dlg, .skip, .toolbar, .pager, .seg, .crumbs, a.back, .page-hd-side, .eh-actions, .eh-cta, .eh-side button,
+  .home-filter, .feat-links, .tile-actions, .switch-row, .tab, #dlg, #loading, .ui-dialog, .ui-widget-overlay { display: none !important; }
+  html, body { background: #fff !important; color: #000; }
+  body { font-size: 11pt; }
+  .mast { background: none !important; color: #000; border-bottom: 2px solid #000; }
+  .mast::before { display: none; }
+  .mast > .wrap { padding: 0 0 8px !important; }
+  .mast h1, .mast h2, .mast h3, .mast a, .mast .eh-facts > div, .mast .chip, .mast p, .mast .eyebrow, .bignum b, .bignum strong { color: #000 !important; text-shadow: none !important; }
+  .mast .eh-facts > div, .mast .chip, .mast .eyebrow { background: none !important; border: 1px solid #999 !important; box-shadow: none !important; }
+  .now-main h1 .accent { color: #000 !important; }
+  .wrap { max-width: none; padding: 0; }
+  .page { padding: 12px 0 0 !important; }
+  .nl { overflow: visible !important; }
+  a { color: inherit !important; text-decoration: none; }
+  .pcard, .tile, .season, .rail-box, .rank-list li, .elist li, .ads li, .nl table.bordered tr, .photo-grid a { break-inside: avoid; page-break-inside: avoid; }
+  .pcard, .tile, .season, .rail-box, .ads li, .nl table.bordered, .nl .tabcontent, .photo-grid a { box-shadow: none !important; border: 1px solid #bbb !important; }
+  .pcard:hover, .tile:hover { transform: none; }
+  .nl table.bordered { outline: 0; }
+  .nl table.bordered > tbody > tr.darker:first-child > td, .nl table.bordered > thead > tr > th, .nl table.bordered > tbody > tr.th > td { background: #eee !important; color: #000 !important; }
+  .nl table.bordered > tbody > tr > td { border-top: 1px solid #ddd !important; }
+  .chip.live::before, .pulse { animation: none !important; }
+  .nl input.dropdown, .nl button.dropdown-btn, .nl button.icon, .nl button.small_icon, .nl button.big_icon, .nl input[type=submit], .nl input[type=button], .nl img[src*="find.png"] { display: none !important; }
+  .nl select, .nl input { border: 0 !important; box-shadow: none !important; background: none !important; padding-left: 0 !important; -webkit-appearance: none; appearance: none; }
+}
+
+/* ------------------------------------------------------------ the tables of the v3 design (.tbl in a .sheet):
+   the ratings first. A dark head, light rows, the numbers on the right; the place in the display face, the
+   first three red on a pink row; the columns a narrow screen can do without go first - p4, then p2, then p3. */
+.sheet { background: var(--paper); border-radius: var(--r-sheet); box-shadow: var(--shadow-card); outline: 1px solid rgba(11,20,34,.06); outline-offset: -1px; overflow: clip; }
+/* the permissions of a member, as pictures in a row */
+.tbl td.perms img { vertical-align: middle; }
+/* a sheet followed by the toolbar of the next one (the registrations of a tournament): room between */
+.sheet + .toolbar { margin-top: 28px; }
+.toolbar.reg-hd > b { font-size: 15px; }
+/* a wide table of counts (the referees): the headings and the numbers wrap, the club's name is cut */
+.tbl.th-wrap th { white-space: normal; vertical-align: middle; }
+.tbl.th-wrap .club span:not(.club-ini) { max-width: 150px; }
+.tbl.th-wrap td.num { white-space: normal; }
+.tbl.th-wrap td.num small { display: inline-block; line-height: 1.2; font-size: 11px; white-space: nowrap; }
+.tbl.th-wrap th, .tbl.th-wrap td { padding-left: 6px; padding-right: 6px; }
+/* a table wider than the page (a column for every year of a recurring tournament) scrolls sideways;
+   its headings then do not stick to the top */
+.sheet.scroll { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.tbl th { position: sticky; top: var(--hd-h); z-index: 2; padding: 12px 10px; text-align: left; white-space: nowrap; background: var(--night); color: #C3D0E2;
+  font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+.tbl td { padding: 12px 10px; border-top: 1px solid #EDF1F6; vertical-align: middle; }
+.tbl tbody tr:first-child td { border-top: 0; }
+.tbl tbody tr:hover td { background: #F6F9FC; }
+.tbl .num { text-align: right; white-space: nowrap; }
+.tbl .strong { font-weight: 700; color: var(--ink); }
+.tbl .dim { color: var(--slate); }
+.tbl .rk { width: 56px; text-align: center; }
+.sheet .tbl th:first-child, .sheet .tbl td:first-child { padding-left: 16px; }
+.sheet .tbl th:last-child, .sheet .tbl td:last-child { padding-right: 16px; }
+@media (min-width: 640px) { .sheet .tbl th:first-child, .sheet .tbl td:first-child { padding-left: 22px; } .sheet .tbl th:last-child, .sheet .tbl td:last-child { padding-right: 22px; } }
+.tbl tr.me td { background: #FFF8E6; }
+.medal { font: 600 18px var(--font-display); color: var(--slate); }
+.medal.m1, .medal.m2, .medal.m3 { color: var(--red); }
+.tbl tbody tr:has(.medal.m1) td, .tbl tbody tr:has(.medal.m2) td, .tbl tbody tr:has(.medal.m3) td { background: #FCF4F4; }
+.tbl tbody tr:has(.medal.m1):hover td, .tbl tbody tr:has(.medal.m2):hover td, .tbl tbody tr:has(.medal.m3):hover td { background: #F6F9FC; }
+/* a column the table is sorted by: its heading a link, the arrow dim until it is the order */
+.tbl .th-sort, .nl .tbl a.th-sort:link, .nl .tbl a.th-sort:visited { display: inline-flex; align-items: center; gap: 5px; color: inherit; }
+.tbl th.num .th-sort { flex-direction: row-reverse; }
+/* a table of narrow numbers under long headings (the parts of the points of a tournament): the
+   numbers in the middle of their columns, not pressed to the right of a heading wider than them */
+.tbl.mid .num { text-align: center; }
+.tbl .th-sort::after { content: ""; border: 4px solid transparent; border-top-color: rgba(255,255,255,.4); border-bottom-width: 0; }
+.tbl th[aria-sort], .tbl th .th-sort:hover, .nl .tbl a.th-sort:hover { color: #fff; }
+.tbl th[aria-sort] .th-sort::after { border-top-color: currentColor; }
+.tbl th[aria-sort="ascending"] .th-sort::after { transform: rotate(180deg); }
+.tbl .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nl .tbl a.who:link, .nl .tbl a.who:visited { color: var(--ink); }
+.tbl a.who:hover .who-name { color: var(--red); }
+.tbl .who-name { white-space: normal; }
+.club { display: inline-flex; align-items: center; gap: 8px; min-width: 0; vertical-align: middle; }
+.nl a.club:link, .nl a.club:visited { color: var(--ink-soft); }
+.nl a.club:hover { color: var(--red); }
+.club img, .club .club-ini { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--rule); background: #fff; object-fit: contain; }
+.club .club-ini { display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--slate); }
+.club span:not(.club-ini) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a list of games (games.php): the result as a chip - town red, mafia dark, a tie grey - and under
+   it what makes the game count less; the video beside the game; a canceled game dimmed */
+.tbl td.res { white-space: nowrap; }
+.tbl .chip.res { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font: 600 12px var(--font); text-transform: none; letter-spacing: 0; box-shadow: none; }
+.tbl .chip.res::before { display: none; }
+.tbl .chip.res.town { background: var(--red); color: #fff; }
+.tbl .chip.res.maf { background: var(--night); color: #fff; }
+.tbl .chip.res.tie { background: var(--frost); color: var(--ink-soft); }
+.tbl .chip.res.note { display: flex; width: max-content; margin-top: 4px; padding: 1px 8px; background: none; color: var(--slate); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: 11px; }
+.tbl .game-cell { display: flex; align-items: center; gap: 10px; }
+.tbl .game-cell a.video { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--frost); color: var(--ink-soft); }
+.tbl .game-cell a.video:hover { background: var(--red); color: #fff; }
+.tbl .game-cell a.video .ic { width: 16px; height: 16px; }
+.tbl tr.off td > * { opacity: .55; }
+.tbl.games td .who .av { width: 30px; height: 30px; }
+/* the line under a game (tournament, round, time) wraps rather than pushing the table off the page */
+.tbl.games .who-sub { white-space: normal; }
+.tbl.games td:nth-child(2) { min-width: 190px; }
+.tbl.games th, .tbl.games td { padding-left: 8px; padding-right: 8px; }
+@media (max-width: 899px) { .tbl.games td:nth-child(2) { min-width: 0; } }
+.tbl.games .club span:not(.club-ini) { max-width: 130px; }
+/* the part of a player in a game (user_games.php): their role, whether they won, their rating */
+.tbl .chip.res.win { background: #E3F3EA; color: #19714A; box-shadow: none; }
+.tbl .chip.res.loss { background: var(--frost); color: var(--slate); box-shadow: none; }
+.tbl td.role .role-cell { display: flex; align-items: center; gap: 6px; }
+.tbl td.role .chip.res { margin-top: 4px; }
+/* the actions of a row as a menu under "≡" (card_row_menu() in include/cards.php) */
+.row-menu { position: relative; display: inline-block; }
+.row-menu > summary { list-style: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: var(--ink-soft); background: var(--frost); }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu > summary .ic { width: 18px; height: 18px; }
+.row-menu > summary:hover, .row-menu[open] > summary { background: var(--ink-soft); color: #fff; }
+.row-menu .rm-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--paper);
+  border: 1px solid var(--rule); box-shadow: 0 18px 40px -18px rgba(19,35,58,.35); }
+.row-menu .rm-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: 500 14px var(--font); color: var(--ink); text-align: left; white-space: nowrap; }
+.row-menu .rm-list button:hover, .row-menu .rm-list button:focus-visible { background: var(--frost); outline: none; }
+.row-menu .rm-list button img { width: 18px; height: 18px; flex: none; }
+.nl .row-menu .rm-list button { justify-content: flex-start; min-width: 0; height: auto; box-shadow: none; transform: none; }
+/* The same menu on the band (PageBase::manage_menu()): what can be done with a club, a tournament...
+   - its buttons, then the pages it is managed on - or, on the pages of the whole site, what an
+   administrator manages. A round button like the others of the band; the list can be long. */
+.mast .eh-menu > summary { width: 40px; height: 40px; color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.18); transition: background .15s, border-color .15s; }
+.mast .eh-menu > summary .ic { width: 20px; height: 20px; }
+.mast .eh-menu > summary:hover, .mast .eh-menu[open] > summary, .mast .eh-menu.is-active > summary { background: rgba(255,255,255,.28); border-color: rgba(255,255,255,.4); color: #fff; }
+/* Always in the bottom right corner of the band, wherever the name, the facts or the title end:
+   on the row of the tabs at its right end when there are tabs (they keep clear of it). The main page
+   keeps it beside its filter. */
+.mast .eh-actions .eh-menu { position: absolute; right: var(--gutter); bottom: 6px; }
+/* On a page of the whole site the side of the title is a column as tall as the band: the way back
+   at its top, what the page offers ("New club") and "≡" in a row at its bottom. */
+.page-hd { align-items: stretch; }
+.page-hd-side { flex-direction: column; align-items: flex-end; justify-content: flex-start; }
+.page-hd-side > a.back { order: -1; }
+.page-hd-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: auto; }
+.page-hd-acts:empty { display: none; }
+/* on a phone the side goes under the title, the whole width: its buttons took the title all its room */
+@media (max-width: 639px) {
+  .page-hd { flex-direction: column; align-items: stretch; }
+  .page-hd-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .page-hd-acts { margin-top: 0; justify-content: flex-start; }
+}
+.mast:has(.eh-menu) .tabs { padding-right: 56px; }
+.eh-menu .rm-list, .card-menu .rm-list { min-width: 260px; max-height: min(70vh, 560px); overflow-y: auto; text-align: left; }
+.eh-menu .rm-list a, .card-menu .rm-list a { display: block; padding: 8px 10px; border-radius: 8px; font: 500 14px var(--font); color: var(--ink); white-space: nowrap; }
+.eh-menu .rm-list a:hover, .card-menu .rm-list a:hover { background: var(--frost); color: var(--ink); }
+.eh-menu .rm-list a[aria-current], .card-menu .rm-list a[aria-current] { color: var(--red); }
+.eh-menu .rm-list .menu-sep, .card-menu .rm-list .menu-sep { height: 1px; background: var(--rule); margin: 6px 8px; }
+.eh-menu .rm-list .menu-label, .card-menu .rm-list .menu-label { padding: 6px 10px 2px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+/* the buttons of a row (edit, delete...): as narrow as they are, on one line */
+.tbl td.tb-btns { width: 1%; white-space: nowrap; }
+.tbl td.tb-btns button.icon + button.icon { margin-left: 4px; }
+/* a picture of a role or a permission at the end of a row */
+.tbl td.num > img[width="32"] { width: 26px; height: 26px; vertical-align: middle; }
+/* a picture in a heading (a role, a series): small, and dimmed until it is the order */
+.tbl th.th-pic img { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+.tbl th.th-pic a img { opacity: .6; }
+/* the pictures of the roles are dark: on the dark heading they are turned light */
+.tbl th.th-pic img:is([src="images/civ.png"], [src="images/maf.png"], [src="images/sheriff.png"], [src="images/don.png"]) { filter: invert(1) brightness(1.4); }
+.tbl th.th-pic[aria-sort] img, .tbl th.th-pic a:hover img { opacity: 1; }
+.tbl th.th-pic a:not(.th-sort) { display: inline-block; }
+/* the wreaths of a player's nominations, after the name */
+.tbl .who .awards { flex: none; display: inline-flex; margin-left: auto; padding-left: 6px; }
+.tbl .awards .award { width: 30px; height: 30px; }
+.tbl .awards .award > img { width: 30px !important; }
+.tbl .awards .award span.best-in-role img { width: 17px; height: 17px; }
+.tbl .awards .award span.mvp { font-size: 8px; }
+/* a team: the pictures of its players overlapping, its name after them */
+.tbl .team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tbl .team-avs { display: inline-flex; flex: none; }
+.tbl .team-avs a { display: inline-flex; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); }
+.tbl .team-avs a:first-child { margin-left: 0; }
+.tbl .team-avs a:hover { position: relative; z-index: 1; }
+@media (max-width: 1079px) { .tbl .p4 { display: none; } }
+@media (max-width: 899px)  { .tbl .p2 { display: none; } }
+@media (max-width: 639px)  { .tbl .p3 { display: none; } .tbl td, .tbl th { padding-left: 8px; padding-right: 8px; } .tbl .who .av { width: 30px; height: 30px; } .tbl .who { gap: 10px; } }
+
+/* a field with a picture in front - the search for a player over a table - and the count beside it */
+.toolbar .grow { flex: 1 1 220px; }
+.field { position: relative; display: flex; align-items: center; }
+.field > .ic { position: absolute; left: 12px; width: 17px; height: 17px; color: var(--slate); pointer-events: none; z-index: 1; }
+.nl .field input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image]):not([type=file]) { width: 100%; height: 40px; padding: 0 40px 0 38px; border: 1px solid #C9D5E3; border-radius: 12px; background: #fff; font: 500 15px var(--font); color: var(--ink); }
+.nl .field input:not([type=checkbox]):focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(200,35,44,.14); }
+/* the club/city/country filter is a field of the same kind as the search for a player beside it:
+   drawn the same way (but for the dark one on the band of the main page) */
+.nl :not(.home-filter) > .dd-wrap > input.dropdown:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image]):not([type=file]) {
+  height: 40px !important; padding: 0 40px 0 14px !important; border: 1px solid #C9D5E3; border-radius: 12px !important; background: #fff; font: 500 15px var(--font); color: var(--ink); }
+/* in a toolbar beside the search for a player, a third of the line rather than a narrow pill */
+/* never narrower than its hint, "Выберите страну/город/клуб", needs */
+.toolbar .dd-wrap, .toolbar .tb-field:has(> .dd-wrap) { flex: 0 1 380px; min-width: 300px; }
+.toolbar .tb-field > .dd-wrap { flex: 1 1 auto; }
+.nl .toolbar .dd-wrap > input.dropdown { width: 100%; }
+.nl :not(.home-filter) > .dd-wrap > input.dropdown:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(200,35,44,.14); }
+.nl :not(.home-filter) > .dd-wrap > input.dropdown::placeholder { color: var(--slate); }
+.nl .field button.small_icon { position: absolute; right: 6px; margin: 0; }
+.count { font-size: 13.5px; color: var(--slate); white-space: nowrap; }
+/* the line under the heading of a list - how many there are */
+.mast .page-hd h1 + p { margin: 8px 0 0; max-width: 62ch; font-size: 15px; line-height: 1.6; }
+.mast .page-hd h1 + p b { color: #fff; }
+
+/* "Create" in the header, beside "Play": the same pill, quieter - the light blue of the search */
+.btn-new { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px 0 11px; border-radius: 999px;
+  background: var(--sky); border: 1px solid transparent; color: var(--ink); font-family: var(--font-display); text-transform: uppercase;
+  letter-spacing: .05em; font-weight: 500; font-size: 14.5px; white-space: nowrap; }
+.btn-new:hover { border-color: var(--rule-strong); color: var(--red); }
+.btn-new .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.hd.is-snug .btn-new span { display: none; }
+.hd.is-snug .btn-new { width: 38px; padding: 0; }
+@media (max-width: 479px) { .hd .btn-new { display: none; } }
+.drawer-create.ghost .ic { fill: none; stroke: currentColor; stroke-width: 2.4; }
+
+/* create.php: what can be made, a tile each - its icon, its name, a line of what it is */
+.create-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.create-type { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 16px; background: var(--paper); color: var(--ink);
+  border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); transition: transform .18s, box-shadow .18s; }
+.create-type:hover { transform: translateY(-3px); box-shadow: var(--shadow-pop); color: var(--ink); }
+.create-type .ct-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--red-soft); color: var(--red); }
+.create-type .ct-ic .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.create-type .ct-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.create-type .ct-text b { font-size: 17px; }
+.create-type:hover .ct-text b { color: var(--red); }
+.create-type .ct-text span { color: var(--slate); font-size: 14px; line-height: 1.45; }
+
+/* the pages that create, prepare or manage a thing, as one step-by-step card (include/details_tab.php):
+   the steps as numbered pills over a bar of how far along, the step, Back and Next on a bar at the
+   foot; the summary beside it, kept in view */
+.wz { display: grid; gap: 24px; }
+@media (min-width: 1080px) { .wz { grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; } }
+.wz-main { min-width: 0; background: var(--paper); border-radius: 20px; border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); }
+.wz-form { padding: 6px 18px 24px; }
+@media (min-width: 640px) { .wz-form { padding: 8px 32px 30px; } }
+.wz-stepper { padding: 16px 18px 0; }
+@media (min-width: 640px) { .wz-stepper { padding: 20px 32px 0; } }
+.wz-stepper ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.wz-stepper li > * { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px 6px 6px; border: 0; border-radius: 999px; background: none;
+  font: 600 13.5px var(--font); color: var(--slate); white-space: nowrap; }
+.wz-stepper li > button { cursor: pointer; }
+.wz-stepper li > button:disabled { cursor: default; opacity: 1; }
+.wz-stepper li:not(.cur) > button:hover { background: var(--frost); color: var(--ink); }
+.wz-stepper li > [aria-disabled] { opacity: .55; }
+.wz-stepper .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule); font-size: 12px; }
+.wz-stepper li.cur > * { background: var(--night); color: #fff; }
+.wz-stepper li.cur .n { background: var(--red); color: #fff; box-shadow: none; }
+.wz-stepper li.done .n { background: var(--up-soft); color: var(--up); box-shadow: none; }
+@media (max-width: 639px) { .wz-stepper ol { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .wz-stepper li:not(.cur) .t { display: none; } }
+.wz-progress { height: 4px; margin-top: 14px; border-radius: 999px; background: var(--frost); overflow: hidden; }
+.wz-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--red-hi)); border-radius: inherit; }
+.nl .wz-count { margin: 8px 0 0; font-size: 12.5px; color: var(--slate); }
+.wz-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--rule); background: #FBFCFE; border-radius: 0 0 20px 20px; }
+@media (min-width: 640px) { .wz-nav { padding: 16px 32px; } }
+/* Back and Next - on the bar, and in the rows some tabs keep them in among their other buttons */
+.nl button.wz-back, .nl button.wz-next { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 12px; cursor: pointer;
+  font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.nl button.wz-back { background: var(--paper); color: var(--ink); border: 1px solid var(--rule-strong); box-shadow: none; padding-left: 12px; }
+.nl button.wz-back:hover { background: var(--frost); }
+.nl button.wz-next { background: var(--red); color: #fff; border: 0; box-shadow: 0 8px 20px -10px rgba(200,35,44,.8); padding-right: 12px; }
+.nl button.wz-next:hover { background: var(--red-hi); }
+.nl button.wz-next:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.wz-back .ic, .wz-next .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wz-side { display: grid; gap: 14px; }
+@media (min-width: 1080px) { .wz-side { position: sticky; top: calc(var(--hd-h) + 20px); } }
+.wz-sum { padding: 18px 20px; border-radius: 18px; background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); }
+.wz-sum-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.wz-sum-logo { flex: 1 1 auto; min-width: 0; }
+/* the title and the kind keep their width: the picture beside them gives way */
+.wz-sum-hd > div:first-child { flex: none; }
+.nl .wz-sum-hd .wz-sum-type { white-space: nowrap; }
+.wz-sum-logo img { display: block; width: auto !important; max-width: 100%; height: 96px !important; margin-left: auto; padding: 6px; box-sizing: content-box; border-radius: 14px; background: var(--frost); object-fit: contain; }
+.wz-sum-logo > span { display: block; }
+.wz-sum-logo img + img { display: none; }
+.nl .wz-sum h2 { margin: 0 0 8px; font-family: var(--font-display); text-transform: uppercase; font-weight: 600; font-size: 18px; }
+.nl .wz-sum h3 { margin: 14px 0 2px; font-size: 12.5px; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: .04em; }
+.nl .wz-sum-type { display: inline-flex; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--night); color: #fff; font-weight: 650; font-size: 13px; }
+.wz-sum dl { margin: 0; }
+.wz-sum dl div { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid #EDF1F6; font-size: 14px; }
+.wz-sum dl div:first-child { border-top: 0; }
+.wz-sum dt { color: var(--slate); }
+.wz-sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.wz-sum .dim { margin: 12px 0 0; font-size: 14px; color: var(--slate); }
+.wz-sum dl div.wide { grid-template-columns: minmax(0, 1fr); }
+.wz-ent { display: inline-flex; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; }
+.wz-ent-t { min-width: 0; padding-top: 1px; }
+.wz-ent > span:first-child { display: contents; }
+.wz-ent img { width: 22px !important; height: 22px !important; border-radius: 6px !important; object-fit: contain; flex: none; }
+.wz-ent img + img { display: none; }
+.wz-ent .stars { color: var(--gold, #E0A526); font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
+.wz-ent .dim { color: var(--slate); font-weight: 500; }
+.wz-sum dd .wz-ent { margin: 2px 0; }
+/* whose the thing is to be, over its fields on create.php */
+.wz-owner { display: grid; gap: 7px; max-width: 420px; margin-top: 18px; }
+.wz-owner label { font-size: 14px; font-weight: 650; color: var(--ink); }
+.wz-owner select { width: 100%; height: 46px; }
+
+/* the first step: the form of the dialog that edited the thing, laid out as it was in the dialog */
+.details-form { margin-top: 18px; }
+.details-form:empty { min-height: 120px; }
+.details-form table.dialog_form > tbody > tr > td, .details-form table.dialog_form > tbody > tr > th { padding: 8px 8px; vertical-align: middle; }
+.details-form table.dialog_form > tbody > tr > td:first-child { padding-left: 0; color: var(--slate); font-size: 13.5px; font-weight: 500; }
+.details-form table.dialog_form > tbody > tr > td:last-child { padding-right: 0; }
+/* a line between the rows shown: a part of the form shown alone (detailsRows()) has none over its first */
+.details-form table.dialog_form > tbody > tr.wz-off { display: none; }
+.details-form table.dialog_form > tbody > tr:not(.wz-off) ~ tr > td, .details-form table.dialog_form > tbody > tr:not(.wz-off) ~ tr > th { border-top: 1px solid var(--rule-soft) !important; }
+.details-form table.dialog_form table.dialog_form > tbody > tr > td { border-top: 0 !important; padding: 3px 6px 3px 0; }
+.details-form table.dialog_form .dark, .details-form table.dialog_form .darker, .details-form table.dialog_form .light, .details-form table.dialog_form .lighter { background: transparent !important; }
+.details-form textarea[cols] { width: 100%; min-width: 240px; }
+.details-form td.wz-lab-off { display: none; }
+/* The tables of a step - the rounds of a tournament, its registrations - have a quiet header, not
+   the dark bar of the sheets: the step is what is looked at, not its columns. */
+.nl .wz-form table.bordered > tbody > :is(tr.darker:first-child, tr.th, tr.th-short, tr.th-long) > :is(td, th),
+.nl .wz-form table.bordered > thead > tr > :is(td, th) {
+  background: var(--frost); color: var(--slate); border-bottom: 1px solid var(--rule);
+}
+.nl .wz-form table.bordered > tbody > :is(tr.darker:first-child, tr.th, tr.th-short, tr.th-long) a:is(:link, :visited) { color: var(--ink); }
+.nl .wz-form table.bordered > tbody > :is(tr.darker:first-child, tr.th) img.icon { filter: none; }
+.nl .wz-form :is(table.bordered > tbody > tr.darker:first-child, table.bordered > tbody > tr.th, table.bordered > tbody > tr.th-short, table.bordered > tbody > tr.th-long, table.bordered > thead > tr)
+  :is(img[src$="images/civ.png"], img[src$="images/maf.png"], img[src$="images/don.png"], img[src$="images/sheriff.png"]) { filter: none; }
+.nl .wz-form :is(table.bordered > tbody > tr.darker:first-child, table.bordered > tbody > tr.th, table.bordered > tbody > tr.th-short, table.bordered > tbody > tr.th-long, table.bordered > thead > tr)
+  :is(button.icon, button.small_icon, button.big_icon) { background: rgba(19,35,58,.08); }
+.nl .wz-form :is(table.bordered > tbody > tr.darker:first-child, table.bordered > tbody > tr.th, table.bordered > tbody > tr.th-short, table.bordered > tbody > tr.th-long, table.bordered > thead > tr)
+  :is(button.icon, button.small_icon, button.big_icon):hover { background: rgba(19,35,58,.16); }
+/* the seating of a round: ten seats and the game across, as wide as the card and no wider - the
+   columns share it equally, and a name too long for its seat is cut */
+.nl table.seat-grid { table-layout: fixed; width: 100%; }
+.nl table.seat-grid > tbody > tr > td { padding: 6px 2px; overflow: hidden; }
+.nl table.seat-grid table.transp { table-layout: fixed; width: 100%; }
+.nl table.seat-grid table.transp td { padding: 0; font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nl table.seat-grid img { width: 40px !important; height: 40px !important; max-width: 100%; object-fit: cover; }
+.nl .wz-form .tbl th { background: var(--frost); color: var(--slate); border-bottom: 1px solid var(--rule); }
+.nl .wz-form .tbl th[aria-sort], .nl .wz-form .tbl th .th-sort:hover, .nl .wz-form .tbl a.th-sort:hover { color: var(--ink); }
+.nl .wz-form .tbl th.th-pic img { filter: none; }
+.nl .wz-form table.bordered a.sort-off:is(:link, :visited) { color: var(--slate) !important; }
+.nl .wz-form table.bordered a.sort-off:hover { color: var(--ink) !important; }
+/* The series a tournament can be in: a table of its own, with lines and every other row tinted. */
+.details-form #form-series > table { border: 1px solid var(--rule) !important; border-radius: 12px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.details-form #form-series > table > tbody > tr > td { padding: 10px 14px !important; border-top: 1px solid var(--rule-soft) !important; vertical-align: middle; }
+.details-form #form-series > table > tbody > tr:first-child > td { border-top: 0 !important; }
+.details-form #form-series > table > tbody > tr:nth-child(even) > td { background: var(--frost); }
+.details-form #form-series > table > tbody > tr > td:first-child { width: 110px; text-align: center; font-size: 13px; }
+.details-form #form-series > table > tbody > tr > td:last-child { width: 1%; padding-right: 18px !important; }
+/* The stars are the rater's (js/rater.min.js): it measures them without letter-spacing, so they have none. */
+.details-form #form-series .stars { font-size: 26px; letter-spacing: 0; line-height: 1; white-space: nowrap; display: inline-block; }
+/* The name - of a tournament, a club... - and its translations: room for a long one. */
+.details-form #form-name-div input { width: 320px; max-width: 100%; box-sizing: border-box; }
+/* The figures of a broadcast that say whether the links into it can be trusted, under its address (include/broadcast_table.php). */
+.nl details.bc-more { margin-top: 4px; font-size: 12px; color: var(--slate); }
+.nl details.bc-more > summary { cursor: pointer; width: max-content; }
+.nl details.bc-more > div { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; }
+/* two buttons on the right of the bar of the steps - Later and Create address of a club (club_management.php) */
+.wz-btns { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+/* the street of an address: room for a long one */
+.details-form #form-address { width: 320px; max-width: 100%; box-sizing: border-box; }
+/* "Create a tournament" on the band of a club, a league... (PageBase::create_button()): on the row of
+   the tabs, at the left of the menu "≡", the tabs keeping clear of both. Without the menu it takes
+   its corner. Narrow, only its plus. */
+.mast .eh-actions .eh-create { position: absolute; right: calc(var(--gutter) + 50px); bottom: 6px; height: 40px; padding: 0 16px; border-radius: 999px; white-space: nowrap; }
+.mast .eh-actions:not(:has(.eh-menu)) .eh-create { right: var(--gutter); }
+.mast:has(.eh-create) .tabs { padding-right: 300px; }
+@media (max-width: 760px) {
+  .mast .eh-actions .eh-create { width: 40px; padding: 0; }
+  .mast .eh-actions .eh-create span { display: none; }
+  .mast:has(.eh-create) .tabs { padding-right: 106px; }
+}
+/* The pairs of a seating that are kept apart, in its dialog (form/seating_create.php): what they are
+   and the button that adds one on a line, the pairs as a list of the look. */
+.pairs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
+.pairs-bar button { display: inline-flex; align-items: center; gap: 6px; }
+.pairs-bar button .ic, .pair-del .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* a table in a dialog: its head light, so as not to be one more dark bar under the dark title */
+.ui-dialog .tbl th { position: static; background: var(--frost); color: var(--ink-soft); }
+.ui-dialog #form-pairs-table input { width: 90px !important; }
+.ui-dialog #form-pairs-table td { padding: 8px 10px; }
+/* no pairs yet - no table, only the button that adds one */
+.ui-dialog .sheet:has(#form-pairs-table tbody:empty) { display: none; }
+button.pair-del { display: inline-grid; place-items: center; width: 32px; height: 32px; min-width: 0; padding: 0; border: 0; border-radius: 50%; background: var(--frost); color: var(--ink-soft); box-shadow: none; cursor: pointer; }
+button.pair-del:hover { background: var(--ink-soft); color: #fff; }
+
+/* =================================================================== the main page of a club */
+
+/* the headings of its sections are those of the main page of the site, not the big ones of .nl */
+.nl .sec-hd h2 { margin: 0; font-size: 19px; }
+.nl a.more, .nl a.more:link, .nl a.more:visited { color: var(--red); }
+.nl a.more:hover { color: var(--red-hi); }
+.nl .sec-hd .btn { height: 36px; padding: 0 14px; border-radius: 999px; }
+.nl .sec-hd .btn .ic { width: 16px; height: 16px; }
+.nl .ads li > .dim { font-size: 13px; }
+/* the column beside the rail is narrower than a page: two tiles in a row there all the same */
+.club-home .tiles.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+/* what there is to know: a word and its value on a line, a line under the other */
+.kv { display: grid; grid-template-columns: minmax(110px, 200px) minmax(0, 1fr); margin: 0; }
+.kv dt, .kv dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+.kv dt:first-of-type, .kv dt:first-of-type + dd { border-top: 0; }
+.kv dt { display: flex; align-items: flex-start; gap: 8px; padding-right: 14px; color: var(--slate); }
+.kv dt .ui-menu, .kv dt .row-menu { flex: none; }
+.kv dd { overflow-wrap: anywhere; }
+/* in the narrow column on the right the words take less room */
+.rail .kv { grid-template-columns: minmax(70px, 100px) minmax(0, 1fr); }
+@media (max-width: 459px) {
+  .kv { grid-template-columns: minmax(0, 1fr); }
+  .kv dt { padding-bottom: 0; }
+  .kv dd { border-top: 0; padding-top: 2px; }
+}
+/* the figures: the number big, what it counts under it */
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin: 4px 0 0; }
+.figs > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; min-width: 0; }
+.figs dd { margin: 0; font: 600 24px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.figs dt { font-size: 12.5px; line-height: 1.3; color: var(--slate); }
+.figs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* a club in a ranked list: its logo whole, on white, where a player has a round picture */
+.av.logo { border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,20,34,.08); }
+.av.logo img { object-fit: contain; }
+/* a canceled tournament among the others: there, but grey */
+.pcard.is-off .pc-cover { filter: grayscale(1); opacity: .6; }
+
+/* =================================================================== the page of a game (view_game.php) */
+
+/* how it ended, on the band: the town red, the mafia black */
+.eh-sub .chip.win-town { background: var(--red); color: #fff; }
+.eh-sub .chip.win-maf { background: #05080F; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+/* the chances of the town before the game: a red and black bar after the number */
+.odds { display: inline-flex; align-items: center; gap: 8px; }
+.odds-bar { display: inline-block; width: 48px; height: 6px; border-radius: 3px; background: #05080F; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); overflow: hidden; }
+.odds-bar > span { display: block; height: 100%; background: var(--red); }
+/* the games before and after it */
+.game-steps { display: flex; gap: 8px; }
+.mast .game-steps .btn { height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+.mast .game-steps .btn:hover { background: rgba(255,255,255,.2); color: #fff; }
+.mast .game-steps .btn .ic { width: 16px; height: 16px; }
+@media (max-width: 639px) { .mast .game-steps .btn span { display: none; } .mast .game-steps .btn { width: 38px; padding: 0; justify-content: center; } }
+/* hidden until the tournament ends */
+.game-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 18px; padding: 14px 18px; border-radius: var(--r-sheet); background: var(--paper); border: 1px dashed var(--rule-strong); color: var(--ink-soft); }
+.game-note > .ic { color: var(--red); }
+.game-note > span { flex: 1 1 240px; }
+.game-comment { margin-bottom: 18px; padding: 14px 18px; border-radius: var(--r-sheet); background: var(--paper); border-left: 3px solid var(--red); box-shadow: var(--shadow-card); line-height: 1.55; }
+/* the ten players: the rows of the mafia dark, the sheriff marked, the ones out of the game dim */
+.tbl.game-players td { vertical-align: middle; }
+.tbl.game-players .who { gap: 12px; }
+.tbl.game-players tr.role-maf td, .tbl.game-players tr.role-don td { background: #EEF0F4; }
+.tbl.game-players tr.role-maf td:first-child, .tbl.game-players tr.role-don td:first-child { box-shadow: inset 3px 0 0 #05080F; }
+.tbl.game-players tr.role-sheriff td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+.tbl.game-players tr.is-out .av { filter: grayscale(.7); opacity: .8; }
+.role { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.role img { width: 16px; height: 16px; }
+.role.civ { padding-left: 10px; background: #FBE4E5; color: var(--red); }
+.role.sheriff { background: var(--red); color: #fff; }
+.role.sheriff img { filter: brightness(0) invert(1); }
+.role.maf { background: #2A3142; color: #fff; }
+.role.don { background: #05080F; color: #fff; }
+.role.maf img, .role.don img { filter: brightness(0) invert(1); }
+.tbl.game-players .fouls { font-size: 15px; letter-spacing: 2px; color: var(--ink-soft); white-space: nowrap; }
+.tbl.game-players .bonuses { white-space: nowrap; }
+.tbl.game-players .bonuses img { width: 22px; height: 22px; vertical-align: middle; margin-left: 4px; }
+.bonus { display: inline-block; min-width: 34px; padding: 2px 8px; border-radius: 999px; background: #E3F4EA; color: #1C7A45; font-weight: 700; text-align: center; }
+.bonus.minus { background: #FBE4E5; color: var(--red); }
+
+/* =================================================================== the main page of a game day (event_info.php) */
+
+/* whether one comes: the two buttons over the page */
+.attend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px; }
+.attend-bar .btn { height: 40px; padding: 0 20px; border-radius: 999px; }
+.attend-bar .btn.ghost { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.attend-bar .btn.ghost:hover { background: var(--frost); color: var(--ink); }
+/* who may come - not surely - is a little faded; who does not come, more */
+.nl a.person.maybe { opacity: .8; }
+.people-sec.off a.person { opacity: .6; }
+.people-sec.off a.person .person-pic { filter: grayscale(1); }
+
+/* the start of a game in its video, and the button that moves it to where the player is */
+.video-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px; }
+.video-start .btn { height: 36px; padding: 0 16px; border-radius: 999px; }
+.video-start .btn:disabled { opacity: .5; cursor: default; }
+/* the players under the video: their ten pictures in a row, the number under each */
+.video-players { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; }
+.video-players li, .video-players li > a { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.video-players .av.lg { width: 100%; max-width: 64px; height: auto; aspect-ratio: 1; }
+.video-players li > a:hover .av { box-shadow: 0 0 0 2px var(--red); }
+.video-players .n { font: 600 15px var(--font-display); color: var(--ink); }
+
+/* =================================================================== the screens before the game (game.php) */
+
+.page-hd-sub { margin: 8px 0 0; color: var(--night-dim); font-size: 15px; }
+.mast .page-hd-side .btn.ghost { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; box-shadow: none; }
+.mast .page-hd-side .btn.ghost:hover { background: rgba(255,255,255,.2); }
+/* what to choose: a game day, a table, a game - each a card of the same size */
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.pick-grid.tables { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.pick .chip { white-space: nowrap; }
+.pick-wrap { position: relative; display: flex; }
+.pick-wrap > .pick { flex: 1; }
+.nl .pick, .nl a.pick:link, .nl a.pick:visited, .pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 150px; padding: 20px 16px; text-align: center;
+  border-radius: var(--r-sheet); background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); color: var(--ink); transition: transform .15s, box-shadow .15s; }
+a.pick:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); color: var(--ink); }
+a.pick:hover .pick-title, a.pick:hover .pick-num { color: var(--red); }
+.pick .logo { width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,20,34,.06); margin-bottom: 6px; }
+.pick .logo.is-empty { display: grid; place-items: center; background: var(--night); color: #fff; font: 600 22px var(--font-display); }
+.pick-title { font-weight: 650; font-size: 15.5px; line-height: 1.3; }
+.pick-sub { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--slate); }
+.pick-sub .ic { width: 14px; height: 14px; color: var(--mist); }
+.pick-label { font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--slate); }
+.pick-num { font: 700 48px/1 var(--font-display); color: var(--ink); }
+.pick-grid .pick.is-new { background: transparent; border: 2px dashed var(--rule-strong); box-shadow: none; }
+.pick-grid .pick.is-new .pick-num { color: var(--red); }
+.pick-grid .pick.is-done { background: var(--frost); box-shadow: none; }
+.pick-grid .pick.is-done .pick-num { color: var(--slate); }
+.pick-grid .pick.is-busy { background: var(--frost); box-shadow: none; }
+.pick-grid .pick.is-busy .pick-num { color: var(--slate); }
+.pick-del { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--frost); color: var(--slate); cursor: pointer; }
+.pick-del:hover { background: var(--red); color: #fff; }
+.pick-del .ic { width: 14px; height: 14px; }
+/* the same cards, smaller, to choose a club in a dialog */
+.pick-grid.small { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-height: 60vh; overflow-y: auto; padding: 2px; }
+.pick-grid.small .pick { min-height: 0; padding: 14px 10px; gap: 4px; }
+.pick-grid.small .pick .logo { width: 48px; height: 48px; border-radius: 12px; margin-bottom: 4px; }
+.pick-grid.small .pick-title { font-size: 13.5px; }
+.pick-filter { margin-bottom: 14px; }
+.ui-dialog .pick-filter input { width: 100%; height: 40px; padding: 0 14px 0 38px !important; border: 1px solid #C9D5E3; border-radius: 12px; background: #fff; font: 500 15px var(--font); color: var(--ink); }
+.ui-dialog .pick-filter input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(200,35,44,.14); }
+.ui-dialog a.pick:link, .ui-dialog a.pick:visited { color: var(--ink); }
+.ui-dialog a.pick:hover .pick-title { color: var(--red); }
+/* the game day of the screens before the game: its logo beside the title, its facts under them */
+.game-hd { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.game-hd > div { min-width: 0; }
+.game-hd .eh-art { flex: none; }
+.mast .game-hd h1 a { color: #fff; }
+.mast .game-hd h1 a:hover { color: #FFC2C2; }
+.game-facts { margin-top: 18px; }
+@media (max-width: 639px) { .game-hd { gap: 12px; } .game-hd .eh-art { width: 52px; height: 52px; border-radius: 12px; } }
+
+/* the menu "≡" of a card or a tile in a list, for whoever may manage the thing: in its top right
+   corner, over the cover of a card - see card_menu() */
+.pcard .pc-cover > .card-menu, .tile > .card-menu { position: absolute; top: 10px; right: 10px; z-index: 3; }
+.tile { position: relative; }
+.pc-cover > .card-menu summary, .tile > .card-menu summary { width: 34px; height: 34px; }
+.pc-cover > .card-menu summary { background: rgba(255,255,255,.92); box-shadow: 0 4px 12px -4px rgba(11,20,34,.35); }
+/* on a tile it keeps clear of the numbers on its right: they go under it */
+.tile:has(> .card-menu) > .tile-side { padding-top: 34px; }
+.pc-cover:has(> .card-menu) .pc-stars { right: 52px; }
+.card-menu .row-menu > summary:hover, .card-menu .row-menu[open] > summary { background: var(--ink-soft); color: #fff; }
+/* A card that rises under the mouse (transform) is what an open menu in it, fixed to the window, is
+   placed against instead of the window: the menu flew off somewhere the moment it opened. A card
+   with an open menu stays where it is. */
+.pcard:has(.card-menu details[open]), .tile:has(> .card-menu details[open]) { transform: none !important; transition: none !important; }
+/* the main page of a player: the figures in a row, the chart as wide as its box */
+.user-figs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0 0 18px; }
+.chart-box .user-figs:last-child { margin-bottom: 0; }
+.chart-box canvas { display: block; max-width: 100%; height: auto !important; }
+/* the player whose page it is, among the others around them in the rating */
+.rank-list li.me { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; background: var(--frost); border-top-color: transparent; }
+.rank-list li.me + li { border-top-color: transparent; }
+/* the achievements of a player: the places as medals, many in a row, the tournaments small */
+.achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.nl a.ach, .nl a.ach:link, .nl a.ach:visited, a.ach { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 16px 10px 12px; text-align: center;
+  border-radius: var(--r-sheet); background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); color: var(--ink); transition: transform .15s, box-shadow .15s; }
+a.ach:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+.ach-medal { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font: 700 26px/1 var(--font-display); color: #fff;
+  background: var(--slate); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15), 0 6px 14px -8px rgba(11,20,34,.5); }
+.ach.p1 .ach-medal { background: linear-gradient(160deg, #F4C542, #C79100); }
+.ach.p2 .ach-medal { background: linear-gradient(160deg, #C9D1DB, #8C97A6); }
+.ach.p3 .ach-medal { background: linear-gradient(160deg, #D79A6B, #A86A3D); }
+.ach-place { font: 600 15px var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
+.ach.p1 .ach-place { color: #B07F00; }
+.ach-t { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12.5px; line-height: 1.25; color: var(--ink-soft); }
+.ach-t > span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: left; }
+.ach-t .logo { flex: none; width: 22px; height: 22px; border-radius: 6px; object-fit: contain; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,20,34,.08); }
+.ach-t .logo.is-empty { display: grid; place-items: center; background: var(--night); color: #fff; font: 600 9px var(--font-display); }
+.ach-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; font-size: 12px; color: var(--slate); }
+.ach-sub .stars { color: #C79100; font-size: 11px; letter-spacing: 1px; }
+@media (prefers-reduced-motion: reduce) { a.ach { transition: none; } a.ach:hover { transform: none; } }
+
+/* the dialog that registers a player in the game: the name typed over small tiles of players, all
+   of them in the dialog at once - a referee types rather than scrolls */
+.reg-search { margin-bottom: 12px; }
+.ui-dialog .reg-search input { width: 100%; height: 40px; padding: 0 14px 0 38px !important; border: 1px solid #C9D5E3; border-radius: 12px; background: #fff; font: 500 15px var(--font); color: var(--ink); }
+.ui-dialog .reg-search input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(200,35,44,.14); }
+.reg-users { min-height: 430px; }
+.reg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ui-dialog a.reg-p, .ui-dialog a.reg-p:link, .ui-dialog a.reg-p:visited { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 8px 4px 6px; border-radius: 10px; color: var(--ink); text-align: center; }
+.ui-dialog a.reg-p:hover { background: var(--frost); color: var(--ink); }
+.reg-p .av.lg { width: 40px; height: 40px; font-size: 14px; margin-bottom: 2px; }
+.reg-p b { max-width: 100%; font-size: 12.5px; font-weight: 650; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reg-p span:not(.av) { max-width: 100%; font-size: 11px; color: var(--slate); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 639px) { .reg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .reg-users { min-height: 0; } }
+
+/* The race of a competition (include/race.php, race.js): the top twenty after every game, the rows
+   sliding to their new places as the scores cross, a bar under each name as long as its score. */
+.race { --race-row: 46px; --race-track-off: 120px; background: var(--paper); border-radius: 20px; box-shadow: var(--shadow-card); padding: 18px 18px 14px; }
+@media (min-width: 640px) { .race { padding: 22px 24px 18px; } }
+.race-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.race-when { display: grid; gap: 2px; min-width: 0; }
+.race-when b { font: 600 clamp(20px, 3vw, 28px)/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .02em; color: var(--ink); }
+.race-when span { font-size: 13px; color: var(--slate); }
+.race-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; flex: 1 1 260px; max-width: 600px; }
+.race-play { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--red); color: #fff; cursor: pointer; box-shadow: 0 8px 20px -10px var(--red-glow); }
+.race-play:hover { background: var(--red-hi); }
+.race-play .ic { width: 20px; height: 20px; }
+.race-reset { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--frost); color: var(--ink); cursor: pointer; }
+.race-reset:hover { background: var(--night); color: #fff; }
+.race-reset .ic { width: 16px; height: 16px; }
+.race-speed { flex: none; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--frost); }
+.race-speed button { height: 28px; min-width: 34px; padding: 0 8px !important; border: 0 !important; border-radius: 999px; background: none !important; box-shadow: none !important; font: 600 13px var(--font); color: var(--slate); cursor: pointer; }
+.race-speed button:hover { color: var(--ink); }
+.race-speed button[aria-pressed="true"] { background: var(--night) !important; color: #fff; }
+/* The slider of the race, drawn here whole: the inputs of the site have sides and a frame of their own,
+   and inside them the thumb stopped short of the end of its track. The part played so far is red up to
+   the thumb - race.js keeps --race-p, the share played. */
+.race-ctl input[type=range] { flex: 1 1 120px; min-width: 0; height: 24px; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0;
+  background: transparent !important; box-shadow: none !important; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.race-ctl input[type=range]:focus { outline: none; }
+.race-ctl input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(var(--red), var(--red)) 0 0 / var(--race-p, 0%) 100% no-repeat, var(--rule); }
+.race-ctl input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--rule); }
+.race-ctl input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--red); }
+.race-ctl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 2px solid #fff; border-radius: 50%;
+  background: var(--red); box-shadow: 0 1px 4px rgba(11,20,34,.3); }
+.race-ctl input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: var(--red); box-shadow: 0 1px 4px rgba(11,20,34,.3); }
+.race-ctl input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(200,35,44,.3); }
+.race-progress { height: 4px; margin: 14px 0 10px; border-radius: 2px; background: var(--frost); overflow: hidden; }
+.race-progress span { display: block; height: 100%; width: 0; background: var(--red); }
+.race-list { position: relative; list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.race-row { position: absolute; left: 0; right: 0; top: 0; height: var(--race-row); display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  opacity: 0; pointer-events: none; transition: opacity .35s; will-change: transform; }
+.race-row.on { opacity: 1; pointer-events: auto; }
+.race-row .rb { position: absolute; left: 44px; top: 7px; bottom: 7px; border-radius: 8px; background: #DCE8F6; z-index: 0; }
+.race-row.c2 .rb { background: #E4E1F3; } .race-row.c3 .rb { background: #DDEFEA; } .race-row.c4 .rb { background: #F3E6DC; }
+.race-row.c5 .rb { background: #E6EAF0; } .race-row.c6 .rb { background: #F4E1E4; }
+.race-row .rn { position: relative; z-index: 1; font: 600 16px var(--font-display); color: var(--slate); text-align: center; }
+.race-row .who { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; min-width: 0; padding-left: 8px; text-decoration: none; }
+.race-row .who .av { width: 30px; height: 30px; font-size: 12px; }
+.race-row .who-name { font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.race-row .who:hover .who-name { color: var(--red); }
+.race-row .rc { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--rule); background: #fff; object-fit: contain; }
+.race-row span.rc { display: inline-grid; place-items: center; font-size: 9px; }
+.race-row .rv { position: relative; z-index: 1; min-width: 64px; text-align: right; font: 600 16px var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.race-none { margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: var(--frost); color: var(--slate); }
+.toolbar + .race { margin-top: 14px; }
+@media (max-width: 639px) {
+  .race { --race-row: 42px; --race-track-off: 104px; }
+  .race-row .rv { min-width: 52px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .race-row { transition: none; } } /* and race.js does not play it */

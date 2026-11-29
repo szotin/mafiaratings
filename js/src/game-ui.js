@@ -92,6 +92,82 @@ function _uiShoot(shooter)
 	gameShoot($('#shot' + shooter).val(), shooter);
 }
 
+// The button of a warning or of a technical foul, with what the player was given on it: the marks, then
+// the picture. There is a place for each mark that can be given, so the button is as wide with none as
+// with all of them, and the marks stand against the picture. They turn red when one more takes the
+// player away from the table - the third warning, the first technical foul.
+function _uiFoulButton(index, given, max, action, image, title, atTable, any)
+{
+	let count = isSet(given) ? given.length : 0;
+	let marks = '';
+	for (let i = 0; i < max; ++i)
+	{
+		marks += '<span>' + (i >= max - count ? '✔' : '') + '</span>';
+	}
+	let attrs = atTable ? ' onclick="' + action + '(' + index + ')"' : ' disabled' + (any ? '' : ' style="visibility:hidden"');
+	return '<button class="icon foul' + (count >= max - 1 ? ' last' : '') + '"' + attrs + ' title="' + title + '"><b>' + marks + '</b><img src="images/' + image + '.png?v=2"></button>';
+}
+
+// Where the table of the players does not fit in the window and scrolls (see game_look.css), the row
+// the game is at - the one speaking, the one voted on, the ones of the night - is brought into view
+// when the game moves on. Only then: a referee who has scrolled away to give somebody a warning is
+// not pulled back by every click. The head and the foot of the table stay at its edges, so the row
+// has to be clear of them.
+function _uiShowMarked()
+{
+	let row = $('#players tr.day-mark, #players tr.night-mark').get(0);
+	let box = row ? row.closest('.game-table') : null;
+	if (!box || box.scrollHeight <= box.clientHeight)
+	{
+		return;
+	}
+	let r = row.getBoundingClientRect();
+	let b = box.getBoundingClientRect();
+	let head = $('#head').get(0);
+	let foot = $('#r-1').get(0);
+	let top = b.top + (head ? head.getBoundingClientRect().height : 0);
+	let bottom = b.bottom - (foot ? foot.getBoundingClientRect().height : 0);
+	let by = 0;
+	if (r.top < top)
+	{
+		by = r.top - top;
+	}
+	else if (r.bottom > bottom)
+	{
+		by = r.bottom - bottom;
+	}
+	if (by != 0)
+	{
+		box.scrollBy({ top: by, behavior: 'smooth' });
+	}
+}
+
+// Where the table is wider than its box - a phone - it is made to fit in two steps. First everything
+// that can shrinks (g-tight): the list of a player, the timer, the buttons of a row. Only if that is
+// not enough do the list of each player and the button that creates one give way (g-narrow), and the
+// button with the man stays: whoever sits there is chosen with it. That second step never comes on the
+// first screen, where the players are entered and the lists are what the referee works with. The table
+// is measured whole each time, so it gets back what it gave up once there is room for it.
+function _uiFitWidth()
+{
+	let box = $('.game-table').get(0);
+	let table = $('#players');
+	if (!box)
+	{
+		return;
+	}
+	table.removeClass('g-tight g-narrow');
+	if (box.scrollWidth <= box.clientWidth + 1)
+	{
+		return;
+	}
+	table.addClass('g-tight');
+	if (isSet(game.time) && box.scrollWidth > box.clientWidth + 1)
+	{
+		table.addClass('g-narrow');
+	}
+}
+
 function _uiRender(resetTimer)
 {
 	let timerTime = 60;
@@ -118,21 +194,25 @@ function _uiRender(resetTimer)
 		$('#controlx' + i).html('').removeClass();
 		$('#player' + i).html(html).val(player.id ? player.id : 0);
 		
-		let btns = $('#btns-' + i);
+		let atTable = gameIsPlayerAtTheTable(i);
+		let techRule = gameGetRule(/*RULES_TECH_FAUL*/12) == /*RULES_TECH_FAUL_YES*/1;
+		let warned = isSet(player.warnings) && player.warnings.length > 0;
+		let fouled = isSet(player.techFouls) && player.techFouls.length > 0;
 		let btnsHtml = '';
-		if (gameIsPlayerAtTheTable(i))
+		// Somebody who left the table keeps what they were given in sight, on buttons that cannot be
+		// pressed; the places of the other buttons stay, so that the marks stand in their columns.
+		if (atTable || warned || fouled)
 		{
-			btnsHtml = '<button class="icon" onclick="gamePlayerWarning(' + i + ')"><img src="images/warn.png" title="' + l('Warn') + '"></button>';
-			if (gameGetRule(/*RULES_TECH_FAUL*/12) == /*RULES_TECH_FAUL_YES*/1)
+			btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable, warned);
+			if (techRule || fouled)
 			{
-				btns.css('width', '90px');
-				btnsHtml += '<button class="icon" onclick="gamePlayerTechFoul(' + i + ')"><img src="images/tech_foul.png" title="' + l('TechFoul') + '"></button>';
+				btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech_foul', l('TechFoul'), atTable, fouled);
 			}
-			btnsHtml += '<button class="icon" onclick="uiPlayerActions(' + i + ')"><img src="images/more.png"></button>';
+			btnsHtml += '<button class="icon"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '><img src="images/more.png"></button>';
 		}
-		btns.html(btnsHtml);
+		$('#btns-' + i).html(btnsHtml);
 	}
-	
+
 	let status = '';
 	let control1Html = '';
 	let statusTitle = ''; // which day or night it is, said above the hint rather than beside the buttons
@@ -153,6 +233,7 @@ function _uiRender(resetTimer)
 		switch (game.time.time)
 		{
 		case 'start':
+			info = 'Night0'; // the roles are given out at night 0, which is how the rows are drawn too (gameIsNight())
 			status = l('AssignRoles');
 			timerNeeded = false;
 			control1Html = '<button class="day-vote" onclick="gameGenerateRoles()">' + l('GenRoles') + '</button>';
@@ -311,7 +392,8 @@ function _uiRender(resetTimer)
 						if (n == 1)
 						{
 							c.addClass('day-grey');
-							c.html('<center>' + l('Nominated') + '</center>');
+							// as large as the buttons of the others, so that it stands in the middle of their column
+							c.html('<button class="day-vote nominated" disabled>' + l('Nominated', i + 1) + '</button>');
 						}
 						else
 						{
@@ -743,48 +825,6 @@ function _uiRender(resetTimer)
 	$('#game-back').prop('disabled', !gameCanGoBack());
 	$('#noms').html(nomsStr);
 	
-	for (let i = 0; i < 10; ++i)
-	{
-		let player = game.players[i];
-		html = '<font color="#808000" size="4"><b><table width="100%" class="transp"><tr><td>';
-		
-		let wLen = isSet(player.warnings) ? player.warnings.length : 0;
-		let wIndex = 0;
-		for (; wIndex < wLen; ++wIndex)
-		{
-			if (gameCompareTimes(player.warnings[wIndex], game.time, true) >= 0)
-			{
-				break;
-			}
-			html += '✔';
-		}
-		
-		let fLen = isSet(player.techFouls) ? player.techFouls.length : 0;
-		let fIndex = 0;
-		for (; fIndex < fLen; ++fIndex)
-		{
-			if (gameCompareTimes(player.techFouls[fIndex], game.time, true) >= 0)
-			{
-				break;
-			}
-			html += '✘';
-		}
-
-		html += '</td><td align="right">';
-		
-		for (; wIndex < wLen; ++wIndex)
-		{
-			html += '✔';
-		}
-		for (; fIndex < fLen; ++fIndex)
-		{
-			html += '✘';
-		}
-		
-		html += '</td></tr></table></b></font>';
-		$('#warn' + i).html(html);
-	}
-
 	if (resetTimer) // game time changed - timer has to be reset
 	{
 		timer.reset(timerTime);
@@ -792,7 +832,9 @@ function _uiRender(resetTimer)
 		{
 			timer.start();
 		}
+		_uiShowMarked();
 	}
+	_uiFitWidth();
 	
 	if (_renderCallback != null)
 	{
@@ -1568,6 +1610,7 @@ function uiStart(eventId, tableNum, roundNum)
 	_openedEventId = eventId;
 	_openedTableNum = tableNum;
 	_openedGameNum = roundNum;
+	$(window).on('resize', _uiFitWidth);
 	$('#ops').click(function()
 	{
 		let menu = $('#ops-menu').menu();
@@ -1777,7 +1820,7 @@ function uiPlayerActions(num)
 	}
 	if (isSet(player.techFouls) && player.techFouls.length > 0)
 	{
-		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30"><img src="images/tech-foul-minus.png"></td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
+		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30"><img src="images/tech-foul-minus.png?v=2"></td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
 	}
 	
 	if (isSet(game.time) && game.time.time != 'end')
@@ -1802,7 +1845,7 @@ function uiPlayerActions(num)
 	
 	html += '</center>';
 	
-	dlg.custom(html, l('PlayerActions', num + 1), 360, {});
+	dlg.custom(html, l('PlayerActions', num + 1), 460, {});
 }
 
 function uiCancelGame(backPage)
@@ -1901,7 +1944,7 @@ function uiBonusPoints(num, bonusObj)
 	html += '</textarea></td></tr>';
 	html += '</table>';
 	
-	dlg.okCancel(html, l('ExtraPointsFor', p.name), 500, function()
+	dlg.okCancel(html, l('ExtraPointsFor', p.name), 620, function()
 	{
 		bonusObj.points = parseFloat($("#dlg-points").val());
 		bonusObj.comment = $('#dlg-comment').val();

@@ -79,19 +79,8 @@ function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags,
 	{
 		$can_manage = false;
 		
-		if (($flags & EVENT_FLAG_CANCELED) == 0 && $start_time + $duration > $now)
-		{
-			if ($attending)
-			{
-				echo '<button class="icon" onclick="mr.attendEvent(' . $id . ')" title="' . get_label('Attend/decline the event') . '"><img src="images/accept.png" border="0"></button>';
-			}
-			else
-			{
-				echo '<button class="icon" onclick="mr.attendEvent(' . $id . ')" title="' . get_label('Attend/decline the event') . '"><img src="images/empty.png" border="0"></button>';
-			}
-			$no_buttons = false;
-		}
-		
+		// Whether one comes is not one of these: it is the button on the band of the game day - see
+		// EventPageBase::registration_html().
 		if ($is_manager)
 		{
 			if ($event_page)
@@ -111,7 +100,7 @@ function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags,
 			echo '<button class="icon" onclick="mr.editEvent(' . $id . ')" title="' . get_label('Edit the event') . '"><img src="images/edit.png" border="0"></button>';
 			if (($flags & EVENT_FLAG_CANCELED) != 0)
 			{
-				echo '<button class="icon" onclick="mr.restoreEvent(' . $id . ')"><img src="images/undelete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.restoreEvent(' . $id . ')" title="' . get_label('Restore the event') . '"><img src="images/undelete.png" border="0"></button>';
 			} 
 			echo '<button class="icon" onclick="mr.deleteEvent(' . $id . ', ' . $back_url . ')" title="' . get_label('Delete the event') . '"><img src="images/delete.png" border="0"></button>';
 			$no_buttons = false;
@@ -475,11 +464,67 @@ function register_event_user_in_tournament($tournament_id, $user_id, $club_id, $
 	return true;
 }
 
+// What is under "Management" in the menu "≡" of a game day: on its own page and on its card in the lists
+// (see card_menu() in include/cards.php). For whoever manages it.
+// For a manager or a referee of it; $is_manager tells the two apart.
+function event_manage_items($id, $name, $club_id, $tournament_id, $is_manager)
+{
+	$items = array();
+	$items[] = new MenuItem('event_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name));
+	// A round of a tournament is set up through its tournament, where one set of settings covers the
+	// table for every round of it - so the question asked here is the one that page will ask, and a
+	// referee of this round alone is not offered a page that would turn them away.
+	if (is_null($tournament_id)
+		? is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $club_id, $id)
+		: is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $tournament_id))
+	{
+		$items[] = new MenuItem(null, null, null);
+		// Called by what it is about rather than by what the page is called - see the same entry in
+		// include/tournament.php. The page keeps its own title.
+		//
+		// Opened on this round and not on the tournament it belongs to, even though the settings
+		// themselves belong to the tournament: that page works the owner out for itself, and what it
+		// lists at the foot of a tab - the recordings a table is streamed to - is then this round's
+		// rather than every round the tournament has ever played.
+		$items[] = new MenuItem(
+			'streams.php?event_id=' . $id,
+			get_label('Broadcasts'),
+			get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.'));
+	}
+	if ($is_manager && is_null($tournament_id))
+	{
+		// Turning an event into a tournament is not one of the things above it: those set this event
+		// up, and this one makes it something else. A line says so.
+		$items[] = new MenuItem(null, null, null);
+		$items[] = new MenuItem('javascript:mr.convertEventToTournament(' . $id . ')', get_label('Convert to tournament'), get_label('Convert [0] to a tournament.', $name));
+	}
+	return $items;
+}
+
 class EventPageBase extends PageBase
 {
 	protected $event;
 	protected $is_manager;
 	
+	// The button to sign up for the game day, as a tournament has its button to apply: while it is
+	// not over and not canceled. Whoever has signed up changes it - or says they are not coming -
+	// in the same dialog.
+	protected function registration_html()
+	{
+		global $_profile;
+
+		if ($_profile == NULL || ($this->flags & EVENT_FLAG_CANCELED) != 0 || ($this->club_flags & CLUB_FLAG_CLOSED) != 0 || $this->start_time + $this->duration <= time())
+		{
+			return '';
+		}
+		$url = json_encode('event_info.php?id=' . $this->id);
+		if (!is_null($this->coming_odds) && $this->coming_odds > 0)
+		{
+			return '<button class="eh-cta ghost" onclick="mr.attendEvent(' . $this->id . ', ' . htmlspecialchars($url, ENT_QUOTES) . ')">' . get_label('Change registration') . '</button>';
+		}
+		return '<button class="eh-cta" onclick="mr.attendEvent(' . $this->id . ', ' . htmlspecialchars($url, ENT_QUOTES) . ')">' . get_label('Sign up') . '</button>';
+	}
+
 	protected function get_full_name()
 	{
 		if (!is_null($this->tournament_id))
@@ -563,7 +608,6 @@ class EventPageBase extends PageBase
 	
 	protected function show_title()
 	{
-		echo '<table class="head" width="100%">';
 
 		$menu = array
 		(
@@ -596,116 +640,70 @@ class EventPageBase extends PageBase
 		}
 		if ($this->is_manager || $this->is_referee)
 		{
-			$manager_menu = array();
-			
-			$manager_menu[] = new MenuItem('event_preparation.php?id=' . $this->id, get_label('Preparation'), get_label('Getting [0] ready: how many play, who is coming, where it is streamed from and who sits where.', $this->name));
-			$manager_menu[] = new MenuItem('event_extra_points.php?id=' . $this->id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $this->name));
-			// A round of a tournament is set up through its tournament, where one set of
-			// settings covers the table for every round of it - so the question asked here is
-			// the one that page will ask, and a referee of this round alone is not offered a
-			// page that would turn them away.
-			if (is_null($this->tournament_id)
-				? is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $this->club_id, $this->id)
-				: is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $this->club_id, $this->tournament_id))
-			{
-				$manager_menu[] = new MenuItem(null, null, null);
-				// Called by what it is about rather than by what the page is called - see the
-				// same entry in include/tournament.php. The page keeps its own title.
-				//
-				// Opened on this round and not on the tournament it belongs to, even though the
-				// settings themselves belong to the tournament: that page works the owner out
-				// for itself, and what it lists at the foot of a tab - the recordings a table is
-				// streamed to - is then this round's rather than every round the tournament has
-				// ever played. Coming from a round and being shown all of them is being shown
-				// somebody else's page.
-				$manager_menu[] = new MenuItem(
-					'streams.php?event_id=' . $this->id,
-					get_label('Broadcasts'),
-					get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.'));
-			}
-			
-			if ($this->is_manager && is_null($this->tournament_id))
-			{
-				// Turning an event into a tournament is not one of the things above it: those
-				// set this event up, and this one makes it something else. A line says so.
-				$manager_menu[] = new MenuItem(null, null, null);
-				$manager_menu[] = new MenuItem('javascript:mr.convertEventToTournament(' . $this->id . ')', get_label('Convert to tournament'), get_label('Convert [0] to a tournament.', $this->name));
-			}
-			$menu[] = new MenuItem('#management', get_label('Management'), NULL, $manager_menu);
+			$menu[] = new MenuItem('#management', get_label('Management'), NULL, event_manage_items($this->id, $this->name, $this->club_id, $this->tournament_id, $this->is_manager));
 		}
-		
-		echo '<tr><td colspan="4">';
-		PageBase::show_menu($menu);
-		echo '</td></tr>';
-		
-		echo '<tr><td rowspan="2" valign="top" align="left" width="1">';
-		echo '<table class="bordered ';
-		if (($this->flags & EVENT_FLAG_CANCELED) != 0)
+
+		// A round of a tournament is found through its tournament, an event on its own through the
+		// list of events.
+		if (is_null($this->tournament_id))
 		{
-			echo 'dark';
+			$h = new EntityHeader($this->name, get_label('Events'), 'events.php');
 		}
 		else
 		{
-			echo 'light';
+			$h = new EntityHeader($this->name, $this->tournament_name, 'tournament_info.php?bck=1&id=' . $this->tournament_id);
 		}
-		echo '"><tr><td width="1" valign="top" style="padding:4px;" class="dark">';
-		show_event_buttons(
-			$this->id,
-			$this->tournament_id,
-			$this->start_time,
-			$this->duration,
-			$this->flags,
-			$this->club_id,
-			$this->club_flags,
-			$this->coming_odds != NULL && $this->coming_odds > 0,
-			$this->is_manager, $this->is_referee, true);
-		echo '</td><td width="' . ICON_WIDTH . '" style="padding: 4px;">';
-		
+		$h->off = ($this->flags & EVENT_FLAG_CANCELED) != 0;
+		if ($this->is_manager || $this->is_referee)
+		{
+			// First in its menu "≡" rather than one of the pages under it.
+			$h->prep = new MenuItem('event_preparation.php?id=' . $this->id, get_label('Preparation'), get_label('Getting [0] ready: how many play, who is coming, where it is streamed from and who sits where.', $this->name));
+		}
+		if ($h->off)
+		{
+			$h->sub = '<span class="chip off">' . get_label('Canceled') . '</span>';
+		}
+
 		$event_pic = new Picture(EVENT_PICTURE, new Picture(ADDRESS_PICTURE));
 		$event_pic->
 			set($this->id, $this->name, $this->flags)->
 			set($this->address_id, $this->address, $this->address_flags);
+		$h->art = PageBase::capture(function() use ($event_pic) { $event_pic->show(TNAILS_DIR, false); });
 		if ($this->address_url != '')
 		{
-			echo '<a href="address_info.php?bck=1&id=' . $this->address_id . '">';
-			$event_pic->show(TNAILS_DIR, false);
-			echo '</a>';
+			$h->art = '<a href="address_info.php?bck=1&id=' . $this->address_id . '">' . $h->art . '</a>';
 		}
-		else
+		$h->actions = PageBase::capture(function()
 		{
-			$event_pic->show(TNAILS_DIR, false);
-		}
-		echo '</td></tr></table></td>';
-		
-		echo '<td valign="top"><h2 class="event">' . $this->get_full_name() . '</h2><br><h3>' . $this->_title;
-		$time = time();
-		echo '</h3><p class="subtitle">' . format_date($this->start_time, $this->timezone, true) . '</p>';
-		if (!is_null($this->currency_pattern) && !is_null($this->fee))
-		{
-			echo '<p class="subtitle"><b>'.get_label('Admission rate').': '.format_currency($this->fee, $this->currency_pattern).'</b></p>';
-		}
-		echo '</td>';
-		
-		echo '<td valign="top" align="right">';
-		show_back_button();
-		echo '</td></tr><tr><td style="padding: 0px 0px 0px 20px;">';
-		// Nothing stands beside the heading any more. The tower that led to the broadcasts was
-		// put here when there was nowhere else for it to go; it has a place of its own in the
-		// menu above now, between the standings and the games, and a second way in beside the
-		// heading only made the page busier. The cell stays, so that the club and tournament
-		// icons keep the column they have always been in.
-		echo '</td><td align="right" valign="bottom"><table><tr><td align="center">';
+			show_event_buttons(
+				$this->id,
+				$this->tournament_id,
+				$this->start_time,
+				$this->duration,
+				$this->flags,
+				$this->club_id,
+				$this->club_flags,
+				$this->coming_odds != NULL && $this->coming_odds > 0,
+				$this->is_manager, $this->is_referee, true);
+		});
+
+		$h->side = $this->registration_html();
+		$h->fact('cal', format_date($this->start_time, $this->timezone, true));
+		$h->fact('pin', '<span><a href="address_info.php?bck=1&id=' . $this->address_id . '">' . trim($this->address) . '</a>' . (trim($this->address) == $this->city ? '' : ', ' . $this->city) . '</span>');
 		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
-		$this->club_pic->show(ICONS_DIR, true, 48);
+		$h->fact('users', PageBase::entity_link($this->club_pic, $this->club_name));
 		if (!is_null($this->tournament_id))
 		{
 			$tournament_pic = new Picture(TOURNAMENT_PICTURE);
 			$tournament_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags);
-			$tournament_pic->show(ICONS_DIR, true, 48);
+			$h->fact('trophy', PageBase::entity_link($tournament_pic, $this->tournament_name));
 		}
-		echo '</td></tr></table></td></tr>';
-		
-		echo '</table>';
+		if (!is_null($this->currency_pattern) && !is_null($this->fee) && $this->fee > 0)
+		{
+			$h->fact('coin', get_label('Admission rate') . ': ' . format_currency($this->fee, $this->currency_pattern));
+		}
+
+		$this->show_entity_header($h, $menu);
 	}
 	
 	// What the tournament hides of this round - see include/table_hiding.php. A round hidden as a

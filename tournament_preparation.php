@@ -8,6 +8,7 @@ require_once 'include/table_hiding.php';
 require_once 'include/scoring.php';
 require_once 'include/rules.php';
 require_once 'include/tournament_schema.php';
+require_once 'include/cards.php';
 
 // The numbers are stored - tournaments.preparation_stage remembers the tab a tournament was left
 // on - so renumbering the tabs means moving the stored numbers too, the way db/alter210.sql and
@@ -54,7 +55,19 @@ class Page extends TournamentPageBase
 		{
 			return true;
 		}
+		return false;
+	}
+
+	// The seating needs a scheme and the registrations: without them the broadcasts are as far as the
+	// tournament goes for now.
+	protected function nextUnavailable()
+	{
 		return (!$this->scheme_valid || !$this->regs_complete) && $this->tab == PREP_TAB_STREAMS;
+	}
+
+	protected function finishUrl()
+	{
+		return 'tournament.php?id=' . $this->id;
 	}
 
 	protected function prepare()
@@ -140,10 +153,30 @@ class Page extends TournamentPageBase
 		{
 			$this->tab = (int)$preparation_stage;
 		}
-		if ($this->tab < PREP_TAB_SCHEME || $this->tab >= $this->tab_count)
+		if (($this->tab == PREP_TAB_DETAILS || $this->tab == PREP_TAB_SERIES) && $this->canEditDetails())
+		{
+			// The fields of the tournament itself, and its series - see include/details_tab.php.
+			// Never stored as the tab it was left on: coming back, a manager goes on with the
+			// preparation.
+		}
+		else if ($this->tab < PREP_TAB_SCHEME || $this->tab >= $this->tab_count)
 		{
 			$this->tab = PREP_TAB_SCHEME;
 		}
+	}
+
+	// The fields of the tournament are its managers', not its referees' - the ones who could edit
+	// it in the dialog.
+	protected function canEditDetails()
+	{
+		return is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $this->club_id, $this->id);
+	}
+
+	// The series the tournament plays in are a tab of their own after "Basics": the same form, the
+	// other part of it.
+	protected function lastDetailsTab()
+	{
+		return PREP_TAB_SERIES;
 	}
 
 	private function showRegistrationsTab()
@@ -237,47 +270,43 @@ class Page extends TournamentPageBase
 			$pic = new Picture(USER_TOURNAMENT_PICTURE,
 				new Picture(USER_CLUB_PICTURE,
 				new Picture(USER_PICTURE)));
-			echo '<p><b>' . get_label('Not confirmed') . '</b></p>';
-			echo '<p><table class="bordered light" width="100%">';
-			echo '<tr class="th darker">';
-			echo '<td width="160" align="center"></td>';
-			echo '<td width="40"></td>';
-			echo '<td>' . get_label('Player') . '</td>';
-			echo '<td width="60" align="center">' . get_label('Club') . '</td>';
-			echo '<td width="200">' . get_label('Email') . '</td>';
-			echo '</tr>';
+			echo '<div class="toolbar reg-hd"><b>' . get_label('Not confirmed') . '</b></div>';
+			echo '<div class="sheet"><table class="tbl">';
+			echo '<thead><tr>';
+			echo '<th scope="col"></th>';
+			echo '<th class="rk" scope="col">#</th>';
+			echo '<th scope="col">' . get_label('Player') . '</th>';
+			echo '<th class="p3" scope="col">' . get_label('Club') . '</th>';
+			echo '<th class="p2" scope="col">' . get_label('Email') . '</th>';
+			echo '</tr></thead><tbody>';
 			foreach ($unconfirmed as $i => $row)
 			{
 				list($user_id, $name, $email, $user_flags, $tr_flags, $club_reg_flags, $city, $club_id, $club_name, $club_flags) = $row;
-				echo '<tr class="light">';
-				echo '<td class="dark" align="center" nowrap>';
+				echo '<tr>';
+				echo '<td class="tb-btns">';
 				echo '<button onclick="mr.acceptTournamentReg(' . $this->id . ',' . $user_id . ')">' . get_label('Accept application') . '</button>';
 				echo '</td>';
-				echo '<td align="center">' . ($i + 1) . '</td>';
-				echo '<td style="position:relative;">' . $this->exhibitionBadge($tr_flags) . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
-				echo '<td align="center">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
-				echo '<td>' . $email . '</td>';
+				echo $this->numberCell($i + 1);
+				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
+				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
+				echo '<td class="p2 dim">' . $email . '</td>';
 				echo '</tr>';
 			}
-			echo '</table></p>';
+			echo '</tbody></table></div>';
 		}
 	}
 
+	// A player in a row of the v3 tables (see ratings.php): the round picture, the name, the city
+	// under it, and the mark of an exhibition player after the city.
 	private function personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city)
 	{
-		ob_start();
-		echo '<table class="transp"><tr>';
-		echo '<td width="54" align="center" valign="middle">';
 		// The tournament's own photo of the player first, then the club's, then the account one
 		// - the same order as everywhere else the player is drawn, and as the photo dialog.
 		$pic->set($user_id, $name, $tr_flags, 't' . $this->id)->
 			set($user_id, $name, $club_reg_flags, 'c' . $this->club_id)->
 			set($user_id, $name, $user_flags);
-		$pic->show(ICONS_DIR, true, 50);
-		echo '</td>';
-		echo '<td valign="middle"><a href="user_info.php?id=' . $user_id . '&bck=1"><b>' . $name . '</b></a><br>' . $city . '</td>';
-		echo '</tr></table>';
-		return ob_get_clean();
+		return '<a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar_of($pic, $user_id, $name, '') .
+			'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . $this->exhibitionBadge($tr_flags) . '</span></span></a>';
 	}
 
 	private function exhibitionBadge($tr_flags)
@@ -286,23 +315,36 @@ class Page extends TournamentPageBase
 		{
 			return '';
 		}
-		return '<span title="' . get_label('Excluded from tournament standings and series scoring.') . '" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:#a06060;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">' . get_label('exhibition player') . '</span>';
+		return ' <span title="' . get_label('Excluded from tournament standings and series scoring.') . '" style="margin-left:6px;background:#a06060;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">' . get_label('exhibition player') . '</span>';
 	}
 
 	private function clubCell($club_id, $club_name, $club_flags)
 	{
-		if ($club_id <= 0) { return ''; }
-		ob_start();
-		echo '<a href="club_main.php?id=' . $club_id . '&bck=1">';
-		$this->club_pic->set($club_id, $club_name, $club_flags);
-		$this->club_pic->show(ICONS_DIR, true, 50);
-		echo '</a>';
-		return ob_get_clean();
+		if ($club_id <= 0)
+		{
+			return '';
+		}
+		return card_club($this->club_pic, $club_id, $club_name, $club_flags);
 	}
 
+	// A place nobody has taken yet: an empty circle where the picture would be.
 	private function emptyPersonCell()
 	{
-		return '<table class="transp"><tr><td width="54"><img src="images/transp.png" width="50" height="50" border="0"></td><td></td></tr></table>';
+		return '<span class="who"><span class="av" aria-hidden="true"></span></span>';
+	}
+
+	// The number of a row: its place in the order of registration.
+	private function numberCell($number)
+	{
+		return '<td class="rk"><span class="medal">' . sprintf('%02d', $number) . '</span></td>';
+	}
+
+	// The heading over a table of registrations, with the button that adds one at its end.
+	private function regHeading($title, $default_flags)
+	{
+		echo '<div class="toolbar reg-hd"><b>' . $title . '</b>';
+		echo '<a class="btn tb-create" href="#" onclick="dlg.form(\'form/registration_create.php?tournament_id=' . $this->id . '&flags=' . $default_flags . '\', refr, 400); return false;" title="' . get_label('Add registration to [0].', $this->name) . '">' . PageBase::icon('plus') . '<span>' . get_label('Add registration') . '</span></a>';
+		echo '</div>';
 	}
 
 	private function showRegTable($title, $regs, $scheme_count, $default_flags, $person_label, $with_rollback = false)
@@ -312,56 +354,56 @@ class Page extends TournamentPageBase
 			new Picture(USER_PICTURE)));
 		$reg_count = count($regs);
 		$row_count = max($scheme_count, $reg_count);
-		$btn_width = $with_rollback ? 120 : 90;
-
-		echo '<p><b>' . $title . '</b></p>';
-		echo '<p><table class="bordered light" width="100%">';
-		echo '<tr class="th darker">';
-		echo '<td width="' . $btn_width . '" align="center"><button class="icon" onclick="dlg.form(\'form/registration_create.php?tournament_id=' . $this->id . '&flags=' . $default_flags . '\', refr, 400)" title="' . get_label('Add registration to [0].', $this->name) . '"><img src="images/create.png" border="0"></button></td>';
-		echo '<td width="40"></td>';
-		echo '<td>' . $person_label . '</td>';
-		echo '<td width="60" align="center">' . get_label('Club') . '</td>';
-		echo '<td width="200">' . get_label('Email') . '</td>';
-		echo '<td width="40"></td>';
-		echo '</tr>';
+		$this->regHeading($title, $default_flags);
+		echo '<div class="sheet"><table class="tbl">';
+		echo '<thead><tr>';
+		echo '<th scope="col"></th>';
+		echo '<th class="rk" scope="col">#</th>';
+		echo '<th scope="col">' . $person_label . '</th>';
+		echo '<th class="p3" scope="col">' . get_label('Club') . '</th>';
+		echo '<th class="p2" scope="col">' . get_label('Email') . '</th>';
+		echo '<th scope="col"></th>';
+		echo '</tr></thead><tbody>';
 
 		for ($i = 0; $i < $row_count; ++$i)
 		{
+			// The places beyond what the scheme of the tournament holds are shaded.
 			$overflow = ($scheme_count > 0 && $i >= $scheme_count);
-			echo '<tr class="' . ($overflow ? 'darker' : 'light') . '">';
+			echo '<tr' . ($overflow ? ' class="darker"' : '') . '>';
 			if ($i < $reg_count)
 			{
 				list($user_id, $name, $email, $user_flags, $tr_flags, $club_reg_flags, $city, $club_id, $club_name, $club_flags) = $regs[$i];
-				echo '<td align="center" nowrap>';
-				echo '<button class="icon" onclick="mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')" title="' . get_label('Change [0] registration.', $name) . '"><img src="images/edit.png" border="0"></button>';
+				// The actions of the row under "≡" - see card_row_menu().
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
-				echo '<button class="icon" onclick="removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', \'' . get_label('Are you sure you want to unregister [0]?', $name) . '\')" title="' . get_label('Unregister [0].', $name) . '"><img src="images/delete.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.tournamentUserPhoto(' . $user_id . ', ' . $this->id . ')" title="' . get_label('Set [0] photo for [1].', $name, $this->name) . '"><img src="images/photo.png" border="0"></button>';
+				$items = array(
+					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
+					array('mr.tournamentUserPhoto(' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')));
 				if ($with_rollback)
 				{
-					echo '<button class="icon" onclick="rollbackTournamentReg(' . $user_id . ')" title="' . get_label('Rollback [0] to not confirmed state.', $name) . '"><img src="images/undo.png" border="0"></button>';
+					$items[] = array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed'));
 				}
-				echo '</td>';
-				echo '<td align="center">' . ($i + 1) . '</td>';
-				echo '<td style="position:relative;">' . $this->exhibitionBadge($tr_flags) . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
-				echo '<td align="center">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
-				echo '<td>' . $email . '</td>';
+				$items[] = array('removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'));
+				echo '<td class="tb-btns">' . card_row_menu($items, $name) . '</td>';
+				echo $this->numberCell($i + 1);
+				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
+				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
+				echo '<td class="p2 dim">' . $email . '</td>';
 				$up_style = ($i == 0) ? ' style="visibility:hidden"' : '';
-				echo '<td align="center"><button class="icon"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button></td>';
+				echo '<td class="tb-btns"><button class="icon"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button></td>';
 			}
 			else
 			{
 				echo '<td></td>';
-				echo '<td align="center">' . ($i + 1) . '</td>';
+				echo $this->numberCell($i + 1);
 				echo '<td>' . $this->emptyPersonCell() . '</td>';
-				echo '<td></td>';
-				echo '<td></td>';
+				echo '<td class="p3"></td>';
+				echo '<td class="p2"></td>';
 				echo '<td></td>';
 			}
 			echo '</tr>';
 		}
 
-		echo '</table></p>';
+		echo '</tbody></table></div>';
 	}
 
 	private function showTeamPlayerTable($regs, $scheme_count)
@@ -386,17 +428,17 @@ class Page extends TournamentPageBase
 			$groups[$key]['players'][] = $row;
 		}
 
-		echo '<p><b>' . get_label('Players') . '</b></p>';
-		echo '<p><table class="bordered light" width="100%">';
-		echo '<tr class="th darker">';
-		echo '<td width="120" align="center"><button class="icon" onclick="dlg.form(\'form/registration_create.php?tournament_id=' . $this->id . '&flags=' . $default_flags . '\', refr, 400)" title="' . get_label('Add registration to [0].', $this->name) . '"><img src="images/create.png" border="0"></button></td>';
-		echo '<td width="40"></td>';
-		echo '<td width="100">' . get_label('Team') . '</td>';
-		echo '<td>' . get_label('Player') . '</td>';
-		echo '<td width="60" align="center">' . get_label('Club') . '</td>';
-		echo '<td width="200">' . get_label('Email') . '</td>';
-		echo '<td width="40"></td>';
-		echo '</tr>';
+		$this->regHeading(get_label('Players'), $default_flags);
+		echo '<div class="sheet"><table class="tbl">';
+		echo '<thead><tr>';
+		echo '<th scope="col"></th>';
+		echo '<th class="rk" scope="col">#</th>';
+		echo '<th scope="col">' . get_label('Team') . '</th>';
+		echo '<th scope="col">' . get_label('Player') . '</th>';
+		echo '<th class="p3" scope="col">' . get_label('Club') . '</th>';
+		echo '<th class="p2" scope="col">' . get_label('Email') . '</th>';
+		echo '<th scope="col"></th>';
+		echo '</tr></thead><tbody>';
 
 		$row_num = 0;
 		$is_first_group = true;
@@ -415,37 +457,38 @@ class Page extends TournamentPageBase
 				list($user_id, $name, $email, $user_flags, $tr_flags, $club_reg_flags, $city, $club_id, $club_name, $club_flags) = $row;
 
 				$overflow = ($scheme_count > 0 && $row_num >= $scheme_count);
-				echo '<tr class="' . ($overflow ? 'darker' : 'light') . '">';
+				echo '<tr' . ($overflow ? ' class="darker"' : '') . '>';
 
-				echo '<td align="center" nowrap>';
-				echo '<button class="icon" onclick="mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')" title="' . get_label('Change [0] registration.', $name) . '"><img src="images/edit.png" border="0"></button>';
+				// The actions of the row under "≡" - see card_row_menu().
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
-				echo '<button class="icon" onclick="removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', \'' . get_label('Are you sure you want to unregister [0]?', $name) . '\')" title="' . get_label('Unregister [0].', $name) . '"><img src="images/delete.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.tournamentUserPhoto(' . $user_id . ', ' . $this->id . ')" title="' . get_label('Set [0] photo for [1].', $name, $this->name) . '"><img src="images/photo.png" border="0"></button>';
-				echo '<button class="icon" onclick="rollbackTournamentReg(' . $user_id . ')" title="' . get_label('Rollback [0] to not confirmed state.', $name) . '"><img src="images/undo.png" border="0"></button>';
-				echo '</td>';
+				echo '<td class="tb-btns">' . card_row_menu(array(
+					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
+					array('mr.tournamentUserPhoto(' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
+					array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed')),
+					array('removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
+					$name) . '</td>';
 
-				echo '<td align="center">' . (++$row_num) . '</td>';
+				echo $this->numberCell(++$row_num);
 
 				if ($j == 0)
 				{
 					if ($team_id !== null)
 					{
-						echo '<td' . $rowspan . ' align="center"><b>' . htmlspecialchars((string)$team_name) . '</b></td>';
+						echo '<td' . $rowspan . ' class="strong">' . htmlspecialchars((string)$team_name) . '</td>';
 					}
 					else
 					{
-						echo '<td' . $rowspan . ' class="dark" align="center">' . get_label('No team') . '</td>';
+						echo '<td' . $rowspan . ' class="dim">' . get_label('No team') . '</td>';
 					}
 				}
 
-				echo '<td style="position:relative;">' . $this->exhibitionBadge($tr_flags) . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
-				echo '<td align="center">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
-				echo '<td>' . $email . '</td>';
+				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
+				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
+				echo '<td class="p2 dim">' . $email . '</td>';
 
 				if ($j == 0)
 				{
-					echo '<td' . $rowspan . ' align="center">';
+					echo '<td' . $rowspan . ' class="tb-btns">';
 					if ($team_id !== null)
 					{
 						echo '<button class="icon"' . $up_style . ' onclick="moveTeamUp(' . $team_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button>';
@@ -465,18 +508,18 @@ class Page extends TournamentPageBase
 
 		for (; $row_num < $scheme_count; ++$row_num)
 		{
-			echo '<tr class="light">';
+			echo '<tr>';
 			echo '<td></td>';
-			echo '<td align="center">' . ($row_num + 1) . '</td>';
+			echo $this->numberCell($row_num + 1);
 			echo '<td></td>';
 			echo '<td>' . $this->emptyPersonCell() . '</td>';
-			echo '<td></td>';
-			echo '<td></td>';
+			echo '<td class="p3"></td>';
+			echo '<td class="p2"></td>';
 			echo '<td></td>';
 			echo '</tr>';
 		}
 
-		echo '</table></p>';
+		echo '</tbody></table></div>';
 	}
 
 	// The leagues a tournament of this club takes a schema from, the one it is in first - the
@@ -505,27 +548,24 @@ class Page extends TournamentPageBase
 		$leagues = $this->schemaLeagues();
 
 		// No league is picked to start with; the list of schemas is there once one is.
-		echo '<p><table width="100%"><tr>' . $this->backCell() . '<td>';
+		$this->navBar();
 		if (count($leagues) > 0)
 		{
-			echo get_label('Tournament schema') . ': <select id="schema-league" onchange="schemaLeagueChanged()">';
+			echo '<p>' . get_label('Tournament schema') . ': <select id="schema-league" onchange="schemaLeagueChanged()">';
 			show_option(0, 0, '');
 			foreach ($leagues as $l)
 			{
 				show_option($l->id, 0, $l->name);
 			}
-			echo '</select> <select id="schema-sel" onchange="schemaChanged()" style="display:none"></select>';
+			echo '</select> <select id="schema-sel" onchange="schemaChanged()" style="display:none"></select></p>';
 		}
-		echo '</td><td align="right">';
-		$this->nextButton();
-		echo '</td></tr></table></p>';
 
 		echo '<p><table class="bordered light" width="100%"><tr><td>';
 		echo '<input type="checkbox" class="toggle" id="prep-long-term"' . ($this->long_term ? ' checked' : '') . ' onchange="longTermChanged(this.checked)"> ' . get_label('long term tournament. Like a seasonal club championship.');
 		if ($this->long_term)
 		{
-			echo '&emsp;&emsp;<input type="checkbox" class="toggle" id="prep-single-game"' . (($this->flags & TOURNAMENT_FLAG_SINGLE_GAME) ? ' checked' : '') .
-				' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_SINGLE_GAME . ', this.checked)"> ' . get_label('single games from non-tournament events can be assigned to the tournament.');
+			echo '<div style="margin: 6px 0 0 28px;"><input type="checkbox" class="toggle" id="prep-single-game"' . (($this->flags & TOURNAMENT_FLAG_SINGLE_GAME) ? ' checked' : '') .
+				' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_SINGLE_GAME . ', this.checked)"> ' . get_label('single games from non-tournament events can be assigned to the tournament.') . '</div>';
 		}
 		echo '</td></tr></table></p>';
 
@@ -711,9 +751,7 @@ class Page extends TournamentPageBase
 			TOURNAMENT_HIDE_FROM_SEMI_FINALS => get_label('Hide bonus points starting from the semi-finals'),
 			TOURNAMENT_HIDE_FROM_FINALS => get_label('Hide bonus points in the finals'));
 
-		echo '<p><table width="100%"><tr>' . $this->backCell() . '<td align="right">';
-		$this->nextButton();
-		echo '</td></tr></table></p>';
+		$this->navBar();
 
 		echo '<p><table class="bordered light" width="100%">';
 		echo '<tr><td width="160">' . get_label('Scoring table') . ':</td><td>';
@@ -750,37 +788,38 @@ class Page extends TournamentPageBase
 			new Picture(USER_CLUB_PICTURE,
 			new Picture(USER_PICTURE)));
 
-		echo '<p><table class="bordered light" width="100%"><tr class="darker"><th width="32"><button class="icon" onclick="createPair()" title="' . get_label('Create new pair') . '"><img src="images/create.png"></button></th>';
-		echo '<th width="200">' . get_label('Player [0]', 1) . '</th>';
-		echo '<th width="200">' . get_label('Player [0]', 2) . '</th>';
-		echo '<th>' . get_label('Policy') . '</th>';
-		echo '<th width="200">' . get_label('Where the policy is set') . '</th></tr>';
+		// The pairs as a list of the v3 design (see ratings.php): the button that makes one in a
+		// toolbar, the table in a sheet.
+		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="createPair(); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Create new pair') . '</span></a></div>';
+		echo '<div class="sheet"><table class="tbl"><thead><tr><th scope="col"></th>';
+		echo '<th scope="col">' . get_label('Player [0]', 1) . '</th>';
+		echo '<th scope="col">' . get_label('Player [0]', 2) . '</th>';
+		echo '<th scope="col">' . get_label('Policy') . '</th>';
+		echo '<th class="p2" scope="col">' . get_label('Where the policy is set') . '</th></tr></thead><tbody>';
 		foreach ($pairs as $pair)
 		{
 			echo '<tr>';
-			echo '<td><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
+			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
 
-			echo '<td><table class="transp" width="100%"><tr><td width="52">';
 			$user_pic->
 				set($pair->user1_id, $pair->user1_name, $pair->user1_tournament_flags, 't' . $this->id)->
 				set($pair->user1_id, $pair->user1_name, $pair->user1_club_flags, 'c' . $this->club_id)->
 				set($pair->user1_id, $pair->user1_name, $pair->user1_flags);
-			$user_pic->show(ICONS_DIR, false, 48);
-			echo '</td><td><a href="user_info.php?id=' . $pair->user1_id . '&bck=1">' . $pair->user1_name . '</a></td></tr></table></td>';
+			echo '<td><a class="who" href="user_info.php?id=' . $pair->user1_id . '&bck=1">' . card_avatar_of($user_pic, $pair->user1_id, $pair->user1_name, '') .
+				'<span class="who-txt"><span class="who-name">' . $pair->user1_name . '</span></span></a></td>';
 
-			echo '<td><table class="transp" width="100%"><tr><td width="52">';
 			$user_pic->
 				set($pair->user2_id, $pair->user2_name, $pair->user2_tournament_flags, 't' . $this->id)->
 				set($pair->user2_id, $pair->user2_name, $pair->user2_club_flags, 'c' . $this->club_id)->
 				set($pair->user2_id, $pair->user2_name, $pair->user2_flags);
-			$user_pic->show(ICONS_DIR, false, 48);
-			echo '</td><td><a href="user_info.php?id=' . $pair->user2_id . '&bck=1">' . $pair->user2_name . '</a></td></tr></table></td>';
+			echo '<td><a class="who" href="user_info.php?id=' . $pair->user2_id . '&bck=1">' . card_avatar_of($user_pic, $pair->user2_id, $pair->user2_name, '') .
+				'<span class="who-txt"><span class="who-name">' . $pair->user2_name . '</span></span></a></td>';
 
-			echo '<td align="center">' . get_pair_policy_name($pair->policy) . '</td>';
-			echo '<td align="center">' . $pair->source . '</td>';
+			echo '<td>' . get_pair_policy_name($pair->policy) . '</td>';
+			echo '<td class="p2 dim">' . $pair->source . '</td>';
 			echo '</tr>';
 		}
-		echo '</table></p>';
+		echo '</tbody></table></div>';
 	}
 
 	protected function show_body()
@@ -792,31 +831,41 @@ class Page extends TournamentPageBase
 		// pages do. Without them the dialogs fall back to the English built into mr.js.
 		show_seating_optimizer_labels();
 
-		echo '<div class="tab">';
-		echo '<button' . ($this->tab == PREP_TAB_SCHEME ? ' class="active"' : '') . ' onclick="goToTab(' . PREP_TAB_SCHEME . ')">' . get_label('Scheme') . '</button>';
-		echo '<button' . ($this->tab == PREP_TAB_RULES ? ' class="active"' : '') . ' onclick="goToTab(' . PREP_TAB_RULES . ')">' . get_label('Rules') . '</button>';
-		echo '<button' . ($this->tab == PREP_TAB_TABLE ? ' class="active"' : '') . ' onclick="goToTab(' . PREP_TAB_TABLE . ')">' . get_label('Hiding the table') . '</button>';
-		echo '<button id="prep-tab-registrations"' . ($this->tab == PREP_TAB_REGISTRATIONS ? ' class="active"' : '') . ' onclick="goToTab(' . PREP_TAB_REGISTRATIONS . ')">' . get_label('Registrations') . '</button>';
-		$locked = (!$this->scheme_valid || !$this->regs_complete) ? ' disabled' : '';
+		$tabs = array();
+		if ($this->canEditDetails())
+		{
+			$tabs[PREP_TAB_DETAILS] = array(details_tab_name(), true);
+			$tabs[PREP_TAB_SERIES] = array(get_label('Series'), true);
+		}
+		$tabs[PREP_TAB_SCHEME] = array(get_label('Scheme'), true);
+		$tabs[PREP_TAB_RULES] = array(get_label('Rules'), true);
+		$tabs[PREP_TAB_TABLE] = array(get_label('Hiding the table'), true);
+		$tabs[PREP_TAB_REGISTRATIONS] = array(get_label('Registrations'), true);
 		// Not held back with the rest of them. Where the streams are has nothing to do with who
 		// has registered, and this is the one tab a tournament played years ago still has a use
 		// for: its games can be tied to its recordings from here.
-		echo '<button' . ($this->tab == PREP_TAB_STREAMS ? ' class="active"' : '') . ' onclick="goToTab(' . PREP_TAB_STREAMS . ')">' . get_label('Streams') . '</button>';
-		// A long-term tournament is not seated, so it has neither the pairs nor the seatings.
+		$tabs[PREP_TAB_STREAMS] = array(get_label('Streams'), true);
+		// A long-term tournament is not seated, so it has neither the pairs nor the seatings; the
+		// others are held back until the scheme holds and everybody it needs has registered.
 		if (!$this->long_term)
 		{
-			echo '<button class="prep-post-reg-tab' . ($this->tab == PREP_TAB_PAIRS ? ' active' : '') . '"' . $locked . ' onclick="goToTab(' . PREP_TAB_PAIRS . ')">' . get_label('Pairs') . '</button>';
+			$open = $this->scheme_valid && $this->regs_complete;
+			$tabs[PREP_TAB_PAIRS] = array(get_label('Pairs'), $open);
 			foreach ($this->rounds as $i => $round_row)
 			{
-				$tab_idx = PREP_TAB_SEATING + $i;
-				$round_name = get_round_name($round_row[1]);
-				echo '<button class="prep-post-reg-tab' . ($this->tab == $tab_idx ? ' active' : '') . '"' . $locked . ' onclick="goToTab(' . $tab_idx . ')">' . get_label('Seating for [0]', $round_name) . '</button>';
+				$tabs[PREP_TAB_SEATING + $i] = array(get_label('Seating for [0]', get_round_name($round_row[1])), $open);
 			}
 		}
-		echo '</div>';
+		$this->wizardBegin($tabs);
 
 		switch ($this->tab)
 		{
+			case PREP_TAB_DETAILS:
+				$this->showDetailsTab('form/tournament_edit.php?id=' . $this->id, NULL, '#form-series');
+				break;
+			case PREP_TAB_SERIES:
+				$this->showDetailsTab('form/tournament_edit.php?id=' . $this->id, '#form-series');
+				break;
 			case PREP_TAB_SCHEME:
 				$this->showSchemeTab();
 				break;
@@ -845,6 +894,59 @@ class Page extends TournamentPageBase
 				}
 				break;
 		}
+		$this->wizardEnd($this->tab < 0 ? wizard_summary_live(get_label('Tournament'), $this->summaryLogo()) : $this->summary());
+	}
+
+	// The logo of the tournament at the top of the summary. A logo uploaded on the first tab is
+	// changed here too: it is found by its code, like the one in the form.
+	private function summaryLogo()
+	{
+		$pic = new Picture(TOURNAMENT_PICTURE);
+		$pic->set($this->id, $this->name, $this->flags);
+		return PageBase::capture(function() use ($pic) { $pic->show(TNAILS_DIR, false); });
+	}
+
+	// Beside the card: what the tournament is - its name, when and where, its series, its rounds and
+	// the rules it is played by. Who has registered is on the tab of the registrations.
+	private function summary()
+	{
+		global $_lang;
+
+		$series = array();
+		$series_pic = new SeriesPicture();
+		foreach ($this->series as $s)
+		{
+			$series[] = array('', wizard_entity($series_pic->set($s->series_id, $s->series_name, $s->series_flags, $s->owner), $s->series_name,
+				$s->stars > 0 ? tournament_stars_str($s->stars, false) : ''));
+		}
+
+		// The rules are named by the scoring system, which is what tells tournaments apart; the
+		// rules of the game and the special awards are left to their tabs.
+		list($scoring_name) = Db::record(get_label('tournament'),
+			'SELECT ns.name FROM tournaments t' .
+			' LEFT OUTER JOIN scorings s ON s.id = t.scoring_id LEFT OUTER JOIN names ns ON ns.id = s.name_id AND (ns.langs & ' . $_lang . ') <> 0' .
+			' WHERE t.id = ?', $this->id);
+
+		// Of the scheme, just how many play: the most any round has, which is the main round.
+		$players_count = NULL;
+		foreach ($this->rounds as $row)
+		{
+			$players = $row[3];
+			if (!is_null($players) && $players > 0 && (is_null($players_count) || $players > $players_count))
+			{
+				$players_count = (int)$players;
+			}
+		}
+		return wizard_summary(get_label('Tournament'), array(
+			details_tab_name() => array(
+				array(get_label('Tournament name'), $this->name),
+				array(wizard_period_label($this->start_time, $this->duration, $this->timezone), wizard_period($this->start_time, $this->duration, $this->timezone)),
+				array(get_label('Club'), $this->club_name),
+				array(get_label('Address'), $this->address_name),
+				array(get_label('Admission rate'), (!is_null($this->currency_pattern) && !is_null($this->fee)) ? format_currency($this->fee, $this->currency_pattern) : NULL),
+				array(get_label('Players'), $players_count),
+				array(get_label('Rules'), $scoring_name)),
+			get_label('Series') => $series), $this->summaryLogo());
 	}
 
 	protected function js()
@@ -1050,6 +1152,11 @@ class Page extends TournamentPageBase
 
 		function goToTab(tabIdx)
 		{
+			if (tabIdx < 0)
+			{
+				goTo({tab: tabIdx});
+				return;
+			}
 			json.post('api/ops/tournament.php',
 			{
 				op: 'change',
@@ -1102,7 +1209,6 @@ class Page extends TournamentPageBase
 			});
 			$('#prep-next-btn').prop('disabled', !valid);
 
-			$('.prep-post-reg-tab').prop('disabled', !valid || !regsComplete);
 			return valid;
 		}
 
@@ -1118,7 +1224,9 @@ class Page extends TournamentPageBase
 
 		function nextStep()
 		{
-<?php if ($this->tab == PREP_TAB_SCHEME): ?>
+<?php if ($this->tab < 0): ?>
+			detailsCommit(function() { goToTab(<?php echo $this->tab + 1; ?>); });
+<?php elseif ($this->tab == PREP_TAB_SCHEME): ?>
 			applyScheme(advancePreparationStage);
 <?php else: ?>
 			advancePreparationStage();
@@ -1165,10 +1273,30 @@ class Page extends TournamentPageBase
 			{
 				return;
 			}
-			dlg.yesNo('<?php echo addslashes(get_label('Are you sure you want to set the tournament up by [0]? Its rounds, rules, scoring, special awards and the hiding of the table will be replaced.', '#')); ?>'.replace('#', $('<div>').text(name).html()), null, null, function()
+			var apply = function()
 			{
 				json.post('api/ops/tournament.php', { op: 'apply_schema', tournament_id: <?php echo $this->id; ?>, schema_id: schemaId }, refr);
-			});
+			};
+<?php
+		// Nothing is asked when there is nothing to lose: no rounds but the empty main round every
+		// new tournament has.
+		$has_rounds = count($this->rounds) > 1;
+		foreach ($this->rounds as $round_row)
+		{
+			if ((int)$round_row[3] > 0 || (int)$round_row[4] > 0 || (int)$round_row[5] > 0)
+			{
+				$has_rounds = true;
+			}
+		}
+		if (!$has_rounds)
+		{
+?>
+			apply();
+			return;
+<?php
+		}
+?>
+			dlg.yesNo('<?php echo addslashes(get_label('Are you sure you want to set the tournament up by [0]? Its rounds, rules, scoring, special awards and the hiding of the table will be replaced.', '#')); ?>'.replace('#', $('<div>').text(name).html()), null, null, apply);
 		}
 <?php endif; ?>
 <?php

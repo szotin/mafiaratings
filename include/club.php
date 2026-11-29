@@ -31,30 +31,13 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 		}
 		else 
 		{
+			// Joining a club and leaving it are done in the profile (form/club_membership.php), not
+			// with a button on every club: the button looked like one more control of a manager and
+			// said nothing about what it was for.
 			$can_manage = is_permitted(PERMISSION_ADMIN);
-			if ($memb_flags != NULL)
+			if ($memb_flags != NULL && ($memb_flags & USER_PERM_MANAGER))
 			{
-				$quit_params = $id;
-				if ($memb_flags & USER_PERM_MANAGER)
-				{
-					$quit_params .= ', \'' . get_label('You are a manager of this club. You lose your status once you leave it. Are you sure you want to quit?') . '\'';
-				}
-				else if ($memb_flags & USER_PERM_REFEREE)
-				{
-					$quit_params .= ', \'' . get_label('You are a referee in this club. You lose your status once you leave it. Are you sure you want to quit?') . '\'';
-				}
-			
-				echo '<button class="icon" onclick="mr.quitClub(' . $quit_params . ')" title="' . get_label('Quit [0]', $name) . '"><img src="images/accept.png" border="0"></button>';
-				$no_buttons = false;
-				if ($memb_flags & USER_PERM_MANAGER)
-				{
-					$can_manage = true;
-				}
-			}
-			else
-			{
-				echo '<button class="icon" onclick="mr.joinClub(' . $id . ')" title="' . get_label('Join [0]', $name) . '"><img src="images/empty.png" border="0"></button>';
-				$no_buttons = false;
+				$can_manage = true;
 			}
 			
 			if ($can_manage)
@@ -76,6 +59,38 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 	{
 		echo '<img src="images/transp.png" height="26">';
 	}
+}
+
+// What is under "Management" in the menu "≡" of a club: on its own page and on its card in the lists
+// (see card_menu() in include/cards.php). For whoever manages it.
+// For a manager or a referee of it; $is_manager tells the two apart.
+function club_manage_items($id, $name, $is_manager)
+{
+	$items = array();
+	$items[] = new MenuItem('club_upcoming_events.php?id=' . $id, get_label('Events'), get_label('[0] upcoming events', $name));
+	if ($is_manager)
+	{
+		$items[] = new MenuItem('club_upcoming_tournaments.php?id=' . $id, get_label('Tournaments'), get_label('[0] upcoming tournaments', $name));
+		$items[] = new MenuItem('club_upcoming_series.php?id=' . $id, get_label('Series'), get_label('[0] series', $name));
+		$items[] = new MenuItem(null, null, null);
+	}
+	$items[] = new MenuItem('club_addresses.php?id=' . $id, get_label('Addresses'), get_label('[0] addresses', $name));
+	if ($is_manager)
+	{
+		$items[] = new MenuItem('club_adverts.php?id=' . $id, get_label('Adverts'), get_label('[0] adverts', $name));
+	}
+	$items[] = new MenuItem(null, null, null);
+	$items[] = new MenuItem('club_regs.php?id=' . $id, get_label('Members'), get_label('[0] members', $name));
+	$items[] = new MenuItem('club_pairs.php?id=' . $id, get_label('Pairs'), get_label('[0] pairs', $name));
+	if ($is_manager)
+	{
+		$items[] = new MenuItem(null, null, null);
+		$items[] = new MenuItem('club_scorings.php?id=' . $id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $name));
+		$items[] = new MenuItem('club_sounds.php?id=' . $id, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'));
+		$items[] = new MenuItem(null, null, null);
+		$items[] = new MenuItem('club_log.php?id=' . $id, get_label('Log'), get_label('[0] log', $name));
+	}
+	return $items;
 }
 
 class ClubPageBase extends PageBase
@@ -180,86 +195,46 @@ class ClubPageBase extends PageBase
 			
 		if ($this->is_manager || $this->is_referee)
 		{
-			$managment_menu[] = new MenuItem('club_upcoming_events.php?id=' . $this->id, get_label('Events'), get_label('[0] upcoming events', $this->name));
-			if ($this->is_manager)
-			{
-				$managment_menu[] = new MenuItem('club_upcoming_tournaments.php?id=' . $this->id, get_label('Tournaments'), get_label('[0] upcoming tournaments', $this->name));
-				$managment_menu[] = new MenuItem('club_upcoming_series.php?id=' . $this->id, get_label('Series'), get_label('[0] series', $this->name));
-				$managment_menu[] = new MenuItem(null, null, null);
-			}
-			$managment_menu[] = new MenuItem('club_addresses.php?id=' . $this->id, get_label('Addresses'), get_label('[0] addresses', $this->name));
-			if ($this->is_manager)
-			{
-				$managment_menu[] = new MenuItem('club_adverts.php?id=' . $this->id, get_label('Adverts'), get_label('[0] adverts', $this->name));
-			}
-			$managment_menu[] = new MenuItem(null, null, null);
-			$managment_menu[] = new MenuItem('club_regs.php?id=' . $this->id, get_label('Members'), get_label('[0] members', $this->name));
-			$managment_menu[] = new MenuItem('club_pairs.php?id=' . $this->id, get_label('Pairs'), get_label('[0] pairs', $this->name));
-			if ($this->is_manager)
-			{
-				$managment_menu[] = new MenuItem(null, null, null);
-				$managment_menu[] = new MenuItem('club_scorings.php?id=' . $this->id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $this->name));
-				$managment_menu[] = new MenuItem('club_sounds.php?id=' . $this->id, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'));
-				$managment_menu[] = new MenuItem(null, null, null);
-				$managment_menu[] = new MenuItem('club_log.php?id=' . $this->id, get_label('Log'), get_label('[0] log', $this->name));
-			}
-			$menu[] = new MenuItem('#other', get_label('Management'), NULL, $managment_menu);
+			$menu[] = new MenuItem('#other', get_label('Management'), NULL, club_manage_items($this->id, $this->name, $this->is_manager));
 		}
-		
-		echo '<table class="transp" width="100%">';
-		
-		echo '<tr><td colspan="3">';
-		PageBase::show_menu($menu);
-		echo '</td></tr>';
-		if (($this->flags & CLUB_FLAG_CLOSED) != 0)
+
+		$h = new EntityHeader($this->name, get_label('Clubs'), 'clubs.php');
+		$h->off = ($this->flags & CLUB_FLAG_CLOSED) != 0;
+		if ($this->is_manager && !$h->off)
 		{
-			$dark = 'darker';
-			$light = 'dark';
+			$h->prep = new MenuItem('club_management.php?id=' . $this->id, get_label('Management'), get_label('Manage [0].', $this->name));
 		}
-		else
-		{
-			$dark = 'dark';
-			$light = 'light';
-		}
-		
-		echo '<tr><td width="1" rowspan="2"><table class="bordered"><tr><td class="' . $dark . '" valign="top" style="min-width:28px; padding:4px;">';
-		show_club_buttons($this->id, $this->name, $this->flags, $this->memb_flags);
-		echo '</td><td class="' . $light . '" style="min-width:' . TNAIL_WIDTH . 'px; padding: 4px 3px 1px 4px;">';
+
 		$this->club_pic->set($this->id, $this->name, $this->flags);
+		$h->art = PageBase::capture(function() { $this->club_pic->show(TNAILS_DIR, false); });
+		$h->actions = PageBase::capture(function() { show_club_buttons($this->id, $this->name, $this->flags, $this->memb_flags); });
+		if ($h->off)
+		{
+			$h->sub = '<span class="chip off">' . get_label('closed') . '</span>';
+		}
+
+		$h->fact('pin', $this->city . ', ' . $this->country);
 		if ($this->url != '')
 		{
-			echo '<a href="' . $this->url . '" target="blank">';
-			$this->club_pic->show(TNAILS_DIR, false);
-			echo '</a>';
+			$h->fact('link', '<a href="' . $this->url . '" target="_blank">' . PageBase::url_host($this->url) . '</a>');
 		}
-		else
-		{
-			$this->club_pic->show(TNAILS_DIR, false);
-		}
-		echo '</td></tr></table><td valign="top" rowspan="2"><h2 class="club">' . $this->name . '</h2><br><h3>' . $this->_title . '</h3><p class="subtitle">' . $this->city . ', ' . $this->country . '</p></td><td valign="top" align="right">';
-		show_back_button();
-		echo '</td></tr>';
-		echo '</tr><td align="right" valign="bottom">';
-		echo '<table class="transp"><tr>';
 		if ($this->parent_id != NULL)
 		{
-			echo '<td width="64">';
-			$this->club_pic->set($this->parent_id, get_label('[0] is a member of [1] club system.', $this->name, $this->parent_name), $this->parent_flags);
-			$this->club_pic->show(ICONS_DIR, true, 48);
-			echo '</td>';
+			$parent_pic = new Picture(CLUB_PICTURE);
+			$parent_pic->set($this->parent_id, $this->parent_name, $this->parent_flags);
+			$h->fact('users', PageBase::entity_link($parent_pic, $this->parent_name));
 		}
+		$leagues = '';
 		$query = new DbQuery('SELECT l.id, nl.name, l.flags FROM league_clubs c JOIN leagues l ON l.id = c.league_id JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0 WHERE c.flags = 0 AND c.club_id = ? ORDER BY nl.name', $this->id);
 		while ($row = $query->next())
 		{
 			list($league_id, $league_name, $league_flags) = $row;
-			echo '<td width="64">';
-			$this->league_pic->set($league_id, get_label('[0] is a member of [1].', $this->name, $league_name), $league_flags);
-			$this->league_pic->show(ICONS_DIR, true, 48);
-			echo '</td>';
+			$this->league_pic->set($league_id, $league_name, $league_flags);
+			$leagues .= PageBase::entity_link($this->league_pic, $league_name);
 		}
-		echo '</tr></table>';
-		echo '</td></tr>';
-		echo '</table>';
+		$h->fact('trophy', $leagues);
+
+		$this->show_entity_header($h, $menu);
 	}
 }
 
