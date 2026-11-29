@@ -23,8 +23,8 @@
   --g-icon: clamp(var(--g-ctl), calc(var(--g-row) - 18px), 46px);  /* the roles */
   --g-btn: var(--g-icon);  /* the round buttons of a row */
   --g-timer: calc(var(--g-pic) * .82);                              /* the buttons of the timer */
-  --g-day: #FFFFFF;
-  --g-day-dead: #E4E9F0;
+  --g-day: #F0F3F8;
+  --g-day-dead: #DBE1EA;
   --g-day-mark: #FBD6D8;
   --g-night: #DCE4EF;
   --g-night-dead: #C2CCDA;
@@ -172,11 +172,12 @@ body.game-full button.best:hover, body.game-full button.extra-pts:hover, body.ga
 body.game-full button.day-vote[checked], body.game-full button.day-half-vote[checked], body.game-full button.night-vote[checked], body.game-full button.best[checked], body.game-full button.warn3[checked] { background: var(--red); color: #fff; }
 body.game-full button.day-vote[disabled], body.game-full button.day-half-vote[disabled], body.game-full button.night-vote[disabled],
 body.game-full button.best[disabled], body.game-full button.extra-pts[disabled], body.game-full button.warn3[disabled] { opacity: .35; cursor: default; box-shadow: none; }
-/* the votes and the nominations that can be pressed stand out; somebody nominated already has the place
-   of the button too, dim, so the two are told apart without a colour */
-body.game-full #players button.day-vote:not([checked]):not([disabled]) { background: #D8E2F0; color: var(--ink); }
-/* on the dark foot of the table it is white, the shade of the others would be lost there */
-body.game-full #players tr#r-1 button.day-vote:not([checked]):not([disabled]) { background: #fff; }
+/* the buttons of the table that can be pressed are of one colour: a shade of blue on the white of the day,
+   white at night and on the dark foot, where the shade would be lost. Somebody nominated already has the
+   place of the button too, dim, so the two are told apart without a colour */
+body.game-full #players tr[id^="r"]:not(#r-1) button:not([checked]):not([disabled]) { background: #D8E2F0; color: var(--ink); }
+body.game-full #players tr[class^="night-"][id^="r"]:not(#r-1) button:not([checked]):not([disabled]), body.game-full #players tr#r-1 button:not([checked]):not([disabled]) { background: #fff; color: var(--ink); }
+body.game-full #players tr[id^="r"] button:not([checked]):not([disabled]):hover { filter: brightness(.95); }
 body.game-full #players button.day-vote.nominated[disabled] { background: rgba(11,20,34,.035); color: rgba(11,20,34,.38); opacity: 1; cursor: default; box-shadow: none; border: 0 !important; }
 /* the actions of a player (uiPlayerActions()): one width, the picture then the words, and as tall as
    the words - a long one takes two lines rather than spilling out of its button */
