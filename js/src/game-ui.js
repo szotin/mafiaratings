@@ -392,7 +392,8 @@ function _uiRender(resetTimer)
 						if (n == 1)
 						{
 							c.addClass('day-grey');
-							c.html('<center>' + l('Nominated') + '</center>');
+							// as large as the buttons of the others, so that it stands in the middle of their column
+							c.html('<button class="day-vote nominated" disabled>' + l('Nominated', i + 1) + '</button>');
 						}
 						else
 						{
