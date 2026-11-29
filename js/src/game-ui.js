@@ -92,6 +92,22 @@ function _uiShoot(shooter)
 	gameShoot($('#shot' + shooter).val(), shooter);
 }
 
+// The button of a warning or of a technical foul, with what the player was given on it: the marks, then
+// the picture. There is a place for each mark that can be given, so the button is as wide with none as
+// with all of them, and the marks stand against the picture. They turn red when one more takes the
+// player away from the table - the third warning, the first technical foul.
+function _uiFoulButton(index, given, max, action, image, title, atTable, any)
+{
+	let count = isSet(given) ? given.length : 0;
+	let marks = '';
+	for (let i = 0; i < max; ++i)
+	{
+		marks += '<span>' + (i >= max - count ? '✔' : '') + '</span>';
+	}
+	let attrs = atTable ? ' onclick="' + action + '(' + index + ')"' : ' disabled' + (any ? '' : ' style="visibility:hidden"');
+	return '<button class="icon foul' + (count >= max - 1 ? ' last' : '') + '"' + attrs + ' title="' + title + '"><b>' + marks + '</b><img src="images/' + image + '.png?v=2"></button>';
+}
+
 // Where the table of the players does not fit in the window and scrolls (see game_look.css), the row
 // the game is at - the one speaking, the one voted on, the ones of the night - is brought into view
 // when the game moves on. Only then: a referee who has scrolled away to give somebody a warning is
@@ -178,21 +194,25 @@ function _uiRender(resetTimer)
 		$('#controlx' + i).html('').removeClass();
 		$('#player' + i).html(html).val(player.id ? player.id : 0);
 		
-		let btns = $('#btns-' + i);
+		let atTable = gameIsPlayerAtTheTable(i);
+		let techRule = gameGetRule(/*RULES_TECH_FAUL*/12) == /*RULES_TECH_FAUL_YES*/1;
+		let warned = isSet(player.warnings) && player.warnings.length > 0;
+		let fouled = isSet(player.techFouls) && player.techFouls.length > 0;
 		let btnsHtml = '';
-		if (gameIsPlayerAtTheTable(i))
+		// Somebody who left the table keeps what they were given in sight, on buttons that cannot be
+		// pressed; the places of the other buttons stay, so that the marks stand in their columns.
+		if (atTable || warned || fouled)
 		{
-			btnsHtml = '<button class="icon" onclick="gamePlayerWarning(' + i + ')"><img src="images/warn.png" title="' + l('Warn') + '"></button>';
-			if (gameGetRule(/*RULES_TECH_FAUL*/12) == /*RULES_TECH_FAUL_YES*/1)
+			btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable, warned);
+			if (techRule || fouled)
 			{
-				btns.css('width', '90px');
-				btnsHtml += '<button class="icon" onclick="gamePlayerTechFoul(' + i + ')"><img src="images/tech_foul.png" title="' + l('TechFoul') + '"></button>';
+				btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech_foul', l('TechFoul'), atTable, fouled);
 			}
-			btnsHtml += '<button class="icon" onclick="uiPlayerActions(' + i + ')"><img src="images/more.png"></button>';
+			btnsHtml += '<button class="icon"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '><img src="images/more.png"></button>';
 		}
-		btns.html(btnsHtml);
+		$('#btns-' + i).html(btnsHtml);
 	}
-	
+
 	let status = '';
 	let control1Html = '';
 	let statusTitle = ''; // which day or night it is, said above the hint rather than beside the buttons
@@ -804,48 +824,6 @@ function _uiRender(resetTimer)
 	$('#game-back').prop('disabled', !gameCanGoBack());
 	$('#noms').html(nomsStr);
 	
-	for (let i = 0; i < 10; ++i)
-	{
-		let player = game.players[i];
-		html = '<font color="#808000" size="4"><b><table width="100%" class="transp"><tr><td>';
-		
-		let wLen = isSet(player.warnings) ? player.warnings.length : 0;
-		let wIndex = 0;
-		for (; wIndex < wLen; ++wIndex)
-		{
-			if (gameCompareTimes(player.warnings[wIndex], game.time, true) >= 0)
-			{
-				break;
-			}
-			html += '✔';
-		}
-		
-		let fLen = isSet(player.techFouls) ? player.techFouls.length : 0;
-		let fIndex = 0;
-		for (; fIndex < fLen; ++fIndex)
-		{
-			if (gameCompareTimes(player.techFouls[fIndex], game.time, true) >= 0)
-			{
-				break;
-			}
-			html += '✘';
-		}
-
-		html += '</td><td align="right">';
-		
-		for (; wIndex < wLen; ++wIndex)
-		{
-			html += '✔';
-		}
-		for (; fIndex < fLen; ++fIndex)
-		{
-			html += '✘';
-		}
-		
-		html += '</td></tr></table></b></font>';
-		$('#warn' + i).html(html);
-	}
-
 	if (resetTimer) // game time changed - timer has to be reset
 	{
 		timer.reset(timerTime);
@@ -1841,7 +1819,7 @@ function uiPlayerActions(num)
 	}
 	if (isSet(player.techFouls) && player.techFouls.length > 0)
 	{
-		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30"><img src="images/tech-foul-minus.png"></td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
+		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30"><img src="images/tech-foul-minus.png?v=2"></td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
 	}
 	
 	if (isSet(game.time) && game.time.time != 'end')

@@ -510,8 +510,12 @@ class Page extends PageBase
 		}
 		else
 		{
+			// The demo is open to whoever has not logged in too, and they have no picture of their own.
 			$pic = new Picture(USER_PICTURE);
-			$pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
+			if ($_profile != NULL)
+			{
+				$pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
+			}
 			
 			echo '<div id="demo">'.get_label('Demo').'</div>';
 		}
@@ -560,13 +564,20 @@ class Page extends PageBase
 		// Next under it stay in the window whatever the rows hold - see game_look.css.
 		echo '<div class="game-table">';
 		echo '<table class="bordered" width="100%" id="players">';
-		echo '<tr class="day-empty header-row" align="center"><td id="head" colspan="6">';
+		echo '<tr class="day-empty header-row" align="center"><td id="head" colspan="5">';
 		
 		echo '<table class="transp" width="100%">';
 		echo '<tr>';
 		echo '<td width="64">';
 		echo '<button id="ops" class="ops">';
-		$pic->show(ICONS_DIR, false, 60);
+		if ($this->event_id <= 0 && $_profile == NULL)
+		{
+			echo '<img src="images/user.png">';
+		}
+		else
+		{
+			$pic->show(ICONS_DIR, false, 60);
+		}
 		echo '</button>';
 		echo '</td>';
 		echo '<td align="center">';
@@ -606,7 +617,6 @@ class Page extends PageBase
 			
 			echo '<td id="panel'.$i.'" width="114"></td>';
 			echo '<td id="control'.$i.'" width="160"></td>';
-			echo '<td id="warn'.$i.'" width="100"></td>';
 			echo '<td id="btns-'.$i.'" width="60" align="center"></td>';
 			echo '</tr>';
 		}
@@ -619,7 +629,7 @@ class Page extends PageBase
 		echo '</tr></table>';
 		echo '</td>';
 		echo '<td id="control-1"></td>';
-		echo '<td id="noms" colspan="2"></td>';
+		echo '<td id="noms"></td>';
 		echo '</tr>';
 		echo '</table>';
 		echo '</div>';

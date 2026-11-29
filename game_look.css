@@ -217,7 +217,6 @@ body.game-full button.night-char[checked] img.role-icon { opacity: .7; filter: s
 /* the buttons at the end of a row (a warning, a technical foul, "...") in one line: in two they made
    the row taller, and the last rows went out of the window */
 body.game-full #players td[id^="btns-"] { width: 1% !important; white-space: nowrap; }
-body.game-full #players td[id^="warn"] { white-space: nowrap; }
 body.game-full #players td[id^="controlx"] { width: auto !important; white-space: nowrap; }
 
 /* a round button holds its picture in its middle, whatever the line it stands in */
@@ -230,9 +229,15 @@ body.game-full #players td[id^="panel"] select { width: auto !important; min-wid
    "..." at the end - all of one size */
 body.game-full #players tr[id^="r"]:not(#r-1) button.icon { width: var(--g-btn); height: var(--g-btn); }
 body.game-full #players tr[id^="r"]:not(#r-1) button.icon img { width: calc(var(--g-btn) * .64); height: calc(var(--g-btn) * .64); }
-/* the warnings and the technical fouls given (game.css: font size 4) as large as the row lets them;
-   the cell keeps its width, which is set in the letters of the row, not of the marks */
-body.game-full #players td[id^="warn"] font { font-size: calc(var(--g-btn) * .55); line-height: 1; }
+/* The warning and the technical foul carry what the player was given: a pill with a place for every
+   mark, then the picture - four warnings, two technical fouls - so it does not grow as they come */
+body.game-full #players tr[id^="r"]:not(#r-1) button.icon.foul { width: auto; padding: 0 calc(var(--g-btn) * .18) 0 calc(var(--g-btn) * .22); margin-right: 4px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+body.game-full button.foul b { display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--g-btn) * .3); justify-items: center; font: 700 calc(var(--g-btn) * .4)/1 var(--font); color: #000; }
+body.game-full button.foul.last b { color: var(--red); }
+/* of somebody who left the table: the marks as plain as the others, only the picture gives way */
+body.game-full #players button.foul[disabled] { cursor: default; opacity: 1; }
+body.game-full #players button.foul[disabled] img { opacity: .35; filter: grayscale(1); }
+body.game-full button.foul[disabled]:hover { background: rgba(11,20,34,.06); }
 /* the roles given out at night 0, and shown at the end, as large as the row lets them */
 body.game-full button.night-char:has(img.role-icon) { width: var(--g-icon); height: var(--g-icon); }
 body.game-full img.role-icon { width: calc(var(--g-icon) * .8); height: calc(var(--g-icon) * .8); }
@@ -243,9 +248,6 @@ body.game-full img.role-icon { width: calc(var(--g-icon) * .8); height: calc(var
    small for the buttons of this look); the cell of the name of the player takes what is left. */
 body.game-full #players tr[id^="r"]:not(#r-1) > td, body.game-full #players tr[id^="r"]:not(#r-1) table.invis td { white-space: nowrap; }
 body.game-full #players td[id^="panel"] { width: 1% !important; }
-/* the warnings of a player keep a width of their own, as many as a player can have: a cell that grew
-   with each one pushed the whole table to the left */
-body.game-full #players td[id^="warn"] { width: 7.5em !important; min-width: 7.5em; text-align: center; }
 body.game-full #players td[id^="panel"] > center { display: block; }
 
 /* the dialog of the extra points of a player: room to breathe - a wider number, the best player, the
@@ -266,7 +268,6 @@ body.game-full #players td[id^="panel"] > center { display: block; }
    two lines; the box scrolls when the rows no longer fit. */
 @media (max-width: 1100px) {
   body.game-full #players td[id^="control"]:not(#control-1):not([id^="controlx"]) { width: auto !important; white-space: normal; }
-  body.game-full #players td[id^="warn"] { width: 5em !important; min-width: 5em; }
   body.game-full #players td[id^="panel"] select { min-width: 90px; }
 }
 
@@ -288,8 +289,8 @@ body.game-full #players.g-tight #head > table > tbody > tr > td:first-child { wi
 body.game-full #players.g-tight table.timer td { padding: 0 1px; }
 body.game-full #players.g-tight button.timer, body.game-full #players.g-tight img.timer { width: 28px !important; height: 28px !important; }
 body.game-full #players.g-tight div.timer { font-size: 26px; }
-body.game-full #players.g-tight td[id^="warn"] { width: 3.5em !important; min-width: 3.5em; }
-body.game-full #players.g-tight td[id^="warn"] font { font-size: 18px; }
+body.game-full #players.g-tight button.foul b { grid-auto-columns: 9px; font-size: 11px; }
+body.game-full #players.g-tight tr[id^="r"]:not(#r-1) button.icon.foul { padding: 0 4px; gap: 2px; margin-right: 2px; }
 /* the foot spans the number, the name and the next column, so it is what widened the numbers: the
    version goes (the globe beside it still says whether the game is saved), and the name of the game
    takes the lines it needs */

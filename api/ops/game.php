@@ -603,10 +603,14 @@ class ApiPage extends OpsApiPageBase
 		$feature_flags = GAME_FEATURE_MASK_ALL;
 		$prompt_sound = NULL;
 		$end_sound = NULL;
-		$query = new DbQuery('SELECT prompt_sound_id, end_sound_id, flags, feature_flags FROM game_settings WHERE user_id = ?', $_profile->user_id);
-		if ($row = $query->next())
+		// Nobody logged in can get here only for the demo game: it has no settings of theirs to read.
+		if ($_profile != NULL)
 		{
-			list($prompt_sound, $end_sound, $settings_flags, $feature_flags) = $row;
+			$query = new DbQuery('SELECT prompt_sound_id, end_sound_id, flags, feature_flags FROM game_settings WHERE user_id = ?', $_profile->user_id);
+			if ($row = $query->next())
+			{
+				list($prompt_sound, $end_sound, $settings_flags, $feature_flags) = $row;
+			}
 		}
 		
 		if ($event_id > 0)
@@ -816,11 +820,11 @@ class ApiPage extends OpsApiPageBase
 			
 			$game->version = GAME_CURRENT_VERSION;
 			$game->eventId = 0;
-			if (is_null($_profile->user_club_id))
+			if ($_profile != NULL && !is_null($_profile->user_club_id))
 			{
 				$game->clubId = (int)$_profile->user_club_id;
 			}
-			else if (count($_profile->clubs) > 0)
+			else if ($_profile != NULL && count($_profile->clubs) > 0)
 			{
 				reset($_profile->clubs);
 				$game->clubId = current($_profile->clubs)->id;
