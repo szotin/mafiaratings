@@ -604,6 +604,18 @@ function drop_empty_session()
 	session_destroy();
 }
 
+// Whether the user agent says it is a program rather than somebody at a browser: a crawler, a headless
+// browser, a script. It only has to be good enough to tell the ones that announce themselves - the
+// others pass for people, and keep a session as people do.
+function is_robot_agent($agent)
+{
+	if (empty($agent))
+	{
+		return true;
+	}
+	return preg_match('/bot|crawl|spider|slurp|lightpanda|headless|webindexer|facebookexternalhit|python|httpx|curl|wget|okhttp|go-http|java\/|scrapy|axios|node-fetch|libwww|phantomjs|puppeteer|playwright|selenium/i', $agent) == 1;
+}
+
 function initiate_session($lang_code = NULL)
 {
 	global $_session_state, $_profile, $_agent, $_lang;
@@ -651,8 +663,13 @@ function initiate_session($lang_code = NULL)
 	// Whether the visitor came with a session, asked before session_start() gives them one.
 	$session_is_new = !isset($_COOKIE[session_name()]);
     session_start();
-	if ($session_is_new)
+	if ($session_is_new || is_robot_agent($_http_agent))
 	{
+		// A robot that keeps its cookies is no better: the headless browsers the AI agents use load a
+		// page with no cookie, and the scripts of the page then ask the site again with the cookie they
+		// were given - a session kept for every page they look at, two hundred thousand a day. Those
+		// that say what they are lose their sessions every time, the cookie or no cookie.
+		//
 		// A request that brought no session cookie is, nearly always, something that will never bring
 		// one: a crawler, a monitor, a script asking the API. Each of them was left a session file for
 		// ninety days - millions of files in the end, a folder too full to take another one
