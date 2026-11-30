@@ -271,7 +271,7 @@ class Page extends GeneralPageBase
 			list ($id, $name, $rating, $red_rating, $black_rating, $games_played, $games_won, $flags, $club_id, $club_name, $club_flags, $city_name) = $row;
 			
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
-			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
+			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : ($number == 10 ? ' t10' : '')) . '">' . ($number) . '</span></td>';
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $flags, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city_name . '</span></span></a></td>';
 			echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';

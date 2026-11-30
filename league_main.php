@@ -81,7 +81,7 @@ class Page extends LeaguePageBase
 				{
 					echo '<ol class="rank-list">';
 				}
-				echo '<li><span class="n">' . sprintf('%02d', $place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
+				echo '<li><span class="n">' . ($place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
 				echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $user_club . '</span></span></a>';
 				echo '<span class="v">' . format_score($score, false) . '</span></li>';
 			}
@@ -283,7 +283,7 @@ class Page extends LeaguePageBase
 			list ($club_id, $club_name, $club_flags, $tournaments, $players) = $row;
 			++$number;
 			$this->club_pic->set($club_id, $club_name, $club_flags);
-			echo '<li><span class="n">' . sprintf('%02d', $number) . '</span><a class="who" href="club_main.php?bck=1&id=' . $club_id . '">';
+			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="club_main.php?bck=1&id=' . $club_id . '">';
 			echo '<span class="av logo"><img src="' . $this->club_pic->url(ICONS_DIR) . '" alt="" loading="lazy"></span>';
 			echo '<span class="who-txt"><span class="who-name">' . $club_name . '</span><span class="who-sub">' . get_label('Players') . ': ' . $players . '</span></span></a>';
 			echo '<span class="v" title="' . get_label('Tournaments played') . '">' . $tournaments . '</span></li>';

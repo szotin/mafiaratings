@@ -196,7 +196,7 @@ class Page extends TournamentPageBase
 			++$number;
 			list ($id, $name, $flags, $games_played, $abs, $val, $club_id, $club_name, $club_flags, $tournament_reg_flags, $club_reg_flags) = $row;
 
-			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
+			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
 			$tournament_reg_pic->
 				set($id, $name, $tournament_reg_flags, 't' . $this->id)->
 				set($id, $name, $club_reg_flags, 'c' . $this->club_id)->

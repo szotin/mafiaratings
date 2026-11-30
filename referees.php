@@ -238,7 +238,7 @@ class Page extends GeneralPageBase
 		{
 			++$number;
 			echo '<tr' . ($moder->id == $this->user_id ? ' class="me"' : '') . '>';
-			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
+			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
 			$avatar = card_avatar($this->user_pic, $moder->id, $moder->name, $moder->flags, '');
 			echo '<td><a class="who" href="user_games.php?id=' . $moder->id . '&moder=1&bck=1">' . $avatar . '<span class="who-txt"><span class="who-name">' . $moder->name . '</span></span></a></td>';
 			echo '<td class="p2">' . card_club($club_pic, $moder->club_id, $moder->club_name, $moder->club_flags) . '</td>';

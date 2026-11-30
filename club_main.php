@@ -308,7 +308,7 @@ class Page extends ClubPageBase
 			list ($id, $name, $city_name, $rating, $flags, $club_reg_flags) = $row;
 			++$number;
 			$pic->set($id, $name, $club_reg_flags, 'c' . $this->id)->set($id, $name, $flags);
-			echo '<li><span class="n">' . sprintf('%02d', $number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar_of($pic, $id, $name);
+			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar_of($pic, $id, $name);
 			echo '<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city_name . '</span></span></a>';
 			echo '<span class="v">' . number_format(USER_INITIAL_RATING + $rating) . '</span></li>';
 		} while ($row = $query->next());

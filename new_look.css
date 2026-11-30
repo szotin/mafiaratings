@@ -1540,6 +1540,23 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 /* a table wider than the page (a column for every year of a recurring tournament) scrolls sideways;
    its headings then do not stick to the top */
 .sheet.scroll { overflow-x: auto; }
+.sheet.scroll .tbl th { top: 0; }
+/* A table that keeps all its columns on a narrow screen (.all-cols) rather than dropping the less
+   important ones: it scrolls sideways there (.scroll-narrow), the place and the player staying in
+   sight on the left. The series standings - how many tournaments, what was cut off - are read on a
+   phone as much as anywhere. */
+@media (max-width: 1079px) {
+  .sheet.scroll-narrow { overflow-x: auto; }
+  .sheet.scroll-narrow .tbl th { top: 0; }
+  .tbl.all-cols .p2, .tbl.all-cols .p3, .tbl.all-cols .p4 { display: table-cell; }
+  .sheet .tbl.all-cols th.rk, .sheet .tbl.all-cols td.rk { position: sticky; left: 0; box-sizing: border-box; width: 52px; min-width: 52px; max-width: 52px; padding-left: 6px; padding-right: 6px; }
+  .sheet .tbl.all-cols th:nth-child(2), .sheet .tbl.all-cols td:nth-child(2) { position: sticky; left: 52px; box-shadow: inset -1px 0 0 #E3E9F1; }
+  .sheet .tbl.all-cols th.rk, .sheet .tbl.all-cols th:nth-child(2) { z-index: 3; }
+  /* the two that stay must hide what scrolls under them; the rows tinted for the first three, for
+     the player looking and under the pointer keep their own colours, which say more than this */
+  :where(.tbl.all-cols) td:where(.rk, :nth-child(2)) { background: var(--paper); }
+  .tbl.all-cols td:nth-child(2) .who-name { display: block; max-width: 8.5em; }
+}
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .tbl th { position: sticky; top: var(--hd-h); z-index: 2; padding: 12px 10px; text-align: left; white-space: nowrap; background: var(--night); color: #C3D0E2;
   font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
@@ -1556,6 +1573,8 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 .tbl tr.me td { background: #FFF8E6; }
 .medal { font: 600 18px var(--font-display); color: var(--slate); }
 .medal.m1, .medal.m2, .medal.m3 { color: var(--red); }
+/* the first ten are set apart from the rest by a dashed line under the tenth */
+.tbl tbody tr:has(.medal.t10) + tr td { border-top: 2px dashed var(--rule-strong); }
 .tbl tbody tr:has(.medal.m1) td, .tbl tbody tr:has(.medal.m2) td, .tbl tbody tr:has(.medal.m3) td { background: #FCF4F4; }
 .tbl tbody tr:has(.medal.m1):hover td, .tbl tbody tr:has(.medal.m2):hover td, .tbl tbody tr:has(.medal.m3):hover td { background: #F6F9FC; }
 /* a column the table is sorted by: its heading a link, the arrow dim until it is the order */

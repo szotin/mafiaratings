@@ -73,7 +73,7 @@ class Page extends TournamentPageBase
 			echo '<button class="icon" onclick="setScore(' . $user_id . ')" title="' . get_label('Edit [0]', get_label('score')) . '"><img src="images/edit.png" border="0"></button>';
 			echo '</td>';
 			
-			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . sprintf('%02d', $place) . '</span></td>';
+			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . ($place) . '</span></td>';
 			
 			$tournament_reg_pic->
 				set($user_id, $user_name, $tournament_reg_flags, 't' . $this->id)->

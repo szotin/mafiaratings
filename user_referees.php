@@ -133,7 +133,7 @@ class Page extends UserPageBase
 			++$number;
 			list ($id, $name, $flags, $games_played, $rating, $games_won) = $row;
 
-			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
+			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
 			echo '<td><a class="who" href="user_games.php?id=' . $id . '&moder=1&bck=1">' . card_avatar($this->user_pic, $id, $name, $flags, '') .
 				'<span class="who-txt"><span class="who-name">' . cut_long_name($name, 88) . '</span></span></a></td>';
 			echo '<td class="num strong">' . number_format($rating, 2) . '</td>';

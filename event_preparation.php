@@ -309,7 +309,7 @@ class Page extends EventPageBase
 					$name) . '</td>';
 			}
 
-			echo '<td class="rk"><span class="medal">' . sprintf('%02d', $count) . '</span></td>';
+			echo '<td class="rk"><span class="medal">' . ($count) . '</span></td>';
 			$event_reg_pic->
 				set($id, $user_nickname, $event_reg_flags, 'e' . $this->id)->
 				set($id, $name, $tournament_reg_flags, 't' . $tournament_id)->

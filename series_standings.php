@@ -93,7 +93,7 @@ class Page extends SeriesPageBase
 
 		// A column a year: a long history is wider than the page, and the sheet scrolls sideways
 		// rather than cutting the latest years off.
-		echo '<div class="sheet scroll"><table class="tbl mid">';
+		echo '<div class="sheet scroll"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
@@ -176,7 +176,7 @@ class Page extends SeriesPageBase
 	private function player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_flags, $club_id, $club_name, $club_flags)
 	{
 		$html = '<tr' . ($player_id == $this->user_id ? ' class="me"' : '') . '>';
-		$html .= '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . sprintf('%02d', $place) . '</span></td>';
+		$html .= '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : ($place == 10 ? ' t10' : '')) . '">' . ($place) . '</span></td>';
 		$html .= '<td><a class="who" href="series_player.php?id=' . $this->id . '&user_id=' . $player_id . '&bck=1">' . card_avatar($player_pic, $player_id, $player_name, $player_flags, '') .
 			'<span class="who-txt"><span class="who-name">' . $player_name . '</span></span></a></td>';
 		$html .= '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
@@ -277,7 +277,7 @@ class Page extends SeriesPageBase
 		$this->show_toolbar($left, $count);
 		show_pages_navigation(PAGE_SIZE, $count);
 
-		echo '<div class="sheet"><table class="tbl mid">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';

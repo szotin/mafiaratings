@@ -336,7 +336,7 @@ class Page extends TournamentPageBase
 	// The number of a row: its place in the order of registration.
 	private function numberCell($number)
 	{
-		return '<td class="rk"><span class="medal">' . sprintf('%02d', $number) . '</span></td>';
+		return '<td class="rk"><span class="medal">' . ($number) . '</span></td>';
 	}
 
 	// The heading over a table of registrations, with the button that adds one at its end.

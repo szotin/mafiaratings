@@ -181,7 +181,7 @@ class Page extends EventPageBase
 				set($player->id, $player->name, $player->tournament_reg_flags, 't' . $this->tournament_id)->
 				set($player->id, $player->name, $player->club_reg_flags, 'c' . $this->club_id)->
 				set($player->id, $player->name, $player->flags);
-			echo '<li><span class="n">' . sprintf('%02d', $i + 1) . '</span><a class="who" href="event_player.php?bck=1&user_id=' . $player->id . '&id=' . $this->id . $this->show_all . '">' . card_avatar_of($pic, $player->id, $player->name);
+			echo '<li><span class="n">' . ($i + 1) . '</span><a class="who" href="event_player.php?bck=1&user_id=' . $player->id . '&id=' . $this->id . $this->show_all . '">' . card_avatar_of($pic, $player->id, $player->name);
 			echo '<span class="who-txt"><span class="who-name">' . $player->name . '</span><span class="who-sub">' . $player->club_name . '</span></span></a>';
 			echo '<span class="v">' . format_score($player->points) . '</span></li>';
 		}

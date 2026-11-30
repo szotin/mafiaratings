@@ -163,7 +163,7 @@ class Page extends EventPageBase
 			$player = $players[$number];
 			$place = $number + 1;
 			echo '<tr' . ($player->id == $this->user_id ? ' class="me"' : '') . '>';
-			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . sprintf('%02d', $place) . '</span></td>';
+			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : ($place == 10 ? ' t10' : '')) . '">' . ($place) . '</span></td>';
 			
 			$event_reg_pic->
 				set($player->id, $player->nickname, $player->event_reg_flags, 'e' . $this->id)->

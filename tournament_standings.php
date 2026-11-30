@@ -215,7 +215,7 @@ class Page extends TournamentPageBase
 	// The place: the first three in red.
 	private function rank_cell($place)
 	{
-		return '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . sprintf('%02d', $place) . '</span></td>';
+		return '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : ($place == 10 ? ' t10' : '')) . '">' . ($place) . '</span></td>';
 	}
 
 	// The picture of a player in this tournament: their photo for it, or for its club, or their own.

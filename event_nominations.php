@@ -199,7 +199,7 @@ class Page extends EventPageBase
 			++$number;
 			list ($id, $name, $flags, $games_played, $abs, $val, $club_id, $club_name, $club_flags, $user_nickname, $event_reg_flags, $tournament_reg_flags, $club_reg_flags) = $row;
 
-			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
+			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
 			$event_reg_pic->
 				set($id, $user_nickname, $event_reg_flags, 'e' . $this->id)->
 				set($id, $name, $tournament_reg_flags, 't' . $this->tournament_id)->

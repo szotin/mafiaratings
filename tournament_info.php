@@ -171,7 +171,7 @@ class Page extends TournamentPageBase
 				set($user_id, $user_name, $tournament_reg_flags, 't' . $this->id)->
 				set($user_id, $user_name, $club_reg_flags, 'c' . $this->club_id)->
 				set($user_id, $user_name, $user_flags);
-			echo '<li><span class="n">' . sprintf('%02d', $place) . '</span><a class="who" href="tournament_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar_of($pic, $user_id, $user_name);
+			echo '<li><span class="n">' . ($place) . '</span><a class="who" href="tournament_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar_of($pic, $user_id, $user_name);
 			echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $club_name . '</span></span></a>';
 			echo '<span class="v">' . format_score($points) . '</span></li>';
 		}

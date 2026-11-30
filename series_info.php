@@ -118,7 +118,7 @@ class Page extends SeriesPageBase
 		do
 		{
 			list ($user_id, $user_name, $user_flags, $place, $score, $club_name) = $row;
-			echo '<li><span class="n">' . sprintf('%02d', $place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
+			echo '<li><span class="n">' . ($place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
 			echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $club_name . '</span></span></a>';
 			echo '<span class="v">' . format_gain($score) . '</span></li>';
 		} while ($row = $query->next());

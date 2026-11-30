@@ -394,7 +394,7 @@ class Page extends GeneralPageBase
 				{
 					echo '<ol class="rank-list">';
 				}
-				echo '<li><span class="n">' . sprintf('%02d', $number) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
+				echo '<li><span class="n">' . ($number) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
 				echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $user_club . '</span></span></a>';
 				echo '<span class="v">' . format_score($score, false) . '</span></li>';
 			}
@@ -457,7 +457,7 @@ class Page extends GeneralPageBase
 		{
 			list ($id, $name, $city_name, $rating, $flags) = $row;
 			++$number;
-			echo '<li><span class="n">' . sprintf('%02d', $number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $flags);
+			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $flags);
 			echo '<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city_name . '</span></span></a>';
 			echo '<span class="v">' . number_format(USER_INITIAL_RATING + $rating) . '</span></li>';
 		} while ($row = $query->next());

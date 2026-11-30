@@ -207,7 +207,7 @@ class Page extends TournamentPageBase
 		{
 			++$number;
 			echo '<tr' . ($moder->id == $this->user_id ? ' class="me"' : '') . '>';
-			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . sprintf('%02d', $number) . '</span></td>';
+			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
 			$tournament_reg_pic->
 				set($moder->id, $moder->name, $moder->tournament_reg_flags, 't' . $this->id)->
 				set($moder->id, $moder->name, $moder->club_reg_flags, 'c' . $this->club_id)->
