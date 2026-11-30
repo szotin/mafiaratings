@@ -61,7 +61,7 @@ class Page extends GeneralPageBase
 				echo '<button class="icon" onclick="runScript(\''.$scrtipt_filename.'\', \''.$task->name.'\')"><img src="images/resume.png" title="Run '.$task->name.'"></button>';
 				echo '<button class="icon" onclick="deleteStats(\''.$script_name.'\',\''.$task->name.'\')"'.($task->batches > 0? '' : ' disabled').'><img src="images/worst_move.png" title="Delete statistics"></button>';
 				echo '<button class="icon" onclick="deleteLog(\''.$script_name.'\',\''.$task->name.'\')"'.($task->log_exists?'':' disabled').'><img src="images/delete.png" title="Delete log"></button>';
-				echo '<button class="icon" onclick="viewLog(\''.$task->log_filename.'\')"'.($task->log_exists?'':' disabled').'><img src="images/log.png" title="View log"></button>';
+				echo '<button class="icon" onclick="viewLog(\''.$script_name.'\', \''.$task->name.'\')"'.($task->log_exists?'':' disabled').'><img src="images/log.png" title="View log"></button>';
 				echo '</td>';
 				
 				echo '<td>'.$task->name.'</td>';
@@ -115,9 +115,10 @@ class Page extends GeneralPageBase
 				});
 		}
 		
-		function viewLog(logFile)
+		// The logs folder is closed to the web; view_log.php shows a log to an administrator.
+		function viewLog(script, task)
 		{
-			window.location.assign(logFile);
+			window.location.assign("view_log.php?script=" + encodeURIComponent(script) + "&task=" + encodeURIComponent(task));
 		}
 		
 		function deleteLog(script, task)
