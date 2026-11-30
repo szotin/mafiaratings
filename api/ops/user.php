@@ -249,7 +249,10 @@ class ApiPage extends OpsApiPageBase
 	{
 		$name = trim(get_required_param('name'));
 		$email = trim(get_required_param('email'), '');
-		$club_id = trim(get_required_param('club_id'), 0);
+		// Not trim(..., 0): its second argument is the characters to cut off, so it made club 100
+		// into club 1 - every player created for a club whose number has a zero at either end
+		// was put in another club.
+		$club_id = (int)get_optional_param('club_id', 0);
 		
 		Db::begin();
 		$city_id = get_optional_param('city_id', 0);

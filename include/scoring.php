@@ -2013,13 +2013,20 @@ function scores_read_names($scores)
 	// written in the language being asked for.
 	$lang = isset($_lang) ? (int)$_lang : LANG_DEFAULT;
 	$names = array();
+	$clubs = array();
+	// The club of a player is read the same way, for the same two reasons: somebody moved to another
+	// club is shown in it at once - the cache is not cleared when a player changes clubs - and the
+	// club is called by its name in the language of the page.
 	$query = new DbQuery(
-		'SELECT u.id, n.name FROM users u'.
+		'SELECT u.id, n.name, u.club_id, nc.name, c.flags FROM users u'.
 		' JOIN names n ON n.id = u.name_id AND (n.langs & '.$lang.') <> 0'.
+		' LEFT OUTER JOIN clubs c ON c.id = u.club_id'.
+		' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$lang.') <> 0'.
 		' WHERE u.id IN ('.implode(',', array_keys($ids)).')');
 	while ($row = $query->next())
 	{
 		$names[(int)$row[0]] = $row[1];
+		$clubs[(int)$row[0]] = array((int)$row[2], $row[3], (int)$row[4]);
 	}
 
 	foreach ($rows as $row)
@@ -2032,6 +2039,10 @@ function scores_read_names($scores)
 		else if (!isset($row->name))
 		{
 			$row->name = ''; // a player the users table no longer has
+		}
+		if (isset($clubs[$id]) && property_exists($row, 'club_id'))
+		{
+			list($row->club_id, $row->club_name, $row->club_flags) = $clubs[$id];
 		}
 	}
 }
