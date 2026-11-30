@@ -8,7 +8,7 @@ initiate_session();
 
 try
 {
-	dialog_title(get_label('Create [0]', get_label('event mailing')));
+	dialog_title(get_label('Create [0]', get_label('event mailing~accusative')));
 
 	if (!isset($_REQUEST['events']))
 	{
@@ -57,7 +57,7 @@ try
 			break;
 	}
 	
-	echo '<tr><td width="100">' . get_label('Email type').':</td><td><select id="form-type">';
+	echo '<tr><td width="100">' . get_label('Email type').':</td><td><select id="form-type" style="max-width:100%">';
 	show_option(EVENT_EMAIL_INVITE, $type, get_label('Invitation'));
 	show_option(EVENT_EMAIL_CANCEL, $type, get_label('Cancel event notification'));
 	show_option(EVENT_EMAIL_RESTORE, $type, get_label('Restore event notification'));

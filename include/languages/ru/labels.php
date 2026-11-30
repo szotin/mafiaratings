@@ -868,6 +868,7 @@ $labelMenu = array (
 '[0] upcoming tournaments' => 'Предстоящие турниры в [0]', // include/club.php
 'Tournament rounds' => 'Раунды турнира', // include/tournament.php
 'event mailing' => 'рассылка игрового дня', // form/event_mailing_create.php, form/event_mailing_edit.php
+'event mailing~accusative' => 'рассылку игрового дня', // form/event_mailing_create.php, form/event_mailing_edit.php
 'Event is succesfuly created.' => 'Игровой день успешно создан.', // form/event_mailing_create.php
 'Do you want to send invitations to your club members?' => 'Вы хотите отправить приглашения членам вашего клуба?', // form/event_mailing_create.php
 'Email type' => 'Тип сообщения', // form/event_mailing_create.php, form/event_mailing_edit.php

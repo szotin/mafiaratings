@@ -718,7 +718,9 @@ input[type=submit].norm, input[type=button].norm, button.norm { width: auto; min
 .season-hd .sub { margin: 0 0 2px; }
 .season-hd h3 { font-size: 20px; line-height: 1.1; }
 .season-hd h3 a:hover { color: var(--red); }
-.season-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--slate); }
+/* the dates, and under them whether it is on: always two lines, so that the cards look alike
+   whatever the length of their dates (on one line the chip went down only when it did not fit) */
+.season-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 6px 0 0; font-size: 13px; color: var(--slate); }
 .season-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: auto 0 0; font-size: 13px; }
 .season-foot .dim { display: inline-flex; align-items: center; gap: 5px; }
 .season-foot .ic { width: 14px; height: 14px; }

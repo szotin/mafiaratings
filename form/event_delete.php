@@ -55,7 +55,7 @@ try
 		},
 		function()
 		{
-			dlg.form("form/event_mailing_create.php?events=<?php echo $event_id; ?>&type=1", onSuccess, 500, onSuccess);
+			dlg.form("form/event_mailing_create.php?events=<?php echo $event_id; ?>&type=1", onSuccess, 640, onSuccess, true);
 		});
 	}
 	

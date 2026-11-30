@@ -485,7 +485,7 @@ var mr = new function()
 	{
 		json.post("api/ops/event.php", { op: "restore", event_id: id }, function(obj)
 		{
-			dlg.form("form/event_mailing_create.php?events=" + id + '&type=4', refr, 640, refr);
+			dlg.form("form/event_mailing_create.php?events=" + id + '&type=4', refr, 640, refr, true);
 		});
 	}
 

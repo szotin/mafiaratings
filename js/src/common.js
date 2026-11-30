@@ -245,7 +245,9 @@ var dlg = new function()
 		html.get(formPage, formLoaded);
 	}
 	
-	this.form = function(formPage, onSuccess, width, onCancel)
+	// yesNo: the form asks a question ("Do you want to send...?") - its buttons say Yes and No
+	// rather than Ok and Cancel. They keep their ids, which the forms use to switch them off.
+	this.form = function(formPage, onSuccess, width, onCancel, yesNo)
 	{
 		let id = null;
 		function formCommited(obj)
@@ -274,8 +276,8 @@ var dlg = new function()
 			id = '#dlg' + _lastId;
 			dlg.custom(text, title, width, 
 			{
-				ok: { id:"dlg-ok", text: l("Ok"), click: function() { commit(formCommited); } },
-				cancel: { id:"dlg-cancel", text: l("Cancel"), click: formCanceled }
+				ok: { id:"dlg-ok", text: l(yesNo ? "Yes" : "Ok"), click: function() { commit(formCommited); } },
+				cancel: { id:"dlg-cancel", text: l(yesNo ? "No" : "Cancel"), click: formCanceled }
 			}, undefined, "form");
 		}
 		

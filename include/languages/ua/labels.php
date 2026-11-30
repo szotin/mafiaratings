@@ -1349,6 +1349,7 @@ $labelMenu = array (
 'Play [0] more hours' => 'Грати ще [0] год', // form/event_extend.php, form/event_extend.php
 'Play [0] more days' => 'Грати ще [0] дн', // form/event_extend.php, form/event_extend.php
 'event mailing' => 'розсилка ігрового дня', // form/event_mailing_create.php, form/event_mailing_edit.php, form/event_mailing_create.php, form/event_mailing_edit.php
+'event mailing~accusative' => 'розсилку ігрового дня', // form/event_mailing_create.php, form/event_mailing_edit.php
 'Event is succesfuly created.' => 'Ігровий день успішно створено.', // form/event_mailing_create.php, form/event_mailing_create.php
 'Do you want to send invitations to your club members?' => 'Ви хочете надіслати запрошення членам вашого клубу?', // form/event_mailing_create.php, form/event_mailing_create.php
 'The event is canceled.' => 'Ігровий день скасовано.', // form/event_mailing_create.php, form/event_mailing_create.php

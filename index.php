@@ -373,7 +373,7 @@ class Page extends GeneralPageBase
 			$url = 'series_standings.php?bck=1&id=' . $s->id;
 			$started = $s->start_time <= $this->now;
 			echo '<section class="season"><div class="season-hd"><p class="sub">' . $s->owner->name . '</p><h3><a href="' . $url . '">' . $s->name . '</a></h3>';
-			echo '<p class="season-meta">' . format_date_period($s->start_time, $s->duration, $timezone) . ' ';
+			echo '<p class="season-meta"><span>' . format_date_period($s->start_time, $s->duration, $timezone) . '</span>';
 			echo $started ? '<span class="chip live">' . get_label('playing now') . '</span>' : '<span class="chip">' . get_label('not started yet') . '</span>';
 			echo '</p></div>';
 
@@ -474,7 +474,8 @@ class Page extends GeneralPageBase
 
 		$items = array();
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, nct.name FROM tournaments t' .
+			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, nct.name,' .
+			' EXISTS (SELECT 1 FROM games g WHERE g.tournament_id = t.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0) FROM tournaments t' .
 			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 			' JOIN clubs c ON c.id = t.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -487,7 +488,7 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$i = new stdClass();
-			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city) = $row;
+			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->has_games) = $row;
 			$i->is_tournament = true;
 			$i->finished = ($flags & TOURNAMENT_FLAG_FINISHED) != 0;
 			$i->of = NULL;
@@ -495,7 +496,8 @@ class Page extends GeneralPageBase
 		}
 
 		$query = new DbQuery(
-			'SELECT e.id, ne.name, e.flags, e.start_time, e.duration, ct.timezone, c.id, nc.name, nct.name, nt.name FROM events e' .
+			'SELECT e.id, ne.name, e.flags, e.start_time, e.duration, ct.timezone, c.id, nc.name, nct.name, nt.name,' .
+			' EXISTS (SELECT 1 FROM games g WHERE g.event_id = e.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0) FROM events e' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 			' JOIN clubs c ON c.id = e.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -511,7 +513,7 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$i = new stdClass();
-			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->of) = $row;
+			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->of, $i->has_games) = $row;
 			$i->is_tournament = false;
 			$i->finished = ($flags & EVENT_FLAG_FINISHED) != 0;
 			$items[] = $i;
@@ -616,7 +618,11 @@ class Page extends GeneralPageBase
 			}
 			else if ($i->finished || $i->start + $i->duration <= $this->now)
 			{
-				$groups['done'][] = $i;
+				// One that ended with no games played was not held: there is nothing to look at.
+				if ($i->has_games)
+				{
+					$groups['done'][] = $i;
+				}
 			}
 			else
 			{

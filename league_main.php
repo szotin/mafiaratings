@@ -61,7 +61,7 @@ class Page extends LeaguePageBase
 			echo '<p class="season-meta">';
 			if (!$infinite)
 			{
-				echo format_date_period($s->start_time, $s->duration, $timezone) . ' ';
+				echo '<span>' . format_date_period($s->start_time, $s->duration, $timezone) . '</span>';
 			}
 			echo $s->start_time <= $now ? '<span class="chip live">' . get_label('playing now') . '</span>' : '<span class="chip">' . get_label('not started yet') . '</span>';
 			echo '</p></div>';
