@@ -383,15 +383,22 @@ class Updater
 			throw new Exc('Wrong order of operations');
 		}
 		
-		if (file_exists($this->taskFilename))
+		// An empty file names no task - a run that died while writing it leaves one. It is taken
+		// as no file at all: fread() of nothing is a fatal error since PHP 8, and stopped the
+		// script on every run until somebody deleted the file by hand.
+		if (file_exists($this->taskFilename) && filesize($this->taskFilename) > 0)
 		{
 			$file = fopen($this->taskFilename, 'r');
 			if ($file !== false)
 			{
-				$this->task = fread($file, filesize($this->taskFilename));
+				$this->task = trim(fread($file, filesize($this->taskFilename)));
 				fclose($file);
-				$this->onTaskStart(false);
-				return $this->task;
+				if ($this->task != '')
+				{
+					$this->onTaskStart(false);
+					return $this->task;
+				}
+				$this->task = null;
 			}
 		}
 		return $this->nextTask();

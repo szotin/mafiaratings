@@ -10,6 +10,7 @@ define('ONE_MONTH', ONE_DAY * 30);
 define('THREE_MONTHS', ONE_DAY * 90);
 
 define('CLUB_IDLE_TIME', 60 * 60 * 24 * 365); // one year
+define('SESSION_EMPTY_LIFETIME', 60 * 60 * 3); // three hours: how long an empty session is kept - see sessions_task
 
 class GarbageCollector extends Updater
 {
@@ -99,29 +100,146 @@ class GarbageCollector extends Updater
 			$this->vars->game_id = 0;
 		}
 		
-		Db::begin();
-		$count = 0;
+		$games = array();
 		$query = new DbQuery(
-			'SELECT g.id, COUNT(p.user_id) as uid'.
+			'SELECT g.id, g.end_time, COUNT(p.user_id) as uid'.
 			' FROM games g'.
 			' LEFT OUTER JOIN players p ON p.game_id = g.id'.
 			' WHERE g.end_time < UNIX_TIMESTAMP() - '.(ONE_WEEK * 2).' AND g.id > ?'.
 			' GROUP BY g.id'.
 			' HAVING uid = 0'.
 			' ORDER BY g.id'.
-			' LIMIT '.$items_count, 
+			' LIMIT '.$items_count,
 			$this->vars->game_id);
 		while ($row = $query->next())
 		{
-			list ($this->vars->game_id, $c) = $row;
-			Db::exec(get_label('game'), 'DELETE FROM objections WHERE game_id = ?', $this->vars->game_id);
-			Db::exec(get_label('game'), 'DELETE FROM game_issues WHERE game_id = ?', $this->vars->game_id);
-			Db::exec(get_label('game'), 'DELETE FROM mr_bonus_stats WHERE game_id = ?', $this->vars->game_id);
-			Db::exec('game', 'DELETE FROM games WHERE id = ?', $this->vars->game_id);
-			$this->log('Deleted the game #'.$this->vars->game_id);
-			++$count;
+			$games[] = array((int)$row[0], (int)$row[1]);
 		}
-		Db::commit();
+
+		// Each game on its own. Everything that refers to a game has to go before it can, and one
+		// that still could not be deleted is written down and passed over: it used to stop the task
+		// on the same game every hour, and with it every task after this one, for weeks.
+		$count = 0;
+		foreach ($games as $game)
+		{
+			list ($game_id, $end_time) = $game;
+			$this->vars->game_id = $game_id;
+			++$count;
+			try
+			{
+				Db::begin();
+				Db::exec(get_label('game'), 'DELETE FROM objections WHERE game_id = ?', $game_id);
+				Db::exec(get_label('game'), 'DELETE FROM game_issues WHERE game_id = ?', $game_id);
+				Db::exec(get_label('game'), 'DELETE FROM mr_bonus_stats WHERE game_id = ?', $game_id);
+				Db::exec(get_label('game'), 'DELETE FROM game_comments WHERE game_id = ?', $game_id);
+				Db::exec(get_label('game'), 'DELETE FROM mwt_games WHERE game_id = ?', $game_id);
+				// A rating rebuild waiting to start from this game starts from the one before it instead,
+				// as when a game day is deleted.
+				$prev_game_id = NULL;
+				$query = new DbQuery('SELECT id FROM games WHERE end_time < ? OR (end_time = ? AND id < ?) ORDER BY end_time DESC, id DESC LIMIT 1', $end_time, $end_time, $game_id);
+				if ($row = $query->next())
+				{
+					$prev_game_id = (int)$row[0];
+				}
+				Db::exec(get_label('game'), 'UPDATE rebuild_ratings SET game_id = ? WHERE game_id = ?', $prev_game_id, $game_id);
+				Db::exec(get_label('game'), 'DELETE FROM games WHERE id = ?', $game_id);
+				Db::commit();
+				$this->log('Deleted the game #' . $game_id);
+			}
+			catch (Exception $e)
+			{
+				Db::rollback();
+				$this->error('Unable to delete the game #' . $game_id . ': ' . $e->getMessage() . ' ' . (method_exists($e, 'get_details') ? $e->get_details() : ''));
+			}
+			if (!$this->canDoOneMoreItem())
+			{
+				break;
+			}
+		}
+		return $count;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// GarbageCollector.sessions
+	//
+	// The sessions that hold nothing but what a page keeps for its own convenience - the language, the
+	// trail of the back button - and that nobody has touched for SESSION_EMPTY_LIFETIME. Robots that keep
+	// their cookies and pass for browsers leave one for every page they read, well over a hundred thousand
+	// a day, and PHP would keep each for the ninety days a session lives. Somebody who comes back after
+	// that only finds the back button starting over; a session with a login or anything else in it is
+	// not touched.
+	//
+	// The folder is read in one pass across the runs: vars->position is how many of its entries have
+	// been gone through, and the pass starts again from the top once it reaches the end.
+	//-------------------------------------------------------------------------------------------------------
+	function sessions_task($items_count)
+	{
+		if (!isset($this->vars->position))
+		{
+			$this->vars->position = 0;
+			$this->vars->deleted = 0;
+		}
+
+		$dir = get_session_dir();
+		$handle = opendir($dir);
+		if ($handle === false)
+		{
+			$this->error('Unable to open the session folder ' . $dir);
+			return 0;
+		}
+		for ($i = 0; $i < $this->vars->position; ++$i)
+		{
+			if (readdir($handle) === false)
+			{
+				break;
+			}
+		}
+
+		$too_old = time() - SESSION_EMPTY_LIFETIME;
+		$keep = session_convenience_keys();
+		$count = 0;
+		while ($count < $items_count)
+		{
+			$name = readdir($handle);
+			if ($name === false)
+			{
+				break;
+			}
+			++$this->vars->position;
+			++$count;
+			if (strncmp($name, 'sess_', 5) != 0)
+			{
+				continue;
+			}
+			$file = $dir . '/' . $name;
+			$time = @filemtime($file);
+			if ($time === false || $time >= $too_old)
+			{
+				continue;
+			}
+			$data = @file_get_contents($file);
+			if ($data === false)
+			{
+				continue;
+			}
+			// The names of what a session holds, in PHP's own format: name|value, each value ending in
+			// ; or }. A | inside a value can only add a name that is not on the list, which keeps the
+			// session - it never makes one that holds something look empty.
+			preg_match_all('/(?:^|[;}])([A-Za-z_][A-Za-z0-9_]*)\|/', $data, $matches);
+			if (count(array_diff($matches[1], $keep)) == 0 && @unlink($file))
+			{
+				++$this->vars->deleted;
+			}
+		}
+		closedir($handle);
+
+		if ($count < $items_count)
+		{
+			// The end of the folder: the pass is over, and so is the task until the next run.
+			$this->log('Deleted ' . $this->vars->deleted . ' empty sessions.');
+			unset($this->vars->position);
+			return 0;
+		}
 		return $count;
 	}
 	
