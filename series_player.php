@@ -166,9 +166,9 @@ class Page extends SeriesPageBase
 		echo '</table>';
 		echo '</td>';
 
-		echo '<td width="80">Place</td>';
-		echo '<td width="80">Points</td>';
-		echo '<td width="80">Players participated</td>';
+		echo '<td width="80">' . get_label('Place') . '</td>';
+		echo '<td width="80">' . get_label('Points') . '</td>';
+		echo '<td width="80">' . get_label('Players participated') . '</td>';
 		echo '</tr>';
 		
 		$tournament_pic = new Picture(TOURNAMENT_PICTURE);
