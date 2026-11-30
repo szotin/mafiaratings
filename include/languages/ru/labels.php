@@ -341,6 +341,7 @@ $labelMenu = array (
 'Unable to upload [0]. File is too big.' => 'Невозможно закачать [0]. Файл слишком большой.', // include/image.php, api/ops/event.php, api/ops/sound.php, api/ops/sound.php
 '[0] is not a valid picture file.' => '[0] - не поддерживаемый формат картинки.', // include/image.php
 '[0] is not a picture file of supported types. We only support jpg and png.' => '[0] это картинка не поддерживаемого типа. Мы работаем только с jpg и png.', // include/image.php
+'[0] is not a picture file of supported types. We only support jpg, png and webp.' => '[0] это картинка не поддерживаемого типа. Мы работаем только с jpg, png и webp.', // include/image.php
 'Back to the [[0]]' => 'Назад к странице [[0]]', // include/session.php
 'Please select at least one language.' => 'Пожалуйста выберите хотя бы один язык.', // api/ops/club.php, api/ops/club.php, api/ops/league.php, api/ops/league.php
 'Cannot commit transaction that was not started.' => 'Невозможно провести транзакцию, поскольку ее никто не начал.', // include/db.php

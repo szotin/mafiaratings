@@ -965,7 +965,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('pwd2', 'Password confirmation. Must be the same as <q>pwd1</q>. Must be set when <q>pwd1</q> is set. Ignored when <q>pwd1</q> is not set.', '-');
 		$help->request_param('notify', '1 to notify user when someone replies to his/her message, 0 to turn notificetions off.', 'remains the same');
 		$help->request_param('admin_notify', '1 to notify about administrative changes in the objects that this user is managing, 0 to turn notificetions off.', 'remains the same');
-		$help->request_param('picture', 'Png or jpeg file to be uploaded for multicast multipart/form-data.', "remains the same");
+		$help->request_param('picture', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
 		$help->request_param('mwt_id', 'Id of this user on the MWT site. It can be either integer or MWT site URL for user profile (for example: <a href="https://mafiaworldtour.com/user/9715/show">https://mafiaworldtour.com/user/9715/show</a>).', "remains the same");
 
 		$help->response_param('message', 'Localized user message when there is something to tell user.');
@@ -1161,7 +1161,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('event_id', 'Event id. User must be registered for this event.', 'root user picture is uploaded.');
 		$help->request_param('tournament_id', 'Tournament id. User must be registered for this tournament.', 'root user picture is uploaded.');
 		$help->request_param('club_id', 'Club id. User must be a member of this club.', 'root user picture is uploaded.');
-		$help->request_param('picture', 'Png or jpeg file to be uploaded for multicast multipart/form-data.', 'the picture is reset to a default value');
+		$help->request_param('picture', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', 'the picture is reset to a default value');
 		return $help;
 	}
 	

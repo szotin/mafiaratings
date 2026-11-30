@@ -1035,6 +1035,7 @@ $labelMenu = array (
 'Merge duplicated user accounts.' => 'Об\'єднати дубльованих гравців.', // include/page_base.php, include/page_base.php
 '[0] is not a valid picture file.' => '[0] - не підтримуваний формат зображення.', // include/image.php, include/image.php
 '[0] is not a picture file of supported types. We only support jpg and png.' => '[0] - зображення непідтримуваного типу. Ми підтримуємо лише jpg та png.', // include/image.php, include/image.php
+'[0] is not a picture file of supported types. We only support jpg, png and webp.' => '[0] - зображення непідтримуваного типу. Ми підтримуємо лише jpg, png та webp.', // include/image.php
 'Failed to upload [0].' => 'Не вдалося завантажити [0].', // include/image.php, include/image.php, api/ops/event.php, api/ops/event.php, api/ops/sound.php, api/ops/sound.php, include/image.php, include/image.php, api/ops/event.php, api/ops/event.php, api/ops/sound.php, api/ops/sound.php
 'file' => 'файл', // include/image.php, api/ops/event.php, include/image.php, api/ops/event.php
 'Please select a picture to upload.' => 'Будь ласка, виберіть зображення для завантаження.', // include/image.php, include/image.php

@@ -186,7 +186,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('city', 'City name. Used only when <q>city_id</q> is not set. If a city with this name is not found, new city is created.', 'city remains the same unless <q>city_id</q> is set.');
 		$help->request_param('country', 'Country name. Used only when <q>city_id</q> is not set. If a country with this name is not found, new country is created.', 'city remains the same unless <q>city_id</q> is set.');
 		$help->response_param('changed', '1 if the address was changed. Whan everything remains the same, or only name is changed, it is 0.', '0.');
-		$help->request_param('logo', 'Png or jpeg file to be uploaded for multicast multipart/form-data.', "remains the same");
+		$help->request_param('logo', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
 		return $help;
 	}
 	

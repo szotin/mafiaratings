@@ -117,7 +117,7 @@ class ApiPage extends OpsApiPageBase
 	{
 		$help = new ApiHelp(PERMISSION_CLUB_MANAGER, 'Change photo album.');
 		$help->request_param('album_id', 'Album id.');
-		$help->request_param('logo', 'Png or jpeg file to be uploaded for multicast multipart/form-data.', "remains the same");
+		$help->request_param('logo', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
 		return $help;
 	}
 

@@ -31,7 +31,38 @@ function is_file_png($filename)
 	{
 		return true;
 	}
-	throw new Exc(get_label('[0] is not a picture file of supported types. We only support jpg and png.', $filename));
+	throw new Exc(get_label('[0] is not a picture file of supported types. We only support jpg, png and webp.', $filename));
+}
+
+// What kind of picture an uploaded file is: IMAGETYPE_JPEG, IMAGETYPE_PNG or IMAGETYPE_WEBP. It is read
+// from the file itself, which knows better than its name - a phone saves a webp as .jpg as often as not;
+// the name decides only when the file says nothing.
+function uploaded_image_type($tmp_filename, $src_filename)
+{
+	$info = @getimagesize($tmp_filename);
+	if ($info !== false)
+	{
+		switch ($info[2])
+		{
+			case IMAGETYPE_JPEG:
+			case IMAGETYPE_PNG:
+				return $info[2];
+			case IMAGETYPE_WEBP:
+				if (!function_exists('imagecreatefromwebp'))
+				{
+					throw new Exc(get_label('[0] is not a picture file of supported types. We only support jpg, png and webp.', $src_filename));
+				}
+				return $info[2];
+		}
+	}
+	// Not even a webp is taken at its name: a file getimagesize() does not know is no picture, and
+	// imagecreatefromwebp() stops the whole request on one, where the others only return false.
+	$pos = strrpos($src_filename, '.');
+	if ($info === false && $pos !== false && strcasecmp(substr($src_filename, $pos + 1), 'webp') == 0)
+	{
+		throw new Exc(get_label('Bad image format'));
+	}
+	return is_file_png($src_filename) ? IMAGETYPE_PNG : IMAGETYPE_JPEG;
 }
 
 function generate_thumbnail($img, $t_width, $t_height, $t_option = TNAIL_OPTION_FIT)
@@ -161,42 +192,60 @@ function upload_image($input_name, $dst_filename)
 		throw new Exc(get_label('Failed to upload [0].', $src_filename));
 	}
 	
-	$is_src_png = is_file_png($src_filename);
+	$src_type = uploaded_image_type($tmp_filename, $src_filename);
 	$is_dst_png = is_file_png($dst_filename);
-	
+
 	// Sometimes we run out of memory. Hopefully running gc before working with memory helps...
 	gc_enable(); // Enable Garbage Collector
 //	var_dump(gc_collect_cycles()); // returns # of elements cleaned up
-	gc_disable(); // Disable Garbage Collector	
-	
-	if ($is_src_png)
+	gc_disable(); // Disable Garbage Collector
+
+	switch ($src_type)
 	{
-		$img = imagecreatefrompng($tmp_filename);
-		if ($is_dst_png)
-		{
-			copy($tmp_filename, $dst_filename);
-		}
-		else
-		{
-			imagejpeg($img, $dst_filename);
-		}
+		case IMAGETYPE_PNG:
+			$img = @imagecreatefrompng($tmp_filename);
+			break;
+		case IMAGETYPE_WEBP:
+			$img = @imagecreatefromwebp($tmp_filename);
+			break;
+		default:
+			$img = @imagecreatefromjpeg($tmp_filename);
+			break;
 	}
-	else
-	{
-		$img = imagecreatefromjpeg($tmp_filename);
-		if ($is_dst_png)
-		{
-			imagepng($img, $dst_filename);
-		}
-		else
-		{
-			copy($tmp_filename, $dst_filename);
-		}
-	}
-	
 	if (!$img)
 	{
 		throw new Exc(get_label('Bad image format'));
+	}
+
+	// The site keeps its pictures as png (logos, people) or jpg (photos), whatever they came as: a
+	// file of that kind is taken as it is, any other is written anew. A webp keeps its transparency
+	// in a png.
+	if ($is_dst_png)
+	{
+		if ($src_type == IMAGETYPE_PNG)
+		{
+			copy($tmp_filename, $dst_filename);
+		}
+		else
+		{
+			imagealphablending($img, false);
+			imagesavealpha($img, true);
+			imagepng($img, $dst_filename);
+		}
+	}
+	else if ($src_type == IMAGETYPE_JPEG)
+	{
+		copy($tmp_filename, $dst_filename);
+	}
+	else
+	{
+		// A jpg has no transparency: what was transparent would come out black, so it goes on white.
+		$flat = imagecreatetruecolor(imagesx($img), imagesy($img));
+		imagefill($flat, 0, 0, imagecolorallocate($flat, 255, 255, 255));
+		imagecopy($flat, $img, 0, 0, 0, 0, imagesx($img), imagesy($img));
+		imagedestroy($img);
+		$img = $flat;
+		imagejpeg($img, $dst_filename);
 	}
 	
 /*	if (!imagefilter($img, IMG_FILTER_GRAYSCALE))
