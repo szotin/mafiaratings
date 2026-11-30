@@ -17,7 +17,9 @@ require_once 'include/cards.php';
 
 define('HOME_NEXT_COUNT', 4);      // "Next up" on the band
 define('HOME_SEASON_COUNT', 6);    // long-term tournaments running now, on the band
-define('HOME_NOW_COUNT', 12);      // on, within a day or just finished
+define('HOME_NOW_COUNT', 12);      // on or within a day
+define('HOME_DONE_COUNT', 5);      // just finished: the last ones that had games
+define('HOME_DONE_DAYS', 7);       // ... in the last days
 define('HOME_LATER_COUNT', 3);     // the next ones after that
 define('HOME_AIR_COUNT', 8);       // tables on air
 define('HOME_SERIES_COUNT', 3);    // series in progress
@@ -475,7 +477,7 @@ class Page extends GeneralPageBase
 		$items = array();
 		$query = new DbQuery(
 			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, nct.name,' .
-			' EXISTS (SELECT 1 FROM games g WHERE g.tournament_id = t.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0) FROM tournaments t' .
+			' (SELECT MAX(g.end_time) FROM games g WHERE g.tournament_id = t.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0) FROM tournaments t' .
 			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 			' JOIN clubs c ON c.id = t.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -488,7 +490,7 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$i = new stdClass();
-			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->has_games) = $row;
+			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->last_game) = $row;
 			$i->is_tournament = true;
 			$i->finished = ($flags & TOURNAMENT_FLAG_FINISHED) != 0;
 			$i->of = NULL;
@@ -497,7 +499,7 @@ class Page extends GeneralPageBase
 
 		$query = new DbQuery(
 			'SELECT e.id, ne.name, e.flags, e.start_time, e.duration, ct.timezone, c.id, nc.name, nct.name, nt.name,' .
-			' EXISTS (SELECT 1 FROM games g WHERE g.event_id = e.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0) FROM events e' .
+			' (SELECT MAX(g.end_time) FROM games g WHERE g.event_id = e.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0) FROM events e' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 			' JOIN clubs c ON c.id = e.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -513,7 +515,7 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$i = new stdClass();
-			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->of, $i->has_games) = $row;
+			list ($i->id, $i->name, $flags, $i->start, $i->duration, $i->timezone, $i->club_id, $i->club, $i->city, $i->of, $i->last_game) = $row;
 			$i->is_tournament = false;
 			$i->finished = ($flags & EVENT_FLAG_FINISHED) != 0;
 			$items[] = $i;
@@ -602,6 +604,30 @@ class Page extends GeneralPageBase
 		echo '</div></li>';
 	}
 
+	// Whether a tournament or a game day that has begun is over: marked finished, or past its end.
+	private function is_over($i)
+	{
+		return $i->finished || $i->start + $i->duration <= $this->now;
+	}
+
+	// "Just finished": what is over and had its last game within the last days, the latest first.
+	// It goes by the games, not by the end in the calendar: a game day may be set to last two weeks
+	// and be over the same night, and one that ended with no game played was not held at all.
+	private function select_done()
+	{
+		$since = $this->now - HOME_DONE_DAYS * 24 * 60 * 60;
+		$done = array();
+		foreach ($this->select_now(' AND {s} <= ' . $this->now . ' AND {e} >= ' . $since, '{s} DESC', 100) as $i)
+		{
+			if ($this->is_over($i) && !is_null($i->last_game) && $i->last_game >= $since)
+			{
+				$done[] = $i;
+			}
+		}
+		usort($done, function($a, $b) { return $b->last_game - $a->last_game; });
+		return array_slice($done, 0, HOME_DONE_COUNT);
+	}
+
 	// "Happening now": what is on, what starts within a day and what has just finished, then the
 	// next few after that - in place of the tournaments of the past the page used to show.
 	private function show_now()
@@ -609,22 +635,14 @@ class Page extends GeneralPageBase
 		$day = 24 * 60 * 60;
 		$items = $this->select_now(
 			' AND {s} <= ' . ($this->now + $day) . ' AND {e} >= ' . ($this->now - $day), '{s}', HOME_NOW_COUNT);
-		$groups = array('live' => array(), 'soon' => array(), 'done' => array());
+		$groups = array('live' => array(), 'soon' => array(), 'done' => $this->select_done());
 		foreach ($items as $i)
 		{
 			if ($i->start > $this->now)
 			{
 				$groups['soon'][] = $i;
 			}
-			else if ($i->finished || $i->start + $i->duration <= $this->now)
-			{
-				// One that ended with no games played was not held: there is nothing to look at.
-				if ($i->has_games)
-				{
-					$groups['done'][] = $i;
-				}
-			}
-			else
+			else if (!$this->is_over($i))
 			{
 				$groups['live'][] = $i;
 			}
