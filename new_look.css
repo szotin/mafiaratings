@@ -1556,6 +1556,13 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
      the player looking and under the pointer keep their own colours, which say more than this */
   :where(.tbl.all-cols) td:where(.rk, :nth-child(2)) { background: var(--paper); }
   .tbl.all-cols td:nth-child(2) .who-name { display: block; max-width: 8.5em; }
+  .tbl.all-cols td:nth-child(2) .who-sub { display: block; max-width: 8.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* on a phone the club is its logo alone (its name is in the title): the column next to the player
+   is then the points, which are what the table is read for */
+@media (max-width: 639px) {
+  .tbl.all-cols .club span:not(.club-ini) { display: none; }
+  .tbl.all-cols td .club { display: inline-flex; }
 }
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .tbl th { position: sticky; top: var(--hd-h); z-index: 2; padding: 12px 10px; text-align: left; white-space: nowrap; background: var(--night); color: #C3D0E2;

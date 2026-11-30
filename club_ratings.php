@@ -153,7 +153,7 @@ class Page extends ClubPageBase
 		echo '</div><span class="count">' . get_label('[0] players', number_format($count)) . '</span></div>';
 		show_pages_navigation(PAGE_SIZE, $count);
 		
-		echo '<div class="sheet"><table class="tbl">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		$this->sort_th(SORT_BY_RATING, get_label('Rating'), '');

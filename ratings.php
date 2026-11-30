@@ -250,7 +250,7 @@ class Page extends GeneralPageBase
 		// The table of the v3 design: the place, the player with a round picture and a city, the
 		// club with its name, the numbers on the right. The columns a narrow screen can do without
 		// go first (p2..p4, see new_look.css).
-		echo '<div class="sheet"><table class="tbl">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
