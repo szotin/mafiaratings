@@ -516,6 +516,14 @@ a.ent > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space
 .ft-nav a { color: var(--ink-soft); font-weight: 500; }
 .ft-nav a:hover { color: var(--red); }
 .ft-note { margin: 0; font-size: 13px; color: var(--slate); }
+.ft-note a { color: var(--slate); }
+.ft-note a:hover { color: var(--red); }
+/* privacy.php: a long text, kept to a width that reads. */
+.privacy { max-width: 780px; line-height: 1.6; }
+.privacy h2 { margin: 28px 0 8px; font-size: 20px; }
+.privacy ul { padding-left: 22px; }
+.privacy li { margin-bottom: 6px; }
+.privacy .pp-date { color: var(--slate); font-size: 13px; }
 @media (min-width: 900px) { .ft .wrap { grid-template-columns: auto 1fr; align-items: center; } .ft-nav { justify-content: flex-end; } .ft-note { grid-column: 1 / -1; } }
 
 /* buttons of the new markup */
