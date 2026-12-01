@@ -1578,6 +1578,22 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
   .tbl.all-cols .club span:not(.club-ini) { display: none; }
   .tbl.all-cols td .club { display: inline-flex; }
 }
+/* The games of a player in a tournament or a game day (tournament_player.php, event_player.php): the
+   player over the table, the role a picture in the first column, a game the best ones leave out
+   dimmed, the extra points and the total at the bottom on a tinted row. */
+.pg-player { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 18px 0 14px; }
+.pg-player img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.pg-player b { font: 600 20px var(--font-display); color: var(--ink); }
+.pg-player button { margin-left: auto; }
+.tbl.pg-games td.rk img { width: 24px; height: 24px; opacity: .6; vertical-align: middle; }
+.tbl.pg-games tr.nc td { color: var(--mist); }
+.tbl.pg-games tr.nc td > * { opacity: .55; }
+.tbl.pg-games tr.extra td { background: var(--frost); }
+.tbl.pg-games tr.total td { background: var(--frost); border-top: 2px solid var(--rule-strong); font-weight: 700; color: var(--ink); }
+.pg-legend { margin: 14px 4px 0; font-size: 13.5px; color: var(--slate); }
+.pg-legend div { display: flex; gap: 8px; }
+.pg-legend dt { font-weight: 700; color: var(--ink); }
+.pg-legend dd { margin: 0; }
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .tbl th { position: sticky; top: var(--hd-h); z-index: 2; padding: 12px 10px; text-align: left; white-space: nowrap; background: var(--night); color: #C3D0E2;
   font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .06em; }

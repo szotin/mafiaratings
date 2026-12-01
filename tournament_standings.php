@@ -359,7 +359,7 @@ class Page extends TournamentPageBase
 			new Picture(USER_CLUB_PICTURE,
 			$this->user_pic));
 
-		echo '<div class="sheet"><table class="tbl mid">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Team') . '</th>';
 		$this->score_headings();
@@ -430,7 +430,7 @@ class Page extends TournamentPageBase
 			$this->user_pic));
 		$club_pic = new Picture(CLUB_PICTURE);
 
-		echo '<div class="sheet"><table class="tbl mid">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
@@ -508,7 +508,7 @@ class Page extends TournamentPageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		$club_pic = new Picture(CLUB_PICTURE);
-		echo '<div class="sheet"><table class="tbl mid">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
@@ -618,7 +618,7 @@ class Page extends TournamentPageBase
 			$noms[] = array(SORT_BY_DON, '<img src="images/don.png">');
 		}
 
-		echo '<div class="sheet"><table class="tbl mid">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';

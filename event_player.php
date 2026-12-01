@@ -158,21 +158,16 @@ class Page extends EventPageBase
 		show_scoring_select($this->club_id, $this->scoring_id, $this->scoring_version, 0, 0, $this->scoring_options, ' ', 'submitScoring', SCORING_SELECT_FLAG_NO_WEIGHT_OPTION | SCORING_SELECT_FLAG_NO_GROUP_OPTION | SCORING_SELECT_FLAG_NO_NORMALIZER);
 		echo '</td></tr></table></p>';
 		
-		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="th darker"><td rowspan="2">';
-		echo '<table class="transp"><tr><td width="72">';
-		if ($this->player->id > 0)
+		if ($this->player->id <= 0)
 		{
-			echo '<a href="user_info.php?bck=1&id=' . $this->player->id . '">';
-			$this->player_pic->show(ICONS_DIR, false, 64);
-			echo '</a>';
+			return; // no player is chosen yet
 		}
-		else
-		{
-			$this->player_pic->show(ICONS_DIR, false, 64);
-		}
-		echo '</td><td>';
-			
+
+		// The player over the table, not in its head: on a phone a picture there took the room of the columns.
+		echo '<div class="pg-player">';
+		echo '<a href="user_info.php?bck=1&id=' . $this->player->id . '">';
+		$this->player_pic->show(ICONS_DIR, false, 48);
+		echo '</a><b>';
 		if (empty($this->player->nickname))
 		{
 			echo $this->player->name;
@@ -185,50 +180,26 @@ class Page extends EventPageBase
 				echo ' (' . $this->player->name . ')';
 			}
 		}
-		echo '</td></tr></table></td>';
-		foreach ($_scoring_groups as $group)
+		echo '</b></div>';
+
+		// The role and the game stay on the left when the table scrolls sideways; the result and the sum
+		// come right after them, the parts of the sum last.
+		$columns = get_scoring_columns($this->scoring, $this->scoring_options, $legend);
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols pg-games">';
+		echo '<thead><tr><th class="rk" scope="col">' . get_label('Role') . '</th>';
+		echo '<th scope="col">' . get_label('Game') . '</th>';
+		echo '<th class="num" scope="col">' . get_label('Result') . '</th>';
+		echo '<th class="num" scope="col">' . get_label('Sum') . '</th>';
+		foreach ($columns as $column)
 		{
-			$count = get_scoring_group_policies_count($group, $this->scoring, $this->scoring_options);
-			if ($count > 0)
-			{
-				if ($count == 1)
-				{
-					echo '<td width="36" align="center" rowspan="2">';
-				}
-				else
-				{
-					echo '<td width="36" align="center" colspan="' . $count . '">';
-				}
-				echo get_scoring_group_label($this->scoring, $group) . '</td>';
-			}
+			echo '<th class="num" scope="col" title="' . $column[3] . '">' . $column[2] . '</th>';
 		}
-		echo '<td align="center" rowspan="2" class="darkest" width="36">∑</td>';
-		echo '</tr>';
-		
-		echo '<tr class="th darker">';
-		$letter = 'A';
-		foreach ($_scoring_groups as $group)
-		{
-			$count = get_scoring_group_policies_count($group, $this->scoring, $this->scoring_options);
-			if ($count > 1)
-			{
-				$g = &$this->scoring->$group;
-				for ($i = 0; $i < count($g); ++$i)
-				{
-					$policy = $g[$i];
-					if (is_scoring_policy_on($policy, $this->scoring_options))
-					{
-						echo '<td width="36" align="center" title="' . get_scoring_policy_label($policy, true) . '">' . $letter . '</td>';
-						++$letter;
-					}
-				}
-			}
-		}
-		echo '</tr>';
-		
+		echo '</tr></thead><tbody>';
+
 		foreach ($this->player->games as $game)
 		{
-			echo '<tr align="center"><td><table width="100%" class="transp"><tr><td><a href="view_game.php?user_id=' . $this->player->id . '&event_id=' . $this->id . '&id=' . $game->game_id . $this->show_all . '&bck=1">';
+			echo '<tr><td class="rk">' . get_player_game_role_pic($game->role) . '</td>';
+			echo '<td><a class="who" href="view_game.php?user_id=' . $this->player->id . '&event_id=' . $this->id . '&id=' . $game->game_id . $this->show_all . '&bck=1"><span class="who-txt"><span class="who-name">';
 			if (!isset($game->game_num))
 			{
 				echo get_label('Game #[0]', $game->game_id);
@@ -241,56 +212,20 @@ class Page extends EventPageBase
 			{
 				echo get_label('Table [0], Game [1]', $game->table_num, $game->game_num);
 			}
-			echo '</a></td>';
-			echo '<td align="right" width="50">';
-			switch ($game->role)
+			echo '</span></span></a></td>';
+			echo '<td class="num">' . get_player_game_result_chip($game->won) . '</td>';
+			echo '<td class="num strong">' . format_score($game->points, false) . '</td>';
+			foreach ($columns as $column)
 			{
-				case 0: // civil;
-					echo '<img src="images/civ.png" title="' . get_label('civil') . '" style="opacity: 0.5;">';
-					break;
-				case 1: // sherif;
-					echo '<img src="images/sheriff.png" title="' . get_label('sheriff') . '" style="opacity: 0.5;">';
-					break;
-				case 2: // mafia;
-					echo '<img src="images/maf.png" title="' . get_label('mafia') . '" style="opacity: 0.5;">';
-					break;
-				case 3: // don
-					echo '<img src="images/don.png" title="' . get_label('don') . '" style="opacity: 0.5;">';
-					break;
+				list($group, $i) = $column;
+				$points = $game->$group;
+				$show_zeroes = ($group == SCORING_GROUP_NIGHT1 && ($game->flags & SCORING_FLAG_KILLED_FIRST_NIGHT) != 0);
+				echo '<td class="num dim">' . format_score($points[$i], $show_zeroes) . '</td>';
 			}
-			if ($game->won)
-			{
-				echo '<img src="images/won.png" title="' . get_label('win') . '" style="opacity: 0.8;">';
-			}
-			else
-			{
-				echo '<img src="images/lost.png" title="' . get_label('loss') . '" style="opacity: 0.8;">';
-			}
-			echo '</td></tr></table></td>';
-			foreach ($_scoring_groups as $group)
-			{
-				$count = get_scoring_group_policies_count($group, $this->scoring, $this->scoring_options);
-				if ($count > 0)
-				{
-					$gr1 = &$this->scoring->$group;
-					$gr2 = &$game->$group;
-					$count = get_scoring_group_policies_count($group, $this->scoring);
-					for ($i = 0; $i < $count; ++$i)
-					{
-						if (is_scoring_policy_on($gr1[$i], $this->scoring_options))
-						{
-							$show_zeroes = ($group == SCORING_GROUP_NIGHT1 && ($game->flags & SCORING_FLAG_KILLED_FIRST_NIGHT) != 0);
-							echo '<td>' . format_score($gr2[$i], $show_zeroes) . '</td>';
-						}
-					}
-				}
-			}
-			echo '<td class="darker"><b>' . format_score($game->points, false) . '</b></td>';
 			echo '</tr>';
 		}
-		
-		$query = new DbQuery('SELECT points, reason, mvp FROM event_extra_points WHERE event_id = ? AND user_id = ?', $this->id, $this->user_id);
-		$output_needed = true;
+
+		$query = new DbQuery('SELECT points, reason FROM event_extra_points WHERE event_id = ? AND user_id = ?', $this->id, $this->user_id);
 		while ($row = $query->next())
 		{
 			list($extra_points, $extra_reason) = $row;
@@ -298,61 +233,29 @@ class Page extends EventPageBase
 			{
 				$extra_points *= $this->scoring_options->weight;
 			}
-			
-			$count = 1;
-			foreach ($_scoring_groups as $group)
+			echo '<tr class="extra"><td class="rk"></td>';
+			echo '<td><span class="who-txt"><span class="who-name">' . $extra_reason . '</span></span></td>';
+			echo '<td class="num"></td>';
+			echo '<td class="num strong">' . format_score($extra_points, false) . '</td>';
+			if (count($columns) > 0)
 			{
-				$count += get_scoring_group_policies_count($group, $this->scoring, $this->scoring_options);
+				echo '<td colspan="' . count($columns) . '"></td>';
 			}
-			
-			echo '<tr align="center" class="dark" style="height:32px;"><td align="left" colspan="' . $count . '">' . $extra_reason . '</td>';
-			echo '<td class="darker"><b>' . format_score($extra_points, false) . '</b></td>';
+			echo '</tr>';
 		}
-		
-		echo '<tr align="center" class="th darker"><td align="left">' . get_label('Total:') . '</td>';
-		foreach ($_scoring_groups as $group)
+
+		echo '<tr class="total"><td class="rk"></td><td>' . get_label('Total') . '</td><td class="num"></td>';
+		echo '<td class="num strong">' . format_score($this->player->points, false) . '</td>';
+		foreach ($columns as $column)
 		{
-			$count = get_scoring_group_policies_count($group, $this->scoring, $this->scoring_options);
-			if ($count > 0)
-			{
-				$gr1 = &$this->scoring->$group;
-				$gr2 = &$this->player->$group;
-				$count = get_scoring_group_policies_count($group, $this->scoring);
-				for ($i = 0; $i < $count; ++$i)
-				{
-					if (is_scoring_policy_on($gr1[$i], $this->scoring_options))
-					{
-						echo '<td>' . format_score($gr2[$i], false) . '</td>';
-					}
-				}
-			}
+			list($group, $i) = $column;
+			$points = $this->player->$group;
+			echo '<td class="num">' . format_score($points[$i], false) . '</td>';
 		}
-		echo '<td class="darkest">' . format_score($this->player->points, false) . '</td>';
 		echo '</tr>';
-		
-		echo '</table>';
-		
-		$letter = 'A';
-		echo '<p><dl>';
-		foreach ($_scoring_groups as $group)
-		{
-			$count = get_scoring_group_policies_count($group, $this->scoring, $this->scoring_options);
-			if ($count > 1)
-			{
-				$gr = &$this->scoring->$group;
-				$count = get_scoring_group_policies_count($group, $this->scoring);
-				for ($i = 0; $i < $count; ++$i)
-				{
-					$policy = $gr[$i];
-					if (is_scoring_policy_on($policy, $this->scoring_options))
-					{
-						echo '<b>' . $letter . ':</b> ' . get_scoring_policy_label($policy, true) . '<br>';
-						++$letter;
-					}
-				}
-			}
-		}
-		echo '</dl></p>';
+		echo '</tbody></table></div>';
+
+		show_scoring_columns_legend($legend);
 		//print_json($this->player);
 	}
 	

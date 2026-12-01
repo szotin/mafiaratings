@@ -137,7 +137,7 @@ class Page extends EventPageBase
 		echo '</div><span class="count">' . get_label('[0] players', number_format($players_count)) . '</span></div>';
 		show_pages_navigation(PAGE_SIZE, $players_count);
 		
-		echo '<div class="sheet"><table class="tbl mid">';
+		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';

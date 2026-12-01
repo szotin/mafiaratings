@@ -3223,6 +3223,86 @@ function get_scoring_group_label($scoring, $group_name, $short = false)
 	return '';
 }
 
+// The columns of the points of a player's games (tournament_player.php, event_player.php): one for every
+// policy that is on. Each is [group, index of the policy in the group, heading, title]. A group of one
+// policy is headed by its short name; the policies of a bigger one by the short name of the group and a
+// letter, which the legend under the table (the returned $legend) explains.
+function get_scoring_columns($scoring, $options, &$legend)
+{
+	global $_scoring_groups;
+
+	$columns = array();
+	$legend = array();
+	$letter = 'A';
+	foreach ($_scoring_groups as $group)
+	{
+		$on_count = get_scoring_group_policies_count($group, $scoring, $options);
+		if ($on_count <= 0)
+		{
+			continue;
+		}
+		$policies = &$scoring->$group;
+		$count = get_scoring_group_policies_count($group, $scoring);
+		for ($i = 0; $i < $count; ++$i)
+		{
+			if (!is_scoring_policy_on($policies[$i], $options))
+			{
+				continue;
+			}
+			if ($on_count == 1)
+			{
+				$columns[] = array($group, $i, get_scoring_group_label($scoring, $group, true), get_scoring_group_label($scoring, $group));
+			}
+			else
+			{
+				$label = get_scoring_policy_label($policies[$i]);
+				$columns[] = array($group, $i, get_scoring_group_label($scoring, $group, true) . ' ' . $letter, $label);
+				$legend[] = array($letter, $label);
+				++$letter;
+			}
+		}
+	}
+	return $columns;
+}
+
+// The role of a player in a game as its picture, and whether they won as a chip: the first cells of a
+// row of the games of a player.
+function get_player_game_role_pic($role)
+{
+	switch ($role)
+	{
+		case 0:
+			return '<img src="images/civ.png" alt="' . get_label('civil') . '" title="' . get_label('civil') . '">';
+		case 1:
+			return '<img src="images/sheriff.png" alt="' . get_label('sheriff') . '" title="' . get_label('sheriff') . '">';
+		case 2:
+			return '<img src="images/maf.png" alt="' . get_label('mafia') . '" title="' . get_label('mafia') . '">';
+		case 3:
+			return '<img src="images/don.png" alt="' . get_label('don') . '" title="' . get_label('don') . '">';
+	}
+	return '';
+}
+
+function get_player_game_result_chip($won)
+{
+	return $won ? '<span class="chip res win">' . get_label('win') . '</span>' : '<span class="chip res loss">' . get_label('loss') . '</span>';
+}
+
+// The letters of the headings of get_scoring_columns() explained, under the table.
+function show_scoring_columns_legend($legend)
+{
+	if (count($legend) == 0)
+	{
+		return;
+	}
+	echo '<dl class="pg-legend">';
+	foreach ($legend as $item)
+	{
+		echo '<div><dt>' . $item[0] . '</dt><dd>' . $item[1] . '</dd></div>';
+	}
+	echo '</dl>';
+}
+
 function get_scoring_policy_label($policy)
 {
 	global $_lang;
