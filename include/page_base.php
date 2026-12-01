@@ -4,6 +4,7 @@ require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/user.php';
 require_once __DIR__ . '/picture.php';
+require_once __DIR__ . '/oauth.php';
 
 define('PROMPT_TYPE_NONE', 0);
 define('PROMPT_TYPE_INFO', 1);
@@ -349,6 +350,11 @@ class PageBase
 			echo '<label class="chk"><input type="checkbox" id="header-remember" checked> ' . get_label('remember me') . '</label>';
 			echo '<button type="submit" class="btn">' . get_label('Login') . '</button>';
 			echo '</form>';
+			$oauth_buttons = oauth_buttons_html();
+			if ($oauth_buttons != '')
+			{
+				echo '<div class="oauth-btns">' . $oauth_buttons . '</div>';
+			}
 			echo '<div class="menu-sep"></div>';
 			echo '<a href="javascript:mr.resetPassword()">' . get_label('I forgot my password. Please help me!') . '</a>';
 			echo '<a href="javascript:mr.createAccount()">' . get_label('Create user account') . '</a>';
@@ -461,7 +467,7 @@ class PageBase
 			}
 		}
 		echo '</nav>';
-		echo '<p class="ft-note">&copy; ' . date('Y') . ' ' . PRODUCT_NAME;
+		echo '<p class="ft-note">&copy; ' . date('Y') . ' ' . PRODUCT_NAME . ' &middot; <a href="privacy.php">' . get_label('Privacy policy') . '</a>';
 		if (REQUEST_PROFILING > 0)
 		{
 			echo ' &middot; ' . number_format(microtime(true) - $this->start, 3) . ' sec';
@@ -1253,6 +1259,8 @@ class PageBase
 		global $_profile, $_lang;
 	
 		echo "\n<script>\n";
+		// For loginDialog() in js/src/common.js: the same Google/Facebook buttons as in the header.
+		echo 'var oauthButtons = ' . json_encode(oauth_buttons_html(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . ";\n";
 ?>
 		var currentMenu = null;
 		var setCurrentMenu = function(menu)

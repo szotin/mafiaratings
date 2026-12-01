@@ -660,6 +660,11 @@ function loginDialog(message, userName, onSuccess, onError)
 		'<tr><td>' + l('Password') + ':</td><td><input type="password" id="lf-pwd"></td></tr>' +
 		'<tr><td colspan="2"><input type="checkbox" id="lf-rem" checked> ' + l('remember') +
 		'</td></tr></table>';
+	// Google/Facebook buttons, written into the page by PageBase; empty when the site has no keys for them.
+	if (typeof oauthButtons == 'string' && oauthButtons.length > 0)
+	{
+		html += '<div class="oauth-btns">' + oauthButtons + '</div>';
+	}
 /*	if (userName != '')
 	{
 		html += '<script>$(function(){$("#lf-pwd").focus();});</script>';

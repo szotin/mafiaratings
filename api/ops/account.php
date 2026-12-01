@@ -5,6 +5,7 @@ require_once '../../include/user.php';
 require_once '../../include/city.php';
 require_once '../../include/country.php';
 require_once '../../include/image.php';
+require_once '../../include/oauth.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -125,6 +126,105 @@ class ApiPage extends OpsApiPageBase
 		return $help;
 	}
 	
+	//-------------------------------------------------------------------------------------------------------
+	// oauth_login
+	//-------------------------------------------------------------------------------------------------------
+	private static function oauth_identity_or_fail()
+	{
+		$identity = oauth_get_identity();
+		if (is_null($identity))
+		{
+			throw new Exc(get_label('Too much time has passed since you logged in with Google or Facebook. Please log in again.'));
+		}
+		return $identity;
+	}
+
+	function oauth_login_op()
+	{
+		$identity = ApiPage::oauth_identity_or_fail();
+		$user_id = (int)get_required_param('user_id');
+
+		list ($count) = Db::record(get_label('user'), 'SELECT count(*) FROM users WHERE id = ? AND email = ?', $user_id, $identity->email);
+		if ($count == 0)
+		{
+			db_log(LOG_OBJECT_LOGIN, 'oauth email mismatch', NULL, $user_id);
+			throw new Exc(get_label('Login attempt failed'));
+		}
+
+		$ret = $identity->ret;
+		if (!login($user_id, 1)) // login() empties the session, the identity with it
+		{
+			throw new Exc(get_label('Login attempt failed'));
+		}
+		db_log(LOG_OBJECT_LOGIN, 'logged in with ' . $identity->provider, NULL, $user_id);
+		$this->response['ret'] = $ret;
+	}
+
+	function oauth_login_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Log in to one of the accounts with the email that Google or Facebook has just confirmed (see oauth_finish.php). Works only in the session that logged in with them, for a limited time.');
+		$help->request_param('user_id', 'The account to log in to. It must have that email.');
+		$help->response_param('ret', 'The page to go to.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// oauth_create
+	//-------------------------------------------------------------------------------------------------------
+	function oauth_create_op()
+	{
+		$identity = ApiPage::oauth_identity_or_fail();
+		if (oauth_account_count($identity->email) > 0)
+		{
+			// An account with this email appeared meanwhile: the person logs in to it rather than making another.
+			throw new Exc(get_label('There is already an account with the email [0]. Please log in again.', $identity->email));
+		}
+
+		Db::begin();
+		$country = trim(get_required_param('country'));
+		if (empty($country))
+		{
+			throw new Exc(get_label('Please enter country.'));
+		}
+		$country_id = retrieve_country_id($country);
+		$city = trim(get_required_param('city'));
+		if (empty($city))
+		{
+			throw new Exc(get_label('Please enter city.'));
+		}
+		$city_id = retrieve_city_id($city, $country_id, get_timezone());
+
+		// The provider has confirmed the email, so the account needs no activation email.
+		// It is activated, and has a random password, which the person can reset if they ever want one.
+		$flags = NEW_USER_FLAGS & ~USER_FLAG_NO_PASSWORD;
+		if (get_optional_param('male', 0))
+		{
+			$flags |= USER_FLAG_MALE;
+		}
+		$names = new Names(0, get_label('user name'), 'users', 0, new SQL(' AND o.city_id = ?', $city_id));
+		$user_id = create_user($names, $identity->email, 0, $city_id, $flags, false);
+		Db::commit();
+
+		$ret = $identity->ret;
+		if (!login($user_id, 1))
+		{
+			throw new Exc(get_label('Login attempt failed'));
+		}
+		db_log(LOG_OBJECT_LOGIN, 'signed up with ' . $identity->provider, NULL, $user_id);
+		$this->response['ret'] = $ret;
+	}
+
+	function oauth_create_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Create an account for the email that Google or Facebook has just confirmed, when no account has it (see oauth_finish.php), and log in to it. Works only in the session that logged in with them, for a limited time.');
+		Names::help($help, 'User', false);
+		$help->request_param('country', 'Country name.');
+		$help->request_param('city', 'City name.');
+		$help->request_param('male', '1 for male, 0 for female.', '0');
+		$help->response_param('ret', 'The page to go to.');
+		return $help;
+	}
+
 	//-------------------------------------------------------------------------------------------------------
 	// logout
 	//-------------------------------------------------------------------------------------------------------

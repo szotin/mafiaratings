@@ -4,6 +4,12 @@ define('GOOGLE_API_KEY', '');
 define('IMAFIA_API_KEY', '');
 define('EMO_API_KEY', '');
 
+// Logging in with Google and Facebook (include/oauth.php). Leave empty to not offer them.
+define('GOOGLE_CLIENT_ID', '');
+define('GOOGLE_CLIENT_SECRET', '');
+define('FACEBOOK_APP_ID', '');
+define('FACEBOOK_APP_SECRET', '');
+
 define('DB_NAME', '');
 define('DB_USER_NAME', '');
 define('DB_PASSWORD', '');

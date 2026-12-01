@@ -25,7 +25,8 @@ function send_activation_email($user_id, $name, $email)
 	}
 }
 
-function create_user($names, $email, $club_id, $city_id, $flags = NEW_USER_FLAGS)
+// $send_activation is false when the email is confirmed already - by Google or Facebook, see oauth_create in api/ops/account.php.
+function create_user($names, $email, $club_id, $city_id, $flags = NEW_USER_FLAGS, $send_activation = true)
 {
 	$name_id = $names->get_id();
 	if ($name_id <= 0)
@@ -135,7 +136,10 @@ function create_user($names, $email, $club_id, $city_id, $flags = NEW_USER_FLAGS
 		db_log(LOG_OBJECT_USER, 'joined club', NULL, $user_id, $club_id);
 	}
 	
-	send_activation_email($user_id, $name, $email);
+	if ($send_activation)
+	{
+		send_activation_email($user_id, $name, $email);
+	}
 	return $user_id;
 }
 
