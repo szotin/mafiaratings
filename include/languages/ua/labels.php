@@ -511,7 +511,6 @@ $labelMenu = array (
 'Stopping after this pass...' => 'Зупиняємось після цього проходу...', // include/seating.php, include/seating.php
 'Close' => 'Закрити', // include/page_base.php, include/page_base.php, include/seating.php, form/seating_edit.php, include/page_base.php, include/page_base.php, include/seating.php, form/seating_edit.php
 'Better seatings found: [0]' => 'Покращень знайдено: [0]', // include/seating.php, include/seating.php
-'Optimizing the players resets the tables and numbers optimization. You will have to run those again afterwards.' => 'Оптимізація за гравцями скидає оптимізацію за столами та за номерами. Їх доведеться запустити заново.', // include/seating.php, include/seating.php
 'Applying the new seating to the tournament...' => 'Застосовуємо нову розсадку до турніру...', // include/seating.php, include/seating.php
 'Done. The new seating is now used by the tournament.' => 'Готово. Турнір тепер використовує нову розсадку.', // include/seating.php, include/seating.php
 'The seating was improved, but applying it to the tournament failed.' => 'Розсадку покращено, але застосувати її до турніру не вдалося.', // include/seating.php, include/seating.php
@@ -2331,6 +2330,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
+'Optimizing the players resets the tables optimization. You will have to run it again afterwards.' => 'Оптимізація за гравцями скидає оптимізацію за столами. Її доведеться запустити заново.', // include/seating.php
 );
 
 return $labelMenu;

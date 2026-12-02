@@ -1501,14 +1501,14 @@ var mr = new function()
 			onDecline);
 	}
 
-	// Players first, because optimizing them resets the numbers and the tables - so the two
-	// phases that follow repair what it costs, and the run as a whole gives up nothing. Numbers
-	// and tables do not disturb each other, so their order between themselves does not matter.
+	// Players first, because optimizing them resets the tables - so the phase that follows
+	// repairs what it costs, and the run as a whole gives up nothing. The seat numbers are not
+	// a phase: the server puts them right exactly every time it stores a seating, the players
+	// optimizer's included, so there is nothing left for a run of their own to find.
 	this.optimizeSeatingFully = function(hash, applyToEventId)
 	{
 		runOptimization(
 			[{ task: 'players', passes: 100 },
-			 { task: 'numbers', passes: 100 },
 			 { task: 'tables',  passes: 100 }], hash, applyToEventId);
 	}
 

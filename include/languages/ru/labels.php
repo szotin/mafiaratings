@@ -258,7 +258,6 @@ $labelMenu = array (
 'Stopping after this pass...' => 'Останавливаемся после этого прохода...', // include/seating.php
 'Close' => 'Закрыть', // include/page_base.php, include/page_base.php, include/seating.php, form/seating_edit.php
 'Better seatings found: [0]' => 'Улучшений найдено: [0]', // include/seating.php
-'Optimizing the players resets the tables and numbers optimization. You will have to run those again afterwards.' => 'Оптимизация по игрокам сбрасывает оптимизацию по столам и по номерам. Их придётся запустить заново.', // include/seating.php
 'Applying the new seating to the tournament...' => 'Применяем новую рассадку к турниру...', // include/seating.php
 'Done. The new seating is now used by the tournament.' => 'Готово. Турнир теперь использует новую рассадку.', // include/seating.php
 'The seating was improved, but applying it to the tournament failed.' => 'Рассадка улучшена, но применить её к турниру не удалось.', // include/seating.php
@@ -2331,6 +2330,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
+'Optimizing the players resets the tables optimization. You will have to run it again afterwards.' => 'Оптимизация по игрокам сбрасывает оптимизацию по столам. Её придётся запустить заново.', // include/seating.php
 );
 
 return $labelMenu;

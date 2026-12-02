@@ -300,8 +300,8 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 //
 // Only the players optimizer takes anything away. Its move exchanges two players sitting at
 // different tables, which changes both who sits at which table and who holds which seat number,
-// so neither of the other two measures still describes the seating afterwards - which is why
-// players_task_end resets both of them outright.
+// The seat numbers cost nothing to put back - players_task_end balances them exactly as it
+// saves, see SeatingNumbersBalancer - so what is lost is the tables optimization, which it resets.
 //
 // The other two do not disturb each other. The tables optimizer exchanges two whole tables
 // within a round, so every player keeps the seat number they had; the numbers optimizer
@@ -313,7 +313,7 @@ function seating_optimization_cost($task)
 {
 	if ($task == 'players')
 	{
-		return get_label('Optimizing the players resets the tables and numbers optimization. You will have to run those again afterwards.');
+		return get_label('Optimizing the players resets the tables optimization. You will have to run it again afterwards.');
 	}
 	return '';
 }
@@ -2661,6 +2661,10 @@ class SeatingDef
 				$result->status = 'similar';
 				$result->seating_version = '0.0.0';
 				$result->warning = get_label('We have found a similar but not exactly the same seating arrangement. It is pretty good but we can do better.<p>You can wait a few hours for an improved version. Or you can <a href="#" onclick="mr.optimizeSeating(null, \'[0]\');">click here</a> and optimize it right now.</p>', $this->hash);
+				// Adopting moves players about, so the numbers of the seating it came from are not
+				// the numbers of this one: put right and scored again.
+				$result->seating = seating_numbers_put_right($this, $result->seating);
+				$ns = $this->calculateNumbersScore($result->seating);
 			}
 			else
 			{
@@ -2669,6 +2673,9 @@ class SeatingDef
 				$result->status = 'new';
 				$result->seating_version = '0.0.0';
 				$result->warning = get_label('We do not have a seating arrangement for this configuration. We have generated a very basic initial seating for you. Now we are improving and optimizing it.<p>You can wait a few hours for an improved version. Or you can <a href="#" onclick="mr.optimizeSeating(null, \'[0]\');">click here</a> and optimize it right now.</p>', $this->hash);
+				// The seat numbers are put right before the seating is scored, stored or handed to
+				// anybody - see SeatingNumbersBalancer.
+				$result->seating = seating_numbers_put_right($this, $result->seating);
 				if ($create)
 				{
 					$ps = $this->calculatePlayersScore($result->seating);
@@ -3263,6 +3270,9 @@ function ensure_seating_existance($seating, $team_size = 1, $teams = null, $rest
 	}
 
 	$normalized_seating = SeatingDef::applyMapping($seating, $mapping);
+	// The row in the table gets its seat numbers put right; the caller's own seating is not
+	// touched, so an event that was given a sheet keeps every seat the sheet said.
+	$normalized_seating = seating_numbers_put_right($seatingDef, $normalized_seating);
 	$ps = $seatingDef->calculatePlayersScore($normalized_seating);
 	$ns = $seatingDef->calculateNumbersScore($normalized_seating);
 	$ts = $seatingDef->calculateTablesScore($normalized_seating);
@@ -3917,5 +3927,359 @@ function seating_meeting_average($counts, $ids)
 	return $sum / ($n * ($n - 1));
 }
 
-?>
+//-------------------------------------------------------------------------------------------------------
+// The seat numbers of a seating, put right by construction rather than by trial.
+//
+// Who plays at which table in which game is settled before this is asked; what is left is the
+// order of the ten players round each table. The numbers optimizer used to look for it by
+// swapping two seats at a table and keeping the swap when the score went down, and it stops
+// where no single swap helps - which is nearly always short of the best, because putting one
+// player right breaks another, and mending him takes a swap at a different table that is no
+// better taken by itself. Thousands of runs left seatings a few players away from perfect.
+//
+// But this is a question with an answer. The players and the tables of every game are the two
+// sides of a graph, a seat is an edge between them, and its number is a colour; every table has
+// each colour once. That such a colouring can be evened out for the players too is an old
+// theorem (Konig's, and de Werra's for games that are not a multiple of ten), and the proof is
+// the method: where a player has number a once too often and number b once too seldom, he swaps
+// seats with whoever holds b at one of his a-tables; if that leaves the other with a to spare,
+// he passes it on the same way at another table, and so on. The chain cannot go round for ever
+// and ends at somebody it does no harm to, so every chain makes the seating strictly better and
+// the end of them is a seating where no player has any number twice more than another.
+//
+// With the games a multiple of ten that is everything: each number comes out exactly as often as
+// it should. Otherwise every player has a few numbers he gets once more than the rest, and the
+// score also wants those spread - not two in one pair of numbers, the same on both halves of the
+// table. The same chains move such an extra from one number to another without disturbing the
+// balance, so they are walked about until nobody breaks a rule.
+//-------------------------------------------------------------------------------------------------------
+class SeatingNumbersBalancer
+{
+	private $seating;
+	private $count = array();   // count[player][number] - how often he sits there
+	private $where = array();   // where[player][number][key] = array(round, table)
+	private $games = array();   // games[player]
+	private $log = array();     // the swaps of the chain being tried, so that it can be undone
 
+	// $seating[round][table][number] = player. Use isUsable() first: this takes it on trust that
+	// every table is ten different players.
+	function __construct($seating)
+	{
+		$this->seating = $seating;
+		foreach ($seating as $r => $round)
+		{
+			foreach ($round as $t => $table)
+			{
+				foreach ($table as $k => $p)
+				{
+					if (!isset($this->count[$p]))
+					{
+						$this->count[$p] = array_fill(0, 10, 0);
+						$this->where[$p] = array_fill(0, 10, array());
+						$this->games[$p] = 0;
+					}
+					++$this->count[$p][$k];
+					++$this->games[$p];
+					$this->where[$p][$k][$r . '_' . $t] = array($r, $t);
+				}
+			}
+		}
+	}
+
+	// Ten players to a table and nobody at it twice - anything else is a damaged seating, and
+	// there the chains have nothing to stand on.
+	static function isUsable($seating)
+	{
+		if (!is_array($seating) || count($seating) == 0)
+		{
+			return false;
+		}
+		foreach ($seating as $round)
+		{
+			if (!is_array($round))
+			{
+				return false;
+			}
+			foreach ($round as $table)
+			{
+				if (!is_array($table) || count($table) != 10 || array_keys($table) !== range(0, 9) ||
+					count(array_unique($table)) != 10)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	function getSeating()
+	{
+		return $this->seating;
+	}
+
+	// The two players at numbers $a and $b of one table change places. Doing it twice undoes it.
+	private function swap($r, $t, $a, $b)
+	{
+		$key = $r . '_' . $t;
+		$x = $this->seating[$r][$t][$a];
+		$y = $this->seating[$r][$t][$b];
+		$this->seating[$r][$t][$a] = $y;
+		$this->seating[$r][$t][$b] = $x;
+
+		unset($this->where[$x][$a][$key]);
+		$this->where[$x][$b][$key] = array($r, $t);
+		unset($this->where[$y][$b][$key]);
+		$this->where[$y][$a][$key] = array($r, $t);
+		--$this->count[$x][$a];
+		++$this->count[$x][$b];
+		--$this->count[$y][$b];
+		++$this->count[$y][$a];
+	}
+
+	// One sitting of $p goes from number $a to number $b, and whoever that leaves with two more
+	// of $a than of $b passes one on at another table, to the end of the chain. No table is used
+	// twice. Returns the player the chain ended at, or null where it could not be carried through
+	// - which the counts say cannot happen, and which leaves the swaps made so far in the log.
+	private function chain($p, $a, $b, $random)
+	{
+		$used = array();
+		$cur = $p;
+		while (true)
+		{
+			$keys = array();
+			foreach ($this->where[$cur][$a] as $key => $rt)
+			{
+				if (!isset($used[$key]))
+				{
+					$keys[] = $key;
+				}
+			}
+			if (empty($keys))
+			{
+				return null;
+			}
+			$key = $random ? $keys[mt_rand(0, count($keys) - 1)] : $keys[0];
+			$used[$key] = true;
+			list($r, $t) = $this->where[$cur][$a][$key];
+			$other = $this->seating[$r][$t][$b];
+
+			$this->swap($r, $t, $a, $b);
+			$this->log[] = array($r, $t, $a, $b);
+
+			if ($this->count[$other][$a] - $this->count[$other][$b] >= 2)
+			{
+				$cur = $other;
+				continue;
+			}
+			return $other;
+		}
+	}
+
+	private function undo()
+	{
+		for ($i = count($this->log) - 1; $i >= 0; --$i)
+		{
+			$this->swap($this->log[$i][0], $this->log[$i][1], $this->log[$i][2], $this->log[$i][3]);
+		}
+		$this->log = array();
+	}
+
+	// Until no player has any number twice more often than another. Every chain lowers the sum
+	// of the squares of the counts, so this ends; false only if a chain could not be made, and
+	// then the seating is still a seating - merely not a better one.
+	function balanceSingles()
+	{
+		do
+		{
+			$changed = false;
+			foreach (array_keys($this->count) as $p)
+			{
+				while (true)
+				{
+					$a = 0;
+					$b = 0;
+					for ($k = 1; $k < 10; ++$k)
+					{
+						if ($this->count[$p][$k] > $this->count[$p][$a])
+						{
+							$a = $k;
+						}
+						if ($this->count[$p][$k] < $this->count[$p][$b])
+						{
+							$b = $k;
+						}
+					}
+					if ($this->count[$p][$a] - $this->count[$p][$b] < 2)
+					{
+						break;
+					}
+					$this->log = array();
+					if (is_null($this->chain($p, $a, $b, false)))
+					{
+						$this->undo();
+						return false;
+					}
+					$changed = true;
+				}
+			}
+		}
+		while ($changed);
+		$this->log = array();
+		return true;
+	}
+
+	// How many of the pair and half rules one player breaks - by the very test
+	// SeatingDef::calculateNumbersScore() calls a seating imperfect by.
+	private function violations($p)
+	{
+		$c = $this->count[$p];
+		$g = $this->games[$p];
+		$v = 0;
+		for ($j = 0; $j < 10; $j += 2)
+		{
+			$d = $g / 5 - $c[$j] - $c[$j + 1];
+			if ($d * $d >= 1)
+			{
+				++$v;
+			}
+		}
+		for ($j = 0; $j < 10; $j += 5)
+		{
+			$d = $g / 2 - $c[$j] - $c[$j + 1] - $c[$j + 2] - $c[$j + 3] - $c[$j + 4];
+			if ($d * $d >= 1)
+			{
+				++$v;
+			}
+		}
+		return $v;
+	}
+
+	// For games that are not a multiple of ten, after balanceSingles(): the numbers each player
+	// gets once more than the rest are moved about until nobody breaks a pair or a half rule.
+	// A step takes one player who breaks one and tries every move of one of his extras to a
+	// number he has less of; the best of them is taken when it does not make things worse - and
+	// once in a while when it does, to get off a ledge. Returns the number of rules still
+	// broken; it gives up after $steps or $seconds, whichever comes first.
+	function spreadExtras($steps = 3000, $seconds = 3)
+	{
+		$players = array_keys($this->count);
+		$total = 0;
+		foreach ($players as $p)
+		{
+			$total += $this->violations($p);
+		}
+
+		$started = microtime(true);
+		for ($step = 0; $total > 0 && $step < $steps; ++$step)
+		{
+			if (($step & 15) == 15 && microtime(true) - $started > $seconds)
+			{
+				break;
+			}
+
+			$bad = array();
+			foreach ($players as $p)
+			{
+				if ($this->violations($p) > 0)
+				{
+					$bad[] = $p;
+				}
+			}
+			$p = $bad[mt_rand(0, count($bad) - 1)];
+
+			$best_log = null;
+			$best_delta = PHP_INT_MAX;
+			for ($a = 0; $a < 10; ++$a)
+			{
+				for ($b = 0; $b < 10; ++$b)
+				{
+					if ($this->count[$p][$a] - $this->count[$p][$b] != 1)
+					{
+						continue;
+					}
+					$this->log = array();
+					$z = $this->chain($p, $a, $b, true);
+					if (is_null($z))
+					{
+						$this->undo();
+						continue;
+					}
+					// Only the two ends of a chain come out of it changed: everybody between
+					// them gave away what he was given.
+					$after = $this->violations($p) + ($z != $p ? $this->violations($z) : 0);
+					$log = $this->log;
+					$this->undo();
+					$before = $this->violations($p) + ($z != $p ? $this->violations($z) : 0);
+					$delta = $after - $before;
+					// Among equals the later one sometimes, so that the same move is not
+					// taken and taken back for ever.
+					if ($delta < $best_delta || ($delta == $best_delta && mt_rand(0, 1) == 0))
+					{
+						$best_delta = $delta;
+						$best_log = $log;
+					}
+				}
+			}
+
+			if (!is_null($best_log) && ($best_delta <= 0 || mt_rand(0, 9) == 0))
+			{
+				foreach ($best_log as $s)
+				{
+					$this->swap($s[0], $s[1], $s[2], $s[3]);
+				}
+				$total += $best_delta;
+			}
+		}
+		$this->log = array();
+		return $total;
+	}
+}
+
+// The seat numbers of a seating put right: the same players at the same tables in the same games,
+// in a better order round each of them. A seating this cannot work on - one that is damaged -
+// comes back as it was. The caller scores what comes back and keeps it only if it is better;
+// with the games a multiple of ten it always is the best there can be.
+function seating_balance_numbers($seating, $seconds = 3)
+{
+	if (!SeatingNumbersBalancer::isUsable($seating))
+	{
+		return $seating;
+	}
+	$balancer = new SeatingNumbersBalancer($seating);
+	if ($balancer->balanceSingles())
+	{
+		$balancer->spreadExtras(3000, $seconds);
+	}
+	return $balancer->getSeating();
+}
+
+// A seating on its way into the seatings table, with its seat numbers put right first - so that
+// no seating is ever stored with numbers worse than they need be, and optimizing them is no
+// longer a stage a seating has to wait its turn for. What comes back is the balanced seating
+// where that scores better and the one handed in where it does not; nothing here can fail a
+// write, so whatever goes wrong the seating comes back as it was. $seconds is as long as the
+// spreading of the extras may take - a page is waiting for this, and it only matters where the
+// games are not a multiple of ten.
+function seating_numbers_put_right($seatingDef, $seating, $seconds = 1)
+{
+	try
+	{
+		$before = $seatingDef->calculateNumbersScore($seating);
+		if ($before <= 0)
+		{
+			return $seating;
+		}
+		$balanced = seating_balance_numbers($seating, $seconds);
+		if ($seatingDef->calculateNumbersScore($balanced) < $before)
+		{
+			return $balanced;
+		}
+	}
+	catch (\Throwable $e)
+	{
+		Exc::log($e);
+	}
+	return $seating;
+}
+
+?>

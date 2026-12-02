@@ -410,13 +410,21 @@ class SeatingOptimization extends Updater
 				$seatingDef = new SeatingDef($this->vars->hash);
 			}
 			$this->vars->seating = $seatingDef->renumberByDistribution($this->vars->seating);
-			$numbers_score = $seatingDef->calculateNumbersScore($this->vars->seating);
-			$tables_score = $seatingDef->calculateTablesScore($this->vars->seating);
+			// The seat numbers are put right here and now, on the seating that is about to be
+			// stored. Moving players between tables scrambles them, and they used to be left
+			// for the numbers optimizer to mend in a run of its own - but mending them is a
+			// calculation, not a search (SeatingNumbersBalancer in include/seating.php), so
+			// no seating is stored with worse numbers than it has to have. The scratch copy
+			// in the state keeps its own order; the numbers do not matter to the players
+			// score it is being optimized by.
+			$stored_seating = seating_numbers_put_right($seatingDef, $this->vars->seating, 3);
+			$numbers_score = $seatingDef->calculateNumbersScore($stored_seating);
+			$tables_score = $seatingDef->calculateTablesScore($stored_seating);
 			Db::exec('seating',
 				'UPDATE seatings SET players_state = ?, seating = ?, players_runs = players_runs + 1, players_full_runs = ?, players_score = ?, players_skip_runs = 0'.
 				', numbers_runs = 0, numbers_full_runs = 0, numbers_void_runs = 0, numbers_state = "", numbers_score = ?'.
 				', tables_runs = 0, tables_full_runs = 0, tables_void_runs = 0, tables_state = "", tables_score = ?'.
-				' WHERE hash = ?', $state, json_encode($this->vars->seating), $players_full_runs, $this->vars->score, $numbers_score, $tables_score, $this->vars->hash);
+				' WHERE hash = ?', $state, json_encode($stored_seating), $players_full_runs, $this->vars->score, $numbers_score, $tables_score, $this->vars->hash);
 		}
 		else
 		{
@@ -547,7 +555,7 @@ class SeatingOptimization extends Updater
 		$hash = $this->getArg('hash');
 		if ($hash == null)
 		{
-			$query = new DbQuery('SELECT hash, seating, tables_state FROM seatings WHERE tables_full_runs < ' . SEATING_MAX_TABLES_OPTIMIZATIONS . ' AND tables_score > 0 AND numbers_state = "" ORDER BY tables_void_runs, tables_runs, hash LIMIT 1');
+			$query = new DbQuery('SELECT hash, seating, tables_state FROM seatings WHERE tables_full_runs < ' . SEATING_MAX_TABLES_OPTIMIZATIONS . ' AND tables_score > 0 ORDER BY tables_void_runs, tables_runs, hash LIMIT 1');
 		}
 		else
 		{
@@ -762,9 +770,56 @@ class SeatingOptimization extends Updater
 		if ($row = $query->next())
 		{
 			list ($this->vars->hash, $seating, $state) = $row;
-			
+
 			$this->seatingDef = new SeatingDef($this->vars->hash);
-			if (empty($state))
+
+			// The exact way first - see SeatingNumbersBalancer in include/seating.php. The seat
+			// numbers are a question with an answer, and working it out takes a moment where
+			// the search below took thousands of runs and still stopped a few players short.
+			// What it makes is taken only when it scores better than what is stored; then the
+			// search carries on from there if anything is left to find, and whatever state an
+			// earlier run of it left behind is dropped - it was a climb from somewhere worse.
+			// Never allowed to break the run: if it fails, the search goes on as it always has.
+			$exact = null;
+			try
+			{
+				$stored = reindex_seating(json_decode($seating, true));
+				$stored_score = $this->seatingDef->calculateNumbersScore($stored);
+				if ($stored_score <= 0)
+				{
+					// Asked for by name and perfect already. There is nothing to do, and nothing
+					// is written - the search used to shuffle such a seating and climb for the
+					// whole of its time towards a score it could only fail to beat.
+					$this->log($this->vars->hash . ': the numbers are perfect already.');
+					$this->vars->hash = null;
+					unset($this->seatingDef);
+					return;
+				}
+				if ($stored_score > 0)
+				{
+					$balanced = seating_balance_numbers($stored);
+					if ($this->seatingDef->calculateNumbersScore($balanced) < $stored_score)
+					{
+						$exact = $balanced;
+					}
+				}
+			}
+			catch (\Throwable $e)
+			{
+				$this->log('Exact numbers balancing failed for ' . $this->vars->hash . ': ' . $e->getMessage());
+				$exact = null;
+			}
+
+			if (!is_null($exact))
+			{
+				$this->vars->seating = $exact;
+				$this->vars->current_number1 = 0;
+				$this->vars->current_number2 = 0;
+				$this->vars->current_table = 0;
+				$this->vars->current_round = 0;
+				$this->log('Numbers balanced exactly.');
+			}
+			else if (empty($state))
 			{
 				$this->vars->seating = reindex_seating(json_decode($seating, true));
 				$this->vars->current_number1 = 0;
@@ -804,7 +859,12 @@ class SeatingOptimization extends Updater
 
 		$this->log('Score: ' . round($this->vars->score) . '; Target: ' . round($score));
 		$is_full_scan = ($this->vars->current_round >= count($this->vars->seating));
-		if ($is_full_scan)
+		// A perfect score ends it as surely as a full scan does: there is nothing left to look
+		// for. The state has to go with it - while a seating has a numbers state the tables
+		// optimizer will not touch it, and a state kept beside a perfect score kept it away
+		// for good.
+		$is_perfect = ($this->vars->score <= 0);
+		if ($is_full_scan || $is_perfect)
 		{
 			++$numbers_full_runs;
 			$state = '';

@@ -355,7 +355,13 @@ trait PreparationTabs
 				{
 					list($pr, $pvr, $tr, $tvr, $nr, $nvr) = $srow;
 					$current_version = ($pr - $pvr) . '.' . ($tr - $tvr) . '.' . ($nr - $nvr);
-					$has_improved = !$is_manual && !is_null($stored_version) && $stored_version !== $current_version && ($nr - $nvr) != 0;
+					// Any version other than the one this round took is an improvement to offer. It
+					// used to wait for the numbers optimizer to have run as well - a seating fresh
+					// from the players optimizer had its seat numbers in a heap, and was not worth
+					// taking until they were mended. They are put right as the seating is stored
+					// now, so there is nothing to wait for; and waiting for a run that no longer
+					// has anything to do would mean never offering at all.
+					$has_improved = !$is_manual && !is_null($stored_version) && $stored_version !== $current_version;
 				}
 			}
 		}
