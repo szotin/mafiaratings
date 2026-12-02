@@ -3843,4 +3843,79 @@ function seating_player_by_cell($cell, $by_name, $ids, &$unknown, &$doubtful)
 	return 0;
 }
 
+//-------------------------------------------------------------------------------------------------------
+// Who sits with whom, and how often: what seating_matrix.php draws and what the players score of
+// a seating is made of. Kept here beside the rest of what a seating is, because both pages that
+// show it - the round's seating and a stored one - ask the same question of two different things.
+//-------------------------------------------------------------------------------------------------------
+
+// counts[a][b] = counts[b][a] = the number of games a and b play at the same table. The seats hold
+// whatever stands for a player - a user id in a round's seating, a place number in a stored one -
+// and anything not greater than zero is a place nobody holds and meets nobody. A pair that never
+// meets is simply absent, so read with isset().
+//
+// A player named twice at the same table counts once: that is a damaged seating, and it must not
+// turn into a player meeting himself.
+function seating_meeting_counts($rounds)
+{
+	$counts = array();
+	foreach ((array)$rounds as $round)
+	{
+		foreach ((array)$round as $table)
+		{
+			$at_table = array();
+			foreach ((array)$table as $id)
+			{
+				$id = (int)$id;
+				if ($id > 0)
+				{
+					$at_table[$id] = true;
+				}
+			}
+			$at_table = array_keys($at_table);
+			for ($i = 0; $i < count($at_table); ++$i)
+			{
+				for ($j = $i + 1; $j < count($at_table); ++$j)
+				{
+					$a = $at_table[$i];
+					$b = $at_table[$j];
+					$counts[$a][$b] = (isset($counts[$a][$b]) ? $counts[$a][$b] : 0) + 1;
+					$counts[$b][$a] = (isset($counts[$b][$a]) ? $counts[$b][$a] : 0) + 1;
+				}
+			}
+		}
+	}
+	return $counts;
+}
+
+// How often two players meet in a seating like this one, on average: the mean over every pair of
+// them. Where everybody plays the same number of games it is the arithmetic anybody would do by
+// hand - nine opponents a game, times the games, shared out among the other players - and where
+// they do not, it is still the average of the very numbers the matrix shows.
+//
+// This is what the colours are measured against: a pair that meets about this often is nothing to
+// look at, and a pair far from it is the whole reason for looking.
+function seating_meeting_average($counts, $ids)
+{
+	$n = count($ids);
+	if ($n < 2)
+	{
+		return 0;
+	}
+	$sum = 0;
+	foreach ($ids as $a)
+	{
+		foreach ($ids as $b)
+		{
+			if ($a != $b && isset($counts[$a][$b]))
+			{
+				$sum += $counts[$a][$b];
+			}
+		}
+	}
+	// Every pair has been counted from both ends, and there are n(n-1)/2 of them.
+	return $sum / ($n * ($n - 1));
+}
+
 ?>
+

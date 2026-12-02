@@ -398,6 +398,12 @@ trait PreparationTabs
 		echo '</div>';
 		if ($has_seating)
 		{
+			// A page of its own, in a tab of its own: a matrix of forty players is as wide as the
+			// window, and the preparation is not left behind half way through to look at it.
+			// The matrix on its own page, and in this very tab: bck=1 so that it carries a way
+			// back to the preparation, which is a walk through tabs in an order and this is a
+			// step out of it.
+			echo '<button onclick="window.location = \'seating_matrix.php?bck=1&event_id=' . $event_id . '\'" title="' . htmlspecialchars(get_label('Who sits with whom, and how often: a square for every pair of players.')) . '"><img src="images/table.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('PvP matrix') . '</button>';
 			echo '<button onclick="editSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Rearrange the seating: exchange two players, two games or two tables.')) . '"><img src="images/edit.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Edit seating') . '</button>';
 		}
 		echo '</div><p>';

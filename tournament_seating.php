@@ -1,6 +1,7 @@
 <?php
 
 require_once 'include/seating.php';
+require_once 'include/seating_matrix.php';
 require_once 'include/player_stats.php';
 require_once 'include/tournament.php';
 require_once 'include/pages.php';
@@ -18,7 +19,11 @@ define('VIEW_BY_TABLE', 3);
 define('VIEW_TABLE_STATS', 4);
 define('VIEW_PVP_STATS', 5);
 define('VIEW_NUMBERS_STATS', 6);
-define('VIEW_COUNT', 7);
+// Added after the others rather than beside the PvP stats it stands next to: the number of a view
+// is in the address of the page, and shifting them would turn everybody's links into views they
+// never meant.
+define('VIEW_PVP_MATRIX', 7);
+define('VIEW_COUNT', 8);
 
 define('HIDE_PLAYED', 1);
 define('SHOW_ICONS', 2);
@@ -480,6 +485,7 @@ class Page extends TournamentPageBase
 		echo '<button' . ($view == VIEW_BY_GAME ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_BY_GAME.'})">' . get_label('By game~seating') . '</button>';
 		echo '<button' . ($view == VIEW_BY_TABLE ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_BY_TABLE.'})">' . get_label('By table') . '</button>';
 		echo '<button' . ($view == VIEW_TABLE_STATS ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_TABLE_STATS.'})">' . get_label('By table stats') . '</button>';
+		echo '<button' . ($view == VIEW_PVP_MATRIX ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_PVP_MATRIX.'})">' . get_label('PvP matrix') . '</button>';
 		echo '<button' . ($view == VIEW_PVP_STATS ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_PVP_STATS.'})">' . get_label('PvP stats') . '</button>';
 		echo '<button' . ($view == VIEW_NUMBERS_STATS ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_NUMBERS_STATS.'})">' . get_label('By numbers stats') . '</button>';
 		echo '</div></p>';
@@ -500,6 +506,10 @@ class Page extends TournamentPageBase
 		case VIEW_TABLE_STATS:
 			$this->initVars();
 			$this->showTableStats();
+			break;
+		case VIEW_PVP_MATRIX:
+			$this->initVars();
+			$this->showPvpMatrix();
 			break;
 		case VIEW_PVP_STATS:
 			$this->initVars();
@@ -861,6 +871,20 @@ class Page extends TournamentPageBase
 		}
 		usort($players, function($p1, $p2) { return strcmp($p1->name, $p2->name); });
 
+		// Painted the way the PvP matrix is: a table a player sits at about as often as the
+		// seating owes it to him is white, more often is green, less often is red. His games are
+		// shared between the tables, so what is owed is his games divided by them - and the
+		// average of the table below says it without any arithmetic here.
+		$values = array();
+		foreach ($players as $player)
+		{
+			foreach ($player->tables as $count)
+			{
+				$values[] = $count;
+			}
+		}
+		$heat = new SeatingHeat($values);
+
 		echo '<table class="bordered light">';
 		echo '<tr class="darker"><td width="120"></td>';
 		for ($i = 0; $i < $num_tables; ++$i)
@@ -868,7 +892,7 @@ class Page extends TournamentPageBase
 			echo '<td width="80" align="center"><b>'.get_label('Table [0]', $i + 1).'</b></td>';
 		}
 		echo '</tr>';
-		
+
 		foreach ($players as $player)
 		{
 			if ($player->id == $this->highlight_id)
@@ -884,13 +908,54 @@ class Page extends TournamentPageBase
 			$this->showPlayer($player->id, $cell_attributes);
 			foreach ($player->tables as $count)
 			{
-				echo '<td align="center">' . $count . '</td>';
+				// The colour goes on the cell itself: the rules of the bordered table are more
+				// particular than a class of ours would be, and would win over it.
+				echo '<td align="center" style="' . $heat->style($count) . '">' . $count . '</td>';
 			}
 			echo '</tr>';
 		}
 		echo '</table>';
 	}
 	
+	// The matrix of this round: who sits with whom and how often, drawn by SeatingMatrix - the
+	// same one seating_matrix.php shows the whole width of the window. The seats hold user ids
+	// here, and a place nobody is registered for holds a negative number, which the matrix reads
+	// as nobody. A game hidden by the filters above is not in it either: this view shows what the
+	// page is showing, as the other stats do.
+	private function showPvpMatrix()
+	{
+		if (!is_null($this->players_pct)) $this->showOptLevelBar($this->players_pct, 'players');
+
+		$rounds = array();
+		$names = array();
+		for ($i = 0; $i < count($this->tables); ++$i)
+		{
+			$round = array();
+			for ($j = 0; $j < count($this->tables[$i]); ++$j)
+			{
+				if (is_null($this->tables[$i][$j]))
+				{
+					continue;
+				}
+				$seats = array();
+				foreach ($this->tables[$i][$j] as $user_id)
+				{
+					$user_id = (int)$user_id;
+					$seats[] = $user_id > 0 ? $user_id : 0;
+					if ($user_id > 0 && !isset($names[$user_id]))
+					{
+						$names[$user_id] = $this->getPlayerName($user_id);
+					}
+				}
+				$round[] = $seats;
+			}
+			$rounds[] = $round;
+		}
+
+		$matrix = new SeatingMatrix($rounds, $names);
+		$matrix->show();
+	}
+
 	private function showPvpStats()
 	{
 		if (!is_null($this->players_pct)) $this->showOptLevelBar($this->players_pct, 'players');
@@ -1087,7 +1152,21 @@ class Page extends TournamentPageBase
 			$players[] = $player;
 		}
 		usort($players, function($p1, $p2) { return strcmp($p1->name, $p2->name); });
-		
+
+		// Painted the way the PvP matrix is: a number a player gets about as often as the seating
+		// owes it to him is white, more often is green, less often is red. Ten numbers to share
+		// between the games he plays, so what is owed is a tenth of them - and the average of the
+		// table says it without any arithmetic here.
+		$values = array();
+		foreach ($players as $player)
+		{
+			foreach ($player->numbers as $n)
+			{
+				$values[] = $n;
+			}
+		}
+		$heat = new SeatingHeat($values);
+
 		echo '<table class="bordered light" width="100%">';
 		echo '<tr class="darker"><td width="120"></td>';
 		for ($i = 0; $i < 10; ++$i)
@@ -1095,7 +1174,7 @@ class Page extends TournamentPageBase
 			echo '<td width="80" align="center"><b>'.($i + 1).'</b></td>';
 		}
 		echo '</tr>';
-		
+
 		foreach ($players as $player)
 		{
 			if ($player->id == $this->highlight_id)
@@ -1111,7 +1190,9 @@ class Page extends TournamentPageBase
 			$this->showPlayer($player->id, $cell_attributes);
 			for ($i = 0; $i < 10; ++$i)
 			{
-				echo '<td align="center">' . $player->numbers[$i] . '</td>';
+				// The colour goes on the cell itself: the rules of the bordered table are more
+				// particular than a class of ours would be, and would win over it.
+				echo '<td align="center" style="' . $heat->style($player->numbers[$i]) . '">' . $player->numbers[$i] . '</td>';
 			}
 			echo '</tr>';
 		}
@@ -1309,6 +1390,7 @@ class Page extends TournamentPageBase
 			}
 		})();
 <?php
+		echo SeatingMatrix::script();
 	}
 }
 
