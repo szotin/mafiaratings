@@ -69,9 +69,24 @@ function oauth_provider_icon($provider)
 
 // The address the provider returns the browser to. It has to be registered with the provider
 // exactly as it is here - for the production site and for a testing one.
+//
+// The site answers both on www.mafiaratings.com and on mafiaratings.com, and some browsers keep
+// going to the one without www whatever they are sent to. The browser has a separate cookie for
+// each, so the request kept in the session is found on the way back only on the host the login
+// started from: the provider returns to that host. Both addresses are registered with it.
 function oauth_redirect_uri()
 {
-	return get_server_url() . '/oauth_callback.php';
+	$url = get_server_url();
+	if (!is_testing_server() && isset($_SERVER['HTTP_HOST']))
+	{
+		$site_host = parse_url($url, PHP_URL_HOST);
+		$host = strtolower($_SERVER['HTTP_HOST']);
+		if ($host != $site_host && 'www.' . $host == $site_host)
+		{
+			$url = 'https://' . $host;
+		}
+	}
+	return $url . '/oauth_callback.php';
 }
 
 // Where to go after logging in: a page of this site only, never an address somebody put in a link.
