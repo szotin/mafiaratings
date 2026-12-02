@@ -966,7 +966,7 @@ function get_back_tab_id()
 function &get_back_tab()
 {
 	$id = get_back_tab_id();
-	// login() empties the session, and a page that logs somebody in (email_request.php, oauth_finish.php)
+	// login() empties the session, and a page that logs somebody in (email_request.php, oauth_callback.php)
 	// goes on with the id of a tab the session no longer has: the tab starts anew.
 	if (!isset($_SESSION['back_tabs'][$id]['list']))
 	{

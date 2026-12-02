@@ -162,7 +162,7 @@ class ApiPage extends OpsApiPageBase
 
 	function oauth_login_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_EVERYONE, 'Log in to one of the accounts with the email that Google or Facebook has just confirmed (see oauth_finish.php). Works only in the session that logged in with them, for a limited time.');
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Log in to one of the accounts with the email that Google or Facebook has just confirmed (see form/oauth_account.php). Works only in the session that logged in with them, for a limited time.');
 		$help->request_param('user_id', 'The account to log in to. It must have that email.');
 		$help->response_param('ret', 'The page to go to.');
 		return $help;
@@ -216,7 +216,7 @@ class ApiPage extends OpsApiPageBase
 
 	function oauth_create_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_EVERYONE, 'Create an account for the email that Google or Facebook has just confirmed, when no account has it (see oauth_finish.php), and log in to it. Works only in the session that logged in with them, for a limited time.');
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Create an account for the email that Google or Facebook has just confirmed, when no account has it (see form/oauth_account.php), and log in to it. Works only in the session that logged in with them, for a limited time.');
 		Names::help($help, 'User', false);
 		$help->request_param('country', 'Country name.');
 		$help->request_param('city', 'City name.');

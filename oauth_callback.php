@@ -1,8 +1,11 @@
 <?php
 
 // Google or Facebook send the browser back here after the person has logged in with them.
-// The code they bring is exchanged for the person's email, and oauth_finish.php goes on from there:
-// moving on to another page keeps a reload from offering the same code twice.
+// The code they bring is exchanged for the person's email, and the browser goes back to the page
+// the person logged in from - moving on keeps a reload from offering the same code twice:
+// - one account has the email: the person is logged in to it;
+// - several or none: the page opens a dialog to choose one of them or to make a new one
+//   (form/oauth_account.php, opened by PageBase).
 
 require_once 'include/page_base.php';
 require_once 'include/oauth.php';
@@ -35,9 +38,18 @@ class Page extends PageBase
 		}
 
 		$identity = oauth_identity($request->provider, $_REQUEST['code'], $request->verifier);
+		if (oauth_account_count($identity->email) == 1)
+		{
+			list ($user_id) = Db::record(get_label('user'), 'SELECT id FROM users WHERE email = ?', $identity->email);
+			login($user_id, 1); // login() empties the session
+			db_log(LOG_OBJECT_LOGIN, 'logged in with ' . $identity->provider, NULL, $user_id);
+			throw new RedirectExc($request->ret);
+		}
+
 		$identity->ret = $request->ret;
+		$identity->ask = true; // the next page asks, once - see PageBase::_js()
 		$_SESSION['oauth_identity'] = $identity;
-		throw new RedirectExc('oauth_finish.php');
+		throw new RedirectExc($request->ret);
 	}
 }
 

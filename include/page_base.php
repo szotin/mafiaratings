@@ -1361,6 +1361,17 @@ class PageBase
 			echo "\n\t\tdlg.warning(\"" . $this->_prompt . "\");";
 			break;
 		}
+		// Back from Google or Facebook with an email that several accounts have, or none: which one to log in to,
+		// or a new one - asked once, on the page the person logged in from. Closing the dialog leaves them logged out.
+		if ($_profile == NULL)
+		{
+			$identity = oauth_get_identity();
+			if (!is_null($identity) && !empty($identity->ask))
+			{
+				$identity->ask = false;
+				echo "\n\t\tdlg.form(\"form/oauth_account.php\", function() { window.location.reload(); }, 640);";
+			}
+		}
 		echo "\n\t\tshowMenuBar();\n\n";
 		if ($_profile != NULL && ($_profile->user_flags & USER_FLAG_NO_PASSWORD) != 0)
 		{

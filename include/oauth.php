@@ -4,7 +4,7 @@
 //
 // oauth_login.php sends the browser to the provider, the provider sends it back to oauth_callback.php
 // with a code, and the code is exchanged here for the person's email. The account is found by that
-// email - see oauth_finish.php. Nothing from the provider is stored: the email is the only link
+// email - see oauth_callback.php and form/oauth_account.php. Nothing from the provider is stored: the email is the only link
 // between their account and ours, and it is asked for anew on every login.
 //
 // The keys are in include/api_keys.php: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from the Google
