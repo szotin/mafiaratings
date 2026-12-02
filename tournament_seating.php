@@ -303,6 +303,12 @@ class Page extends TournamentPageBase
 						$user->id = $user_id;
 						$user->name = '';
 						$user->flags = 0;
+						// Everything the query below fills in, so that a player it does not
+						// return - no name in the language of the page, no city - is drawn with
+						// nothing rather than read from properties that are not there.
+						$user->city_name = '';
+						$user->tournament_reg_flags = 0;
+						$user->club_reg_flags = 0;
 						
 						$this->users[$user_id] = $user;
 						$players_list .= $delim . $user_id;

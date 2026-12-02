@@ -2632,12 +2632,18 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 				$games[] = $row;
 				list ($player_id, $flags, $role) = $row;
 
+				// A player the games were read for but the standings did not list - the same case
+				// the scoring of an event and of a tournament without groups step over. Reached by
+				// reference, his counters were made out of nothing as a null, and count() of a
+				// null is a fatal error on PHP 8: the whole page of the tournament went down with
+				// it. He is skipped here as he is when the scores are added up below.
 				if (!isset($counters[$player_id]))
 				{
-					if (isset($players[$player_id]->counters))
+					if (!isset($players[$player_id]->counters))
 					{
-						$counters[$player_id] = $players[$player_id]->counters;
+						continue;
 					}
+					$counters[$player_id] = $players[$player_id]->counters;
 				}
 				add_player_counters($counters[$player_id][0], $scoring, $flags, $role);
 			}

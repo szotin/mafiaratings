@@ -1,16 +1,21 @@
+<?php
+
+// Included before anything is written: the title below needs PRODUCT_NAME from them, and the
+// session cannot be started once the page has begun - on PHP 8 the title was a fatal error.
+require_once 'include/session.php';
+require_once 'include/email.php';
+
+initiate_session();
+
+?>
 <html>
 <head>
-<title><?php echo PRODUCT_NAME; ?> API reference</title>
+<title><?php echo PRODUCT_NAME; ?></title>
 <META content="text/html; charset=utf-8" http-equiv=Content-Type>
 <script src="js/common.js"></script>
 </head><body>
 
 <?php
-
-require_once 'include/session.php';
-require_once 'include/email.php';
-
-initiate_session();
 
 try
 {
