@@ -8,6 +8,10 @@ define('EMO_API_KEY', '');
 define('GOOGLE_CLIENT_ID', '');
 define('GOOGLE_CLIENT_SECRET', '');
 
+// The key of api/control/logs.php, which gives the logs to the monthly review of them. Leave
+// empty to turn it off.
+define('LOGS_API_KEY', '');
+
 define('DB_NAME', '');
 define('DB_USER_NAME', '');
 define('DB_PASSWORD', '');

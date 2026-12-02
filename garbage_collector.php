@@ -613,7 +613,8 @@ class GarbageCollector extends Updater
 			RecursiveIteratorIterator::CATCH_GET_CHILD);
 		foreach ($it as $path => $info)
 		{
-			if (preg_match('/^error_log_\d{4}-\d{2}-\d{2}\.bak$/', $info->getFilename()))
+			// error_log_<date>-2.bak when the log was put aside twice the same day
+			if (preg_match('/^error_log_\d{4}-\d{2}-\d{2}(-\d+)?\.bak$/', $info->getFilename()))
 			{
 				$baks[] = substr(str_replace('\\', '/', $path), 2); // without the leading "./"
 			}
