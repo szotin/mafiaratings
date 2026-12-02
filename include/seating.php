@@ -3245,15 +3245,16 @@ function clear_event_seating($event_id)
 // $restrictions are the pairs that were meant to be kept apart, in this seating's player numbers
 // - see teams_in_indexes() and restrictions_in_indexes() for turning user ids into those. They
 // are candidates, not facts: SeatingDef keeps only the ones the seating actually bears out.
-function ensure_seating_existance($seating, $team_size = 1, $teams = null, $restrictions = null)
+function ensure_seating_existance($seating, $team_size = 1, $teams = null, $restrictions = null, $take_if_better = false)
 {
 	// Guarantee a dense 0-based structure so the stored JSON is an array, never an object.
 	$seating = reindex_seating($seating);
 	$seatingDef = new SeatingDef($seating, 0, 0, $restrictions, $team_size, $teams);
 
 	$result = new stdClass();
-	$result->hash    = null;
-	$result->created = false;
+	$result->hash     = null;
+	$result->created  = false;
+	$result->replaced = false;
 
 	// Reject impossible configurations:
 	// - players * games_per_player must be a positive multiple of 10 (10 seats per game).
@@ -3279,6 +3280,12 @@ function ensure_seating_existance($seating, $team_size = 1, $teams = null, $rest
 	$row = (new DbQuery('SELECT hash FROM seatings WHERE hash = ?', $seatingDef->hash))->next();
 	if ($row)
 	{
+		// A seating that was really played is compared with the one we keep for its shape, and
+		// takes its place if it is better - see seating_take_if_better().
+		if ($take_if_better)
+		{
+			$result->replaced = seating_take_if_better($seatingDef->hash, SeatingDef::applyMapping($seating, $mapping));
+		}
 		return $result;
 	}
 
@@ -4720,6 +4727,52 @@ function seating_joint_score($seatingDef, $seating)
 		$score += $weight * $seatingDef->calculateTablesScore($seating);
 	}
 	return $score;
+}
+
+// A seating somebody really played, offered to the seatings table for a shape it already holds.
+// It takes the place of the one there when it is better by the joint score - PvP and the tables
+// together, the measure the optimizer works to (see SeatingAnnealer) - and it is stored the way
+// the optimizer stores what it finds: its free players renumbered, its seat numbers put right,
+// and the run counters moved on, so that the version changes and the tournaments that took the
+// old one are offered the new one. A tournament organised elsewhere may well have been seated
+// better than we would have seated it, and that is worth keeping.
+//
+// $seating is in the numbering of $hash already: SeatingDef::applyMapping() of what
+// normalizeRestrictions() gave, as ensure_seating_existance() does. Returns whether it was taken.
+function seating_take_if_better($hash, $seating)
+{
+	$def = new SeatingDef($hash);
+	$seating = reindex_seating($seating);
+	if (!seating_is_well_formed($seating, $def->players, $def->tables, $def->games))
+	{
+		return false;
+	}
+	$row = (new DbQuery('SELECT seating FROM seatings WHERE hash = ?', $hash))->next();
+	if (!$row)
+	{
+		return false;
+	}
+	$stored = reindex_seating(json_decode($row[0], true));
+
+	$seating = $def->renumberByDistribution($seating);
+	$seating = seating_numbers_put_right($def, $seating);
+	// The same margin the optimizer keeps to, so that rounding is not taken for a gain.
+	if (seating_joint_score($def, $seating) > seating_joint_score($def, $stored) - 0.001)
+	{
+		return false;
+	}
+
+	Db::exec(get_label('seating'),
+		'UPDATE seatings SET players_state = "", seating = ?, players_runs = players_runs + 1, players_score = ?, players_skip_runs = 0'.
+		', numbers_runs = 0, numbers_full_runs = 0, numbers_void_runs = 0, numbers_state = "", numbers_score = ?'.
+		', tables_runs = 0, tables_full_runs = 0, tables_void_runs = 0, tables_state = "", tables_score = ?'.
+		' WHERE hash = ?',
+		json_encode($seating),
+		$def->calculatePlayersScore($seating),
+		$def->calculateNumbersScore($seating),
+		$def->calculateTablesScore($seating),
+		$hash);
+	return true;
 }
 
 ?>

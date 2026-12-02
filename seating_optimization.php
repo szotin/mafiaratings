@@ -842,10 +842,22 @@ class SeatingOptimization extends Updater
 
 	//-------------------------------------------------------------------------------------------------------
 	// SeatingOptimization.extract_seatings
-	// Scan every tournament that has not yet been processed and try to seed the seatings table from
-	// its event data (misc.seating without a version, or raw game records).
-	// Once a tournament is processed (regardless of outcome) it receives TOURNAMENT_FLAG_SEATING_EXTRACTED
-	// so it is never visited again.
+	// Every finished tournament has its rounds checked against the games that were really played,
+	// and the seatings it played are offered to the seatings table.
+	//
+	// Once the games are in, they are what happened, and a round whose seating says otherwise is
+	// wrong - its pages show tables that were never sat at. That happens when a seating is made
+	// here and the games come from somewhere else that seated the players its own way (iMafia).
+	// Such a round gets the seating it played, read off its games. Where those cannot make a
+	// seating at all - a substitute played some of the games, and the players no longer play
+	// equally - the round keeps its plan.
+	//
+	// A seating that was played is also compared with the one the table holds for its shape and
+	// takes its place when it is better - see seating_take_if_better() in include/seating.php.
+	//
+	// A tournament is marked with TOURNAMENT_FLAG_SEATING_EXTRACTED when it has been through this,
+	// and the mark comes off whenever one of its games is saved (Game::update() in include/
+	// game.php), so that a tournament whose games arrive after it is finished is checked again.
 	//-------------------------------------------------------------------------------------------------------
 	function extract_seatings_task_start()
 	{
@@ -910,11 +922,25 @@ class SeatingOptimization extends Updater
 			}
 			$pairs_by_user = $pairs_by_club[$event_club_id];
 
-			if ($misc !== null && isset($misc->seating) && isset($misc->seating->rounds))
+			$played = null;
+			if ($misc !== null && isset($misc->seating) && isset($misc->seating->rounds) &&
+				!$this->_round_follows_seating($event_id, $misc->seating))
+			{
+				// The games went their own way. The round gets the seating that was really played,
+				// when the games make a seating at all, and keeps its plan when they do not.
+				$played = $this->_seating_from_games($tid, $event_id);
+				if ($played === null)
+				{
+					$this->log('Tournament ' . $tid . ' event ' . $event_id . ' was not played to its seating, and its games make no seating - the seating is kept.');
+					continue;
+				}
+				$this->log('Tournament ' . $tid . ' event ' . $event_id . ' was not played to its seating - it gets the seating it played.');
+			}
+			else if ($misc !== null && isset($misc->seating) && isset($misc->seating->rounds))
 			{
 				if (isset($misc->seating->version))
 				{
-					continue; // Seating was assigned from the seatings table — nothing to do.
+					continue; // Played as it was assigned from the seatings table - nothing to learn from it.
 				}
 
 				// Seating exists but was stored without a version (e.g. old DimTom import, direct
@@ -950,15 +976,15 @@ class SeatingOptimization extends Updater
 					}
 					$teams = teams_in_indexes($teams_by_user, $team_size, $user_to_index);
 					$restrictions = restrictions_in_indexes($pairs_by_user, $user_to_index);
-					$r = ensure_seating_existance($rounds, $team_size, $teams, $restrictions);
+					$r = ensure_seating_existance($rounds, $team_size, $teams, $restrictions, true);
 					$this->_log_extracted($tid, $event_id, 'misc', $r);
 					$this->_write_hash_to_event_misc($event_id, $misc, $r->hash);
 					continue;
 				}
 			}
 
-			// No misc.seating — try to reconstruct the seating from individual game records.
-			$extracted = $this->_seating_from_games($tid, $event_id);
+			// No misc.seating, or one the games did not follow - the seating is read off the games.
+			$extracted = ($played !== null) ? $played : $this->_seating_from_games($tid, $event_id);
 			if ($extracted !== null)
 			{
 				// $extracted->mapping is slot => user_id, the other way round from what the
@@ -970,7 +996,7 @@ class SeatingOptimization extends Updater
 				}
 				$teams = teams_in_indexes($teams_by_user, $team_size, $user_to_index);
 				$restrictions = restrictions_in_indexes($pairs_by_user, $user_to_index);
-				$r = ensure_seating_existance($extracted->rounds, $team_size, $teams, $restrictions);
+				$r = ensure_seating_existance($extracted->rounds, $team_size, $teams, $restrictions, true);
 				$this->_log_extracted($tid, $event_id, 'games', $r);
 				if ($r->hash !== null)
 				{
@@ -1032,10 +1058,124 @@ class SeatingOptimization extends Updater
 		{
 			$this->log($prefix . ' extracted seating ' . $r->hash . ' from ' . $source . '.');
 		}
+		else if ($r->replaced)
+		{
+			$this->log($prefix . ' extracted seating ' . $r->hash . ' from ' . $source . ' - better than ours, taken.');
+		}
 		else
 		{
 			$this->log($prefix . ' extracted seating ' . $r->hash . ' from ' . $source . ' — already exists.');
 		}
+	}
+
+	// Whether a round was played to its seating. A played game is taken to follow it when the
+	// players of the seating who sat at it were all at one table of that game in the seating -
+	// anybody the seating does not name is a substitute and is left out of it, so a round played
+	// to its seating with a substitute or two still follows it. Games are taken in the order of
+	// their numbers rather than by the numbers themselves, so that a final numbered on from the
+	// main round lines up with its own seating; a table may have had another number than the
+	// seating gave it.
+	//
+	// Measured on the finished rounds of the local database: seven of some three hundred and sixty
+	// do not follow their seating this way, substitutes and all. Among them a round seated in
+	// iMafia, where not one game of 33 was played at a table of ours, and one where two games of
+	// 30 went otherwise.
+	//
+	// A round without numbered games has nothing to contradict its seating, and follows it.
+	private function _round_follows_seating($event_id, $seating)
+	{
+		$rounds = reindex_seating(json_decode(json_encode($seating->rounds), true));
+		$mapping = isset($seating->mapping) ? (array)$seating->mapping : null;
+		$planned = array();   // planned[round][table][user_id] = true
+		$named = array();     // everybody the seating names
+		foreach ($rounds as $r => $round)
+		{
+			foreach ($round as $t => $table)
+			{
+				foreach ($table as $seat)
+				{
+					$user_id = (int)$seat;
+					if (!is_null($mapping))
+					{
+						$entry = isset($mapping[$user_id]) ? $mapping[$user_id] : 0;
+						$user_id = is_object($entry) ? (isset($entry->id) ? (int)$entry->id : 0) : (int)$entry;
+					}
+					if ($user_id > 0)
+					{
+						$planned[$r][$t][$user_id] = true;
+						$named[$user_id] = true;
+					}
+				}
+			}
+		}
+
+		// The games are the ones _seating_from_games() reads a seating off - rated, not canceled,
+		// a full table of ten - so that the two never disagree about what was played. A round is
+		// full of other games: tried and abandoned, played short-handed, not counted. Asked about
+		// them, the test said a round had left its seating when it had not, and the round was
+		// given back the very seating it had, only without its version.
+		$games = array();   // game id => (game number, players)
+		$query = new DbQuery(
+			'SELECT g.id, g.game_num, p.user_id FROM games g JOIN players p ON p.game_id = g.id' .
+			' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_CANCELED | GAME_FLAG_RATING) . ') = ' . GAME_FLAG_RATING .
+			' AND g.game_num IS NOT NULL AND g.table_num IS NOT NULL',
+			$event_id);
+		while ($row = $query->next())
+		{
+			$games[(int)$row[0]][0] = (int)$row[1];
+			$games[(int)$row[0]][1][] = (int)$row[2];
+		}
+		foreach ($games as $id => $game)
+		{
+			if (count($game[1]) != 10)
+			{
+				unset($games[$id]);
+			}
+		}
+		if (empty($games))
+		{
+			return true;
+		}
+
+		$numbers = array();
+		foreach ($games as $game)
+		{
+			$numbers[$game[0]] = true;
+		}
+		ksort($numbers);
+		$rank = array_flip(array_keys($numbers));
+
+		foreach ($games as $game)
+		{
+			$r = $rank[$game[0]];
+			if (!isset($planned[$r]))
+			{
+				return false;
+			}
+			$fits_a_table = false;
+			foreach ($planned[$r] as $table)
+			{
+				$fits = true;
+				foreach ($game[1] as $user_id)
+				{
+					if (isset($named[$user_id]) && !isset($table[$user_id]))
+					{
+						$fits = false;
+						break;
+					}
+				}
+				if ($fits)
+				{
+					$fits_a_table = true;
+					break;
+				}
+			}
+			if (!$fits_a_table)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// Reconstruct a [round][table][seat]=slot seating from the games of one event.

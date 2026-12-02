@@ -4258,6 +4258,17 @@ class Game
 			$language, $data->startTime, $data->endTime, $game_result,
 			$data->rules, ($is_data_rating ? GAME_FLAG_RATING : 0) | ($team_kick_out ? GAME_FLAG_TEAM_KICK_OUT : 0),
 			$table_num, $game_num, $maf_alive, $civ_alive, $data->id);
+
+		// A game of a finished tournament has changed - added by an import, edited afterwards - so
+		// whether its rounds were played to their seating has to be asked again: the check is made
+		// once and the tournament marked, see extract_seatings in seating_optimization.php. Every
+		// game save passes through here, the imports from iMafia, MWT and EMO among them.
+		if (!is_null($tournament_id) && $tournament_id > 0)
+		{
+			Db::exec(get_label('tournament'),
+				'UPDATE tournaments SET flags = flags & ~' . TOURNAMENT_FLAG_SEATING_EXTRACTED . ' WHERE id = ? AND (flags & ' . TOURNAMENT_FLAG_SEATING_EXTRACTED . ') <> 0',
+				$tournament_id);
+		}
 		
 		if (($flags & GAME_FLAG_CANCELED) == 0)
 		{
