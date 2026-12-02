@@ -134,14 +134,6 @@ class ApiPage extends GetApiPageBase
 					' LEFT OUTER JOIN club_regs cu ON cu.user_id = u.id AND cu.club_id = ?' .
 					' WHERE u.id = ?', 
 					$this->event_id, $this->tournament_id, $this->club_id, $player->id);
-				if ($user_flags & USER_FLAG_MALE)
-				{
-					$player->gender = 'male';
-				}
-				else
-				{
-					$player->gender = 'female';
-				}
 				if (!is_null($user_club_id))
 				{
 					$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags);
@@ -332,15 +324,6 @@ class ApiPage extends GetApiPageBase
 				if (is_null($game->moderator->name))
 				{
 					$game->moderator->name = $user_name;
-				}
-				
-				if ($user_flags & USER_FLAG_MALE)
-				{
-					$game->moderator->gender = 'male';
-				}
-				else
-				{
-					$game->moderator->gender = 'female';
 				}
 			}
 			else
@@ -768,7 +751,6 @@ class ApiPage extends GetApiPageBase
 				$players->sub_param('tnailUrl', 'URL of the user logo thumbnail. If user is missing - a link to a transparent image. (280x160 px).');
 				$players->sub_param('iconUrl', 'URL of the user logo icon. If user is missing - a link to a transparent image. (70x70 px).');
 				$players->sub_param('hasPhoto', 'True - if a player has custom photo. False - when player did not upload photo, or when id<=0, which means there is no player.');
-				$players->sub_param('gender', 'Either "mail" or "female".', 'the gender is unknown.');
 				$players->sub_param('role', 'One of: "town", "sheriff", "maf", or "don". It is set only when hideRoles is not set. It is also not set while the roles are still being handed out - a player gets their role here as soon as the moderator gives it to them, and the ones left without a role are not known to be civilians yet.');
 				$players->sub_param('warnings', 'Number of warnings.');
 				$players->sub_param('techFouls', 'Number of technical fouls.');
@@ -796,7 +778,6 @@ class ApiPage extends GetApiPageBase
 				$moderator->sub_param('tnailUrl', 'URL of the moderator logo thumbnail. If user is missing - a link to a transparent image. (280x160 px).');
 				$moderator->sub_param('iconUrl', 'URL of the moderator logo icon. If user is missing - a link to a transparent image. (70x70 px).');
 				$moderator->sub_param('hasPhoto', 'True - if a moderator has custom photo. False - when moderator did not upload photo, or when id<=0, which means there is no moderator yet.');
-				$moderator->sub_param('gender', 'Either "mail" or "female".', 'the gender is unknown.');
 			$param->sub_param('hideRoles', 'True when the roles are kept off the overlays. The players then have no role, and nobody has a checkedByDon or a checkedBySheriff. It is the event\'s answer: a club manager turns it over from the stream settings, and every table of the event follows at once.');
  			$param->sub_param('phase', 'Current game phase - "day" or "night".');
  			$param->sub_param('state', 'Contains more detailed information about the game phase - which part of the day or night. One of:<ul><li>"notStarted" - when the game is not started yet.</li><li>"starting" - night before shooting, or day before any speaches.</li><li>"arranging" - mafia is arranging in night 0.</li><li>"sitting" - the free seating of night 0, after the mafia have arranged.</li><li>"speaking" - normal day speaches.</li><li>"nightKillSpeaking" - a player gives their last speach after being night-shooted.</li><li>"voting" - voting phase.</li><li>"nomineeSpeaking" - 30-sec speach after splitting the table.</li><li>"shooting" - mafia is shooting.</li><li>"donChecking" - don is checking.</li><li>"sheriffChecking" - sheriff is checking.</li><li>"mafiaWon" - game over mafia won.</li><li>"townWon" - game over town won.</li><li>"unknown" - something strange happening.</li></ul>');

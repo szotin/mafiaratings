@@ -424,10 +424,6 @@ class ApiPage extends GetApiPageBase
 				$rating->num_games = (int)$rating->num_games;
 				$rating->games_won = (int)$rating->games_won;
 				$rating->club_id = (int)$rating->club_id;
-				if (($user_flags & USER_FLAG_MALE) != 0)
-				{
-					$rating->male = true;
-				}
 				if (($user_flags & USER_ICON_MASK) != 0)
 				{
 					$rating->image = USER_PICS_DIR . TNAILS_DIR . $rating->id . '.png?' . (($user_flags & USER_ICON_MASK) >> USER_ICON_MASK_OFFSET);
@@ -493,7 +489,6 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('rating', 'The Elo rating.');
 			$param->sub_param('num_games', 'Number of games played by the player.');
 			$param->sub_param('games_won', 'Number of games won by the player.');
-			$param->sub_param('male', 'True for males; not set for females.');
 			$param->sub_param('club_id', 'This player\'s main club id.');
 			$param->sub_param('club_name', 'This player\'s main club name.');
 		$help->response_param('count', 'The total number of players satisfying the request parameters.');

@@ -33,9 +33,7 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	echo '<tr><td width="140">' . get_label('User name') . ':</td><td><input id="form-name"></td></tr>';
 	echo '<tr><td>' . get_label('Email') . ':</td><td><input type="email" id="form-email"></td></tr>';
-	echo '<tr><td>' . get_label('Gender') . ':</td><td><input type="radio" name="form-gender" id="form-male" checked> ' . get_label('male');
-	echo ' <input type="radio" name="form-gender" id="form-female"> ' . get_label('female');
-	echo '</td></tr></table>';
+	echo '</table>';
 ?>
 	<script>
 	
@@ -47,7 +45,6 @@ try
 			, event_id: <?php echo $event_id; ?>
 			, name: $("#form-name").val()
 			, email: $("#form-email").val()
-			, gender: $("#form-male").attr("checked") ? 1 : 0
 		}, 
 		onSuccess);
 	}

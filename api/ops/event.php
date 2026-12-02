@@ -936,7 +936,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('event_id', 'Event id.');
 		$help->request_param('user_id', 'User id.');
 		$help->request_param('odds', 'The odds of coming. An integer from 0 to 100. Sending 0 means that current user is not planning to attend the event. If odds are 100, the user gets registered for the event.', '100% is used.');
-		$help->request_param('late', 'I current user can not be in time, this is how much late will he/she be in munutes.', 'user is assumed to be in time.');
+		$help->request_param('late', 'I current user can not be in time, this is how much late will they be in munutes.', 'user is assumed to be in time.');
 		$help->request_param('friends', 'How many friends are coming with the current user.', '0 is used.');
 		$help->request_param('nickname', 'Nickname for the event. If it is set and not empty, the user is registered for the event even if the odds are not 100%.', 'nickname is the same as user name.');
 		
@@ -958,19 +958,12 @@ class ApiPage extends OpsApiPageBase
 		$event_id = (int)get_required_param('event_id');
 		$name = get_required_param('name');
 		$email = get_required_param('email');
-		$gender = get_required_param('gender');
-		
+
 		if ($event_id > 0)
 		{
 			list($club_id, $tournament_id, $city_id) = Db::record(get_label('event'), 'SELECT e.club_id, e.tournament_id, c.city_id FROM events e JOIN clubs c ON c.id = e.club_id WHERE e.id = ?', $event_id);
 			check_permissions(PERMISSION_REFEREE, $club_id, $event_id, $tournament_id);
-			
-			$flags = NEW_USER_FLAGS;
-			if ($gender > 0)
-			{
-				$flags |= USER_FLAG_MALE;
-			}
-				
+
 			Db::begin();
 			$names = new Names(-1, get_label('user name'), 'users', 0, new SQL(' AND o.city_id = ?', $city_id), $name);
 			$user_id = create_user($names, $email, $club_id, $city_id);
@@ -1020,7 +1013,6 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('event_id', 'Event id.');
 		$help->request_param('name', 'User name.');
 		$help->request_param('email', 'User email.');
-		$help->request_param('gender', 'User gender - 0 for female, 1 for male.');
 		
 		$help->response_param('user_id', 'Id of the newly created and registered user.');
 		$param = $help->response_param('regs', 'Array containing players registered for the event.');

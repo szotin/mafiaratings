@@ -123,7 +123,7 @@ define('USER_SERIES_ICON_MAX_VERSION', 7);
 // 04 - 0x00008 -      8 - perm admin
 // 05 - 0x00010 -     16 - reserved for future use
 // 06 - 0x00020 -     32 - user never logged in so the password is not set. Account is not activated.
-// 07 - 0x00040 -     64 - male
+// 07 - 0x00040 -     64 - available (was male; the site no longer asks for the gender, alter228 cleared it)
 // 08 - 0x00080 -    128 - available
 // 09 - 0x00100 -    256 - notify on comments
 // 10 - 0x00200 -    512 - notify on changes in managed objects
@@ -138,7 +138,6 @@ define('USER_SERIES_ICON_MAX_VERSION', 7);
 // 19 - 0x40000 - 262144 - black rating needs to be reset.
 // 20 - 0x80000 - 524288 - a flag used in rebuilding ratings for limiting the query. MySQL does not support LIMIT in complicated update queries. This flag is used to simplify the query.
 define('USER_FLAG_NO_PASSWORD', 0x20);
-define('USER_FLAG_MALE', 0x40);
 define('USER_FLAG_NOTIFY', 0x100);
 define('USER_FLAG_ADMIN_NOTIFY', 0x200);
 define('USER_FLAG_IMMUNITY', 0x400);
@@ -156,7 +155,6 @@ define('USER_ICON_MAX_VERSION', 7);
 
 define('NEW_USER_FLAGS', 0x320); // USER_FLAG_NOTIFY | USER_FLAG_ADMIN_NOTIFY | USER_FLAG_NO_PASSWORD
 
-define('INCOMER_FLAGS_MALE', USER_FLAG_MALE);
 define('INCOMER_FLAGS_EXISTING', 0x80);
 
 define('PERM_OFFICER', 14); // admin, manager or referee

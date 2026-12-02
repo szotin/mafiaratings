@@ -11,7 +11,7 @@ return
 
 <h2>What we keep</h2>
 <ul>
-<li><b>Your account:</b> your name, email, city and country, gender, the languages you play in, the clubs you belong to and your main club. If you choose to add them: phone number, a photo, and your ids on other Mafia sites (MWT, iMafia, EMO). Your password is stored only as a hash, never as it is.</li>
+<li><b>Your account:</b> your name, email, city and country, the languages you play in, the clubs you belong to and your main club. If you choose to add them: phone number, a photo, and your ids on other Mafia sites (MWT, iMafia, EMO). Your password is stored only as a hash, never as it is.</li>
 <li><b>Your games:</b> the games you played or refereed, your roles, results, points, ratings and statistics; event and tournament registrations; the photos and videos you are tagged in; the comments you write.</li>
 <li><b>What organizers enter:</b> a club or tournament manager may register you for a game or an event and create an account for you with your name and email. You get an email about it and can take the account over.</li>
 <li><b>Technical data:</b> when something is changed on the site, we log who did it, from which IP address and on which page. This is how we find mistakes and abuse.</li>

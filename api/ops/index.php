@@ -23,8 +23,8 @@ require_once '../../include/api.php';
 		<li><em>user</em> - any user.</li>
 		<li><em>object-owner</em> - the user who created the object.</li>
 		<li><em>club-member</em> - user should be a member of the club that this object belongs to. </li>
-		<li><em>club-official</em> - the club should be the main club of this user. Every user can be a member of many clubs, but user has only one main club. The club that he/she represents.</li>
-		<li><em>club-player</em> - a member of the club who is allowed to play in this club. The club might have a manager or moderator without playing permission. He will not be shown in the list of players in the game. He will not be able to use functions that require this permission.</li>
+		<li><em>club-official</em> - the club should be the main club of this user. Every user can be a member of many clubs, but user has only one main club. The club that they represent.</li>
+		<li><em>club-player</em> - a member of the club who is allowed to play in this club. The club might have a manager or moderator without playing permission. They will not be shown in the list of players in the game. They will not be able to use functions that require this permission.</li>
 		<li><em>club-moderator</em> - a member of the club who is allowed to moderate games in this club.</li>
 		<li><em>club-manager</em> - a manager of the club that this object belongs to.</li>
 		<li><em>admin</em> - <?php echo PRODUCT_NAME; ?> administrator.</li>
@@ -165,7 +165,7 @@ require_once '../../include/api.php';
 	<td>Scoring Normalizer Operations</td>
 	<td><a href="normalizer.php?help"><?php echo PRODUCT_URL; ?>/api/ops/normalizer.php</a></td>
 	<td>
-		<p>Scoring normalizers are used in the tournaments where players play different number of games. They normalize the result because otherwise a player who played more games wins no matter how good he/she is.</p><p>The simplest normalizer would divide player's score to the number of games played. This is not the best one because it gives the advantage to a player who played only one game and won it. Thus more complicated rules can be created to make normalization as fair as possible.</p>
+		<p>Scoring normalizers are used in the tournaments where players play different number of games. They normalize the result because otherwise a player who played more games wins no matter how good they are.</p><p>The simplest normalizer would divide player's score to the number of games played. This is not the best one because it gives the advantage to a player who played only one game and won it. Thus more complicated rules can be created to make normalization as fair as possible.</p>
 	</td>
 </tr>
 

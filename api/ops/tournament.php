@@ -1185,7 +1185,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			if (!is_permitted(PERMISSION_ADMIN))
 			{
-				throw new Exc(get_label('[0] games were played in this tournament. The operation is dangerous. Only site administrator can delete it. Please contact him at admin@mafiaratings.com.', $games_count));
+				throw new Exc(get_label('[0] games were played in this tournament. The operation is dangerous. Only site administrator can delete it. Please contact them at admin@mafiaratings.com.', $games_count));
 			}
 			
 			$query = new DbQuery('SELECT id, end_time FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_RATING.') <> 0 ORDER BY end_time, id LIMIT 1', $tournament_id);

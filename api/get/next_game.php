@@ -30,7 +30,6 @@ class ApiPage extends GetApiPageBase
 				// $players->sub_param('number', 'Number in the game.');
 				// $players->sub_param('photoUrl', 'A link to the user photo. If user is missing - a link to a transparent image.');
 				// $players->sub_param('hasPhoto', 'True - if a player has custom photo. False - when player did not upload photo, or when id<=0, which means there is no player.');
-				// $players->sub_param('gender', 'Either "mail" or "female".', 'the gender is unknown.');
 				// $players->sub_param('role', 'One of: "town", "sheriff", "maf", or "don".');
 				// $players->sub_param('warnings', 'Number of warnings.');
 				// $players->sub_param('isSpeaking', 'A boolean which is true when the player is speaking.');
@@ -44,7 +43,6 @@ class ApiPage extends GetApiPageBase
 				// $moderator->sub_param('name', 'Moderator nickname.');
 				// $moderator->sub_param('photoUrl', 'A link to the moderator photo.');
 				// $moderator->sub_param('hasPhoto', 'True - if a moderator has custom photo. False - when moderator did not upload photo, or when id<=0, which means there is no moderator yet.');
-				// $moderator->sub_param('gender', 'Either "mail" or "female".', 'the gender is unknown.');
  			// $param->sub_param('phase', 'Current game phase - "day" or "night".');
  			// $param->sub_param('state', 'Contains more detailed information about the game phase - which part of the day or night. One of:<ul><li>"notStarted" - when the game is not started yet.</li><li>"starting" - night before shooting, or day before any speaches.</li><li>"arranging" - mafia is arranging in night 0.</li><li>"speaking" - normal day speaches.</li><li>"nightKillSpeaking" - a player gives their last speach after being night-shooted.</li><li>"voting" - voting phase.</li><li>"nomineeSpeaking" - 30-sec speach after splitting the table.</li><li>"shooting" - mafia is shooting.</li><li>"donChecking" - don is checking.</li><li>"sheriffChecking" - sheriff is checking.</li><li>"mafiaWon" - game over mafia won.</li><li>"townWon" - game over town won.</li><li>"unknown" - something strange happening.</li></ul>');
  			// $param->sub_param('roound', 'Current roound number. Game starts with night-0; then day-0; then night-1; day-1; etc.');

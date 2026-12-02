@@ -83,11 +83,6 @@ try
 		echo '<tr><td>' . get_label('City') . ':</td><td>';
 		show_city_input('form-city', '', 'form-country');
 		echo '</td></tr>';
-
-		echo '<tr><td valign="top">' . get_label('Gender') . ':</td><td>';
-		echo '<input type="radio" name="form-is_male" id="form-male" value="1" checked>' . get_label('male') . '<br>';
-		echo '<input type="radio" name="form-is_male" value="0">' . get_label('female');
-		echo '</td></tr>';
 		echo '</table>';
 ?>
 		<script>
@@ -98,7 +93,6 @@ try
 				op: 'oauth_create'
 				, country: $("#form-country").val()
 				, city: $("#form-city").val()
-				, male: ($("#form-male").attr("checked") ? 1 : 0)
 			};
 			nameControl.fillRequest(request);
 			json.post("api/ops/account.php", request, onSuccess);

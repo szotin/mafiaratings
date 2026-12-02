@@ -617,7 +617,7 @@ class ApiPage extends OpsApiPageBase
 	
 	function delete_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_OWNER, 'Delete a user as if he/she never played any games. Email of the user must be the same as current account email.');
+		$help = new ApiHelp(PERMISSION_OWNER, 'Delete a user as if they never played any games. Email of the user must be the same as current account email.');
 		$help->request_param('user_id', 'User id.');
 		return $help;
 	}
@@ -775,19 +775,7 @@ class ApiPage extends OpsApiPageBase
 				$flags &= ~USER_FLAG_ADMIN_NOTIFY;
 			}
 		}
-		
-		if (isset($_REQUEST['male']))
-		{
-			if ($_REQUEST['male'])
-			{
-				$flags |= USER_FLAG_MALE;
-			}
-			else
-			{
-				$flags &= ~USER_FLAG_MALE;
-			}
-		}
-		
+
 		$picture_uploaded = false;
 		if (isset($_FILES['picture']))
 		{
@@ -963,10 +951,9 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('club_id', 'User main club. If set to 0 or negative, user main club is set to none.', 'remains the same');
 		$help->request_param('phone', 'User phone.', 'remains the same');
 		$help->request_param('langs', 'User languages. A bit combination language ids.' . valid_langs_help(), 'remains the same');
-		$help->request_param('male', '1 for male, 0 for female.', 'remains the same');
 		$help->request_param('pwd1', 'User password.', 'remains the same');
 		$help->request_param('pwd2', 'Password confirmation. Must be the same as <q>pwd1</q>. Must be set when <q>pwd1</q> is set. Ignored when <q>pwd1</q> is not set.', '-');
-		$help->request_param('notify', '1 to notify user when someone replies to his/her message, 0 to turn notificetions off.', 'remains the same');
+		$help->request_param('notify', '1 to notify user when someone replies to their message, 0 to turn notificetions off.', 'remains the same');
 		$help->request_param('admin_notify', '1 to notify about administrative changes in the objects that this user is managing, 0 to turn notificetions off.', 'remains the same');
 		$help->request_param('picture', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
 		$help->request_param('mwt_id', 'Id of this user on the MWT site. It can be either integer or MWT site URL for user profile (for example: <a href="https://mafiaworldtour.com/user/9715/show">https://mafiaworldtour.com/user/9715/show</a>).', "remains the same");

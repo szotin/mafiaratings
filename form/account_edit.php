@@ -78,32 +78,6 @@ try
 	echo '<tr><td class="dark" valign="top">' . get_label('Clubs') . ':</td><td class="light"><div id="form-clubs"></div></td></tr>';
 	echo '<tr><td class="dark">' . get_label('Main club') . ':</td><td class="light"><div id="form-main-club-div"></div></td></tr>';
 	
-	echo '<tr><td class="dark" valign="top">' . get_label('Gender') . ':</td><td class="light">';
-	if ($user_flags & USER_FLAG_MALE)
-	{
-		if ($user_flags & USER_ICON_MASK)
-		{
-			echo '<input type="radio" id="form-male" name="is_male" value="1" checked/>'.get_label('male').'<br>';
-			echo '<input type="radio" name="is_male" value="0"/>'.get_label('female');
-		}
-		else
-		{
-			echo '<input type="radio" id="form-male" name="is_male" value="1" onClick="document.profileForm.submit()" checked/>'.get_label('male').'<br>';
-			echo '<input type="radio" name="is_male" value="0" onClick="document.profileForm.submit()"/>'.get_label('female');
-		}
-	}
-	else if ($user_flags & USER_ICON_MASK)
-	{
-		echo '<input type="radio" id="form-male" name="is_male" value="1"/>'.get_label('male').'<br>';
-		echo '<input type="radio" name="is_male" value="0" checked/>'.get_label('female');
-	}
-	else
-	{
-		echo '<input type="radio" id="form-male" name="is_male" value="1" onClick="document.profileForm.submit()"/>'.get_label('male').'<br>';
-		echo '<input type="radio" name="is_male" value="0" onClick="document.profileForm.submit()" checked/>'.get_label('female');
-	}
-	echo '</td></tr>';
-	
 	echo '<tr><td class="dark" valign="top">'.get_label('Languages').':</td><td class="light">';
 	langs_checkboxes($user_langs);
 	echo '</td></tr>';
@@ -228,7 +202,6 @@ try
 			op: 'edit'
 			, user_id: <?php echo $user_id; ?>
 			, email: $("#form-email").val()
-			, male: ($("#form-male").attr("checked") ? 1 : 0)
 			, country: $("#form-country").val()
 			, city: $("#form-city").val()
 			, phone: $("#form-phone").val()

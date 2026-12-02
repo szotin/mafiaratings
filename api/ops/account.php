@@ -197,10 +197,6 @@ class ApiPage extends OpsApiPageBase
 		// The provider has confirmed the email, so the account needs no activation email.
 		// It is activated, and has a random password, which the person can reset if they ever want one.
 		$flags = NEW_USER_FLAGS & ~USER_FLAG_NO_PASSWORD;
-		if (get_optional_param('male', 0))
-		{
-			$flags |= USER_FLAG_MALE;
-		}
 		$names = new Names(0, get_label('user name'), 'users', 0, new SQL(' AND o.city_id = ?', $city_id));
 		$user_id = create_user($names, $identity->email, 0, $city_id, $flags, false);
 		Db::commit();
@@ -220,7 +216,6 @@ class ApiPage extends OpsApiPageBase
 		Names::help($help, 'User', false);
 		$help->request_param('country', 'Country name.');
 		$help->request_param('city', 'City name.');
-		$help->request_param('male', '1 for male, 0 for female.', '0');
 		$help->response_param('ret', 'The page to go to.');
 		return $help;
 	}
@@ -571,7 +566,7 @@ class ApiPage extends OpsApiPageBase
 	
 	function suggest_club_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_USER, 'Suggest a club for the current user account, considering user city/country and the languages he/she knows.');
+		$help = new ApiHelp(PERMISSION_USER, 'Suggest a club for the current user account, considering user city/country and the languages they know.');
 		$help->request_param('langs', 'User languages. A bit mask of language ids.' . valid_langs_help(), 'profile languages are used.');
 		$help->request_param('city', 'User city name.', 'profile city is used.');
 		$help->request_param('country', 'User country name.', 'profile country is used.');

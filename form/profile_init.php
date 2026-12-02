@@ -30,7 +30,7 @@ try
 	show_country_input('form-country', $country_name, 'form-city', 'updateClub');
 	echo '</td>';
 	
-	echo '<td width="' . ICON_WIDTH . '" align="center" valign="top" rowspan="8">';
+	echo '<td width="' . ICON_WIDTH . '" align="center" valign="top" rowspan="7">';
 	start_upload_logo_button($_profile->user_id);
 	echo get_label('Change picture') . '<br>';
 	$user_pic = new Picture(USER_PICTURE);
@@ -49,23 +49,7 @@ try
 	show_city_input('form-city', $city_name, 'form-country', 'updateClub');
 	echo '</td></tr>';
 	
-	echo '<tr><td width="120" valign="top">' . get_label('Gender') . ':</td><td>';
-	echo '<input type="radio" name="form-is_male" id="form-male" value="1"';
-	if ($_profile->user_flags & USER_FLAG_MALE)
-	{
-		echo ' checked';
-	}
-	echo '/>'.get_label('male').'<br>';
-		
-	echo '<input type="radio" name="form-is_male" id="form-female" value="0"';
-	if (($_profile->user_flags & USER_FLAG_MALE) == 0)
-	{
-		echo ' checked';
-	}
-	echo '/>'.get_label('female');
-	echo '</td></tr>';
-	
-	echo '<tr><td valign="top">'.get_label('Languages').':</td><td>';
+	echo '<tr><td width="120" valign="top">'.get_label('Languages').':</td><td>';
 	langs_checkboxes($_profile->user_langs);
 	echo '</td></tr>';
 	
@@ -113,7 +97,6 @@ try
 	function commit(onSuccess)
 	{
 		var languages = mr.getLangs();
-		var isMale = $("#form-male").attr("checked") ? 1 : 0;
 		var clubId = parseInt($("#form-club").val());
 		var params =
 		{
@@ -124,7 +107,6 @@ try
 			, city: $("#form-city").val()
 			, phone: $("#form-phone").val()
 			, langs: languages
-			, male: isMale
 			, club_id: clubId
 		};
 		json.post("api/ops/user.php", params, onSuccess);

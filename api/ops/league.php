@@ -766,7 +766,7 @@ class ApiPage extends OpsApiPageBase
 	
 	function add_club_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, 'Adds club to a league. Both club manager and league manager have to approve it. When a club manager sends this request, all league managers are notified. One of them has to approve it. In order to do this he sends the same request as a league manager. Once both club manager and league manager send it, the club becomes a member. If user who is sending it is a club manager and a league manager at the same time, the club is just added without sending any emails.');
+		$help = new ApiHelp(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, 'Adds club to a league. Both club manager and league manager have to approve it. When a club manager sends this request, all league managers are notified. One of them has to approve it. In order to do this they send the same request as a league manager. Once both club manager and league manager send it, the club becomes a member. If user who is sending it is a club manager and a league manager at the same time, the club is just added without sending any emails.');
 		$help->request_param('league_id', 'League id.');
 		$help->request_param('club_id', 'Club id.');
 		return $help;

@@ -101,7 +101,6 @@ class Page extends UserPageBase
 	{
 		echo '<section class="rail-box" aria-labelledby="h-info"><div class="sec-hd"><h2 id="h-info">' . get_label('Information') . '</h2></div><dl class="kv">';
 		echo '<dt>' . get_label('Languages') . '</dt><dd>' . get_langs_str($this->langs, ', ') . '</dd>';
-		echo '<dt>' . get_label('Gender') . '</dt><dd>' . (($this->flags & USER_FLAG_MALE) != 0 ? get_label('male') : get_label('female')) . '</dd>';
 
 		$nicks = array();
 		$query = new DbQuery('SELECT DISTINCT nickname FROM event_regs WHERE user_id = ? ORDER BY nickname', $this->id);

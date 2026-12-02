@@ -212,7 +212,7 @@ class ApiPage extends GetApiPageBase
 		$help->request_param('city_id', 'City id. For example: <a href="player_stats.php?user_id=25&city_id=49">/api/get/player_stats.php?user_id=25&city_id=49</a> returns Fantomas stats in the games played in Seattle. List of the cities and their ids can be obtained using <a href="cities.php?help">/api/get/cities.php</a>.', '-');
 		$help->request_param('area_id', 'City id. The difference with city is that when area is set, the games from all nearby cities are also returned. For example: <a href="player_stats.php?user_id=25&area_id=1">/api/get/player_stats.php?user_id=25&area_id=1</a> returns Fantomas stats in the games played in Vancouver and nearby cities. Though <a href="player_stats.php?user_id=25&city=1">/api/get/player_stats.php?user_id=25&city=1</a> returns Fantomas stats in the games played only in Vancouver itself.', '-');
 		$help->request_param('country_id', 'Country id. For example: <a href="player_stats.php?user_id=25&country_id=2">/api/get/player_stats.php?user_id=25&country_id=2</a> returns Fantomas stats in the games played in Russia. List of the countries and their ids can be obtained using <a href="countries.php?help">/api/get/countries.php</a>.', '-');
-		$help->request_param('with_user', 'User id. For example: <a href="player_stats.php?user_id=25&with_user=4">/api/get/player_stats.php?user_id=25&with_user=4</a> returns Fantomas stats in the games that he played with lilya.', '-');
+		$help->request_param('with_user', 'User id. For example: <a href="player_stats.php?user_id=25&with_user=4">/api/get/player_stats.php?user_id=25&with_user=4</a> returns Fantomas stats in the games that they played with lilya.', '-');
 		$help->request_param('langs', 'Languages filter. A bit combination of language ids. For example: <a href="player_stats.php?user_id=25&langs=1">/api/get/player_stats.php?user_id=25&langs=1</a> returns Fantomas stats in the games played in English.' . valid_langs_help(), '-');
 		$param = $help->request_param('filter_flags', 'Bit flags helping to filter games. For example <a href="player_stats.php?user_id=25&filter_flags=5">' . PRODUCT_URL . '/api/get/player_stats.php?user_id=25&filter_flags=5</a> returns stats for only tournament games with video. The flags are:', '-');
 			$param->sub_param('1', 'Return only the games with video.', '-');
@@ -233,7 +233,7 @@ class ApiPage extends GetApiPageBase
 					<li>m - mafia but not the don: <a href="player_stats.php?user_id=25&role=m">/api/get/player_stats.php?user_id=25&role=m</a></li>
 					<li>d - don: <a href="player_stats.php?user_id=25&role=d">/api/get/player_stats.php?user_id=25&role=d</a></li>
 				</ul>', '-');
-		$help->request_param('number', 'Number in the game (1-10). For example: <a href="player_stats.php?user_id=25&number=2">/api/get/player_stats.php?user_id=25&number=2</a> returns Fantomas stats earned in the VaWaCa-2017 tournement when he was number 2.', '-');
+		$help->request_param('number', 'Number in the game (1-10). For example: <a href="player_stats.php?user_id=25&number=2">/api/get/player_stats.php?user_id=25&number=2</a> returns Fantomas stats earned in the VaWaCa-2017 tournement when they were number 2.', '-');
 
 		$help->response_param('games', 'How many games played.');
 		$help->response_param('won', 'How many games were won.');

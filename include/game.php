@@ -260,7 +260,7 @@ class Game
 					++$death_round;
 					if (isset($player->nominating) && count($player->nominating) > $death_round)
 					{
-						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is nominating someone after he/she is dead.', ' Excess data is cut.'))
+						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is nominating someone after they are dead.', ' Excess data is cut.'))
 						{
 							$player->nominating = array_slice($player->nominating, 0, $death_round);
 							return false;
@@ -268,7 +268,7 @@ class Game
 					}
 					if (isset($player->voting) && count($player->voting) > $death_round)
 					{
-						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is voting for someone after he/she is dead.', ' Excess data is cut.'))
+						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is voting for someone after they are dead.', ' Excess data is cut.'))
 						{
 							$player->voting = array_slice($player->voting, 0, $death_round);
 							return false;
@@ -276,7 +276,7 @@ class Game
 					}
 					if (isset($player->shooting) && count($player->shooting) > $death_round)
 					{
-						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is shooting someone after he/she is dead.', ' Excess data is cut.'))
+						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is shooting someone after they are dead.', ' Excess data is cut.'))
 						{
 							$player->shooting = array_slice($player->shooting, 0, $death_round);
 							return false;
@@ -324,7 +324,7 @@ class Game
 						if (
 							$death_type != NULL && 
 							$death_type != "night" && 
-							$this->set_issue($fix, 'Player ' . ($i + 1) . ' was not killed in night. he/she can not leave legacy.', ' Player\'s legacy data is removed.'))
+							$this->set_issue($fix, 'Player ' . ($i + 1) . ' was not killed in night. They can not leave legacy.', ' Player\'s legacy data is removed.'))
 						{
 							unset($player->legacy);
 							return false;
@@ -332,7 +332,7 @@ class Game
 						
 						if (
 							$death_round > 1 && 
-							$this->set_issue($fix, 'Player ' . ($i + 1) . ' was killed in round ' . $death_round . ' he/she can not leave legacy.', ' Player\'s legacy data is removed.'))
+							$this->set_issue($fix, 'Player ' . ($i + 1) . ' was killed in round ' . $death_round . '. They can not leave legacy.', ' Player\'s legacy data is removed.'))
 						{
 							unset($player->legacy);
 							return false;
@@ -350,7 +350,7 @@ class Game
 			if (
 				isset($player->shooting) &&
 				(!isset($player->role) || $player->role == 'civ' || $player->role == 'sheriff') &&
-				$this->set_issue($fix, 'Player ' . ($i + 1) . ' can not shoot because he/she is red.', ' Player\'s shooting data is removed.'))
+				$this->set_issue($fix, 'Player ' . ($i + 1) . ' can not shoot because they are red.', ' Player\'s shooting data is removed.'))
 			{
 				unset($player->shooting);
 				return false;

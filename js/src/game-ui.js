@@ -324,8 +324,8 @@ function _uiRender(resetTimer)
 			$('#r' + (game.time.speaker - 1)).removeClass().addClass('day-mark');
 			let p = game.players[game.time.speaker - 1];
 			status = l('GoodMorning') +
-				' ' + l('NightKill', _uiPlayerTitle(game.time.speaker - 1), l('KilledMale')) +
-				' ' + l('LastSpeech', l('He'), l('his')) +
+				' ' + l('NightKill', _uiPlayerTitle(game.time.speaker - 1), l('Killed')) +
+				' ' + l('LastSpeech') +
 				l('NextFloor', _uiPlayerTitle(gameWhoSpeaksFirst()))
 			if (game.time.round == 1 && gameGetRule(/*RULES_LEGACY*/9) != /*RULES_LEGACY_NO*/1 && gameGetNumPlayers() > 7)
 			{
@@ -363,7 +363,7 @@ function _uiRender(resetTimer)
 			}
 			else
 			{
-				status = l('MissingSpeech', _uiPlayerTitle(game.time.speaker - 1), l('he'), l('his'));
+				status = l('MissingSpeech', _uiPlayerTitle(game.time.speaker - 1));
 				timerTime = 0;
 			}
 			
@@ -580,14 +580,14 @@ function _uiRender(resetTimer)
 			}
 			$('#r' + (game.time.speaker - 1)).removeClass().addClass('day-mark');
 			
-			status = l('DayKill', _uiPlayerTitle(game.time.speaker - 1), l('KilledMale')) + ' ';
+			status = l('DayKill', _uiPlayerTitle(game.time.speaker - 1)) + ' ';
 			if (isSet(game.players[game.time.speaker - 1].death))
 			{
-				status += l('LastSpeech', l('He'), l('his'));
+				status += l('LastSpeech');
 			}
 			else
 			{
-				status += l('Speech', l('He'), l('his'));
+				status += l('Speech');
 			}
 			_uiShowOnRecordButtons();
 			break;
