@@ -13,6 +13,19 @@ if (!in_array($provider, oauth_providers(), true))
 	exit;
 }
 
+// Facebook takes plain http only for localhost (see oauth_redirect_uri()), so on the testing server a login
+// started on 127.0.0.1 starts again on localhost: the session it needs is there, and the person stays there.
+if ($provider == 'facebook' && is_testing_server() && isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] == '127.0.0.1')
+{
+	$query = 'provider=facebook';
+	if (isset($_REQUEST['ret']))
+	{
+		$query .= '&ret=' . urlencode($_REQUEST['ret']);
+	}
+	header('location: ' . str_replace('//127.0.0.1/', '//localhost/', get_server_url()) . '/oauth_login.php?' . $query);
+	exit;
+}
+
 $request = new stdClass();
 $request->provider = $provider;
 $request->state = bin2hex(random_bytes(16));

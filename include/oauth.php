@@ -77,7 +77,16 @@ function oauth_provider_icon($provider)
 function oauth_redirect_uri()
 {
 	$url = get_server_url();
-	if (!is_testing_server() && isset($_SERVER['HTTP_HOST']))
+	if (is_testing_server())
+	{
+		// Facebook takes plain http only for localhost, and 127.0.0.1 is not that to it. Coming back to the
+		// host the login started on keeps the session cookie too, so a site opened as localhost works with both.
+		if (isset($_SERVER['HTTP_HOST']) && strtolower($_SERVER['HTTP_HOST']) == 'localhost')
+		{
+			$url = str_replace('//127.0.0.1/', '//localhost/', $url);
+		}
+	}
+	else if (isset($_SERVER['HTTP_HOST']))
 	{
 		$site_host = parse_url($url, PHP_URL_HOST);
 		$host = strtolower($_SERVER['HTTP_HOST']);
