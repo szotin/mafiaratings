@@ -156,12 +156,18 @@ function card_seg($items, $label)
 // The actions of a row of a table as one button, "≡", that opens a menu of them - rather than a
 // row of icons nobody can tell apart. $items is an array of array(onclick, image, words); the
 // image is one of images/*.png the buttons used to show. new_look.js closes the menu on a click
-// anywhere else and on Escape.
+// anywhere else and on Escape. A single action is its own icon button instead.
 function card_row_menu($items, $label = NULL)
 {
 	if (count($items) == 0)
 	{
 		return '';
+	}
+	if (count($items) == 1)
+	{
+		// A menu of one item is a click for nothing: the item is a button of its own, its words the title.
+		list($onclick, $image, $words) = $items[0];
+		return '<button type="button" class="icon" onclick="' . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '" title="' . htmlspecialchars(strip_tags($words), ENT_QUOTES, 'UTF-8') . '"><img src="images/' . $image . '" alt=""></button>';
 	}
 	if (is_null($label))
 	{
