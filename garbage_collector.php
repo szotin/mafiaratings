@@ -452,7 +452,8 @@ class GarbageCollector extends Updater
 	// GarbageCollector.log_backup
 	//
 	// Once every three months: dump the whole `log` table to an SQL script, archive that
-	// script together with the updater's own log files into a timestamped zip in bak/, clear
+	// script together with the updater's own log files and the PHP error logs the monthly review
+	// has put aside (error_log_<date>.bak, anywhere in the site) into a timestamped zip in bak/, clear
 	// the backed-up log rows, and email the admin. The dump is spread across batches/runs
 	// (Updater contract); the last batch clears the table, builds the zip and sends the email.
 	//-------------------------------------------------------------------------------------------------------
@@ -599,11 +600,33 @@ class GarbageCollector extends Updater
 		return $count;
 	}
 
-	// Clears the backed-up rows, zips the SQL script together with the updater's own log files,
-	// deletes those log files, and emails the admin.
+	// The PHP error logs put aside once a month: the monthly review of the logs renames every
+	// error_log of the site to error_log_<YYYY-MM-DD>.bak, next to where it was, once it has read
+	// it. PHP writes an error_log into whatever directory the script runs in, so the whole site is
+	// gone through; symlinked directories are not followed. Paths relative to the site root.
+	private function _error_log_baks()
+	{
+		$baks = array();
+		$it = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator('.', FilesystemIterator::SKIP_DOTS),
+			RecursiveIteratorIterator::LEAVES_ONLY,
+			RecursiveIteratorIterator::CATCH_GET_CHILD);
+		foreach ($it as $path => $info)
+		{
+			if (preg_match('/^error_log_\d{4}-\d{2}-\d{2}\.bak$/', $info->getFilename()))
+			{
+				$baks[] = substr(str_replace('\\', '/', $path), 2); // without the leading "./"
+			}
+		}
+		return $baks;
+	}
+
+	// Clears the backed-up rows, zips the SQL script together with the updater's own log files
+	// and the put-aside PHP error logs, deletes those files, and emails the admin.
 	private function _log_backup_finalize()
 	{
 		$logs_dir = 'logs';
+		$error_logs = $this->_error_log_baks();
 
 		// The updater's own log files are named <Class>.<task>.log. Exclude the date-stamped
 		// filelog files (YYYY_MM_DD_HH.log) that log_files_task rotates separately.
@@ -635,6 +658,11 @@ class GarbageCollector extends Updater
 		{
 			$zip->addFile($logs_dir . '/' . $f, $f);
 		}
+		foreach ($error_logs as $f)
+		{
+			// Under error_log/ with the directory it was in: there is one in every directory.
+			$zip->addFile($f, 'error_log/' . $f);
+		}
 		$ok = $zip->close();
 
 		if (!$ok || !file_exists($this->vars->lb_zip))
@@ -650,14 +678,18 @@ class GarbageCollector extends Updater
 		{
 			unlink($logs_dir . '/' . $f);
 		}
+		foreach ($error_logs as $f)
+		{
+			unlink($f);
+		}
 
-		$this->_log_backup_email(basename($this->vars->lb_zip), $this->vars->lb_rows, count($log_files));
-		$this->log('Log backup complete: ' . $this->vars->lb_zip . ' (' . $this->vars->lb_rows . ' log rows, ' . count($log_files) . ' updater log files).');
+		$this->_log_backup_email(basename($this->vars->lb_zip), $this->vars->lb_rows, count($log_files), count($error_logs));
+		$this->log('Log backup complete: ' . $this->vars->lb_zip . ' (' . $this->vars->lb_rows . ' log rows, ' . count($log_files) . ' updater log files, ' . count($error_logs) . ' PHP error logs).');
 	}
 
 	// Emails the main admin that the backup is ready. English only, sent to the dedicated
 	// admin address, so no unsubscribe handling.
-	private function _log_backup_email($zip_name, $row_count, $log_count)
+	private function _log_backup_email($zip_name, $row_count, $log_count, $error_log_count)
 	{
 		$query = new DbQuery('SELECT email FROM users WHERE id = ' . MAIN_ADMIN_ID);
 		if ($row = $query->next())
@@ -671,13 +703,13 @@ class GarbageCollector extends Updater
 				'<p>Hi, Admin!</p>' .
 				'<p>The quarterly log backup is ready.</p>' .
 				'<p>Archive: <b>' . $zip_name . '</b> (in the <b>bak</b> directory).<br>' .
-				'Backed up ' . $row_count . ' log record(s) and ' . $log_count . ' updater log file(s).<br>' .
+				'Backed up ' . $row_count . ' log record(s), ' . $log_count . ' updater log file(s) and ' . $error_log_count . ' PHP error log(s).<br>' .
 				'The <b>log</b> table has been cleared.</p>';
 			$text_body =
 				"Hi, Admin!\r\n\r\n" .
 				"The quarterly log backup is ready.\r\n" .
 				"Archive: " . $zip_name . " (in the bak directory).\r\n" .
-				"Backed up " . $row_count . " log record(s) and " . $log_count . " updater log file(s).\r\n" .
+				"Backed up " . $row_count . " log record(s), " . $log_count . " updater log file(s) and " . $error_log_count . " PHP error log(s).\r\n" .
 				"The log table has been cleared.\r\n";
 			try
 			{
