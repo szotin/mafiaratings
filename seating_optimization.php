@@ -6,7 +6,6 @@ require_once 'include/seating.php';
 define('MAX_ITEMS_IN_RUN', 10000);
 define('SEATING_PLAYERS_SKIP_RUNS', 20);
 define('SEATING_NUMBERS_SKIP_RUNS', 20);
-define('SEATING_TABLES_SKIP_RUNS', 20);
 define('SEATING_SCORE_MIN_IMPROVEMENT', 0.001); // minimum score improvement to consider a real gain (avoids float rounding artifacts)
 
 class SeatingOptimization extends Updater
@@ -230,6 +229,123 @@ class SeatingOptimization extends Updater
 		$this->vars->seating[$r2][0][$this->vars->current_number2] = $tmp;
 	}
 
+	//-------------------------------------------------------------------------------------------------------
+	// Players and tables together, for a seating of two tables or more - see SeatingAnnealer in
+	// include/seating.php for why they are one search and what it is.
+	//
+	// A task is one annealing: it starts at the seating that is stored, hot, and cools over
+	// MAX_ITEMS_IN_RUN items, which may be spread over several runs. An item is a few hundred
+	// moves. The seating it stands on and the best one it has met are carried from run to run in
+	// the task's vars; the annealer itself is made anew each run, which costs nothing - it only
+	// has to count the meetings again.
+	//
+	// When the task ends, the best seating is stored if it beats the one in the table by the
+	// joint score, PvP plus the weighted tables - the real one, the one the pages show.
+	//-------------------------------------------------------------------------------------------------------
+	const JOINT_MOVES_PER_ITEM = 300;
+
+	private function _joint_start($seating_json)
+	{
+		$this->vars->seating = reindex_seating(json_decode($seating_json, true));
+		$this->vars->best = $this->vars->seating;
+		// The cursors of the single-table search, kept so that whatever reads them finds them.
+		$this->vars->current_number1 = 0;
+		$this->vars->current_table1 = 0;
+		$this->vars->current_number2 = -1;
+		$this->vars->current_table2 = 1;
+		$this->vars->current_round = 0;
+		$this->vars->current_round2 = 1;
+		$this->vars->found = false;
+	}
+
+	private function _joint_annealer($seating)
+	{
+		$def = $this->seatingDef;
+		return new SeatingAnnealer(reindex_seating($seating), $def->players, $def->tables,
+			$def->pairTargets(), seating_tables_weight($def->players, $def->tables));
+	}
+
+	private function _joint_task($items_count)
+	{
+		$annealer = $this->_joint_annealer($this->vars->seating);
+		// What the best seating so far costs, by the same count the annealer keeps - so that
+		// "better" means the same thing in this run as it did in the last.
+		$best_cost = $this->_joint_annealer($this->vars->best)->getBestCost();
+
+		$done = $this->itemsProcessed();
+		for ($count = 0; $count < $items_count; )
+		{
+			$annealer->run(self::JOINT_MOVES_PER_ITEM,
+				SeatingAnnealer::temperature(($done + $count) / MAX_ITEMS_IN_RUN));
+			++$count;
+			if ($done + $count >= MAX_ITEMS_IN_RUN || !$this->canDoOneMoreItem())
+			{
+				break;
+			}
+		}
+
+		if ($annealer->getBestCost() < $best_cost - 0.000001)
+		{
+			$this->vars->best = $annealer->getBest();
+			$this->vars->found = true;
+		}
+		$this->vars->seating = $annealer->getSeating();
+		return $count;
+	}
+
+	private function _joint_end()
+	{
+		$seatingDef = isset($this->seatingDef) ? $this->seatingDef : new SeatingDef($this->vars->hash);
+
+		Db::begin();
+		list ($seating, $players_full_runs) = Db::record('seating', 'SELECT seating, players_full_runs FROM seatings WHERE hash = ?', $this->vars->hash);
+		$stored = reindex_seating(json_decode($seating, true));
+		$best = reindex_seating($this->vars->best);
+
+		// Measured against what is in the table now rather than against what the task started
+		// from: the tables optimizer may have bettered the stored seating meanwhile, and this
+		// must not put an older, worse one back over it.
+		$stored_score = seating_joint_score($seatingDef, $stored);
+		$best_score = seating_joint_score($seatingDef, $best);
+		$this->log('Score: ' . round($best_score) . '; Target: ' . round($stored_score));
+
+		$improved = ($stored_score - $best_score >= SEATING_SCORE_MIN_IMPROVEMENT) &&
+			seating_is_well_formed($best, $seatingDef->players, $seatingDef->tables, $seatingDef->games);
+		++$players_full_runs;
+		if ($improved)
+		{
+			$this->log('Success!');
+			$best = $seatingDef->renumberByDistribution($best);
+			// The seat numbers are put right on the seating that is about to be stored - see
+			// SeatingNumbersBalancer. Moving players between tables scrambles them, and mending
+			// them is a calculation, not a search.
+			$best = seating_numbers_put_right($seatingDef, $best, 3);
+			Db::exec('seating',
+				'UPDATE seatings SET players_state = "", seating = ?, players_runs = players_runs + 1, players_full_runs = ?, players_score = ?, players_skip_runs = 0'.
+				', numbers_runs = 0, numbers_full_runs = 0, numbers_void_runs = 0, numbers_state = "", numbers_score = ?'.
+				', tables_runs = 0, tables_full_runs = 0, tables_void_runs = 0, tables_state = "", tables_score = ?'.
+				' WHERE hash = ?',
+				json_encode($best), $players_full_runs,
+				$seatingDef->calculatePlayersScore($best),
+				$seatingDef->calculateNumbersScore($best),
+				$seatingDef->calculateTablesScore($best),
+				$this->vars->hash);
+		}
+		else
+		{
+			Db::exec('seating',
+				'UPDATE seatings SET players_state = "", players_runs = players_runs + 1, players_full_runs = ?, players_void_runs = players_void_runs + 1, players_skip_runs = 0'.
+				' WHERE hash = ?', $players_full_runs, $this->vars->hash);
+		}
+		Db::commit();
+
+		unset($this->vars->best);
+		if (isset($this->seatingDef))
+		{
+			unset($this->seatingDef);
+		}
+	}
+
 	function players_task($items_count)
 	{
 		try
@@ -255,6 +371,12 @@ class SeatingOptimization extends Updater
 			$this->seatingDef = new SeatingDef($this->vars->hash);
 		}
 		
+		// Two tables or more: the players and the tables are looked for together.
+		if ($this->seatingDef->tables > 1)
+		{
+			return $this->_joint_task($items_count);
+		}
+
 		// One table means there is no second table to swap against, so the only thing that can
 		// be changed is who sits out which round. See _next_bench_itteration().
 		$single_table = ($this->seatingDef->tables <= 1);
@@ -309,6 +431,7 @@ class SeatingOptimization extends Updater
 	function players_task_start()
 	{
 		$this->vars->hash = null;
+		unset($this->vars->best);
 		$hash = $this->getArg('hash');
 		if ($hash == null)
 		{
@@ -323,7 +446,12 @@ class SeatingOptimization extends Updater
 			list ($this->vars->hash, $state) = $row;
 
 			$this->seatingDef = new SeatingDef($this->vars->hash);
-			if (empty($state))
+			if ($this->seatingDef->tables > 1)
+			{
+				list ($stored_seating) = Db::record('seating', 'SELECT seating FROM seatings WHERE hash = ?', $this->vars->hash);
+				$this->_joint_start($stored_seating);
+			}
+			else if (empty($state))
 			{
 				$this->vars->seating = $this->seatingDef->generateInitialSeating();
 				$this->vars->current_number1 = 0;
@@ -359,6 +487,12 @@ class SeatingOptimization extends Updater
 	{
 		if (is_null($this->vars->hash))
 		{
+			return;
+		}
+
+		if (isset($this->vars->best))
+		{
+			$this->_joint_end();
 			return;
 		}
 		
@@ -445,209 +579,6 @@ class SeatingOptimization extends Updater
 	//-------------------------------------------------------------------------------------------------------
 	// SeatingOptimization.tables
 	//-------------------------------------------------------------------------------------------------------
-	private function _next_tables_itteration()
-	{
-		if ($this->vars->current_round >= count($this->vars->seating))
-		{
-			return false;
-		}
-		
-		if ($this->seatingDef->tables < 2)
-		{
-			return false;
-		}
-		
-		$tables = count($this->vars->seating[$this->vars->current_round]);
-		
-		++$this->vars->current_table2;
-		if ($this->vars->current_table2 < $tables)
-		{
-			return true;
-		}
-		
-		++$this->vars->current_table1;
-		if ($this->vars->current_table1 < $tables - 1)
-		{
-			$this->vars->current_table2 = $this->vars->current_table1 + 1;
-			return true;
-		}
-		$this->vars->current_table1 = 0;
-		$this->vars->current_table2 = 1;
-		
-		do
-		{
-			++$this->vars->current_round;
-		}
-		while ($this->vars->current_round < count($this->vars->seating) && count($this->vars->seating[$this->vars->current_round]) <= 1);
-		
-		return $this->vars->current_round < count($this->vars->seating);
-	}
-	
-	private function _swap_current_tables()
-	{
-		$tmp = $this->vars->seating[$this->vars->current_round][$this->vars->current_table1];
-		$this->vars->seating[$this->vars->current_round][$this->vars->current_table1] = 
-			$this->vars->seating[$this->vars->current_round][$this->vars->current_table2];
-		$this->vars->seating[$this->vars->current_round][$this->vars->current_table2] = $tmp;
-	}
-	
-	private function _shuffle_tables()
-	{
-		foreach ($this->vars->seating as $ri => $round)
-		{
-			$round = (array)$round;
-			shuffle($round);
-			$this->vars->seating[$ri] = $round;
-		}
-	}
-	
-	function tables_task($items_count)
-	{
-		try
-		{
-			return $this->_tables_task($items_count);
-		}
-		catch (\Throwable $e)
-		{
-			$this->_optimization_failed('tables', $e);
-			return 0;
-		}
-	}
-
-	private function _tables_task($items_count)
-	{
-		if (is_null($this->vars->hash) || $this->vars->score <= 0 || $this->itemsProcessed() >= MAX_ITEMS_IN_RUN)
-		{
-			return 0;
-		}
-		
-		if (!isset($this->seatingDef))
-		{
-			$this->seatingDef = new SeatingDef($this->vars->hash);
-		}
-		
-		for ($count = 0; $count < $items_count && $this->_next_tables_itteration(); ++$count)
-		{
-			$score = $this->seatingDef->calculateTablesScore($this->vars->seating);
-			if ($score < $this->vars->score)
-			{
-				// echo $this->vars->score . ' ↠ ' . $score . '<br>';
-				$this->vars->score = $score;
-				$this->vars->current_table1 = 0;
-				$this->vars->current_table2 = 0;
-				$this->vars->current_round = 0;
-			}
-			else
-			{
-				$this->_swap_current_tables();
-			}
-			if (!$this->canDoOneMoreItem())
-			{
-				break;
-			}
-		}
-		return $count;
-	}
-
-	function tables_task_start()
-	{
-		$this->vars->hash = null;
-		$hash = $this->getArg('hash');
-		if ($hash == null)
-		{
-			$query = new DbQuery('SELECT hash, seating, tables_state FROM seatings WHERE tables_full_runs < ' . SEATING_MAX_TABLES_OPTIMIZATIONS . ' AND tables_score > 0 ORDER BY tables_void_runs, tables_runs, hash LIMIT 1');
-		}
-		else
-		{
-			$query = new DbQuery('SELECT hash, seating, tables_state FROM seatings WHERE hash = ?', $hash);
-		}
-		if ($row = $query->next())
-		{
-			list ($this->vars->hash, $seating, $state) = $row;
-
-			$this->seatingDef = new SeatingDef($this->vars->hash);
-			if (empty($state))
-			{
-				$this->vars->seating = reindex_seating(json_decode($seating, true));
-				$this->vars->current_table1 = 0;
-				$this->vars->current_table2 = 0;
-				$this->vars->current_round = 0;
-				$this->_shuffle_tables();
-			}
-			else
-			{
-				$state = json_decode($state);
-				$this->vars->seating = reindex_seating($state->seating);
-				$this->vars->current_table1 = $state->table1;
-				$this->vars->current_table2 = $state->table2;
-				$this->vars->current_round = $state->round;
-			}
-			$this->vars->score = $this->seatingDef->calculateTablesScore($this->vars->seating);
-		}
-		if ($this->vars->hash != null)
-		{
-			$this->important($this->vars->hash);
-		}
-	}
-
-	function tables_task_end()
-	{
-		if (is_null($this->vars->hash))
-		{
-			return;
-		}
-		
-		Db::begin();
-		list ($seating, $tables_full_runs, $score, $tables_skip_runs) = Db::record('seating', 'SELECT seating, tables_full_runs, tables_score, tables_skip_runs FROM seatings WHERE hash = ?', $this->vars->hash);
-		$seating = json_decode($seating);
-
-		$this->log('Score: ' . round($this->vars->score) . '; Target: ' . round($score));
-		$is_full_scan = ($this->vars->current_round >= count($this->vars->seating));
-		if ($is_full_scan)
-		{
-			++$tables_full_runs;
-			$state = '';
-			$this->log('Full scan end.');
-		}
-		else
-		{
-			$state = new stdClass();
-			$state->seating = $this->vars->seating;
-			$state->table1 = $this->vars->current_table1;
-			$state->table2 = $this->vars->current_table2;
-			$state->round = $this->vars->current_round;
-			$state = json_encode($state);
-		}
-
-		$counter_reached = ($tables_skip_runs + 1 >= SEATING_TABLES_SKIP_RUNS);
-		$improved = ($score - $this->vars->score >= SEATING_SCORE_MIN_IMPROVEMENT);
-		$save_seating = ($this->vars->score <= 0) || ($improved && ($is_full_scan || $counter_reached));
-		$reset_counter = $is_full_scan || $counter_reached;
-
-		if ($save_seating)
-		{
-			$this->log('Success!');
-			Db::exec('seating',
-				'UPDATE seatings SET tables_state = ?, seating = ?, tables_runs = tables_runs + 1, tables_full_runs = ?, tables_score = ?, tables_skip_runs = 0, numbers_state = ""'.
-				' WHERE hash = ?', $state, json_encode($this->vars->seating), $tables_full_runs, $this->vars->score, $this->vars->hash);
-		}
-		else
-		{
-			$skip_runs_expr = $reset_counter ? '0' : 'tables_skip_runs + 1';
-			$void_runs_expr = $improved ? '' : ' + 1';
-			Db::exec('seating',
-				'UPDATE seatings SET tables_state = ?, tables_runs = tables_runs + 1, tables_full_runs = ?, tables_void_runs = tables_void_runs' . $void_runs_expr . ', tables_skip_runs = ' . $skip_runs_expr .
-				' WHERE hash = ?', $state, $tables_full_runs, $this->vars->hash);
-		}
-		Db::commit();
-		
-		if (isset($this->seatingDef))
-		{
-			unset($this->seatingDef);
-		}
-		
-	}
-	
 	//-------------------------------------------------------------------------------------------------------
 	// SeatingOptimization.numbers
 	//-------------------------------------------------------------------------------------------------------

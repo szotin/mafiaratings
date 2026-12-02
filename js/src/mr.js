@@ -1501,15 +1501,13 @@ var mr = new function()
 			onDecline);
 	}
 
-	// Players first, because optimizing them resets the tables - so the phase that follows
-	// repairs what it costs, and the run as a whole gives up nothing. The seat numbers are not
-	// a phase: the server puts them right exactly every time it stores a seating, the players
-	// optimizer's included, so there is nothing left for a run of their own to find.
+	// One search does it all: who plays with whom and at which table are looked for together
+	// (the server's players task - see SeatingAnnealer in include/seating.php), and the seat
+	// numbers are worked out exactly every time a seating is stored. There used to be three
+	// phases here, one for each measure, each mending what the one before it had cost.
 	this.optimizeSeatingFully = function(hash, applyToEventId)
 	{
-		runOptimization(
-			[{ task: 'players', passes: 100 },
-			 { task: 'tables',  passes: 100 }], hash, applyToEventId);
+		runOptimization([{ task: 'players', passes: 100 }], hash, applyToEventId);
 	}
 
 	function runOptimization(phases, hash, applyToEventId)
@@ -1531,8 +1529,16 @@ var mr = new function()
 				'<div id="opt-dlg-fill" style="position:absolute;left:0;top:0;height:100%;width:0%;background:#7799aa;opacity:0.55;"></div>' +
 				'<b id="opt-dlg-step" style="position:absolute;left:0;top:0;width:100%;text-align:center;">0 / ' + maxPasses + '</b>' +
 			'</div>' +
-			'<div id="opt-dlg-found" style="margin-top:8px;">' + L.found.replace('[0]', 0) + '</div>' +
-			'<div id="opt-dlg-cost" style="margin-top:8px;color:#a60;"></div>';
+			'<div id="opt-dlg-found" style="margin-top:8px;">' + L.found.replace('[0]', 0) + '</div>';
+
+		// What the server is asked to run for a measure. The tables have no search of their own
+		// any more: they are bettered by the one that looks for the players and the tables
+		// together, which the server calls players. The bar, its percentage and the title of
+		// this dialog stay about the tables - that is what the user pressed the button under.
+		function serverTask(t)
+		{
+			return t == 'tables' ? 'players' : t;
+		}
 
 		// Name what is being optimized, falling back to the generic title when there is no task
 		// to name - the "we found a similar seating" warning optimizes without one.
@@ -1572,14 +1578,6 @@ var mr = new function()
 			state.finished = true;
 			show();
 			$('#opt-dlg-msg').text(message);
-			// What this run cost the other measures, said once it is known that it cost
-			// anything: the other two are only reset when a better seating was actually stored,
-			// so a run that found nothing has taken nothing away and has nothing to warn about.
-			// Only a single-phase run can cost anything. A full run optimizes the players first
-			// precisely so the phases after it put back what that costs, so there is nothing to
-			// warn about at the end of one.
-			var cost = (L.costs && phases.length == 1 && state.improvements > 0) ? L.costs[task] : null;
-			if (cost) { $('#opt-dlg-cost').text(cost); }
 
 			// A better seating is of no use to the tournament while it sits in the seatings
 			// table: the event holds its own copy, and that is what the pages show and what the
@@ -1670,7 +1668,7 @@ var mr = new function()
 
 			$.ajax({
 				url: 'seating_optimization.php',
-				data: { task: task, hash: hash, time: sliceSeconds, runs: 1 },
+				data: { task: serverTask(task), hash: hash, time: sliceSeconds, runs: 1 },
 				timeout: (sliceSeconds + 30) * 1000,
 				complete: function()
 				{

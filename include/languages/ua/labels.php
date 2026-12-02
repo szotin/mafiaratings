@@ -2330,7 +2330,6 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
-'Optimizing the players resets the tables optimization. You will have to run it again afterwards.' => 'Оптимізація за гравцями скидає оптимізацію за столами. Її доведеться запустити заново.', // include/seating.php
 );
 
 return $labelMenu;

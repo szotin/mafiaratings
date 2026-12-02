@@ -5,7 +5,6 @@ require_once __DIR__ . '/json.php';
 
 define('SEATING_MAX_PLAYERS_OPTIMIZATIONS', 1000000);
 define('SEATING_MAX_NUMBERS_OPTIMIZATIONS', 1000000);
-define('SEATING_MAX_TABLES_OPTIMIZATIONS', 1000);
 
 define('PAIR_POLICY_SEPARATE', 0);
 define('PAIR_POLICY_AVOID', 1);
@@ -295,29 +294,6 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 // own. It does two jobs: with $has_better_version it offers to pull the improved canonical
 // seating into the event, and otherwise it lets an optimization run that finds something better
 // put the result into the event straight away.
-// What optimizing one measure costs the others, so it can be said before the button is pressed
-// rather than discovered afterwards.
-//
-// Only the players optimizer takes anything away. Its move exchanges two players sitting at
-// different tables, which changes both who sits at which table and who holds which seat number,
-// The seat numbers cost nothing to put back - players_task_end balances them exactly as it
-// saves, see SeatingNumbersBalancer - so what is lost is the tables optimization, which it resets.
-//
-// The other two do not disturb each other. The tables optimizer exchanges two whole tables
-// within a round, so every player keeps the seat number they had; the numbers optimizer
-// exchanges two players at one table, so every player keeps the table they were at. Each clears
-// the other's saved cursor, but that is only a place to resume from - the score it had earned
-// still holds. Measured on a real seating: after a tables move the numbers score stayed at
-// 80.0, and after a numbers move the tables score stayed at 128.0.
-function seating_optimization_cost($task)
-{
-	if ($task == 'players')
-	{
-		return get_label('Optimizing the players resets the tables optimization. You will have to run it again afterwards.');
-	}
-	return '';
-}
-
 function show_seating_quality_bar($percent, $task, $hash, $can_optimize, $note = '', $event_id = null, $has_better_version = false)
 {
 	$pct = round($percent);
@@ -380,9 +356,7 @@ function show_seating_optimizer_labels()
 	echo 'close: ' . json_encode(get_label('Close')) . ',';
 	echo 'applying: ' . json_encode(get_label('Applying the new seating to the tournament...')) . ',';
 	echo 'applied: ' . json_encode(get_label('Done. The new seating is now used by the tournament.')) . ',';
-	echo 'applyFailed: ' . json_encode(get_label('The seating was improved, but applying it to the tournament failed.')) . ',';
-	// Only the players optimizer costs anything; the others get nothing to say.
-	echo 'costs: {players: ' . json_encode(seating_optimization_cost('players')) . '}';
+	echo 'applyFailed: ' . json_encode(get_label('The seating was improved, but applying it to the tournament failed.'));
 	echo '};</script>';
 }
 
@@ -2030,6 +2004,45 @@ class SeatingDef
 	}
 	
 	// returning 0 means we have found a perfect seating. There is no need to optimize it any more
+	// How often every pair is meant to meet and how much a miss is worth, as two tables
+	// indexed by both players: exactly what calculatePlayersScore() measures against, laid out
+	// so that a search can say what one exchange changes without scoring the whole seating
+	// again. A pair under a restriction is meant never to meet, and a miss there weighs a
+	// hundred times an ordinary one - the "times ten" of the score, squared with the rest.
+	function pairTargets()
+	{
+		$def_expectation = $this->games * 9 / ($this->players - 1);
+		$this->_createPlayersExpectations(null);
+		$E = array_fill(0, $this->players, array_fill(0, $this->players, $def_expectation));
+		$W = array_fill(0, $this->players, array_fill(0, $this->players, 1));
+		for ($p1 = 0; $p1 < $this->players; ++$p1)
+		{
+			if (!array_key_exists($p1, $this->playersExpectations))
+			{
+				continue;
+			}
+			$expectation = $this->playersExpectations[$p1];
+			for ($p2 = $p1 + 1; $p2 < $this->players; ++$p2)
+			{
+				if (array_key_exists($p2, $expectation->players))
+				{
+					$e = $expectation->players[$p2];
+					$w = 100;
+				}
+				else
+				{
+					$e = isset($expectation->def) ? $expectation->def : $def_expectation;
+					$w = 1;
+				}
+				$E[$p1][$p2] = $e;
+				$E[$p2][$p1] = $e;
+				$W[$p1][$p2] = $w;
+				$W[$p2][$p1] = $w;
+			}
+		}
+		return array($E, $W);
+	}
+
 	function calculatePlayersScore($seating)
 	{
 		$def_expectation = $this->games * 9 / ($this->players - 1);
@@ -4280,6 +4293,433 @@ function seating_numbers_put_right($seatingDef, $seating, $seconds = 1)
 		Exc::log($e);
 	}
 	return $seating;
+}
+
+//-------------------------------------------------------------------------------------------------------
+// Who plays with whom and at which table, looked for together.
+//
+// These used to be two searches. One exchanged two players of a game and kept the exchange when
+// the PvP score fell; the other, afterwards, moved whole tables about within a game to even out
+// how often each player sits at each. The second had next to nothing to work with, and not by
+// accident: a seating in which every pair meets equally often is one whose games split the
+// players independently of each other, and for such a seating the imbalance at the tables comes
+// out the same whichever way the tables are arranged. With two tables it is exactly the same -
+// every one of the arrangements of 20_2_10 scores 100. The better the PvP, the more firmly the
+// tables are stuck at what chance would give.
+//
+// So the only way to better tables is to pay for them in PvP, and that has to be one search with
+// one score: PvP plus the tables score times a weight. A little PvP buys a great deal - at a
+// weight of 1 a seating gives up a point or two of the hundred and its tables go from about 80
+// to about 95, which is the difference between a player sitting at one table six times and at
+// another never, and every player sitting at every table two to four times.
+//
+// It is annealed rather than climbed. A climb keeps only exchanges that help and stops where no
+// single one does, well short of the best - the old PvP search left seatings that this one
+// betters in seconds. Annealing also takes exchanges that hurt, often at first and less and less
+// as it cools, so it gets off the ledges a climb stops on. The best seating met on the way is
+// the one kept, so a run never ends with something worse than it began with.
+//
+// Three moves: two players of one game change tables; two tables of one game change places;
+// and, where there are more players than seats in a game, a player of one game changes with a
+// player of another - each sitting the other's game out - which is the only move that changes
+// who plays when.
+//-------------------------------------------------------------------------------------------------------
+
+// What the tables are worth against the PvP. 1 is what was chosen after looking at what each
+// weight costs; see the comment above.
+define('SEATING_TABLES_WEIGHT', 1);
+
+// The weight for one shape of seating. Twenty players at two tables are left to their PvP: there
+// the trade is not gradual - nothing at all until the tables are perfect, and then six points of
+// PvP at once - and it was decided not to make it. One table has nothing to balance.
+function seating_tables_weight($players, $tables)
+{
+	if ($tables < 2)
+	{
+		return 0;
+	}
+	if ($tables == 2 && $players == 20)
+	{
+		return 0;
+	}
+	return SEATING_TABLES_WEIGHT;
+}
+
+class SeatingAnnealer
+{
+	const T_START = 1.5;
+	const T_END = 0.02;
+
+	private $players;
+	private $tables;
+	private $weight;
+	private $E;                  // E[a][b] - how often the pair is meant to meet
+	private $W;                  // W[a][b] - how much a miss is worth; restricted pairs weigh more
+	private $seating;
+	private $M = array();        // M[a][b] - how often they meet now
+	private $C = array();        // C[player][table] - how often he sits there
+	private $plays = array();    // plays[round][player] = true
+	private $short = array();    // the rounds that some players sit out - where the third move applies
+	private $cost = 0;           // of the seating as it stands, by this class's own count
+	private $best;
+	private $best_cost;
+
+	// $targets is SeatingDef::pairTargets() - the same expectations calculatePlayersScore()
+	// measures against, so that what is searched for is what is scored.
+	function __construct($seating, $players, $tables, $targets, $weight)
+	{
+		$this->players = $players;
+		$this->tables = $tables;
+		$this->weight = $weight;
+		list($this->E, $this->W) = $targets;
+		$this->seating = $seating;
+
+		$this->M = array_fill(0, $players, array_fill(0, $players, 0));
+		$this->C = array_fill(0, $players, array_fill(0, max($tables, 1), 0));
+		foreach ($seating as $r => $round)
+		{
+			$this->plays[$r] = array();
+			foreach ($round as $t => $table)
+			{
+				foreach ($table as $a)
+				{
+					$this->plays[$r][$a] = true;
+					++$this->C[$a][$t];
+					foreach ($table as $b)
+					{
+						if ($a != $b)
+						{
+							++$this->M[$a][$b];
+						}
+					}
+				}
+			}
+			if (count($this->plays[$r]) < $players)
+			{
+				$this->short[] = $r;
+			}
+		}
+
+		$this->cost = $this->fullCost();
+		$this->best = $seating;
+		$this->best_cost = $this->cost;
+	}
+
+	// The whole score from scratch: what the moves keep count of in steps. The constant part of
+	// the tables score is left out - it does not depend on the seating.
+	private function fullCost()
+	{
+		$cost = 0;
+		for ($a = 0; $a < $this->players; ++$a)
+		{
+			for ($b = $a + 1; $b < $this->players; ++$b)
+			{
+				$d = $this->M[$a][$b] - $this->E[$a][$b];
+				$cost += $this->W[$a][$b] * $d * $d;
+			}
+			if ($this->weight > 0)
+			{
+				foreach ($this->C[$a] as $c)
+				{
+					$cost += $this->weight * $c * $c;
+				}
+			}
+		}
+		return $cost;
+	}
+
+	function getBest()
+	{
+		return $this->best;
+	}
+
+	function getBestCost()
+	{
+		return $this->best_cost;
+	}
+
+	function getSeating()
+	{
+		return $this->seating;
+	}
+
+	// What it changes to have $a meet $u once more ($step = 1) or once less (-1).
+	private function meet($a, $u, $step)
+	{
+		$d = $this->M[$a][$u] - $this->E[$a][$u];
+		return $this->W[$a][$u] * (2 * $step * $d + 1);
+	}
+
+	// $moves moves at one temperature. Returns how many of them were taken.
+	function run($moves, $temp)
+	{
+		$rounds = count($this->seating);
+		$taken = 0;
+		$has_short = !empty($this->short);
+		for ($i = 0; $i < $moves; ++$i)
+		{
+			$kind = mt_rand(0, 19);
+			if ($has_short && $kind < 4)
+			{
+				$taken += $this->moveBetweenRounds($temp) ? 1 : 0;
+			}
+			else if ($kind == 19 && $this->weight > 0)
+			{
+				$taken += $this->moveTables($rounds, $temp) ? 1 : 0;
+			}
+			else
+			{
+				$taken += $this->movePlayers($rounds, $temp) ? 1 : 0;
+			}
+			if ($this->cost < $this->best_cost - 0.000001)
+			{
+				$this->best_cost = $this->cost;
+				$this->best = $this->seating;
+			}
+		}
+		return $taken;
+	}
+
+	private function accept($delta, $temp)
+	{
+		return $delta <= 0 || mt_rand() / mt_getrandmax() < exp(-$delta / $temp);
+	}
+
+	// Two players of one game change tables.
+	private function movePlayers($rounds, $temp)
+	{
+		$r = mt_rand(0, $rounds - 1);
+		$n = count($this->seating[$r]);
+		if ($n < 2)
+		{
+			return false;
+		}
+		$x = mt_rand(0, $n - 1);
+		$y = mt_rand(0, $n - 2);
+		if ($y >= $x)
+		{
+			++$y;
+		}
+		$i = mt_rand(0, 9);
+		$j = mt_rand(0, 9);
+		$tx = $this->seating[$r][$x];
+		$ty = $this->seating[$r][$y];
+		$a = $tx[$i];
+		$b = $ty[$j];
+
+		$delta = 0;
+		foreach ($tx as $u)
+		{
+			if ($u != $a)
+			{
+				$delta += $this->meet($a, $u, -1) + $this->meet($b, $u, 1);
+			}
+		}
+		foreach ($ty as $u)
+		{
+			if ($u != $b)
+			{
+				$delta += $this->meet($b, $u, -1) + $this->meet($a, $u, 1);
+			}
+		}
+		if ($this->weight > 0)
+		{
+			$delta += $this->weight * 2 * (2 - $this->C[$a][$x] + $this->C[$a][$y] - $this->C[$b][$y] + $this->C[$b][$x]);
+		}
+		if (!$this->accept($delta, $temp))
+		{
+			return false;
+		}
+
+		foreach ($tx as $u)
+		{
+			if ($u != $a)
+			{
+				--$this->M[$a][$u]; --$this->M[$u][$a];
+				++$this->M[$b][$u]; ++$this->M[$u][$b];
+			}
+		}
+		foreach ($ty as $u)
+		{
+			if ($u != $b)
+			{
+				--$this->M[$b][$u]; --$this->M[$u][$b];
+				++$this->M[$a][$u]; ++$this->M[$u][$a];
+			}
+		}
+		--$this->C[$a][$x]; ++$this->C[$a][$y];
+		--$this->C[$b][$y]; ++$this->C[$b][$x];
+		$this->seating[$r][$x][$i] = $b;
+		$this->seating[$r][$y][$j] = $a;
+		$this->cost += $delta;
+		return true;
+	}
+
+	// Two tables of one game change places. Nobody meets anybody else for it; only where they
+	// sit changes.
+	private function moveTables($rounds, $temp)
+	{
+		$r = mt_rand(0, $rounds - 1);
+		$n = count($this->seating[$r]);
+		if ($n < 2)
+		{
+			return false;
+		}
+		$x = mt_rand(0, $n - 1);
+		$y = mt_rand(0, $n - 2);
+		if ($y >= $x)
+		{
+			++$y;
+		}
+		$tx = $this->seating[$r][$x];
+		$ty = $this->seating[$r][$y];
+
+		$delta = 0;
+		foreach ($tx as $p)
+		{
+			$delta += 2 * ($this->C[$p][$y] - $this->C[$p][$x] + 1);
+		}
+		foreach ($ty as $p)
+		{
+			$delta += 2 * ($this->C[$p][$x] - $this->C[$p][$y] + 1);
+		}
+		$delta *= $this->weight;
+		if (!$this->accept($delta, $temp))
+		{
+			return false;
+		}
+
+		foreach ($tx as $p)
+		{
+			--$this->C[$p][$x]; ++$this->C[$p][$y];
+		}
+		foreach ($ty as $p)
+		{
+			--$this->C[$p][$y]; ++$this->C[$p][$x];
+		}
+		$this->seating[$r][$x] = $ty;
+		$this->seating[$r][$y] = $tx;
+		$this->cost += $delta;
+		return true;
+	}
+
+	// A player of one game changes with a player of another, each of them sitting the other's
+	// game out. Both still play as many games as before. Only between games that somebody sits
+	// out, and only for two players who are not in each other's game already.
+	private function moveBetweenRounds($temp)
+	{
+		$n = count($this->short);
+		if ($n < 1 || count($this->seating) < 2)
+		{
+			return false;
+		}
+		$r1 = $this->short[mt_rand(0, $n - 1)];
+		$r2 = mt_rand(0, count($this->seating) - 1);
+		if ($r1 == $r2)
+		{
+			return false;
+		}
+		$n1 = count($this->seating[$r1]);
+		$n2 = count($this->seating[$r2]);
+		if ($n1 < 1 || $n2 < 1)
+		{
+			return false;
+		}
+		$x = mt_rand(0, $n1 - 1);
+		$y = mt_rand(0, $n2 - 1);
+		$i = mt_rand(0, 9);
+		$j = mt_rand(0, 9);
+		$tx = $this->seating[$r1][$x];
+		$ty = $this->seating[$r2][$y];
+		$a = $tx[$i];
+		$b = $ty[$j];
+		if ($a == $b || isset($this->plays[$r2][$a]) || isset($this->plays[$r1][$b]))
+		{
+			return false;
+		}
+
+		// Somebody who sits at both tables - they are tables of different games - loses one
+		// meeting with each of the two and gains it back, so he is left out of the count
+		// altogether. Counted from each table by itself he would be charged for a change
+		// that does not happen.
+		$in_x = array_flip($tx);
+		$in_y = array_flip($ty);
+
+		$delta = 0;
+		foreach ($tx as $u)
+		{
+			if ($u != $a && !isset($in_y[$u]))
+			{
+				$delta += $this->meet($a, $u, -1) + $this->meet($b, $u, 1);
+			}
+		}
+		foreach ($ty as $u)
+		{
+			if ($u != $b && !isset($in_x[$u]))
+			{
+				$delta += $this->meet($b, $u, -1) + $this->meet($a, $u, 1);
+			}
+		}
+		if ($this->weight > 0 && $x != $y)
+		{
+			$delta += $this->weight * 2 * (2 - $this->C[$a][$x] + $this->C[$a][$y] - $this->C[$b][$y] + $this->C[$b][$x]);
+		}
+		if (!$this->accept($delta, $temp))
+		{
+			return false;
+		}
+
+		foreach ($tx as $u)
+		{
+			if ($u != $a && !isset($in_y[$u]))
+			{
+				--$this->M[$a][$u]; --$this->M[$u][$a];
+				++$this->M[$b][$u]; ++$this->M[$u][$b];
+			}
+		}
+		foreach ($ty as $u)
+		{
+			if ($u != $b && !isset($in_x[$u]))
+			{
+				--$this->M[$b][$u]; --$this->M[$u][$b];
+				++$this->M[$a][$u]; ++$this->M[$u][$a];
+			}
+		}
+		if ($x != $y)
+		{
+			--$this->C[$a][$x]; ++$this->C[$a][$y];
+			--$this->C[$b][$y]; ++$this->C[$b][$x];
+		}
+		unset($this->plays[$r1][$a]);
+		$this->plays[$r1][$b] = true;
+		unset($this->plays[$r2][$b]);
+		$this->plays[$r2][$a] = true;
+		$this->seating[$r1][$x][$i] = $b;
+		$this->seating[$r2][$y][$j] = $a;
+		$this->cost += $delta;
+		return true;
+	}
+
+	// The temperature at a point of the run, 0 at its start to 1 at its end: hot enough at first
+	// to take most exchanges that cost a point or two, cold enough at last to take none.
+	static function temperature($progress)
+	{
+		$progress = min(max($progress, 0), 1);
+		return self::T_START * pow(self::T_END / self::T_START, $progress);
+	}
+}
+
+// What a seating scores with both measures in one number, by the real scoring - the one the
+// pages show. This is what decides whether a seating the annealer found is kept.
+function seating_joint_score($seatingDef, $seating)
+{
+	$weight = seating_tables_weight($seatingDef->players, $seatingDef->tables);
+	$score = $seatingDef->calculatePlayersScore($seating);
+	if ($weight > 0)
+	{
+		$score += $weight * $seatingDef->calculateTablesScore($seating);
+	}
+	return $score;
 }
 
 ?>

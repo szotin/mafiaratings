@@ -393,7 +393,14 @@ class Updater
 			{
 				$this->task = trim(fread($file, filesize($this->taskFilename)));
 				fclose($file);
-				if ($this->task != '')
+				// The file names the task a run stopped in, and the script may have lost that
+				// task since - one taken out of it between two runs. Called anyway it is a call
+				// to a method that is not there, which is an Error rather than an Exception and
+				// gets past the catch in run(); and since the file is only rewritten by a run
+				// that gets further than this, every run after would die the same way until
+				// somebody deleted the file by hand. Such a task is forgotten and the next one
+				// taken.
+				if ($this->task != '' && method_exists($this, $this->task . '_task'))
 				{
 					$this->onTaskStart(false);
 					return $this->task;
