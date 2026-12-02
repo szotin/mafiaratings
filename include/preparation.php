@@ -348,20 +348,17 @@ trait PreparationTabs
 
 			if (!is_null($stored_hash))
 			{
-				$srow = (new DbQuery(
-					'SELECT players_runs, players_void_runs, tables_runs, tables_void_runs, numbers_runs, numbers_void_runs FROM seatings WHERE hash = ?',
-					$stored_hash))->next();
-				if ($srow)
+				$version = seating_version($stored_hash);
+				if (!is_null($version))
 				{
-					list($pr, $pvr, $tr, $tvr, $nr, $nvr) = $srow;
-					$current_version = ($pr - $pvr) . '.' . ($tr - $tvr) . '.' . ($nr - $nvr);
+					$current_version = $version->version;
 					// Any version other than the one this round took is an improvement to offer. It
 					// used to wait for the numbers optimizer to have run as well - a seating fresh
 					// from the players optimizer had its seat numbers in a heap, and was not worth
 					// taking until they were mended. They are put right as the seating is stored
 					// now, so there is nothing to wait for; and waiting for a run that no longer
 					// has anything to do would mean never offering at all.
-					$has_improved = !$is_manual && !is_null($stored_version) && $stored_version !== $current_version;
+					$has_improved = !$is_manual && !is_null($stored_version) && !seating_version_is_current($stored_version, $version);
 				}
 			}
 		}

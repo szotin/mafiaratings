@@ -15,7 +15,8 @@ define('VIEW_TOURNAMENTS',   5);
 // is in the address of the page, and shifting them would turn everybody's links into views they
 // never meant.
 define('VIEW_PVP_MATRIX',    6);
-define('VIEW_COUNT',         7);
+define('VIEW_NEIGHBOURS',    7);
+define('VIEW_COUNT',         8);
 
 class Page extends GeneralPageBase
 {
@@ -179,9 +180,9 @@ class Page extends GeneralPageBase
 		}
 	}
 
-	private function showOptLevelBar($percent, $task)
+	private function showOptLevelBar($percent, $task, $note = '')
 	{
-		show_seating_quality_bar($percent, $task, $this->hash, $this->can_optimize);
+		show_seating_quality_bar($percent, $task, $this->hash, $this->can_optimize, $note);
 	}
 
 	// Which tournaments this seating is in use by - a rough measure of how much it is wanted.
@@ -330,9 +331,23 @@ class Page extends GeneralPageBase
 	// The matrix of this seating: who sits with whom and how often, drawn by SeatingMatrix - the
 	// same one seating_matrix.php shows the whole width of the window. This seating knows no
 	// people, so the axes carry the place numbers, the very ones this page writes as player_N.
-	private function showPvpMatrix()
+	//
+	// Asked for the neighbours it is the other matrix, of who sits next to whom, under the bar of
+	// the mixing: the same players down the left and across the top, and in every square the games
+	// the pair sits side by side.
+	private function showPvpMatrix($neighbours = false)
 	{
-		if (!is_null($this->players_pct)) $this->showOptLevelBar($this->players_pct, 'players');
+		if ($neighbours)
+		{
+			if (!is_null($this->mixing_pct))
+			{
+				$this->showOptLevelBar($this->mixing_pct, 'mixing');
+			}
+		}
+		else if (!is_null($this->players_pct))
+		{
+			$this->showOptLevelBar($this->players_pct, 'players');
+		}
 
 		// The tables here are held the other way round - [table][game] - and the matrix reads a
 		// seating as its games. Place 0 is a player like any other, and 0 means nobody to the
@@ -360,7 +375,7 @@ class Page extends GeneralPageBase
 			$rounds[] = $round;
 		}
 
-		$matrix = new SeatingMatrix($rounds, $names, true);
+		$matrix = new SeatingMatrix($rounds, $names, true, $neighbours);
 		$matrix->show();
 	}
 
@@ -657,7 +672,7 @@ class Page extends GeneralPageBase
 			$restrictions_html = ($restrictions_html === '' || is_null($restrictions_html))
 				? $teams_note : $teams_note . ', ' . $restrictions_html;
 		}
-		$version = ($pr - $pvr) . '.' . ($tr - $tvr) . '.' . ($nr - $nvr);
+		$version = seating_version_string($pr, $pvr, $nr, $nvr);
 		echo '<p style="display:flex;justify-content:space-between;align-items:center;">';
 		echo '<span>' . get_label('Players') . ': <b>' . $players . '</b> &nbsp; ';
 		echo get_label('Tables') . ': <b>' . $tables . '</b> &nbsp; ';
@@ -683,6 +698,9 @@ class Page extends GeneralPageBase
 		$this->players_pct = $quality->players;
 		$this->numbers_pct = $quality->numbers;
 		$this->tables_pct  = $quality->tables;
+		// The mixing is read off the seating itself: what it is measured against - what chance
+		// would give this very arrangement of tables - is not a number that can be kept beside it.
+		$this->mixing_pct = seating_mixing(reindex_seating($seating_data))->percent;
 
 		// Highlight selector.
 		$hlt = $this->highlight;
@@ -703,6 +721,7 @@ class Page extends GeneralPageBase
 		echo '<button' . ($view == VIEW_PVP_MATRIX   ? ' class="active"' : '') . ' onclick="goTo({view:' . VIEW_PVP_MATRIX   . $hlt_param . '})">' . get_label('PvP matrix')       . '</button>';
 		echo '<button' . ($view == VIEW_PVP_STATS    ? ' class="active"' : '') . ' onclick="goTo({view:' . VIEW_PVP_STATS    . $hlt_param . '})">' . get_label('PvP stats')        . '</button>';
 		echo '<button' . ($view == VIEW_NUMBERS_STATS ? ' class="active"' : '') . ' onclick="goTo({view:' . VIEW_NUMBERS_STATS . $hlt_param . '})">' . get_label('By numbers stats') . '</button>';
+		echo '<button' . ($view == VIEW_NEIGHBOURS    ? ' class="active"' : '') . ' onclick="goTo({view:' . VIEW_NEIGHBOURS    . $hlt_param . '})">' . get_label('Neighbours matrix') . '</button>';
 		echo '<button' . ($view == VIEW_TOURNAMENTS   ? ' class="active"' : '') . ' onclick="goTo({view:' . VIEW_TOURNAMENTS   . $hlt_param . '})">' . get_label('Tournaments')      . '</button>';
 		echo '</div>';
 
@@ -725,6 +744,9 @@ class Page extends GeneralPageBase
 			break;
 		case VIEW_NUMBERS_STATS:
 			$this->showNumbersStats();
+			break;
+		case VIEW_NEIGHBOURS:
+			$this->showPvpMatrix(true);
 			break;
 		case VIEW_TOURNAMENTS:
 			$this->showTournaments();

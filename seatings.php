@@ -57,7 +57,7 @@ class Page extends GeneralPageBase
 		list($count) = Db::record(get_label('seating'), 'SELECT count(*)', $condition);
 
 		$seatings = array();
-		$query = new DbQuery('SELECT hash, players_score, numbers_score, tables_score', $condition);
+		$query = new DbQuery('SELECT hash, players_score, numbers_score, tables_score, seating', $condition);
 		// By players, then tables, then games per player - as numbers, which is not what
 		// ordering by the hash gives: as text "10_1_10" comes before "10_1_2". The hash itself
 		// breaks the remaining ties so that paging through the list is stable.
@@ -69,7 +69,7 @@ class Page extends GeneralPageBase
 			' LIMIT ' . ((int)$_page * PAGE_SIZE) . ', ' . PAGE_SIZE);
 		while ($row = $query->next())
 		{
-			list ($hash, $players_score, $numbers_score, $tables_score) = $row;
+			list ($hash, $players_score, $numbers_score, $tables_score, $seating_json) = $row;
 			$parts = explode('_', $hash);
 			if (count($parts) < 3)
 			{
@@ -106,6 +106,9 @@ class Page extends GeneralPageBase
 			$seating->players_opt_level = $pct($quality->players);
 			$seating->numbers_opt_level = $pct($quality->numbers);
 			$seating->tables_opt_level  = $pct($quality->tables);
+			// Read off the seating itself, which is why the seating is asked for above - see
+			// seating_mixing() in include/seating.php.
+			$seating->mixing_opt_level  = $pct(seating_mixing(reindex_seating(json_decode($seating_json, true)))->percent);
 			$seatings[] = $seating;
 		}
 
@@ -124,6 +127,7 @@ class Page extends GeneralPageBase
 		echo '<td width="70" align="center"><b>' . get_label('Players opt level') . '</b></td>';
 		echo '<td width="70" align="center"><b>' . get_label('Numbers opt level') . '</b></td>';
 		echo '<td width="70" align="center"><b>' . get_label('Tables opt level') . '</b></td>';
+		echo '<td width="70" align="center"><b>' . get_label('Neighbours opt level') . '</b></td>';
 		echo '</tr>';
 
 		$is_admin = is_permitted(PERMISSION_ADMIN);
@@ -148,6 +152,7 @@ class Page extends GeneralPageBase
 			echo '<td align="center">' . $seating->players_opt_level . '</td>';
 			echo '<td align="center">' . $seating->numbers_opt_level . '</td>';
 			echo '<td align="center">' . $seating->tables_opt_level . '</td>';
+			echo '<td align="center">' . $seating->mixing_opt_level . '</td>';
 			echo '</tr>';
 		}
 

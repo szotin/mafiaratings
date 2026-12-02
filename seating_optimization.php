@@ -319,7 +319,7 @@ class SeatingOptimization extends Updater
 			// The seat numbers are put right on the seating that is about to be stored - see
 			// SeatingNumbersBalancer. Moving players between tables scrambles them, and mending
 			// them is a calculation, not a search.
-			$best = seating_numbers_put_right($seatingDef, $best, 3);
+			$best = seating_seats_put_right($seatingDef, $best, 3);
 			Db::exec('seating',
 				'UPDATE seatings SET players_state = "", seating = ?, players_runs = players_runs + 1, players_full_runs = ?, players_score = ?, players_skip_runs = 0'.
 				', numbers_runs = 0, numbers_full_runs = 0, numbers_void_runs = 0, numbers_state = "", numbers_score = ?'.
@@ -551,7 +551,7 @@ class SeatingOptimization extends Updater
 			// no seating is stored with worse numbers than it has to have. The scratch copy
 			// in the state keeps its own order; the numbers do not matter to the players
 			// score it is being optimized by.
-			$stored_seating = seating_numbers_put_right($seatingDef, $this->vars->seating, 3);
+			$stored_seating = seating_seats_put_right($seatingDef, $this->vars->seating, 3);
 			$numbers_score = $seatingDef->calculateNumbersScore($stored_seating);
 			$tables_score = $seatingDef->calculateTablesScore($stored_seating);
 			Db::exec('seating',
@@ -636,6 +636,124 @@ class SeatingOptimization extends Updater
 		}
 	}
 	
+	//-------------------------------------------------------------------------------------------------------
+	// The seats of a seating: its numbers, and who sits next to whom.
+	//
+	// The numbers are worked out exactly (SeatingNumbersBalancer) as a seating is stored, so this
+	// task finds them perfect nearly always, and what it then does is mix the neighbours - see
+	// SeatingMixer in include/seating.php: the seats within every table rearranged so that no two
+	// players sit side by side much more often than chance has it, the numbers left exactly as
+	// they are. That is a search, and a task of it is one annealing, as a task of the players is:
+	// from the stored seating, hot, cooling over MAX_ITEMS_IN_RUN items, the seating it stands on
+	// and the best one it has met carried from run to run in the task's vars.
+	//
+	// When the task ends, the best seating is stored if it is better mixed than the one in the
+	// table and is that seating in everything else - the same players at the same tables in the
+	// same games, the numbers no worse. The stored seating may have been replaced while the task
+	// ran, and a rearrangement of the old one must not be put over the new.
+	//
+	// It is counted as a run of the numbers, and a void one where nothing was found; the second
+	// number of the version of a seating is the runs that were not void - seating_version().
+	//-------------------------------------------------------------------------------------------------------
+	const MIX_MOVES_PER_ITEM = 50;
+
+	private function _mix_start($stored)
+	{
+		$def = $this->seatingDef;
+		$mixer = new SeatingMixer($stored, $def->players, $def->games);
+		if (!$mixer->usable)
+		{
+			return false;
+		}
+		$this->vars->seating = $stored;
+		$this->vars->mix = $stored;
+		// What the search for the numbers reads. It is not run, but its vars are asked after.
+		$this->vars->score = 0;
+		return true;
+	}
+
+	private function _mix_task($items_count)
+	{
+		if (is_null($this->vars->hash) || $this->itemsProcessed() >= MAX_ITEMS_IN_RUN)
+		{
+			return 0;
+		}
+		if (!isset($this->seatingDef))
+		{
+			$this->seatingDef = new SeatingDef($this->vars->hash);
+		}
+		$def = $this->seatingDef;
+		// Made anew each run, as the annealer of the players is: it only has to count again.
+		$mixer = new SeatingMixer(reindex_seating($this->vars->seating), $def->players, $def->games);
+		$best = new SeatingMixer(reindex_seating($this->vars->mix), $def->players, $def->games);
+		if (!$mixer->usable || !$best->usable)
+		{
+			return 0;
+		}
+
+		$done = $this->itemsProcessed();
+		for ($count = 0; $count < $items_count; )
+		{
+			$mixer->run(self::MIX_MOVES_PER_ITEM, SeatingMixer::temperature(($done + $count) / MAX_ITEMS_IN_RUN));
+			++$count;
+			if ($done + $count >= MAX_ITEMS_IN_RUN || !$this->canDoOneMoreItem())
+			{
+				break;
+			}
+		}
+
+		if ($mixer->getBestCost() < $best->getBestCost() - 0.000001)
+		{
+			$this->vars->mix = $mixer->getBest();
+		}
+		$this->vars->seating = $mixer->getSeating();
+		return $count;
+	}
+
+	private function _mix_end()
+	{
+		$def = isset($this->seatingDef) ? $this->seatingDef : new SeatingDef($this->vars->hash);
+
+		Db::begin();
+		list ($seating, $numbers_full_runs) = Db::record('seating', 'SELECT seating, numbers_full_runs FROM seatings WHERE hash = ?', $this->vars->hash);
+		$stored = reindex_seating(json_decode($seating, true));
+		$best = reindex_seating($this->vars->mix);
+
+		$stored_mixing = seating_mixing($stored);
+		$best_mixing = seating_mixing($best);
+		$this->log('Score: ' . round($best_mixing->score, 1) . '; Target: ' . round($stored_mixing->score, 1));
+
+		$numbers_score = $def->calculateNumbersScore($best);
+		// A seating is stored for a point of the bar or more. Storing it moves its version on,
+		// and every round that took it is then offered it again - which reseats the round, and
+		// is not worth doing for a hair.
+		$worth = max(SEATING_SCORE_MIN_IMPROVEMENT, ($stored_mixing->chance - $stored_mixing->least) / 100);
+		$improved = ($stored_mixing->score - $best_mixing->score >= $worth) &&
+			seating_same_tables($stored, $best) &&
+			$numbers_score <= $def->calculateNumbersScore($stored);
+		++$numbers_full_runs;
+		if ($improved)
+		{
+			$this->log('Success!');
+			Db::exec('seating',
+				'UPDATE seatings SET numbers_state = "", seating = ?, numbers_runs = numbers_runs + 1, numbers_full_runs = ?, numbers_score = ?, numbers_skip_runs = 0'.
+				' WHERE hash = ?', json_encode($best), $numbers_full_runs, $numbers_score, $this->vars->hash);
+		}
+		else
+		{
+			Db::exec('seating',
+				'UPDATE seatings SET numbers_state = "", numbers_runs = numbers_runs + 1, numbers_full_runs = ?, numbers_void_runs = numbers_void_runs + 1, numbers_skip_runs = 0'.
+				' WHERE hash = ?', $numbers_full_runs, $this->vars->hash);
+		}
+		Db::commit();
+
+		unset($this->vars->mix);
+		if (isset($this->seatingDef))
+		{
+			unset($this->seatingDef);
+		}
+	}
+
 	function numbers_task($items_count)
 	{
 		try
@@ -651,6 +769,11 @@ class SeatingOptimization extends Updater
 
 	private function _numbers_task($items_count)
 	{
+		if (isset($this->vars->mix))
+		{
+			return $this->_mix_task($items_count);
+		}
+
 		if (is_null($this->vars->hash) || $this->vars->score <= 0 || $this->itemsProcessed() >= MAX_ITEMS_IN_RUN)
 		{
 			return 0;
@@ -689,10 +812,14 @@ class SeatingOptimization extends Updater
 	function numbers_task_start()
 	{
 		$this->vars->hash = null;
+		unset($this->vars->mix);
 		$hash = $this->getArg('hash');
 		if ($hash == null)
 		{
-			$query = new DbQuery('SELECT hash, seating, numbers_state FROM seatings WHERE numbers_full_runs < ' . SEATING_MAX_NUMBERS_OPTIMIZATIONS . ' AND numbers_score > 0 AND tables_state = "" ORDER BY numbers_void_runs, numbers_runs, hash LIMIT 1');
+			// Every seating has its turn, the ones least gone over first: one whose numbers are
+			// perfect still has its neighbours to mix. It used to be only the seatings with numbers
+			// left to mend, which is next to none now that they are worked out exactly.
+			$query = new DbQuery('SELECT hash, seating, numbers_state FROM seatings WHERE numbers_full_runs < ' . SEATING_MAX_NUMBERS_OPTIMIZATIONS . ' ORDER BY numbers_void_runs, numbers_runs, hash LIMIT 1');
 		}
 		else
 		{
@@ -718,10 +845,20 @@ class SeatingOptimization extends Updater
 				$stored_score = $this->seatingDef->calculateNumbersScore($stored);
 				if ($stored_score <= 0)
 				{
-					// Asked for by name and perfect already. There is nothing to do, and nothing
-					// is written - the search used to shuffle such a seating and climb for the
-					// whole of its time towards a score it could only fail to beat.
-					$this->log($this->vars->hash . ': the numbers are perfect already.');
+					// The numbers are perfect, as they nearly always are - they are worked out as
+					// a seating is stored. What is left to do with its seats is to mix the
+					// neighbours, and that is a search: see _mix_task().
+					if ($this->_mix_start($stored))
+					{
+						$this->important($this->vars->hash . ': the neighbours');
+						return;
+					}
+					// Nothing to mix either - a single game, or a seating the mixer cannot read. It
+					// has had its turn all the same, or it would be the first in the queue for ever.
+					$this->log($this->vars->hash . ': the numbers are perfect and there is nothing to mix.');
+					Db::exec('seating',
+						'UPDATE seatings SET numbers_state = "", numbers_runs = numbers_runs + 1, numbers_void_runs = numbers_void_runs + 1 WHERE hash = ?',
+						$this->vars->hash);
 					$this->vars->hash = null;
 					unset($this->seatingDef);
 					return;
@@ -781,6 +918,12 @@ class SeatingOptimization extends Updater
 	{
 		if (is_null($this->vars->hash))
 		{
+			return;
+		}
+
+		if (isset($this->vars->mix))
+		{
+			$this->_mix_end();
 			return;
 		}
 		

@@ -14,6 +14,12 @@ require_once __DIR__ . '/seating.php';
 // Both halves live here because three pages and two views are painted the same way: the PvP matrix
 // of a tournament's seating and of a stored one, seating_matrix.php, and the numbers stats of both
 // seating pages.
+//
+// The matrix has a second subject: who sits next to whom. There a square holds the games a pair
+// sits side by side, and what it owes is not the same for every pair - two ninths of the games
+// those two share a table - so the colour is how many whole games the pair is over or under its
+// own share, white within one game of it. A pair that never shares a table has no square to
+// speak of, and gets a grey one.
 //-------------------------------------------------------------------------------------------------------
 
 // The scale: what is white, how far from it the colours go, and the colour of any one value.
@@ -89,7 +95,8 @@ class SeatingHeat
 }
 
 // Who sits with whom, and how often, as a square: the players of a seating down the left and
-// across the top, and in every square the number of games that pair plays at the same table.
+// across the top, and in every square the number of games that pair plays at the same table -
+// or, asked for the neighbours, the number of games the pair sits side by side.
 class SeatingMatrix
 {
 	public $players = 0;
@@ -102,14 +109,18 @@ class SeatingMatrix
 	private $counts = array();  // counts[a][b] - how often they meet
 	private $by_numbers;        // a seating that knows no people: short axes, no turned names
 	private $heat = null;
+	private $neighbours;        // the squares hold the games side by side, not the games together
+	private $meetings = array(); // then: meetings[a][b] - how often they share a table at all
 
 	// $rounds[game][table][seat] holds whatever stands for a player - a user id, a place number -
 	// and 0 where nobody holds the place. $names says what to write for each of them.
-	function __construct($rounds, $names, $by_numbers = false)
+	function __construct($rounds, $names, $by_numbers = false, $neighbours = false)
 	{
 		$this->names = $names;
 		$this->by_numbers = $by_numbers;
-		$this->counts = seating_meeting_counts($rounds);
+		$this->neighbours = $neighbours;
+		$this->meetings = seating_meeting_counts($rounds);
+		$this->counts = $neighbours ? seating_neighbour_counts($rounds) : $this->meetings;
 
 		// Who is in it, how many tables it runs and how many games each of them plays. Only the
 		// players really seated count: a place nobody holds meets nobody and has nothing to say.
@@ -162,14 +173,41 @@ class SeatingMatrix
 		{
 			foreach ($this->order as $b)
 			{
-				if ($a != $b)
+				if ($a == $b)
+				{
+					continue;
+				}
+				if (!$this->neighbours)
 				{
 					$values[] = isset($this->counts[$a][$b]) ? (int)$this->counts[$a][$b] : 0;
+				}
+				else if (isset($this->meetings[$a][$b]))
+				{
+					$values[] = $this->level($a, $b);
 				}
 			}
 		}
 		$this->heat = new SeatingHeat($values);
 		$this->average = $this->heat->average;
+		if ($this->neighbours)
+		{
+			// Measured from each pair's own share, so the white is at nought whatever the
+			// average of the squares happens to be.
+			$this->heat->low = 0;
+			$this->heat->high = 0;
+			$this->heat->min = min($this->heat->min, 0);
+			$this->heat->max = max($this->heat->max, 0);
+		}
+	}
+
+	// How many whole games a pair sits side by side over its share (or, below nought, under
+	// it): two ninths of the games the two share a table. Within one game of the share is 0.
+	private function level($a, $b)
+	{
+		$together = isset($this->meetings[$a][$b]) ? (int)$this->meetings[$a][$b] : 0;
+		$beside = isset($this->counts[$a][$b]) ? (int)$this->counts[$a][$b] : 0;
+		$over = $beside - 2 * $together / 9;
+		return (int)($over >= 0 ? floor($over) : ceil($over));
 	}
 
 	function isEmpty()
@@ -186,6 +224,13 @@ class SeatingMatrix
 		}
 		$this->showStyle();
 		$this->showMatrix();
+		if ($this->neighbours)
+		{
+			// What the squares are: a number of games side by side means little until it is said,
+			// and a grey square without one means nothing at all until it is.
+			echo '<p>' . get_label('How often the players sit side by side.') . '<br>';
+			echo get_label('A grey square: these two never sit at the same table.') . '</p>';
+		}
 	}
 
 	private function showStyle()
@@ -205,6 +250,7 @@ class SeatingMatrix
 		echo 'table.sm th.sm-tall span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; display: inline-block; }';
 		echo 'table.sm th.sm-corner { position: sticky; top: 0; left: 0; z-index: 3; }';
 		echo 'table.sm td.sm-d { background: #000000; }';
+		echo 'table.sm td.sm-n { background: #eef0f0; }';
 		echo 'table.sm th.sm-hl { background: #cfe8f3; font-weight: bold; }';
 		// A class for each value rather than a style on each square: a tournament of forty makes
 		// sixteen hundred squares, and they are drawn in a dozen colours between them.
@@ -244,6 +290,19 @@ class SeatingMatrix
 					continue;
 				}
 				$v = isset($this->counts[$a][$b]) ? (int)$this->counts[$a][$b] : 0;
+				if ($this->neighbours)
+				{
+					if (!isset($this->meetings[$a][$b]))
+					{
+						// They never share a table, so there is nobody to sit beside.
+						echo '<td class="sm-n" data-r="' . $r . '" data-c="' . $c . '"></td>';
+						continue;
+					}
+					// The number is the games side by side; how many they share a table is the
+					// other half of what it means, and is there for whoever points at it.
+					echo '<td class="sm-v' . $this->level($a, $b) . '" title="' . $v . ' / ' . (int)$this->meetings[$a][$b] . '" data-r="' . $r . '" data-c="' . $c . '">' . $v . '</td>';
+					continue;
+				}
 				echo '<td class="sm-v' . $v . '" data-r="' . $r . '" data-c="' . $c . '">' . $v . '</td>';
 			}
 			echo '</tr>';

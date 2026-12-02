@@ -3445,12 +3445,16 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	private function assign_seating_to_event($event_id, $misc, $hash, $seating, $mapping)
 	{
-		list($pr, $pvr, $tr, $tvr, $nr, $nvr) = Db::record(get_label('seating'),
-			'SELECT players_runs, players_void_runs, tables_runs, tables_void_runs, numbers_runs, numbers_void_runs FROM seatings WHERE hash = ?',
-			$hash);
+		// The version is noted so that the round is offered the seating again once it has been
+		// bettered - see seating_version() in include/seating.php.
+		$version = seating_version($hash);
+		if (is_null($version))
+		{
+			throw new Exc(get_label('Unknown [0]', get_label('seating')));
+		}
 		$misc->seating          = new stdClass();
 		$misc->seating->hash    = $hash;
-		$misc->seating->version = ($pr - $pvr) . '.' . ($tr - $tvr) . '.' . ($nr - $nvr);
+		$misc->seating->version = $version->version;
 		$misc->seating->rounds  = $seating;
 		$misc->seating->mapping = $mapping;
 
@@ -4132,7 +4136,7 @@ class ApiPage extends OpsApiPageBase
 		//
 		// Tell the caller whether this seating is one the optimizer has never worked on. "new"
 		// was generated from scratch just now and "similar" was adapted from a seating for a
-		// different set of rules; either way it is at version 0.0.0 and there is a lot to gain
+		// different set of rules; either way it is at version 0.0 and there is a lot to gain
 		// from optimizing it. "found" is a stored seating the background optimizer has already
 		// been improving for hours, and offering to redo that would be a waste of the user's
 		// ten minutes. The hash goes along because the optimizer works on the canonical seating,

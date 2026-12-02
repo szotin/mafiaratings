@@ -352,7 +352,8 @@ function show_seating_optimizer_labels()
 	echo 'titles: {'.
 		'players: ' . json_encode(get_label('Optimizing players')) . ',' .
 		'numbers: ' . json_encode(get_label('Optimizing numbers')) . ',' .
-		'tables: ' . json_encode(get_label('Optimizing tables')) .
+		'tables: ' . json_encode(get_label('Optimizing tables')) . ',' .
+		'mixing: ' . json_encode(get_label('Optimizing neighbours')) .
 	'},';
 	// What the offer to optimize says. These carry what the "a new seating was made" message used
 	// to say before it was folded in here - there is no sense telling the user the same thing in
@@ -2901,7 +2902,7 @@ class SeatingDef
 			$result->seating = reindex_seating(json_decode($row[0], true));
 			$result->status = 'ok';
 			list(, $pr, $pvr, $tr, $tvr, $nr, $nvr) = $row;
-			$result->seating_version = ($pr - $pvr) . '.' . ($tr - $tvr) . '.' . ($nr - $nvr);
+			$result->seating_version = seating_version_string($pr, $pvr, $nr, $nvr);
 		}
 		else
 		{
@@ -2917,11 +2918,11 @@ class SeatingDef
 				list ($seating_json, $ps, $ns, $ts) = Db::record(get_label('seating'), 'SELECT seating, players_score, numbers_score, tables_score FROM seatings WHERE hash = ?', $compatible_hash);
 				$result->seating = $this->adoptSeating($compatible_hash, reindex_seating(json_decode($seating_json, true)));
 				$result->status = 'similar';
-				$result->seating_version = '0.0.0';
+				$result->seating_version = '0.0';
 				$result->warning = get_label('We have found a similar but not exactly the same seating arrangement. It is pretty good but we can do better.<p>You can wait a few hours for an improved version. Or you can <a href="#" onclick="mr.optimizeSeating(null, \'[0]\');">click here</a> and optimize it right now.</p>', $this->hash);
 				// Adopting moves players about, so the numbers of the seating it came from are not
 				// the numbers of this one: put right and scored again.
-				$result->seating = seating_numbers_put_right($this, $result->seating);
+				$result->seating = seating_seats_put_right($this, $result->seating);
 				$ns = $this->calculateNumbersScore($result->seating);
 			}
 			else
@@ -2929,11 +2930,11 @@ class SeatingDef
 				$result->seating = $this->generateInitialSeating();
 				$result->seating = $this->renumberByDistribution($result->seating);
 				$result->status = 'new';
-				$result->seating_version = '0.0.0';
+				$result->seating_version = '0.0';
 				$result->warning = get_label('We do not have a seating arrangement for this configuration. We have generated a very basic initial seating for you. Now we are improving and optimizing it.<p>You can wait a few hours for an improved version. Or you can <a href="#" onclick="mr.optimizeSeating(null, \'[0]\');">click here</a> and optimize it right now.</p>', $this->hash);
 				// The seat numbers are put right before the seating is scored, stored or handed to
 				// anybody - see SeatingNumbersBalancer.
-				$result->seating = seating_numbers_put_right($this, $result->seating);
+				$result->seating = seating_seats_put_right($this, $result->seating);
 				if ($create)
 				{
 					$ps = $this->calculatePlayersScore($result->seating);
@@ -3537,7 +3538,7 @@ function ensure_seating_existance($seating, $team_size = 1, $teams = null, $rest
 	$normalized_seating = SeatingDef::applyMapping($seating, $mapping);
 	// The row in the table gets its seat numbers put right; the caller's own seating is not
 	// touched, so an event that was given a sheet keeps every seat the sheet said.
-	$normalized_seating = seating_numbers_put_right($seatingDef, $normalized_seating);
+	$normalized_seating = seating_seats_put_right($seatingDef, $normalized_seating);
 	$ps = $seatingDef->calculatePlayersScore($normalized_seating);
 	$ns = $seatingDef->calculateNumbersScore($normalized_seating);
 	$ts = $seatingDef->calculateTablesScore($normalized_seating);
@@ -4548,6 +4549,738 @@ function seating_numbers_put_right($seatingDef, $seating, $seconds = 1)
 }
 
 //-------------------------------------------------------------------------------------------------------
+// Who sits next to whom.
+//
+// The numbers score looks at a player by himself - how often he sits at each number - and is
+// satisfied by a seating in which everybody moves one seat on after every game: each of them
+// visits every number, and each of them has the same two neighbours all tournament long. Nothing
+// in it says who sits beside whom, so what the seatings had there was chance, and chance leaves
+// pairs side by side in most of the games they share - eight of twelve at one table, four of four
+// in a final.
+//
+// The mixing score is about pairs. Two players who share a table are, by chance, in any given
+// place relative to each other one time in nine: the second right after the first (seat 1 comes
+// after seat 10 - the table is a ring), two seats on, and so on round. What is counted is how
+// often the second sits right after the first, for every ordered pair, against a ninth of their
+// meetings - which says both that two players are neighbours too often and that one of them is
+// always on the same side of the other - and, at a lower weight, how often a pair sits two,
+// three, four and five seats apart, so that the neighbours are not mixed by leaving the same two
+// players opposite each other all tournament.
+//
+// It is measured between two marks: what chance gives, and the least there could be if every
+// pair had its share to the nearest whole number. A seating at the first is at 0%, at the second
+// at 100%. That least is a mark and not a promise - with the numbers kept perfect about half of
+// the way to it is what there is, three quarters at one table - and a seating can be worse than
+// chance, as the ones the numbers were balanced in without a thought for this often are.
+//
+// Mixing never costs anything else. It rearranges the seats within a table and nothing more, so
+// who plays with whom and at which table is not touched; and it moves players only in ways that
+// leave every count of the numbers score where it was - see SeatingMixer.
+//-------------------------------------------------------------------------------------------------------
+
+// What the other distances weigh against the neighbours.
+define('SEATING_MIX_FAR_WEIGHT', 0.2);
+// How many chains are tried when a seating is mixed in passing, as it is stored: a twentieth of a
+// second, which takes it most of the way the search goes at all.
+define('SEATING_MIX_QUICK_MOVES', 10000);
+
+// The least a sum of squared distances from $values can be when whole numbers adding up to
+// $total are put in their place: each rounded down, and the ones that lose the most by it
+// rounded up instead until the total is met.
+function seating_mixing_least($values, $total)
+{
+	$fractions = array();
+	$sum = 0;
+	foreach ($values as $v)
+	{
+		$f = floor($v);
+		$sum += $f;
+		$fractions[] = $v - $f;
+	}
+	rsort($fractions);
+	$up = (int)round($total - $sum);
+	$least = 0;
+	foreach ($fractions as $i => $f)
+	{
+		$least += ($i < $up) ? (1 - $f) * (1 - $f) : $f * $f;
+	}
+	return $least;
+}
+
+// The mixing of a seating: ->score, ->chance and ->least as described above, and ->percent - null
+// where there is nothing to say: a table that is not ten players, or nothing to mix, as when
+// nobody meets anybody twice. $seating[game][table][seat] holds player numbers from 0, as a stored
+// seating does and as normalize_seating_to_indices() makes of a round's; a seat nobody holds is
+// anything below that.
+function seating_mixing($seating, $far_weight = SEATING_MIX_FAR_WEIGHT)
+{
+	$result = new stdClass();
+	$result->score = 0;
+	$result->chance = 0;
+	$result->least = 0;
+	$result->percent = null;
+
+	$M = array();    // meetings, by "a_b" with a < b
+	$D = array();    // by "a_b", any order: how often b sits right after a
+	$K = array();    // by distance 2..5, then "a_b" with a < b
+	$tables = 0;
+	foreach ((array)$seating as $round)
+	{
+		foreach ((array)$round as $table)
+		{
+			$table = array_values((array)$table);
+			if (count($table) != 10)
+			{
+				return $result;
+			}
+			++$tables;
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$a = (int)$table[$i];
+				if ($a < 0)
+				{
+					return $result;
+				}
+				$b = (int)$table[($i + 1) % 10];
+				$key = $a . '_' . $b;
+				$D[$key] = (isset($D[$key]) ? $D[$key] : 0) + 1;
+				for ($j = $i + 1; $j < 10; ++$j)
+				{
+					$b = (int)$table[$j];
+					$key = $a < $b ? $a . '_' . $b : $b . '_' . $a;
+					$M[$key] = (isset($M[$key]) ? $M[$key] : 0) + 1;
+					$d = min($j - $i, 10 - ($j - $i));
+					if ($d >= 2)
+					{
+						$K[$d][$key] = (isset($K[$d][$key]) ? $K[$d][$key] : 0) + 1;
+					}
+				}
+			}
+		}
+	}
+	if (empty($M))
+	{
+		return $result;
+	}
+
+	$order = 0;
+	$far = 0;
+	$meetings = 0;
+	$ninths = array();
+	$twice = array();
+	foreach ($M as $key => $m)
+	{
+		$meetings += $m;
+		$e = $m / 9;
+		$ninths[] = $e;
+		$twice[] = 2 * $e;
+		list($a, $b) = explode('_', $key);
+		$x = (isset($D[$key]) ? $D[$key] : 0) - $e;
+		$order += $x * $x;
+		$back = $b . '_' . $a;
+		$x = (isset($D[$back]) ? $D[$back] : 0) - $e;
+		$order += $x * $x;
+		for ($d = 2; $d <= 5; ++$d)
+		{
+			// two ways round the table to be two, three or four seats apart, one to be opposite
+			$x = (isset($K[$d][$key]) ? $K[$d][$key] : 0) - $e * ($d == 5 ? 1 : 2);
+			$far += $x * $x;
+		}
+	}
+	$result->score = $order + $far_weight * $far;
+	// By chance a pair is in a given place a ninth of the time - two ninths where there are two
+	// ways round - and each game by itself, so the squares come to p(1 - p) a meeting: 8/81 for
+	// each of the two orders, 14/81 for each of three distances and 8/81 for the fourth.
+	$result->chance = $meetings * (16 + $far_weight * 50) / 81;
+	// A table of ten has ten pairs one right after the other, ten at each of the distances two
+	// to four and five opposite: that is what the whole numbers have to add up to.
+	$result->least = seating_mixing_least(array_merge($ninths, $ninths), 10 * $tables) +
+		$far_weight * (3 * seating_mixing_least($twice, 10 * $tables) + seating_mixing_least($ninths, 5 * $tables));
+
+	if ($result->chance - $result->least > 0.0001)
+	{
+		$result->percent = 100 * min(max(($result->chance - $result->score) / ($result->chance - $result->least), 0), 1);
+	}
+	return $result;
+}
+
+// counts[a][b] = counts[b][a] = the number of games a and b sit side by side, seats 10 and 1
+// being side by side as any others. The seats hold what seating_meeting_counts() takes, and a
+// place nobody holds - anything not above zero - is beside nobody. A pair that never sits so is
+// absent, so read with isset().
+function seating_neighbour_counts($rounds)
+{
+	$counts = array();
+	foreach ((array)$rounds as $round)
+	{
+		foreach ((array)$round as $table)
+		{
+			$table = array_values((array)$table);
+			$n = count($table);
+			if ($n < 3)
+			{
+				continue;
+			}
+			for ($i = 0; $i < $n; ++$i)
+			{
+				$a = (int)$table[$i];
+				$b = (int)$table[($i + 1) % $n];
+				if ($a > 0 && $b > 0 && $a != $b)
+				{
+					$counts[$a][$b] = (isset($counts[$a][$b]) ? $counts[$a][$b] : 0) + 1;
+					$counts[$b][$a] = (isset($counts[$b][$a]) ? $counts[$b][$a] : 0) + 1;
+				}
+			}
+		}
+	}
+	return $counts;
+}
+
+// The search for a seating better mixed: the seats within every table of every game rearranged,
+// who plays with whom and at which table left exactly as it is, and every count the numbers
+// score is made of - a player at a number, at a pair of numbers, in a half of the table - kept
+// within the bounds it is perfect in.
+//
+// The move is a chain. Two numbers are taken, i and j, and a table: the player at i there goes
+// to j and the player at j to i. That leaves the second with i once too often, so another table
+// is found where he sits at i and the same is done there; and so on until the chain comes back
+// to the player it began with. Everybody in it has given a number up and been given the same
+// one back, so no count has changed at all. Where the games are not a multiple of ten the
+// counts have room in them - a player sits at a number once or twice - and a chain may also
+// stop early, at a player who can take one more game at i and one less at j.
+//
+// A chain is followed first and weighed only if it can be made, and nothing is moved until it is
+// taken. It is annealed over as SeatingAnnealer does: a chain that makes the mixing worse is
+// still taken now and then, often at first and less and less as it cools, and the best seating
+// met on the way is the one kept.
+//
+// Chains are short on purpose. A long one moves players at many tables at once and is next to
+// never worth taking, and the search with chains of four reaches what it reaches with sixteen
+// in a quarter of the time. What it reaches is a ceiling of its own: letting the numbers go out
+// of bounds at a price and squeezing them back gets no further, so it is the numbers, kept
+// perfect, that set it - and they are not to be given up for this.
+class SeatingMixer
+{
+	const T_START = 1.0;
+	const T_END = 0.05;
+	const CHAIN_LIMIT = 4;
+
+	public $usable = false;      // tables of ten, players that are numbers, counts within bounds
+
+	private $players;
+	private $far_weight;
+	private $seating;
+	private $slots = array();    // slot => array(round, table)
+	private $at = array();       // at[player][seat][slot] = true
+	private $cnt = array();      // cnt[player][seat]
+	private $pc = array();       // pc[player][seat >> 1]
+	private $hc = array();       // hc[player][seat < 5 ? 0 : 1]
+	private $lo;                 // the bounds of a seat, of a pair of seats, of a half of the table
+	private $hi;
+	private $open;               // whether a chain may stop before it closes
+	private $E = array();        // E[a * players + b] - a ninth of their meetings
+	private $D = array();        // D[a * players + b] - how often b sits right after a
+	private $K = array();        // K[((d - 2) * players + a) * players + b], a < b - d seats apart
+	private $cost = 0;
+	private $best;
+	private $best_cost = 0;
+	private static $edges = null;   // edges[i][j] - the seats whose right-hand neighbour changes
+	private static $others = null;  // others[i][j] - array(seat, distance to i, distance to j)
+
+	// $seating[game][table][seat] holds player numbers from 0, every table ten of them, and
+	// $games is how many each of them plays. Anything else leaves ->usable false, and so does a
+	// seating whose numbers are not perfect: the chains keep the counts where they are, which
+	// is only worth doing where they are right.
+	function __construct($seating, $players, $games, $far_weight = SEATING_MIX_FAR_WEIGHT)
+	{
+		$this->players = $players;
+		$this->far_weight = $far_weight;
+		$this->seating = $seating;
+		$this->best = $seating;
+		$this->lo = array((int)floor($games / 10), (int)floor($games / 5), (int)floor($games / 2));
+		$this->hi = array((int)ceil($games / 10), (int)ceil($games / 5), (int)ceil($games / 2));
+		$this->open = ($games % 10) != 0;
+		if ($players < 10 || $games < 1 || !is_array($seating))
+		{
+			return;
+		}
+		self::geometry();
+
+		$this->cnt = array_fill(0, $players, array_fill(0, 10, 0));
+		$this->pc = array_fill(0, $players, array_fill(0, 5, 0));
+		$this->hc = array_fill(0, $players, array_fill(0, 2, 0));
+		$this->at = array_fill(0, $players, array_fill(0, 10, array()));
+		$this->D = array_fill(0, $players * $players, 0);
+		$this->E = array_fill(0, $players * $players, 0);
+		$this->K = array_fill(0, 4 * $players * $players, 0);
+		foreach ($seating as $r => $round)
+		{
+			if (!is_array($round))
+			{
+				return;
+			}
+			foreach ($round as $t => $table)
+			{
+				if (!is_array($table) || count($table) != 10)
+				{
+					return;
+				}
+				$slot = count($this->slots);
+				$this->slots[] = array($r, $t);
+				$here = array();
+				for ($i = 0; $i < 10; ++$i)
+				{
+					if (!isset($table[$i]) || !is_int($table[$i]) || $table[$i] < 0 || $table[$i] >= $players || isset($here[$table[$i]]))
+					{
+						return;
+					}
+					$here[$table[$i]] = true;
+				}
+				for ($i = 0; $i < 10; ++$i)
+				{
+					$a = $table[$i];
+					++$this->cnt[$a][$i];
+					++$this->pc[$a][$i >> 1];
+					++$this->hc[$a][$i < 5 ? 0 : 1];
+					$this->at[$a][$i][$slot] = true;
+					++$this->D[$a * $players + $table[($i + 1) % 10]];
+					for ($j = $i + 1; $j < 10; ++$j)
+					{
+						$b = $table[$j];
+						$this->E[$a * $players + $b] += 1 / 9;
+						$this->E[$b * $players + $a] += 1 / 9;
+						$d = min($j - $i, 10 - ($j - $i));
+						if ($d >= 2)
+						{
+							++$this->K[(($d - 2) * $players + min($a, $b)) * $players + max($a, $b)];
+						}
+					}
+				}
+			}
+		}
+		if (count($this->slots) < 2)
+		{
+			return;
+		}
+		for ($a = 0; $a < $players; ++$a)
+		{
+			for ($k = 0; $k < 10; ++$k)
+			{
+				if ($this->cnt[$a][$k] < $this->lo[0] || $this->cnt[$a][$k] > $this->hi[0])
+				{
+					return;
+				}
+			}
+			for ($k = 0; $k < 5; ++$k)
+			{
+				if ($this->pc[$a][$k] < $this->lo[1] || $this->pc[$a][$k] > $this->hi[1])
+				{
+					return;
+				}
+			}
+			for ($k = 0; $k < 2; ++$k)
+			{
+				if ($this->hc[$a][$k] < $this->lo[2] || $this->hc[$a][$k] > $this->hi[2])
+				{
+					return;
+				}
+			}
+		}
+
+		// The score, as seating_mixing() counts it - so that what is searched is what is shown.
+		for ($a = 0; $a < $players; ++$a)
+		{
+			for ($b = 0; $b < $players; ++$b)
+			{
+				$e = $this->E[$a * $players + $b];
+				if ($a == $b || $e <= 0)
+				{
+					continue;
+				}
+				$x = $this->D[$a * $players + $b] - $e;
+				$this->cost += $x * $x;
+				if ($a < $b && $far_weight > 0)
+				{
+					for ($d = 2; $d <= 5; ++$d)
+					{
+						$x = $this->K[(($d - 2) * $players + $a) * $players + $b] - $e * ($d == 5 ? 1 : 2);
+						$this->cost += $far_weight * $x * $x;
+					}
+				}
+			}
+		}
+		$this->best_cost = $this->cost;
+		$this->usable = true;
+	}
+
+	// What changing the seats i and j of a table touches, whatever the table: worked out once.
+	private static function geometry()
+	{
+		if (!is_null(self::$edges))
+		{
+			return;
+		}
+		self::$edges = array();
+		self::$others = array();
+		for ($i = 0; $i < 10; ++$i)
+		{
+			for ($j = 0; $j < 10; ++$j)
+			{
+				if ($i == $j)
+				{
+					continue;
+				}
+				$e = array(($i + 9) % 10 => true, $i => true, ($j + 9) % 10 => true, $j => true);
+				self::$edges[$i][$j] = array_keys($e);
+				$o = array();
+				for ($k = 0; $k < 10; ++$k)
+				{
+					if ($k == $i || $k == $j)
+					{
+						continue;
+					}
+					$di = min(abs($k - $i), 10 - abs($k - $i));
+					$dj = min(abs($k - $j), 10 - abs($k - $j));
+					if ($di != $dj)
+					{
+						$o[] = array($k, $di, $dj);
+					}
+				}
+				self::$others[$i][$j] = $o;
+			}
+		}
+	}
+
+	function getBest()
+	{
+		return $this->best;
+	}
+
+	function getBestCost()
+	{
+		return $this->best_cost;
+	}
+
+	function getSeating()
+	{
+		return $this->seating;
+	}
+
+	// Whether $p can sit one game more at $to and one less at $from with every count of his
+	// still within its bounds.
+	private function hasRoom($p, $from, $to)
+	{
+		if ($this->cnt[$p][$from] <= $this->lo[0] || $this->cnt[$p][$to] >= $this->hi[0])
+		{
+			return false;
+		}
+		$a = $from >> 1;
+		$b = $to >> 1;
+		if ($a != $b && ($this->pc[$p][$a] <= $this->lo[1] || $this->pc[$p][$b] >= $this->hi[1]))
+		{
+			return false;
+		}
+		$a = $from < 5 ? 0 : 1;
+		$b = $to < 5 ? 0 : 1;
+		if ($a != $b && ($this->hc[$p][$a] <= $this->lo[2] || $this->hc[$p][$b] >= $this->hi[2]))
+		{
+			return false;
+		}
+		return true;
+	}
+
+	private function moveCount($p, $from, $to)
+	{
+		--$this->cnt[$p][$from];
+		++$this->cnt[$p][$to];
+		--$this->pc[$p][$from >> 1];
+		++$this->pc[$p][$to >> 1];
+		--$this->hc[$p][$from < 5 ? 0 : 1];
+		++$this->hc[$p][$to < 5 ? 0 : 1];
+	}
+
+	// $moves chains tried at one temperature. Returns how many of them were taken.
+	function run($moves, $temp)
+	{
+		if (!$this->usable)
+		{
+			return 0;
+		}
+		$P = $this->players;
+		$PP = $P * $P;
+		$n = count($this->slots);
+		$far = $this->far_weight > 0;
+		$w = $this->far_weight;
+		$taken = 0;
+		for ($m = 0; $m < $moves; ++$m)
+		{
+			$i = mt_rand(0, 9);
+			$j = mt_rand(0, 8);
+			if ($j >= $i)
+			{
+				++$j;
+			}
+			$slot = mt_rand(0, $n - 1);
+
+			// The chain is followed first, and nothing is counted until it is known to be one
+			// that can be made: most of them cannot, and following costs next to nothing.
+			list($r, $t) = $this->slots[$slot];
+			$first = $this->seating[$r][$t][$i];
+			$may_stop = $this->open && $this->hasRoom($first, $i, $j);
+			$chain = array($slot);
+			$used = array($slot => true);
+			$last = -1;       // where an unclosed chain stopped: the player left with one more i
+			while (true)
+			{
+				list($r, $t) = $this->slots[$slot];
+				$y = $this->seating[$r][$t][$j];
+				if ($y == $first)
+				{
+					break;
+				}
+				$room = $may_stop && $this->hasRoom($y, $j, $i);
+				if ($room && mt_rand(0, 1) == 0)
+				{
+					$last = $y;
+					break;
+				}
+				// another table where he sits at i
+				$next = -1;
+				if (count($chain) < self::CHAIN_LIMIT)
+				{
+					$seen = 0;
+					foreach ($this->at[$y][$i] as $c => $_)
+					{
+						if (!isset($used[$c]) && mt_rand(0, $seen++) == 0)
+						{
+							$next = $c;
+						}
+					}
+				}
+				if ($next < 0)
+				{
+					if ($room)
+					{
+						$last = $y;
+						break;
+					}
+					continue 2;
+				}
+				$slot = $next;
+				$chain[] = $slot;
+				$used[$slot] = true;
+			}
+
+			$edges = self::$edges[$i][$j];
+			$others = self::$others[$i][$j];
+			$dd = array();    // what the chain adds to D, by its index
+			$dk = array();    // and to K
+			foreach ($chain as $slot)
+			{
+				list($r, $t) = $this->slots[$slot];
+				$table = $this->seating[$r][$t];
+				$x = $table[$i];
+				$y = $table[$j];
+				foreach ($edges as $k)
+				{
+					$a = $table[$k];
+					$b = $table[($k + 1) % 10];
+					$key = $a * $P + $b;
+					$dd[$key] = (isset($dd[$key]) ? $dd[$key] : 0) - 1;
+					if ($a == $x)
+					{
+						$a = $y;
+					}
+					else if ($a == $y)
+					{
+						$a = $x;
+					}
+					if ($b == $x)
+					{
+						$b = $y;
+					}
+					else if ($b == $y)
+					{
+						$b = $x;
+					}
+					$key = $a * $P + $b;
+					$dd[$key] = (isset($dd[$key]) ? $dd[$key] : 0) + 1;
+				}
+				if ($far)
+				{
+					foreach ($others as $o)
+					{
+						// $z was $o[1] seats from $x and $o[2] from $y; now it is the other way round
+						$z = $table[$o[0]];
+						if ($o[1] >= 2)
+						{
+							$base = ($o[1] - 2) * $P;
+							$key = $z < $x ? ($base + $z) * $P + $x : ($base + $x) * $P + $z;
+							$dk[$key] = (isset($dk[$key]) ? $dk[$key] : 0) - 1;
+							$key = $z < $y ? ($base + $z) * $P + $y : ($base + $y) * $P + $z;
+							$dk[$key] = (isset($dk[$key]) ? $dk[$key] : 0) + 1;
+						}
+						if ($o[2] >= 2)
+						{
+							$base = ($o[2] - 2) * $P;
+							$key = $z < $y ? ($base + $z) * $P + $y : ($base + $y) * $P + $z;
+							$dk[$key] = (isset($dk[$key]) ? $dk[$key] : 0) - 1;
+							$key = $z < $x ? ($base + $z) * $P + $x : ($base + $x) * $P + $z;
+							$dk[$key] = (isset($dk[$key]) ? $dk[$key] : 0) + 1;
+						}
+					}
+				}
+			}
+
+			$delta = 0;
+			foreach ($dd as $key => $c)
+			{
+				if ($c != 0)
+				{
+					$delta += $c * (2 * ($this->D[$key] - $this->E[$key]) + $c);
+				}
+			}
+			if ($far)
+			{
+				foreach ($dk as $key => $c)
+				{
+					if ($c != 0)
+					{
+						// the share of the pair at this distance: two ninths of their meetings,
+						// one ninth opposite
+						$e = $this->E[$key % $PP] * ($key >= 3 * $PP ? 1 : 2);
+						$delta += $w * $c * (2 * ($this->K[$key] - $e) + $c);
+					}
+				}
+			}
+			if ($delta > 0 && mt_rand() / mt_getrandmax() >= exp(-$delta / $temp))
+			{
+				continue;
+			}
+
+			foreach ($dd as $key => $c)
+			{
+				$this->D[$key] += $c;
+			}
+			foreach ($dk as $key => $c)
+			{
+				$this->K[$key] += $c;
+			}
+			foreach ($chain as $slot)
+			{
+				list($r, $t) = $this->slots[$slot];
+				$x = $this->seating[$r][$t][$i];
+				$y = $this->seating[$r][$t][$j];
+				$this->seating[$r][$t][$i] = $y;
+				$this->seating[$r][$t][$j] = $x;
+				unset($this->at[$x][$i][$slot]);
+				$this->at[$x][$j][$slot] = true;
+				unset($this->at[$y][$j][$slot]);
+				$this->at[$y][$i][$slot] = true;
+			}
+			if ($last >= 0)
+			{
+				$this->moveCount($first, $i, $j);
+				$this->moveCount($last, $j, $i);
+			}
+			$this->cost += $delta;
+			++$taken;
+			if ($this->cost < $this->best_cost - 0.000001)
+			{
+				$this->best_cost = $this->cost;
+				$this->best = $this->seating;
+			}
+		}
+		return $taken;
+	}
+
+	// The temperature at a point of the run, 0 at its start to 1 at its end.
+	static function temperature($progress)
+	{
+		$progress = min(max($progress, 0), 1);
+		return self::T_START * pow(self::T_END / self::T_START, $progress);
+	}
+}
+
+// A seating mixed in passing: cold from the start, so that nothing that makes it worse is ever
+// taken, and for a moment only. What comes back is never worse mixed than what went in, its
+// numbers are where they were, and whatever goes wrong the seating comes back as it was.
+function seating_mix($seatingDef, $seating, $moves = SEATING_MIX_QUICK_MOVES)
+{
+	try
+	{
+		$mixer = new SeatingMixer($seating, $seatingDef->players, $seatingDef->games);
+		if ($mixer->usable)
+		{
+			for ($m = 0; $m < $moves; $m += 1000)
+			{
+				$mixer->run(1000, SeatingMixer::T_END);
+			}
+			return $mixer->getBest();
+		}
+	}
+	catch (\Throwable $e)
+	{
+		Exc::log($e);
+	}
+	return $seating;
+}
+
+// A seating on its way into the seatings table, or into a round: its seat numbers put right -
+// see seating_numbers_put_right() - and then its neighbours mixed for a moment, which leaves the
+// numbers where they were put. Whoever takes it from there has both; the search that mixes
+// properly (the numbers task of seating_optimization.php) comes to it in its turn.
+function seating_seats_put_right($seatingDef, $seating, $seconds = 1)
+{
+	return seating_mix($seatingDef, seating_numbers_put_right($seatingDef, $seating, $seconds));
+}
+
+//-------------------------------------------------------------------------------------------------------
+// The version of a stored seating.
+//
+// Two numbers. The first counts the times the search for who plays with whom and at which table
+// has bettered the seating; the second, the times the seats within its tables have been bettered
+// since the last of those - the neighbours mixed, or the numbers mended. A round notes the
+// version of the seating it takes, and is offered the seating again when the version has moved on.
+//
+// There used to be three: players, tables, numbers. The tables have no search of their own any
+// more - they are looked for together with the players - and the numbers are worked out, not
+// searched for, so the middle one stood at nought and the last one hardly moved. A round that
+// noted a version in threes is compared in threes, from the same counters, so that it is not
+// taken for out of date on the day the notation changed.
+//-------------------------------------------------------------------------------------------------------
+function seating_version_string($players_runs, $players_void_runs, $numbers_runs, $numbers_void_runs)
+{
+	return ((int)$players_runs - (int)$players_void_runs) . '.' . ((int)$numbers_runs - (int)$numbers_void_runs);
+}
+
+// What is known of the version of the seating $hash names, or null where there is none: ->version
+// as it is written now, ->old as it was written in threes, and ->runs - how many times anything
+// has been at it at all, which is nought for a seating fresh from the generator.
+function seating_version($hash)
+{
+	$row = (new DbQuery(
+		'SELECT players_runs, players_void_runs, tables_runs, tables_void_runs, numbers_runs, numbers_void_runs FROM seatings WHERE hash = ?',
+		$hash))->next();
+	if (!$row)
+	{
+		return null;
+	}
+	list($pr, $pvr, $tr, $tvr, $nr, $nvr) = $row;
+	$version = new stdClass();
+	$version->version = seating_version_string($pr, $pvr, $nr, $nvr);
+	$version->old = ((int)$pr - (int)$pvr) . '.' . ((int)$tr - (int)$tvr) . '.' . ((int)$nr - (int)$nvr);
+	$version->runs = (int)$pr + (int)$tr + (int)$nr;
+	return $version;
+}
+
+// Whether a round that noted $stored when it took the seating holds the seating as it stands.
+function seating_version_is_current($stored, $version)
+{
+	return $stored === $version->version || $stored === $version->old;
+}
+
+//-------------------------------------------------------------------------------------------------------
 // Who plays with whom and at which table, looked for together.
 //
 // These used to be two searches. One exchanged two players of a game and kept the exchange when
@@ -5088,6 +5821,39 @@ function seating_companies($seating)
 	return $games;
 }
 
+// Whether two seatings have the same players at the same tables in the same games - differ, that
+// is, in nothing but who sits at which seat of a table.
+function seating_same_tables($a, $b)
+{
+	if (!is_array($a) || !is_array($b) || count($a) != count($b))
+	{
+		return false;
+	}
+	foreach ($a as $r => $round)
+	{
+		if (!isset($b[$r]) || count($b[$r]) != count($round))
+		{
+			return false;
+		}
+		foreach ($round as $t => $table)
+		{
+			if (!isset($b[$r][$t]))
+			{
+				return false;
+			}
+			$x = $table;
+			$y = $b[$r][$t];
+			sort($x);
+			sort($y);
+			if ($x != $y)
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
 // The seating of one round with some of its players kept from some of its tables - a referee
 // works there whom they are kept apart from. $seating is the seating the round is about to be
 // given, in the numbering of $seatingDef; $table_restrictions is what applyTableRestrictions()
@@ -5160,7 +5926,7 @@ function seating_keep_from_tables($seatingDef, $seating, $table_restrictions)
 		if (seating_is_well_formed($found, $seatingDef->players, $seatingDef->tables, $seatingDef->games))
 		{
 			// Players have changed tables, and their seat numbers went with them.
-			$result->seating = seating_numbers_put_right($seatingDef, $found);
+			$result->seating = seating_seats_put_right($seatingDef, $found);
 			$result->violations = seating_table_violations($result->seating, $table_restrictions);
 		}
 	}
@@ -5198,7 +5964,7 @@ function seating_take_if_better($hash, $seating)
 	$stored = reindex_seating(json_decode($row[0], true));
 
 	$seating = $def->renumberByDistribution($seating);
-	$seating = seating_numbers_put_right($def, $seating);
+	$seating = seating_seats_put_right($def, $seating);
 	// The same margin the optimizer keeps to, so that rounding is not taken for a gain.
 	if (seating_joint_score($def, $seating) > seating_joint_score($def, $stored) - 0.001)
 	{

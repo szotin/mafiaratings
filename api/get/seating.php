@@ -117,7 +117,7 @@ class ApiPage extends GetApiPageBase
 		$help->request_param('table_restrictions', 'JSON array indexed by table number. Each element is an array of player slot indices forbidden at that table, or null. Example: [[4],null,[2,3]]', '[]');
 		$help->response_param('seating', 'Three-dimensional array [round][table][seat] = player_index (0-based, matching the original input indices).');
 		$help->response_param('status', '"ok" — exact seating found; "similar" — compatible seating adapted; "new" — initial seating generated.');
-		$help->response_param('seating_version', 'Three-part version string "P.T.N" counting optimization passes (players.tables.numbers). "0.0.0" means the seating has not been optimized yet.');
+		$help->response_param('seating_version', 'Version of the seating as two numbers "P.S": how many times the search for who plays with whom and at which table has bettered it, and how many times the seats within its tables have been bettered since. "0.0" means the seating has not been optimized yet.');
 		return $help;
 	}
 }

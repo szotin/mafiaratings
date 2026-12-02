@@ -1483,7 +1483,9 @@ var mr = new function()
 	// only show them stale numbers.
 	this.optimizeSeating = function(task, hash, applyToEventId)
 	{
-		runOptimization([{ task: task, passes: 300 }], hash, applyToEventId);
+		// Mixing the neighbours finds what it is going to find in its first pass or two - see
+		// SeatingMixer in include/seating.php - so it is not left running for forty minutes.
+		runOptimization([{ task: task, passes: task == 'mixing' ? 20 : 300 }], hash, applyToEventId);
 	}
 
 	// Offers to optimize a seating that has just been made for a tournament. It is worth asking
@@ -1535,9 +1537,12 @@ var mr = new function()
 		// any more: they are bettered by the one that looks for the players and the tables
 		// together, which the server calls players. The bar, its percentage and the title of
 		// this dialog stay about the tables - that is what the user pressed the button under.
+		// The neighbours go the same way: mixing them is what the numbers task of the server does
+		// with a seating whose numbers are perfect already - see _mix_task() in
+		// seating_optimization.php.
 		function serverTask(t)
 		{
-			return t == 'tables' ? 'players' : t;
+			return t == 'tables' ? 'players' : (t == 'mixing' ? 'numbers' : t);
 		}
 
 		// Name what is being optimized, falling back to the generic title when there is no task

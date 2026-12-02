@@ -23,7 +23,8 @@ define('VIEW_NUMBERS_STATS', 6);
 // is in the address of the page, and shifting them would turn everybody's links into views they
 // never meant.
 define('VIEW_PVP_MATRIX', 7);
-define('VIEW_COUNT', 8);
+define('VIEW_NEIGHBOURS', 8);
+define('VIEW_COUNT', 9);
 
 define('HIDE_PLAYED', 1);
 define('SHOW_ICONS', 2);
@@ -130,6 +131,7 @@ class Page extends TournamentPageBase
 		global $_lang;
 
 		$this->players_pct = null;
+		$this->mixing_pct = null;
 		$this->numbers_pct = null;
 		$this->tables_pct  = null;
 		$this->seating_hash = null;
@@ -198,25 +200,23 @@ class Page extends TournamentPageBase
 				$this->players_pct = $quality->players;
 				$this->numbers_pct = $quality->numbers;
 				$this->tables_pct  = $quality->tables;
+				// The mixing is read off the seating itself - see seating_mixing().
+				$this->mixing_pct = seating_mixing($shown)->percent;
 			}
 
 			// Whether the canonical seating has since been optimized past the copy held here.
-			$srow = (new DbQuery(
-				'SELECT players_runs, players_void_runs, tables_runs, tables_void_runs, numbers_runs, numbers_void_runs'.
-				' FROM seatings WHERE hash = ?', $hash))->next();
-			if ($srow)
+			$version = seating_version($hash);
+			if (!is_null($version))
 			{
 				// Only now is the hash worth offering to optimize. An event can name a seating
 				// that is no longer in the table - the hash format has changed since some of
 				// them were stored - and pointing the optimizer at one of those just fails.
 				$this->seating_hash = $hash;
-				list($pr, $pvr, $tr, $tvr, $nr, $nvr) = $srow;
-				$this->seating_runs = (int)$pr + (int)$tr + (int)$nr;
-				$current_version = ($pr - $pvr) . '.' . ($tr - $tvr) . '.' . ($nr - $nvr);
+				$this->seating_runs = $version->runs;
 				$stored_version = isset($this->misc->seating->version) ? $this->misc->seating->version : null;
-				if (!is_null($stored_version) && $stored_version !== $current_version)
+				if (!is_null($stored_version) && !seating_version_is_current($stored_version, $version))
 				{
-					$this->better_version = $current_version;
+					$this->better_version = $version->version;
 				}
 			}
 		}
@@ -339,7 +339,9 @@ class Page extends TournamentPageBase
 		$this->hideGames();
 	}
 	
-	private function showOptLevelBar($percent, $task)
+	// $about is what there is to say of the measure itself, said when the seating gives nothing
+	// more pressing to say.
+	private function showOptLevelBar($percent, $task, $about = '')
 	{
 		// The percentage above describes the copy of the seating this event holds. When the
 		// canonical one has been optimized further since, saying "optimize" would be wrong
@@ -378,6 +380,10 @@ class Page extends TournamentPageBase
 		else if ($this->seating_runs === 0)
 		{
 			$note = get_label('This seating has just been created and not optimized yet. It is first in line for the background optimizer, or you can run it now.');
+		}
+		if ($note == '')
+		{
+			$note = $about;
 		}
 		// The event goes along either way: to take an improved seating that is already waiting,
 		// or to receive one that optimizing is about to find.
@@ -494,6 +500,7 @@ class Page extends TournamentPageBase
 		echo '<button' . ($view == VIEW_PVP_MATRIX ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_PVP_MATRIX.'})">' . get_label('PvP matrix') . '</button>';
 		echo '<button' . ($view == VIEW_PVP_STATS ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_PVP_STATS.'})">' . get_label('PvP stats') . '</button>';
 		echo '<button' . ($view == VIEW_NUMBERS_STATS ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_NUMBERS_STATS.'})">' . get_label('By numbers stats') . '</button>';
+		echo '<button' . ($view == VIEW_NEIGHBOURS ? ' class="active"' : '') . ' onclick="goTo({view:'.VIEW_NEIGHBOURS.'})">' . get_label('Neighbours matrix') . '</button>';
 		echo '</div></p>';
 
 		$this->mapping = null;
@@ -524,6 +531,10 @@ class Page extends TournamentPageBase
 		case VIEW_NUMBERS_STATS:
 			$this->initVars();
 			$this->showNumbersStats();
+			break;
+		case VIEW_NEIGHBOURS:
+			$this->initVars();
+			$this->showPvpMatrix(true);
 			break;
 		}
 	}
@@ -928,9 +939,22 @@ class Page extends TournamentPageBase
 	// here, and a place nobody is registered for holds a negative number, which the matrix reads
 	// as nobody. A game hidden by the filters above is not in it either: this view shows what the
 	// page is showing, as the other stats do.
-	private function showPvpMatrix()
+	//
+	// Asked for the neighbours it is the other matrix, of who sits next to whom, under the bar of
+	// the mixing.
+	private function showPvpMatrix($neighbours = false)
 	{
-		if (!is_null($this->players_pct)) $this->showOptLevelBar($this->players_pct, 'players');
+		if ($neighbours)
+		{
+			if (!is_null($this->mixing_pct))
+			{
+				$this->showOptLevelBar($this->mixing_pct, 'mixing');
+			}
+		}
+		else if (!is_null($this->players_pct))
+		{
+			$this->showOptLevelBar($this->players_pct, 'players');
+		}
 
 		$rounds = array();
 		$names = array();
@@ -958,7 +982,7 @@ class Page extends TournamentPageBase
 			$rounds[] = $round;
 		}
 
-		$matrix = new SeatingMatrix($rounds, $names);
+		$matrix = new SeatingMatrix($rounds, $names, false, $neighbours);
 		$matrix->show();
 	}
 
