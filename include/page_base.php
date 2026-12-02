@@ -73,7 +73,8 @@ class PageBase
 		$title_shown = false;
 		$header_shown = false;
 		$footer_shown = false;
-		
+		$redirected = false;
+
 		try
 		{
 			$this->prepare();
@@ -101,6 +102,7 @@ class PageBase
 		{
 			$url = $e->get_url();
 			header('location: ' . $url);
+			$redirected = true;
 			try
 			{
 				if (!$header_shown)
@@ -159,14 +161,18 @@ class PageBase
 			}
 		}
 		
-		// Javascript
-		try
+		// Javascript. Not on a page that redirects: the browser goes on without running it, and what the
+		// script does once - such as the dialog after logging in with Google - would be used up on it.
+		if (!$redirected)
 		{
-			$this->_js();
-		}
-		catch (Exception $e)
-		{
-			Exc::log($e);
+			try
+			{
+				$this->_js();
+			}
+			catch (Exception $e)
+			{
+				Exc::log($e);
+			}
 		}
 		
 		if (REQUEST_PROFILING > 0)
