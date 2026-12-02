@@ -11,7 +11,8 @@ require_once 'include/localization.php';
 require_once 'include/error.php';
 require_once 'include/event_mailing.php';
 
-if ($_SERVER['HTTP_HOST'])
+// From cron there is no HTTP_HOST at all, and reading it was a warning every hour.
+if (isset($_SERVER['HTTP_HOST']))
 {
 	define('EOL', " <br>\n");
 }

@@ -346,6 +346,28 @@ class SeatingOptimization extends Updater
 		}
 	}
 
+	// A run that continues a task reads its vars back from maintenance_tasks, and they can come
+	// back empty ("{}" when the row is missing), with no hash in them: every check of the hash was
+	// then an "Undefined property" in the log. No hash means nothing to do, as after a start that
+	// found nothing.
+	private function _ensure_hash()
+	{
+		if (!isset($this->vars->hash))
+		{
+			$this->vars->hash = null;
+		}
+	}
+
+	function players_run_start()
+	{
+		$this->_ensure_hash();
+	}
+
+	function numbers_run_start()
+	{
+		$this->_ensure_hash();
+	}
+
 	function players_task($items_count)
 	{
 		try

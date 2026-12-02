@@ -270,6 +270,12 @@ class Page extends EventPageBase
 
 	protected function js_on_load()
 	{
+		// Opened without an id (bots do it), prepare() has thrown and there is no event: PageBase
+		// still asks for this script, and $this->id was an "Undefined property" in the log.
+		if (!isset($this->id))
+		{
+			return;
+		}
 		echo 'mr.showComments("event", ' . $this->id . ", 5, false, 'wide_comment')\n";
 		if (isset($_REQUEST['attend']))
 		{

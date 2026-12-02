@@ -120,9 +120,11 @@ function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags,
 
 function event_late_str($late)
 {
+	// A negative lateness means "no idea when, but late". It added to a $result that did not exist
+	// and was lost, and the line went on to say "late -1 min".
 	if ($late < 0)
 	{
-		$result .= get_label('; very late');
+		return get_label('very late');
 	}
 
 	$hour = floor($late / 60);

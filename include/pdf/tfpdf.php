@@ -432,7 +432,9 @@ function GetStringWidth($s)
 	if ($this->unifontSubset) {
 		$unicode = $this->UTF8StringToArray($s);
 		foreach($unicode as $char) {
-			if (isset($cw[$char])) { $w += (ord($cw[2*$char])<<8) + ord($cw[2*$char+1]); }
+			// $cw is a string of two bytes per character: what has to be there is the pair, not the
+			// character's own index (the check of tFPDF itself let the characters past the table in).
+			if (isset($cw[2*$char+1])) { $w += (ord($cw[2*$char])<<8) + ord($cw[2*$char+1]); }
 			else if($char>0 && $char<128 && isset($cw[chr($char)])) { $w += $cw[chr($char)]; }
 			else if(isset($this->CurrentFont['desc']['MissingWidth'])) { $w += $this->CurrentFont['desc']['MissingWidth']; }
 			else if(isset($this->CurrentFont['MissingWidth'])) { $w += $this->CurrentFont['MissingWidth']; }

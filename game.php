@@ -225,6 +225,10 @@ class Page extends PageBase
 	{
 		global $_lang, $_profile;
 
+		// Only a referee chooses a game day, and the lists below are theirs. Without the login,
+		// game.php with no club and no tournament read the user_id of nobody.
+		check_permissions(PERMISSION_USER);
+
 		$condition = new SQL('UNIX_TIMESTAMP() >= e.start_time AND UNIX_TIMESTAMP() < e.start_time + e.duration + ' . EVENT_ALIVE_TIME);
 		if ($this->club_id > 0)
 		{
