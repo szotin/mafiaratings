@@ -367,6 +367,7 @@ function show_seating_optimizer_labels()
 	echo 'done: ' . json_encode(get_label('Nothing left to improve')) . ',';
 	echo 'failed: ' . json_encode(get_label('Could not optimize: the seating was not found')) . ',';
 	echo 'enough: ' . json_encode(get_label('Finished')) . ',';
+	echo 'stopped: ' . json_encode(get_label('Stopped at pass [0] of [1].')) . ',';
 	echo 'found: ' . json_encode(get_label('Better seatings found: [0]')) . ',';
 	echo 'stopping: ' . json_encode(get_label('Stopping after this pass...')) . ',';
 	echo 'stop: ' . json_encode(get_label('Stop')) . ',';

@@ -129,7 +129,9 @@ var dlg = new function()
 				return;
 			}
 			let first = $(this).find('.ui-dialog-buttonpane button').first();
-			if (first.length > 0)
+			// A button that must not be pressed by a key meant for something else - the Stop of a
+			// long run - says so with data-no-enter.
+			if (first.length > 0 && !first.is('[data-no-enter]'))
 			{
 				e.preventDefault();
 				first.trigger('click');

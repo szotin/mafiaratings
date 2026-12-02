@@ -2315,6 +2315,7 @@ $labelMenu = array (
 'Optimizing neighbours' => 'Оптимизация соседей', // include/seating.php
 'How often the players sit side by side.' => 'Насколько часто игроки сидят рядом.', // include/seating_matrix.php
 'A grey square: these two never sit at the same table.' => 'Серая клетка: эти двое ни разу не сидят за одним столом.', // include/seating_matrix.php
+'very late' => 'очень поздно', // include/event.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Игрока, которого нет в рассадке раунда, можно поставить на чьё-то место только во всех турах сразу. Чтобы поменять в одном туре, поменяйте игрока прямо в игре.', // api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Игровой день еще не начался. Текущие рейтинги:', // event_screen.php
 'Edit calculator \'[0]\'.' => 'Редактировать калькулятор статистик \'[0]\'.', // stats_calculator.php
@@ -2335,7 +2336,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
-'very late' => 'очень поздно', // include/event.php
+'Stopped at pass [0] of [1].' => 'Остановлено на проходе [0] из [1].', // include/seating.php
 );
 
 return $labelMenu;

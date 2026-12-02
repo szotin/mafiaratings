@@ -2315,6 +2315,7 @@ $labelMenu = array (
 'Optimizing neighbours' => 'Оптимізація сусідів', // include/seating.php, include/seating.php
 'How often the players sit side by side.' => 'Наскільки часто гравці сидять поруч.', // include/seating_matrix.php, include/seating_matrix.php
 'A grey square: these two never sit at the same table.' => 'Сіра клітинка: ці двоє жодного разу не сидять за одним столом.', // include/seating_matrix.php, include/seating_matrix.php
+'very late' => 'дуже пізно', // include/event.php, include/event.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Гравця, якого немає в розсадці раунду, можна поставити на чиєсь місце лише в усіх турах одразу. Щоб поміняти в одному турі, поміняйте гравця просто в грі.', // api/ops/event.php, form/seating_edit.php, api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Ігровий день ще не розпочався. Поточні рейтинги:', // event_screen.php, event_screen.php
 'clear loosing (all day-kills were from the player\'s team)' => 'чисту поразку (вдень ішли лише члени команди)', // scoring.php, include/scoring.php, scoring.php, include/scoring.php
@@ -2335,7 +2336,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
-'very late' => 'дуже пізно', // include/event.php
+'Stopped at pass [0] of [1].' => 'Зупинено на проході [0] з [1].', // include/seating.php
 );
 
 return $labelMenu;

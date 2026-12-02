@@ -1521,7 +1521,8 @@ var mr = new function()
 		// fills towards the total of every phase.
 		var maxPasses = 0;
 		for (var i = 0; i < phases.length; ++i) { maxPasses += phases[i].passes; }
-		var state = { stop: false, passes: 0, phase: 0, phasePasses: 0, improvements: 0, finished: false };
+		// stopped: the user asked for it to stop, as against stop, which an error sets too.
+		var state = { stop: false, stopped: false, passes: 0, phase: 0, phasePasses: 0, improvements: 0, finished: false };
 		// Reassigned as the phases go by; everything below reads it rather than the phase list.
 		var task = phases[0].task;
 
@@ -1553,13 +1554,20 @@ var mr = new function()
 		}
 
 		var elem = dlg.custom(body, titleForTask(), 420,
-			[{ text: L.stop, click: function() { state.stop = true; $('#opt-dlg-msg').text(L.stopping); } }],
+			// Only a click stops it. Enter presses the first button of a dialog (dlg.custom in
+			// common.js), and here that would end a run of half an hour with a key pressed for
+			// something else - data-no-enter takes this button out of that.
+			[{ text: L.stop, 'data-no-enter': 1, click: function() { state.stop = true; state.stopped = true; $('#opt-dlg-msg').text(L.stopping); } }],
 			function()
 			{
 				state.stop = true;
 				// The quality on the page behind is out of date now, so let the server redraw it.
 				if (state.passes > 0) { window.location.reload(); }
 			});
+
+		// The focus goes to the text rather than to the button, which jQuery UI gives it to when
+		// there is nothing else - where a key pressed for something else would press it.
+		elem.attr('tabindex', -1).focus();
 
 		// The bar counts the passes and the line under it counts what they found, which is all
 		// there is to say while the run is going; the message line stays empty until it ends.
@@ -1641,7 +1649,10 @@ var mr = new function()
 
 		function stopped()
 		{
-			readQuality(function() { finish(L.enough); });
+			// Said so when the user stopped it: "Finished" beside a bar at 3 of 300 reads as a
+			// run that hangs.
+			var message = state.stopped ? L.stopped.replace('[0]', state.passes).replace('[1]', maxPasses) : L.enough;
+			readQuality(function() { finish(message); });
 		}
 
 		// Moves on to the next phase, or ends the run when that was the last one. Called both
@@ -1714,7 +1725,7 @@ var mr = new function()
 	}
 
 	// Texts are filled in by the page, which has the translations.
-	this.seatingOptLabels = { title: 'Optimizing seating', titles: {}, offer: 'Optimize the seating now?', offers: {}, done: 'Nothing left to improve', failed: 'Could not optimize: the seating was not found', enough: 'Finished', found: 'Better seatings found: [0]', stopping: 'Stopping after this pass...', stop: 'Stop', close: 'Close', applying: 'Applying the new seating to the tournament...', applied: 'Done. The new seating is now used by the tournament.', applyFailed: 'The seating was improved, but applying it to the tournament failed.', costs: {} };
+	this.seatingOptLabels = { title: 'Optimizing seating', titles: {}, offer: 'Optimize the seating now?', offers: {}, done: 'Nothing left to improve', failed: 'Could not optimize: the seating was not found', enough: 'Finished', stopped: 'Stopped at pass [0] of [1].', found: 'Better seatings found: [0]', stopping: 'Stopping after this pass...', stop: 'Stop', close: 'Close', applying: 'Applying the new seating to the tournament...', applied: 'Done. The new seating is now used by the tournament.', applyFailed: 'The seating was improved, but applying it to the tournament failed.', costs: {} };
 
 	this.setSeatingQuality = function(task, pct)
 	{
