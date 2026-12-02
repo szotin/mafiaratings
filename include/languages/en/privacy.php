@@ -17,8 +17,8 @@ return
 <li><b>Technical data:</b> when something is changed on the site, we log who did it, from which IP address and on which page. This is how we find mistakes and abuse.</li>
 </ul>
 
-<h2>Logging in with Google or Facebook</h2>
-<p>If you log in with Google or Facebook, we receive only your name and your email confirmed by them. We use the email to find your account here, or to create one if there is none; the name is only a suggestion for a new account. We do not store anything else from Google or Facebook, we get no access to your contacts, posts or other data, and we never post anything on your behalf.</p>
+<h2>Logging in with Google</h2>
+<p>If you log in with Google, we receive only your name and your email confirmed by Google. We use the email to find your account here, or to create one if there is none; the name is only a suggestion for a new account. We do not store anything else from Google, we get no access to your contacts, posts or other data, and we never post anything on your behalf.</p>
 
 <h2>Why we use it</h2>
 <ul>
@@ -38,7 +38,7 @@ return
 
 <h2>Other services</h2>
 <ul>
-<li><b>Google and Facebook</b>, if you log in with them, as described above.</li>
+<li><b>Google</b>, if you log in with it, as described above.</li>
 <li><b>Google Maps</b> shows the places where games are held. When a map is shown, your browser loads it from Google.</li>
 <li><b>YouTube</b> plays game videos. When a video is shown, your browser loads it from YouTube.</li>
 <li>An <b>IP location service</b> is given your IP address to guess your city, so that the clubs and events near you are shown first.</li>

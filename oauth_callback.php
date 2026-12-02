@@ -1,6 +1,6 @@
 <?php
 
-// Google or Facebook send the browser back here after the person has logged in with them.
+// Google sends the browser back here after the person has logged in with it.
 // The code they bring is exchanged for the person's email, and the browser goes back to the page
 // the person logged in from - moving on keeps a reload from offering the same code twice:
 // - one account has the email: the person is logged in to it;

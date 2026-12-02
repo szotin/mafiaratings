@@ -1,6 +1,6 @@
 <?php
 
-// The last step of logging in with Google or Facebook, in a dialog over the page the person logged in from
+// The last step of logging in with Google, in a dialog over the page the person logged in from
 // (PageBase opens it there - see _js() in include/page_base.php). The provider has told us the person's email:
 // - several accounts have it: they choose which one to log in to, every time - nothing is remembered;
 // - none: a new account is made for them, once they have said their name and city.
@@ -22,7 +22,7 @@ try
 	$identity = oauth_get_identity();
 	if (is_null($identity))
 	{
-		throw new Exc(get_label('Too much time has passed since you logged in with Google or Facebook. Please log in again.'));
+		throw new Exc(get_label('Too much time has passed since you logged in with Google. Please log in again.'));
 	}
 
 	if (oauth_account_count($identity->email) > 0)

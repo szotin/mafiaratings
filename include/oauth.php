@@ -1,6 +1,9 @@
 <?php
 
-// Logging in with a Google or a Facebook account (OAuth 2.0, authorization code flow).
+// Logging in with a Google account (OAuth 2.0, authorization code flow).
+//
+// Facebook was here too and was taken out: Meta lets an app log in anybody but its own developers only after
+// Business Verification, which needs a registered organization. The code is in git history (92dcf4ff).
 //
 // oauth_login.php sends the browser to the provider, the provider sends it back to oauth_callback.php
 // with a code, and the code is exchanged here for the person's email. The account is found by that
@@ -8,14 +11,13 @@
 // between their account and ours, and it is asked for anew on every login.
 //
 // The keys are in include/api_keys.php: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from the Google
-// Cloud Console, FACEBOOK_APP_ID and FACEBOOK_APP_SECRET from Meta for Developers. A provider
-// without its keys is not offered at all, so a server without them works as before.
+// Cloud Console. A provider without its keys is not offered at all, so a server without them works
+// as before.
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/api_keys.php';
 
 define('OAUTH_GOOGLE', 'google');
-define('OAUTH_FACEBOOK', 'facebook');
 
 // How long the person has to finish logging in after the provider has told us who they are:
 // choose an account or fill in the name and city of a new one.
@@ -28,10 +30,6 @@ function oauth_providers()
 	{
 		$providers[] = OAUTH_GOOGLE;
 	}
-	if (defined('FACEBOOK_APP_ID') && FACEBOOK_APP_ID != '' && defined('FACEBOOK_APP_SECRET') && FACEBOOK_APP_SECRET != '')
-	{
-		$providers[] = OAUTH_FACEBOOK;
-	}
 	return $providers;
 }
 
@@ -41,8 +39,6 @@ function oauth_provider_name($provider)
 	{
 		case OAUTH_GOOGLE:
 			return 'Google';
-		case OAUTH_FACEBOOK:
-			return 'Facebook';
 	}
 	return $provider;
 }
@@ -59,10 +55,6 @@ function oauth_provider_icon($provider)
 				'<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' .
 				'<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' .
 				'</svg>';
-		case OAUTH_FACEBOOK:
-			return '<svg class="oauth-ic" viewBox="0 0 24 24" aria-hidden="true">' .
-				'<path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07"/>' .
-				'</svg>';
 	}
 	return '';
 }
@@ -77,16 +69,7 @@ function oauth_provider_icon($provider)
 function oauth_redirect_uri()
 {
 	$url = get_server_url();
-	if (is_testing_server())
-	{
-		// Facebook takes plain http only for localhost, and 127.0.0.1 is not that to it. Coming back to the
-		// host the login started on keeps the session cookie too, so a site opened as localhost works with both.
-		if (isset($_SERVER['HTTP_HOST']) && strtolower($_SERVER['HTTP_HOST']) == 'localhost')
-		{
-			$url = str_replace('//127.0.0.1/', '//localhost/', $url);
-		}
-	}
-	else if (isset($_SERVER['HTTP_HOST']))
+	if (!is_testing_server() && isset($_SERVER['HTTP_HOST']))
 	{
 		$site_host = parse_url($url, PHP_URL_HOST);
 		$host = strtolower($_SERVER['HTTP_HOST']);
@@ -134,16 +117,6 @@ function oauth_auth_url($provider, $state, $verifier)
 				'code_challenge' => oauth_base64url(hash('sha256', $verifier, true)),
 				'code_challenge_method' => 'S256',
 				'prompt' => 'select_account'));
-
-		case OAUTH_FACEBOOK:
-			// Unversioned: Facebook uses the version the app is set to, so the address does not go
-			// out of date when a version of the Graph API is retired.
-			return 'https://www.facebook.com/dialog/oauth?' . http_build_query(array(
-				'client_id' => FACEBOOK_APP_ID,
-				'redirect_uri' => oauth_redirect_uri(),
-				'response_type' => 'code',
-				'scope' => 'email,public_profile',
-				'state' => $state));
 	}
 	throw new Exc(get_label('Unknown [0]', get_label('login provider')));
 }
@@ -219,30 +192,6 @@ function oauth_identity($provider, $code, $verifier)
 			}
 			$identity->email = $claims->email;
 			$identity->name = isset($claims->name) ? $claims->name : '';
-			break;
-
-		case OAUTH_FACEBOOK:
-			$token = oauth_http('https://graph.facebook.com/oauth/access_token?' . http_build_query(array(
-				'client_id' => FACEBOOK_APP_ID,
-				'client_secret' => FACEBOOK_APP_SECRET,
-				'redirect_uri' => oauth_redirect_uri(),
-				'code' => $code)));
-			if (!isset($token->access_token))
-			{
-				throw new Exc(get_label('Login attempt failed'), 'no access_token');
-			}
-			$me = oauth_http('https://graph.facebook.com/me?' . http_build_query(array(
-				'fields' => 'id,name,email',
-				'access_token' => $token->access_token,
-				'appsecret_proof' => hash_hmac('sha256', $token->access_token, FACEBOOK_APP_SECRET))));
-			// Facebook gives only a confirmed email, and none at all when the person signed up with a
-			// phone number or did not let us see it.
-			if (!isset($me->email) || $me->email == '')
-			{
-				throw new Exc(get_label('Your [0] account has no confirmed email, so we cannot tell which account on our site is yours.', 'Facebook'));
-			}
-			$identity->email = $me->email;
-			$identity->name = isset($me->name) ? $me->name : '';
 			break;
 
 		default:

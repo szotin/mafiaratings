@@ -28,9 +28,7 @@ class PageBase
 	private $_prompt;
 	private $_prompt_type;
 	private $_login;
-	
-	protected $_facebook;
-	
+
 	protected $user_pic;
 	protected $club_pic;
 	
@@ -64,7 +62,6 @@ class PageBase
 				$this->_login = (int)$this->_login;
 			}
 		}
-		$this->_facebook = true;
 		$this->_title = $title;
 		$this->_state = PAGE_STATE_EMPTY;
 		$this->_locked = is_site_locked();
@@ -1265,7 +1262,7 @@ class PageBase
 		global $_profile, $_lang;
 	
 		echo "\n<script>\n";
-		// For loginDialog() in js/src/common.js: the same Google/Facebook buttons as in the header.
+		// For loginDialog() in js/src/common.js: the same Google button as in the header.
 		echo 'var oauthButtons = ' . json_encode(oauth_buttons_html(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . ";\n";
 ?>
 		var currentMenu = null;
@@ -1367,7 +1364,7 @@ class PageBase
 			echo "\n\t\tdlg.warning(\"" . $this->_prompt . "\");";
 			break;
 		}
-		// Back from Google or Facebook with an email that several accounts have, or none: which one to log in to,
+		// Back from Google with an email that several accounts have, or none: which one to log in to,
 		// or a new one - asked once, on the page the person logged in from. Closing the dialog leaves them logged out.
 		if ($_profile == NULL)
 		{

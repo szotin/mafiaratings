@@ -192,13 +192,13 @@ a:hover { color: var(--red); }
 .login-panel input:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px var(--link-soft); }
 .login-panel .btn { width: 100%; }
 .login-panel a { white-space: normal; font-size: 13px; color: var(--link); }
-/* Log in with Google / Facebook: under the form of the header's login panel and of the login dialog. */
+/* Log in with Google: under the form of the header's login panel and of the login dialog. */
 .oauth-btns { display: grid; gap: 8px; margin-top: 12px; }
 a.oauth-btn, .login-panel a.oauth-btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 38px; padding: 0 12px; border-radius: 12px;
   background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); font: 600 13px var(--font); text-decoration: none; white-space: nowrap; }
 a.oauth-btn:hover, .login-panel a.oauth-btn:hover { background: var(--frost); color: var(--ink); }
 .oauth-btn .oauth-ic { width: 18px; height: 18px; flex: none; }
-/* After Google or Facebook, the accounts with the person's email to choose from (form/oauth_account.php): a card each. */
+/* After Google, the accounts with the person's email to choose from (form/oauth_account.php): a card each. */
 .oauth-accounts { display: grid; gap: 8px; margin-top: 14px; }
 .oauth-acc { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; cursor: pointer;
   background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }

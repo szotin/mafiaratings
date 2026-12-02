@@ -134,7 +134,7 @@ class ApiPage extends OpsApiPageBase
 		$identity = oauth_get_identity();
 		if (is_null($identity))
 		{
-			throw new Exc(get_label('Too much time has passed since you logged in with Google or Facebook. Please log in again.'));
+			throw new Exc(get_label('Too much time has passed since you logged in with Google. Please log in again.'));
 		}
 		return $identity;
 	}
@@ -162,7 +162,7 @@ class ApiPage extends OpsApiPageBase
 
 	function oauth_login_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_EVERYONE, 'Log in to one of the accounts with the email that Google or Facebook has just confirmed (see form/oauth_account.php). Works only in the session that logged in with them, for a limited time.');
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Log in to one of the accounts with the email that Google has just confirmed (see form/oauth_account.php). Works only in the session that logged in with them, for a limited time.');
 		$help->request_param('user_id', 'The account to log in to. It must have that email.');
 		$help->response_param('ret', 'The page to go to.');
 		return $help;
@@ -212,7 +212,7 @@ class ApiPage extends OpsApiPageBase
 
 	function oauth_create_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_EVERYONE, 'Create an account for the email that Google or Facebook has just confirmed, when no account has it (see form/oauth_account.php), and log in to it. Works only in the session that logged in with them, for a limited time.');
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Create an account for the email that Google has just confirmed, when no account has it (see form/oauth_account.php), and log in to it. Works only in the session that logged in with them, for a limited time.');
 		Names::help($help, 'User', false);
 		$help->request_param('country', 'Country name.');
 		$help->request_param('city', 'City name.');

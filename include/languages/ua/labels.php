@@ -1172,7 +1172,7 @@ $labelMenu = array (
 'Party' => 'Вечірка', // include/video.php, form/video_create.php, include/video.php, form/video_create.php
 'All videos' => 'Всі відео', // include/video.php, include/video.php
 'Other' => 'Інше', // include/video.php, form/video_create.php, include/video.php, form/video_create.php
-'Login attempt failed' => 'Спроба входу не вдалася.', // oauth_callback.php, oauth_callback.php, include/oauth.php, include/oauth.php, include/oauth.php, include/oauth.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, oauth_callback.php, oauth_callback.php, include/oauth.php, include/oauth.php, include/oauth.php, include/oauth.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php
+'Login attempt failed' => 'Спроба входу не вдалася.', // oauth_callback.php, oauth_callback.php, include/oauth.php, include/oauth.php, include/oauth.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, oauth_callback.php, oauth_callback.php, include/oauth.php, include/oauth.php, include/oauth.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php
 'email address' => 'ел. адреса', // api/ops/account.php, api/ops/user.php, api/ops/account.php, api/ops/user.php
 'Please enter country.' => 'Будь ласка, введіть країну.', // api/ops/account.php, api/ops/account.php, api/ops/user.php, api/ops/account.php, api/ops/account.php, api/ops/user.php
 'Please enter city.' => 'Будь ласка, введіть місто.', // api/ops/account.php, api/ops/account.php, api/ops/user.php, api/ops/account.php, api/ops/account.php, api/ops/user.php
@@ -2302,9 +2302,8 @@ $labelMenu = array (
 'login provider' => 'спосіб входу', // include/oauth.php, include/oauth.php, include/oauth.php, include/oauth.php
 '[0] is not answering. Please try again later.' => '[0] не відповідає. Спробуйте ще раз пізніше.', // include/oauth.php, include/oauth.php
 '[0] answered with something we do not understand.' => 'Не вдалося розібрати відповідь від [0].', // include/oauth.php, include/oauth.php
-'Your [0] account has no confirmed email, so we cannot tell which account on our site is yours.' => 'Ваш обліковий запис [0] не має підтвердженої електронної адреси, тому ми не можемо визначити, який обліковий запис на нашому сайті ваш.', // include/oauth.php, include/oauth.php, include/oauth.php, include/oauth.php
+'Your [0] account has no confirmed email, so we cannot tell which account on our site is yours.' => 'Ваш обліковий запис [0] не має підтвердженої електронної адреси, тому ми не можемо визначити, який обліковий запис на нашому сайті ваш.', // include/oauth.php, include/oauth.php
 'Log in with [0]' => 'Увійти через [0]', // include/oauth.php, include/oauth.php
-'Too much time has passed since you logged in with Google or Facebook. Please log in again.' => 'Від входу через Google або Facebook минуло забагато часу. Увійдіть ще раз.', // api/ops/account.php, form/oauth_account.php, api/ops/account.php, form/oauth_account.php
 'There is already an account with the email [0]. Please log in again.' => 'Обліковий запис з електронною адресою [0] вже існує. Увійдіть ще раз.', // api/ops/account.php, api/ops/account.php
 'Log in' => 'Вхід', // form/oauth_account.php, form/oauth_account.php
 'There are several accounts with the email [0]. Which one do you want to log in to?' => 'Електронній адресі [0] відповідає кілька облікових записів. До якого з них ви хочете увійти?', // form/oauth_account.php, form/oauth_account.php
@@ -2329,6 +2328,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
+'Too much time has passed since you logged in with Google. Please log in again.' => 'Від моменту входу через Google минуло забагато часу. Увійдіть ще раз.', // api/ops/account.php, form/oauth_account.php
 );
 
 return $labelMenu;

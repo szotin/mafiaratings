@@ -25,7 +25,7 @@ function send_activation_email($user_id, $name, $email)
 	}
 }
 
-// $send_activation is false when the email is confirmed already - by Google or Facebook, see oauth_create in api/ops/account.php.
+// $send_activation is false when the email is confirmed already - by Google, see oauth_create in api/ops/account.php.
 function create_user($names, $email, $club_id, $city_id, $flags = NEW_USER_FLAGS, $send_activation = true)
 {
 	$name_id = $names->get_id();

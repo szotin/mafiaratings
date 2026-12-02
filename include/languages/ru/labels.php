@@ -482,7 +482,7 @@ $labelMenu = array (
 'Home' => 'Главная', // index.php, menu.php, menu.php, include/page_base.php, include/page_base.php
 'List of all played games' => 'Список всех сыгранных игр', // include/page_base.php
 'My clubs' => 'Мои клубы', // include/ccc_filter.php, include/page_base.php, api/control/ccc.php, api/control/ccc.php
-'Login attempt failed' => 'Неудачная попытка входа в систему.', // oauth_callback.php, oauth_callback.php, include/oauth.php, include/oauth.php, include/oauth.php, include/oauth.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php
+'Login attempt failed' => 'Неудачная попытка входа в систему.', // oauth_callback.php, oauth_callback.php, include/oauth.php, include/oauth.php, include/oauth.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php, api/ops/account.php
 'Rating position' => 'Положение в рейтинге', // user_info.php
 'Players attended' => 'Присутствовало игроков', // tournament_rounds.php, include/event_cards.php
 'Civil wins' => 'Выиграно мирными', // address_referees.php, club_referees.php, event_referees.php, league_referees.php, referees.php, series_referees.php, tournament_referees.php
@@ -2302,9 +2302,8 @@ $labelMenu = array (
 'login provider' => 'способ входа', // include/oauth.php, include/oauth.php
 '[0] is not answering. Please try again later.' => '[0] не отвечает. Попробуйте ещё раз позже.', // include/oauth.php
 '[0] answered with something we do not understand.' => 'Не удалось разобрать ответ от [0].', // include/oauth.php
-'Your [0] account has no confirmed email, so we cannot tell which account on our site is yours.' => 'У вашей учётной записи [0] нет подтверждённого электронного адреса, поэтому мы не можем определить, какая учётная запись на нашем сайте ваша.', // include/oauth.php, include/oauth.php
+'Your [0] account has no confirmed email, so we cannot tell which account on our site is yours.' => 'У вашей учётной записи [0] нет подтверждённого электронного адреса, поэтому мы не можем определить, какая учётная запись на нашем сайте ваша.', // include/oauth.php
 'Log in with [0]' => 'Войти через [0]', // include/oauth.php
-'Too much time has passed since you logged in with Google or Facebook. Please log in again.' => 'С момента входа через Google или Facebook прошло слишком много времени. Войдите ещё раз.', // api/ops/account.php, form/oauth_account.php
 'There is already an account with the email [0]. Please log in again.' => 'Учётная запись с электронным адресом [0] уже существует. Войдите ещё раз.', // api/ops/account.php
 'Log in' => 'Вход', // form/oauth_account.php
 'There are several accounts with the email [0]. Which one do you want to log in to?' => 'С электронным адресом [0] связано несколько учётных записей. В какую из них вы хотите войти?', // form/oauth_account.php
@@ -2329,6 +2328,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
+'Too much time has passed since you logged in with Google. Please log in again.' => 'С момента входа через Google прошло слишком много времени. Войдите ещё раз.', // api/ops/account.php, form/oauth_account.php
 );
 
 return $labelMenu;

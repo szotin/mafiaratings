@@ -1,7 +1,7 @@
 <?php
 
 // The privacy policy. Its text, in each language, is in include/languages/<lang>/privacy.php.
-// Google and Facebook ask for this address when the site logs people in with them.
+// Google asks for this address when the site logs people in with it.
 
 require_once 'include/page_base.php';
 
