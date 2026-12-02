@@ -6,6 +6,22 @@ require_once __DIR__ . '/json.php';
 define('SEATING_MAX_PLAYERS_OPTIMIZATIONS', 1000000);
 define('SEATING_MAX_NUMBERS_OPTIMIZATIONS', 1000000);
 
+// Keeping players from the tables of the referees they are kept apart from - see
+// SeatingDef::applyTableRestrictions() and seating_keep_from_tables().
+//
+// How many times the order of the tables is looked for, each time with the games taken in
+// another sequence; and what a game at a forbidden table costs while it is - more than any
+// difference in how the players are spread over the tables, so that fewer such games always
+// wins.
+define('SEATING_TABLE_ORDER_ATTEMPTS', 10);
+define('SEATING_TABLE_ORDER_VIOLATION', 1000000);
+// How many moves the search that follows is given, and how long it may take at the very most.
+// It is the moves that bound it: the number is the same every time, so a round is seated the
+// same way however busy the server is. The seconds are for a server that has all but stopped,
+// and are not there to be reached - thirty thousand moves take a fifth of one.
+define('SEATING_KEEP_FROM_TABLES_MOVES', 30000);
+define('SEATING_KEEP_FROM_TABLES_SECONDS', 2);
+
 define('PAIR_POLICY_SEPARATE', 0);
 define('PAIR_POLICY_AVOID', 1);
 define('PAIR_POLICY_WELCOME', 2);
@@ -2245,12 +2261,19 @@ class SeatingDef
 			}
 		}
 		
-		// As even as the arithmetic allows is what counts as perfect here, and that is not
-		// always a score of nothing: a player with two games and three tables can occupy at
-		// most two of them. tables_perfect_score() says what the best possible total is, and
-		// reaching it returns 0 - both so the percentage reads 100% and so the optimizer,
-		// which looks for tables_score > 0, knows to leave it alone.
-		if ($score <= SeatingDef::tables_perfect_score($this->players, $this->tables, $this->games) + 0.0001)
+		// What is scored is what the seating has over the least any seating of its shape can
+		// have - tables_perfect_score(). As even as the arithmetic allows is not always a sum
+		// of nothing: ten games over three tables are 3, 3 and 4 at best, and that costs a
+		// player two thirds of a point whatever is done.
+		//
+		// That least used to be taken off only when the seating reached it: a perfect seating
+		// scored nothing, and the next best one scored all of its sum, the part nobody can
+		// remove included. One game at a wrong table took a seating of 33 players from 100% to
+		// under 97% at once, and perfect tables were worth that much more in
+		// seating_joint_score() than the search working towards it (SeatingAnnealer) knows
+		// them to be.
+		$score -= SeatingDef::tables_perfect_score($this->players, $this->tables, $this->games);
+		if ($score < 0.0001)
 		{
 			$score = 0;
 		}
@@ -2310,9 +2333,13 @@ class SeatingDef
 	// repeating a table already scores two and a half times that threshold and the bar read 0%
 	// however well the seating was arranged. Dividing by (games + 2) / 4 instead widens the
 	// band exactly where the measure is coarse and leaves it as it was where games are many.
+	//
+	// Counted from the least a seating of this shape can have, as calculateTablesScore() is: the
+	// scale runs from nothing left to improve to the worst there is, and neither end includes
+	// the part no seating can remove.
 	static function worst_acceptable_tables_score($players, $tables, $games)
 	{
-		return SeatingDef::worst_tables_score($players, $tables, $games) * 4 / ($games + 2);
+		return (SeatingDef::worst_tables_score($players, $tables, $games) - SeatingDef::tables_perfect_score($players, $tables, $games)) * 4 / ($games + 2);
 	}
 
 	// With a single table everybody seated in a round meets everybody else, so two players who
@@ -2484,11 +2511,24 @@ class SeatingDef
 	//   Example: [[4], null, [2, 3]] means slot 4 cannot sit at table 0, slots 2 and 3
 	//   cannot sit at table 2, table 1 has no restriction.
 	//
-	// For each round/violation the method tries (in order):
-	//   1. Swap the whole offending table with another table if it introduces no new violations.
-	//   2. Swap the violating player with the player at the same seat in another table,
-	//      checking both $table_restrictions and $this->restrictions (pair restrictions).
-	// If neither fix works the violation is left as-is.
+	// Two things are done, in this order:
+	//   1. The tables of every game are put in the order that keeps everybody off the tables
+	//      forbidden to them and, of the orders that do, spreads the players over the tables
+	//      the most evenly - see _orderTables(). Whole tables move, so nobody meets anybody
+	//      else for it and no seat number changes.
+	//   2. Where no order of a game does it - two players at one table who between them are
+	//      forbidden every table there is - the player is swapped with the player at the same
+	//      seat of another table, checking both $table_restrictions and $this->restrictions
+	//      (pair restrictions).
+	// If neither works the violation is left as-is; seating_table_violations() counts what is
+	// left.
+	//
+	// The first step used to exchange the table with the first other table that would take it,
+	// in each game by itself. That honoured the rule and undid the balance of the tables for
+	// everybody else: the games of the player all went to one table, and twenty people changed
+	// tables with every one of them.
+	//
+	// The same seating with the same restrictions always comes back the same.
 	//
 	// Returns the (possibly adjusted) seating.
 	function applyTableRestrictions($seating, $table_restrictions)
@@ -2509,6 +2549,9 @@ class SeatingDef
 		}
 
 		if (empty($forbidden)) { return $seating; }
+
+		// --- 1. The best order of the tables of every game ---
+		$seating = $this->_orderTables($seating, $forbidden);
 
 		// Build O(1) lookup for pair restrictions (players that must never share a table).
 		$restrict_pairs = array();
@@ -2541,42 +2584,6 @@ class SeatingDef
 					// Find this slot in the (possibly already-modified) table $t.
 					$player_seat = array_search($forbidden_slot, $seating[$r][$t]);
 					if ($player_seat === false) { continue; }
-
-					// --- 1. Try a full table swap ---
-					$table_swapped = false;
-					for ($t2 = 0; $t2 < $tc && !$table_swapped; $t2++)
-					{
-						if ($t2 == $t) { continue; }
-
-						$ok = true;
-						// Players moving into table $t must not be forbidden there.
-						if (!empty($forbidden[$t]))
-						{
-							foreach ($seating[$r][$t2] as $slot)
-							{
-								if (isset($forbidden[$t][$slot])) { $ok = false; break; }
-							}
-						}
-						// Players moving into table $t2 must not be forbidden there.
-						if ($ok && !empty($forbidden[$t2]))
-						{
-							foreach ($seating[$r][$t] as $slot)
-							{
-								if (isset($forbidden[$t2][$slot])) { $ok = false; break; }
-							}
-						}
-
-						if ($ok)
-						{
-							$tmp              = $seating[$r][$t];
-							$seating[$r][$t]  = $seating[$r][$t2];
-							$seating[$r][$t2] = $tmp;
-							$table_swapped    = true;
-						}
-					}
-
-					// A full table swap resolves all violations at $t simultaneously.
-					if ($table_swapped) { break; }
 
 					// --- 2. Try swapping the violating player at the same seat position ---
 					for ($t2 = 0; $t2 < $tc; $t2++)
@@ -2635,6 +2642,244 @@ class SeatingDef
 		}
 
 		return $seating;
+	}
+
+	// The order of the tables of every game, chosen for the tables: who sits with whom stays
+	// exactly as it was. $forbidden[$t][$slot] = true says who is not to sit where.
+	//
+	// What is made as small as it goes is what calculateTablesScore() counts - the squares of
+	// how often each player sits at each table - with a game at a forbidden table costing more
+	// than all of that together. For one game against the others this is giving its tables
+	// their places, and that is solved outright (_bestTableOrder). The games are gone through
+	// in turn, each put back in its best order against the rest, until none of them moves. That
+	// stops where no single game can better it, which need not be the best there is, so it is
+	// done SEATING_TABLE_ORDER_ATTEMPTS times from different beginnings, and the best of them
+	// is kept.
+	//
+	// The first attempt begins with the tables where they stand: the seating was made with them
+	// there, and most are best left there. The others begin with nothing and place the games one
+	// after another, each where it suits those placed before it, in a sequence shuffled by a
+	// generator seeded from the seating itself - so the answer depends on nothing but what was
+	// handed in. The generator is given back to chance afterwards.
+	private function _orderTables($seating, $forbidden)
+	{
+		// by player rather than by table
+		$closed = array();
+		foreach ($forbidden as $t => $slots)
+		{
+			foreach ($slots as $slot => $_)
+			{
+				$closed[$slot][$t] = true;
+			}
+		}
+
+		$rounds = array();
+		foreach ($seating as $r => $round)
+		{
+			if (count($round) >= 2)
+			{
+				$rounds[] = $r;
+			}
+		}
+		if (empty($rounds))
+		{
+			return $seating;
+		}
+
+		mt_srand(crc32(json_encode(array($seating, $forbidden))));
+		$best = null;
+		$best_cost = null;
+		for ($attempt = 0; $attempt < SEATING_TABLE_ORDER_ATTEMPTS; ++$attempt)
+		{
+			$sequence = $rounds;
+			if ($attempt > 0)
+			{
+				shuffle($sequence);
+			}
+
+			// $counts[$player][$place] - how often he sits there in the games placed so far;
+			// $order[$r][$place] - which table of the game, as it came, stands there
+			$counts = array();
+			$order = array();
+			foreach ($sequence as $r)
+			{
+				$order[$r] = ($attempt == 0)
+					? array_keys($seating[$r])
+					: $this->_bestTableOrder($seating[$r], $counts, $closed);
+				$this->_countTables($counts, $seating[$r], $order[$r], 1);
+			}
+			do
+			{
+				$moved = false;
+				foreach ($sequence as $r)
+				{
+					$this->_countTables($counts, $seating[$r], $order[$r], -1);
+					$new = $this->_bestTableOrder($seating[$r], $counts, $closed);
+					if ($this->_tableOrderCost($seating[$r], $new, $counts, $closed) < $this->_tableOrderCost($seating[$r], $order[$r], $counts, $closed))
+					{
+						$order[$r] = $new;
+						$moved = true;
+					}
+					$this->_countTables($counts, $seating[$r], $order[$r], 1);
+				}
+			}
+			while ($moved);
+
+			$cost = 0;
+			foreach ($counts as $p => $places)
+			{
+				foreach ($places as $t => $c)
+				{
+					$cost += $c * $c;
+					if (isset($closed[$p][$t]))
+					{
+						$cost += SEATING_TABLE_ORDER_VIOLATION * $c;
+					}
+				}
+			}
+			if (is_null($best_cost) || $cost < $best_cost)
+			{
+				$best_cost = $cost;
+				$best = $order;
+			}
+		}
+		mt_srand();
+
+		foreach ($best as $r => $places)
+		{
+			$round = array();
+			foreach ($places as $place => $table)
+			{
+				$round[$place] = $seating[$r][$table];
+			}
+			$seating[$r] = $round;
+		}
+		return $seating;
+	}
+
+	// Adds a game to $counts ($step = 1) or takes it out (-1), its tables standing in $order.
+	private function _countTables(&$counts, $round, $order, $step)
+	{
+		foreach ($order as $place => $table)
+		{
+			foreach ($round[$table] as $p)
+			{
+				if (!isset($counts[$p][$place]))
+				{
+					$counts[$p][$place] = 0;
+				}
+				$counts[$p][$place] += $step;
+			}
+		}
+	}
+
+	// What it costs to have the table $players sit at $place, the other games being as $counts
+	// says: by how much the sum of the squares grows, and the price of everybody who is not to
+	// sit there.
+	private function _tablePlaceCost($players, $place, $counts, $closed)
+	{
+		$cost = 0;
+		foreach ($players as $p)
+		{
+			$cost += 2 * (isset($counts[$p][$place]) ? $counts[$p][$place] : 0) + 1;
+			if (isset($closed[$p][$place]))
+			{
+				$cost += SEATING_TABLE_ORDER_VIOLATION;
+			}
+		}
+		return $cost;
+	}
+
+	private function _tableOrderCost($round, $order, $counts, $closed)
+	{
+		$cost = 0;
+		foreach ($order as $place => $table)
+		{
+			$cost += $this->_tablePlaceCost($round[$table], $place, $counts, $closed);
+		}
+		return $cost;
+	}
+
+	// The cheapest order for the tables of one game, the other games being as $counts says.
+	// Returns $order[$place] = the table, as numbered in $round, that goes there.
+	private function _bestTableOrder($round, $counts, $closed)
+	{
+		$n = count($round);
+		$cost = array();
+		for ($table = 0; $table < $n; ++$table)
+		{
+			for ($place = 0; $place < $n; ++$place)
+			{
+				$cost[$table][$place] = $this->_tablePlaceCost($round[$table], $place, $counts, $closed);
+			}
+		}
+
+		$order = array();
+		if ($n <= 8)
+		{
+			// The tables are given their places one after another. $least[$mask] is the least
+			// the first of them can cost on the set of places $mask, and $last[$mask] the place
+			// the latest of them took to cost that. Every set is looked at once, so this is
+			// exact - and with eight tables there are 256 of them.
+			$full = (1 << $n) - 1;
+			$least = array(0 => 0);
+			$last = array();
+			$held = array(0 => 0);   // how many places a set holds
+			for ($mask = 1; $mask <= $full; ++$mask)
+			{
+				$held[$mask] = $held[$mask >> 1] + ($mask & 1);
+				$table = $held[$mask] - 1;
+				$found = null;
+				for ($place = 0; $place < $n; ++$place)
+				{
+					if (($mask & (1 << $place)) == 0)
+					{
+						continue;
+					}
+					$c = $least[$mask ^ (1 << $place)] + $cost[$table][$place];
+					if (is_null($found) || $c < $found)
+					{
+						$found = $c;
+						$last[$mask] = $place;
+					}
+				}
+				$least[$mask] = $found;
+			}
+			for ($mask = $full; $mask != 0; $mask ^= (1 << $place))
+			{
+				$place = $last[$mask];
+				$order[$place] = $held[$mask] - 1;
+			}
+			ksort($order);
+		}
+		else
+		{
+			// Too many tables to look at every set of places. They start where they stand, and
+			// two of them change places for as long as that makes it cheaper.
+			for ($place = 0; $place < $n; ++$place)
+			{
+				$order[$place] = $place;
+			}
+			do
+			{
+				$moved = false;
+				for ($a = 0; $a < $n; ++$a)
+				{
+					for ($b = $a + 1; $b < $n; ++$b)
+					{
+						if ($cost[$order[$a]][$b] + $cost[$order[$b]][$a] < $cost[$order[$a]][$a] + $cost[$order[$b]][$b])
+						{
+							$table = $order[$a];
+							$order[$a] = $order[$b];
+							$order[$b] = $table;
+							$moved = true;
+						}
+					}
+				}
+			}
+			while ($moved);
+		}
+		return $order;
 	}
 
 	// Renumbers free players (those not in any restriction group) in the seating
@@ -4356,6 +4601,10 @@ class SeatingAnnealer
 {
 	const T_START = 1.5;
 	const T_END = 0.02;
+	// What a game at a closed table weighs - see the constructor. A referee is somebody the
+	// player is not to meet, and is priced the way two players kept apart are: a hundred times
+	// the square of how often it happens.
+	const CLOSED_WEIGHT = 100;
 
 	private $players;
 	private $tables;
@@ -4367,19 +4616,39 @@ class SeatingAnnealer
 	private $C = array();        // C[player][table] - how often he sits there
 	private $plays = array();    // plays[round][player] = true
 	private $short = array();    // the rounds that some players sit out - where the third move applies
+	private $closed = array();   // closed[player][table] = true - where he is not to sit
 	private $cost = 0;           // of the seating as it stands, by this class's own count
 	private $best;
 	private $best_cost;
 
 	// $targets is SeatingDef::pairTargets() - the same expectations calculatePlayersScore()
 	// measures against, so that what is searched for is what is scored.
-	function __construct($seating, $players, $tables, $targets, $weight)
+	//
+	// $closed is for the seating of one round of one tournament, never for a seating of the
+	// seatings table: $closed[player][table] = true where the player is not to sit, because a
+	// referee he is kept apart from works at that table. A game there is priced rather than
+	// forbidden - so that a seating that starts with such a game is led out of it, and so that
+	// a rule nothing can keep does not leave the search with nowhere to go.
+	function __construct($seating, $players, $tables, $targets, $weight, $closed = null)
 	{
 		$this->players = $players;
 		$this->tables = $tables;
 		$this->weight = $weight;
 		list($this->E, $this->W) = $targets;
 		$this->seating = $seating;
+		if (!empty($closed))
+		{
+			foreach ($closed as $p => $places)
+			{
+				foreach ($places as $t => $is_closed)
+				{
+					if ($is_closed && $p >= 0 && $p < $players && $t >= 0 && $t < $tables)
+					{
+						$this->closed[$p][$t] = true;
+					}
+				}
+			}
+		}
 
 		$this->M = array_fill(0, $players, array_fill(0, $players, 0));
 		$this->C = array_fill(0, $players, array_fill(0, max($tables, 1), 0));
@@ -4432,6 +4701,13 @@ class SeatingAnnealer
 				}
 			}
 		}
+		foreach ($this->closed as $p => $places)
+		{
+			foreach ($places as $t => $is_closed)
+			{
+				$cost += self::CLOSED_WEIGHT * $this->C[$p][$t] * $this->C[$p][$t];
+			}
+		}
 		return $cost;
 	}
 
@@ -4457,6 +4733,22 @@ class SeatingAnnealer
 		return $this->W[$a][$u] * (2 * $step * $d + 1);
 	}
 
+	// What it changes in the price of the closed tables to have $p sit one game more at $to
+	// and one less at $from.
+	private function closedStep($p, $from, $to)
+	{
+		$delta = 0;
+		if (isset($this->closed[$p][$from]))
+		{
+			$delta += self::CLOSED_WEIGHT * (1 - 2 * $this->C[$p][$from]);
+		}
+		if (isset($this->closed[$p][$to]))
+		{
+			$delta += self::CLOSED_WEIGHT * (2 * $this->C[$p][$to] + 1);
+		}
+		return $delta;
+	}
+
 	// $moves moves at one temperature. Returns how many of them were taken.
 	function run($moves, $temp)
 	{
@@ -4470,7 +4762,7 @@ class SeatingAnnealer
 			{
 				$taken += $this->moveBetweenRounds($temp) ? 1 : 0;
 			}
-			else if ($kind == 19 && $this->weight > 0)
+			else if ($kind == 19 && ($this->weight > 0 || $this->closed))
 			{
 				$taken += $this->moveTables($rounds, $temp) ? 1 : 0;
 			}
@@ -4533,6 +4825,10 @@ class SeatingAnnealer
 		{
 			$delta += $this->weight * 2 * (2 - $this->C[$a][$x] + $this->C[$a][$y] - $this->C[$b][$y] + $this->C[$b][$x]);
 		}
+		if ($this->closed)
+		{
+			$delta += $this->closedStep($a, $x, $y) + $this->closedStep($b, $y, $x);
+		}
 		if (!$this->accept($delta, $temp))
 		{
 			return false;
@@ -4591,6 +4887,17 @@ class SeatingAnnealer
 			$delta += 2 * ($this->C[$p][$x] - $this->C[$p][$y] + 1);
 		}
 		$delta *= $this->weight;
+		if ($this->closed)
+		{
+			foreach ($tx as $p)
+			{
+				$delta += $this->closedStep($p, $x, $y);
+			}
+			foreach ($ty as $p)
+			{
+				$delta += $this->closedStep($p, $y, $x);
+			}
+		}
 		if (!$this->accept($delta, $temp))
 		{
 			return false;
@@ -4671,6 +4978,10 @@ class SeatingAnnealer
 		{
 			$delta += $this->weight * 2 * (2 - $this->C[$a][$x] + $this->C[$a][$y] - $this->C[$b][$y] + $this->C[$b][$x]);
 		}
+		if ($this->closed && $x != $y)
+		{
+			$delta += $this->closedStep($a, $x, $y) + $this->closedStep($b, $y, $x);
+		}
 		if (!$this->accept($delta, $temp))
 		{
 			return false;
@@ -4727,6 +5038,138 @@ function seating_joint_score($seatingDef, $seating)
 		$score += $weight * $seatingDef->calculateTablesScore($seating);
 	}
 	return $score;
+}
+
+// How many games somebody plays at a table he is not to sit at. $table_restrictions is what
+// SeatingDef::applyTableRestrictions() takes: for each table the players kept from it, or null.
+function seating_table_violations($seating, $table_restrictions)
+{
+	if (empty($table_restrictions))
+	{
+		return 0;
+	}
+	$violations = 0;
+	foreach ($seating as $round)
+	{
+		foreach ($round as $t => $table)
+		{
+			if (empty($table_restrictions[$t]))
+			{
+				continue;
+			}
+			foreach ($table_restrictions[$t] as $slot)
+			{
+				if (in_array($slot, $table))
+				{
+					++$violations;
+				}
+			}
+		}
+	}
+	return $violations;
+}
+
+// Who sits with whom in each game, whatever the tables are called and whatever the seats: two
+// seatings that differ only in where their tables stand come out the same.
+function seating_companies($seating)
+{
+	$games = array();
+	foreach ($seating as $r => $round)
+	{
+		$tables = array();
+		foreach ($round as $table)
+		{
+			sort($table);
+			$tables[] = implode(',', $table);
+		}
+		sort($tables);
+		$games[$r] = $tables;
+	}
+	return $games;
+}
+
+// The seating of one round with some of its players kept from some of its tables - a referee
+// works there whom they are kept apart from. $seating is the seating the round is about to be
+// given, in the numbering of $seatingDef; $table_restrictions is what applyTableRestrictions()
+// takes. Comes back as an object: seating, and violations - how many games somebody still plays
+// at a table he is not to sit at, which is none unless the rules cannot all be kept.
+//
+// First the tables of every game are put in the order that keeps the rule
+// (SeatingDef::applyTableRestrictions). That alone leaves everybody else with tables far less
+// even than the seating had: a table changes places with all ten of its players, nine of whom
+// had no reason to. So the search that makes the seatings (SeatingAnnealer) is then run on this
+// one, the forbidden places closed to it, and puts that right a player at a time - it is the
+// search that keeps the player from the table, not a correction made once it is over. A seating
+// of 30 at three tables comes out with its tables at about 90% where the order of the tables
+// alone leaves 86% and the seating had 94% with nobody restricted; the player himself, who can
+// no longer sit evenly, accounts for three of those points.
+//
+// The search is cold from the start - nothing that makes the seating worse is taken - and
+// short: SEATING_KEEP_FROM_TABLES_MOVES moves, a fifth of a second, because an organiser is
+// waiting for it. Most of what there is to gain comes in the first third of them; ten times as
+// many add between a fifth of a point and two.
+//
+// What comes back is a seating of the round's own: as good as the one it was made from, but
+// not that one with its tables moved about - about half the pairs meet a different number of
+// times. The seatings table is not touched. The generator is seeded from the seating and the
+// restrictions, so doing it again gives the same seating, and it is given back to chance
+// afterwards.
+//
+// Where the tables are not weighed (twenty players at two tables) and the order of the tables
+// has kept every rule by itself there is nothing for the search to gain, and it is not run: the
+// player sits at the other table in every game and the rest follows from that. It is run there
+// too when players had to be swapped to keep the rules - that is done without a look at whom
+// they then meet, and the search mends it.
+function seating_keep_from_tables($seatingDef, $seating, $table_restrictions)
+{
+	$result = new stdClass();
+	$result->seating = $seatingDef->applyTableRestrictions($seating, $table_restrictions);
+	$result->violations = seating_table_violations($result->seating, $table_restrictions);
+	$swapped = seating_companies($result->seating) !== seating_companies($seating);
+
+	$closed = array();
+	if (!empty($table_restrictions))
+	{
+		foreach ($table_restrictions as $t => $slots)
+		{
+			if (!empty($slots))
+			{
+				foreach ($slots as $slot)
+				{
+					$closed[(int)$slot][(int)$t] = true;
+				}
+			}
+		}
+	}
+	$weight = seating_tables_weight($seatingDef->players, $seatingDef->tables);
+	if ($seatingDef->tables < 2 || empty($closed) || ($weight <= 0 && $result->violations == 0 && !$swapped))
+	{
+		return $result;
+	}
+
+	try
+	{
+		mt_srand(crc32(json_encode(array($result->seating, $closed))));
+		$annealer = new SeatingAnnealer($result->seating, $seatingDef->players, $seatingDef->tables, $seatingDef->pairTargets(), $weight, $closed);
+		$deadline = microtime(true) + SEATING_KEEP_FROM_TABLES_SECONDS;
+		for ($moves = 0; $moves < SEATING_KEEP_FROM_TABLES_MOVES && microtime(true) < $deadline; $moves += 3000)
+		{
+			$annealer->run(3000, SeatingAnnealer::T_END);
+		}
+		$found = $annealer->getBest();
+		if (seating_is_well_formed($found, $seatingDef->players, $seatingDef->tables, $seatingDef->games))
+		{
+			// Players have changed tables, and their seat numbers went with them.
+			$result->seating = seating_numbers_put_right($seatingDef, $found);
+			$result->violations = seating_table_violations($result->seating, $table_restrictions);
+		}
+	}
+	catch (\Throwable $e)
+	{
+		Exc::log($e);
+	}
+	mt_srand();
+	return $result;
 }
 
 // A seating somebody really played, offered to the seatings table for a shape it already holds.

@@ -2757,7 +2757,14 @@ class ApiPage extends OpsApiPageBase
 		$table_restrictions = $this->build_judge_table_restrictions($tournament_id, $club_id, $event_tables, $final_mapping);
 		if (!is_null($table_restrictions))
 		{
+			// An imported schedule is somebody's own arrangement. Its tables are put in the order
+			// that keeps the rule, and it is not searched over the way a seating of ours is -
+			// see seating_keep_from_tables() - because that would change who plays with whom.
 			$rounds = $dimtomDef->applyTableRestrictions($rounds, $table_restrictions);
+			if (seating_table_violations($rounds, $table_restrictions) > 0)
+			{
+				$this->setUserMessage(get_label('Some players you asked to separate from a referee still play some games at the table of that referee.'));
+			}
 		}
 
 		$misc = is_null($misc_str) ? new stdClass() : json_decode($misc_str);
@@ -4138,7 +4145,8 @@ class ApiPage extends OpsApiPageBase
 		// it was. With one table it can be impossible in principle: two players who each play
 		// $games of the rounds are forced to share at least (2 * games - rounds) of them, and the
 		// seating above is already arranged so they share no more than that minimum.
-		if (!$seatingDef->satisfiesRestrictions($seating))
+		$pairs_kept = $seatingDef->satisfiesRestrictions($seating);
+		if (!$pairs_kept)
 		{
 			$forced_meetings = $seatingDef->forcedMeetings();
 			if ($forced_meetings > 0)
@@ -4161,7 +4169,25 @@ class ApiPage extends OpsApiPageBase
 		$table_restrictions = $this->build_judge_table_restrictions($tournament_id, $club_id, $event_tables, $final_mapping);
 		if (!is_null($table_restrictions))
 		{
-			$seating = $seatingDef->applyTableRestrictions($seating, $table_restrictions);
+			// The round gets a seating of its own here: the tables of every game put in the
+			// order that keeps these players from those tables, and then the search that makes
+			// the seatings run on it for a moment with those places closed to it - see
+			// seating_keep_from_tables(). The tables used to be exchanged and nothing more, which
+			// kept the rule and threw away the balance of the tables for everybody else.
+			$kept = seating_keep_from_tables($seatingDef, $seating, $table_restrictions);
+			$seating = $kept->seating;
+			// Either kind of rule can turn out impossible to keep, and the organizer must be
+			// told, as above. A player left at the table of a referee he was to be kept from
+			// used to be left there in silence.
+			if ($kept->violations > 0)
+			{
+				$this->setUserMessage(get_label('Some players you asked to separate from a referee still play some games at the table of that referee.'));
+			}
+			if ($pairs_kept && !$seatingDef->satisfiesRestrictions($seating))
+			{
+				$this->setUserMessage(get_label(
+					'Some players you asked to separate ended up at the same table. They have been seated so that they share as few games as possible.'));
+			}
 		}
 			
 		$misc = is_null($misc_str) ? new stdClass() : json_decode($misc_str);
