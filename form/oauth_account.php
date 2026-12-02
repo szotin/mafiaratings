@@ -12,6 +12,7 @@ require_once '../include/names.php';
 require_once '../include/city.php';
 require_once '../include/country.php';
 require_once '../include/picture.php';
+require_once '../include/cards.php';
 require_once '../include/oauth.php';
 
 initiate_session();
@@ -28,8 +29,9 @@ try
 	{
 		dialog_title(get_label('Log in'));
 		echo '<p>' . get_label('There are several accounts with the email [0]. Which one do you want to log in to?', $identity->email) . '</p>';
-		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="th darker"><td width="24"></td><td width="48"></td><td>' . get_label('Player') . '</td><td width="160">' . get_label('City') . '</td><td width="80">' . get_label('Games played') . '</td></tr>';
+		// One card for each account, the way the lists of players look: the picture, the name, and the city
+		// and the games under it - the person tells their accounts apart by those. The whole card is the choice.
+		echo '<div class="oauth-accounts">';
 		$user_pic = new Picture(USER_PICTURE);
 		$query = new DbQuery(
 			'SELECT u.id, nu.name, u.flags, u.games, nc.name'.
@@ -44,13 +46,13 @@ try
 		{
 			list ($id, $name, $flags, $games, $city_name) = $row;
 			$id = (int)$id;
-			echo '<tr><td align="center"><input type="radio" name="form-account" id="form-account-' . $id . '" value="' . $id . '"' . $checked . '></td><td>';
+			echo '<label class="oauth-acc"><input type="radio" name="form-account" value="' . $id . '"' . $checked . '>';
 			$checked = '';
-			$user_pic->set($id, $name, $flags);
-			$user_pic->show(ICONS_DIR, false, 36);
-			echo '</td><td><label for="form-account-' . $id . '">' . $name . '</label></td><td>' . $city_name . '</td><td>' . $games . '</td></tr>';
+			echo card_avatar($user_pic, $id, $name, $flags, '');
+			echo '<span class="who-txt"><span class="who-name">' . $name . '</span>';
+			echo '<span class="who-sub">' . $city_name . ' &middot; ' . get_label('Games played') . ': ' . (int)$games . '</span></span></label>';
 		}
-		echo '</table>';
+		echo '</div>';
 ?>
 		<script>
 		function commit(onSuccess)
