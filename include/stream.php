@@ -748,16 +748,25 @@ function stream_played_scene($owner, $table_num, $settings)
 //
 // A seat that is speaking still comes first. That is not a point on the timeline but something
 // shown while it lasts, and the timeline takes over again when the speech is over.
+//
+// And a game the referee has paused comes before even that: a pause stands over whatever the game
+// was doing when it came, and when it is over the game goes on from there - see gamePause() in
+// js/src/game.js. Where nothing is set against the pause the game's own scene stays.
 function stream_game_scene($scene_events, $game)
 {
 	// A seat with no scene of its own carries on with the scene of the seat before it, round
 	// the table, so that one scene can cover a run of seats without being named against each.
 	$seats = array_fill(0, 10, '');
 	$phases = array();
+	$paused = '';
 	foreach ($scene_events as $pair)
 	{
 		$seat = (int)$pair->event;
-		if ((string)$seat === $pair->event && $seat >= 1 && $seat <= 10)
+		if ($pair->event == 'paused')
+		{
+			$paused = $pair->scene;
+		}
+		else if ((string)$seat === $pair->event && $seat >= 1 && $seat <= 10)
 		{
 			$seats[$seat - 1] = $pair->scene;
 		}
@@ -790,6 +799,10 @@ function stream_game_scene($scene_events, $game)
 
 	if (!is_null($game))
 	{
+		if ($paused != '' && isset($game->pause))
+		{
+			return $paused;
+		}
 		$speaker = isset($game->time->speaker) ? (int)$game->time->speaker : 0;
 		if ($speaker >= 1 && $speaker <= 10 && $seats[$speaker - 1] != '')
 		{
@@ -883,6 +896,8 @@ function stream_game_events()
 	$events['shooting'] = get_label('During shooting');
 	$events['don'] = get_label('During don\'s check');
 	$events['sheriff'] = get_label('During sheriff\'s check');
+	// Not a phase of the game but the referee stopping it - see stream_game_scene().
+	$events['paused'] = get_label('During pause');
 	return $events;
 }
 

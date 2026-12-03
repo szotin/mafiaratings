@@ -107,6 +107,13 @@ button.leave:active { border: 1px inset #dddddd; padding: 0px;  }
 #status { vertical-align: top; text-align: center; }
 #clock { text-align:right; padding:0px; margin:0px; }
 #demo { text-align:center; vertical-align: center; top:200px; position: absolute; left:0; width:100%; margin:0; border-style: none; font-size: 15em; font-weight:bold; opacity: 0.3; display:none; pointer-events:none; }
+/*  The word over the table while the referee has the game paused, drawn the way the demo is, with
+    the reason under it where one was given. */
+#paused { text-align:center; top:200px; position: absolute; left:0; width:100%; margin:0; font-size: 12em; font-weight:bold; opacity: 0.3; display:none; pointer-events:none; }
+#paused .paused-reason { font-size: 0.3em; }
+/*  Pause stands in the same row as the scenes, before them. */
+#scene-btns { display: inline-block; }
+#pause-box:not(:empty) { margin-right: 12px; }
 #saving { padding:8px; font-weight:bold; }
 
 img.role-icon { opacity: 0.5; }

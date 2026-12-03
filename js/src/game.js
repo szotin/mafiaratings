@@ -2768,7 +2768,9 @@ function gameNext()
 				// remove temporary fields
 				let time = game.time;
 				delete game.time;
-				
+				let pause = game.pause; // a pause is the stream's business and not a part of the game played
+				delete game.pause;
+
 				_runSaving = false; // stop saving current game
 				json.post('api/ops/game.php', { op: 'create', json: JSON.stringify(game) }, function()
 				{
@@ -2779,7 +2781,11 @@ function gameNext()
 				{
 					// restore temporary fields
 					game.time = time;
-					
+					if (isSet(pause))
+					{
+						game.pause = pause;
+					}
+
 					_runSaving = true; // resume saving current game in case of error
 					// And what the site said is shown. Returning true here told the waiter to keep
 					// it to itself, so a game that would not go in - the number already played, the
@@ -2808,6 +2814,35 @@ function gameIsStreaming()
 	return isSet(game.streaming) && game.streaming;
 }
 
+// The referee stopping the game - a video review, a microphone that does not work. It is not a
+// step of the game: the game stays in the phase it was in and goes on from there when the pause
+// is over, so it is not put into the log and Back does not take it away. What it does is the
+// stream's business - the scene set against a pause comes up and the overlays draw a curtain
+// saying the game is paused (see stream_game_scene() in include/stream.php and pauseCover() in
+// plugins/obs/obs.js) - and the game itself only says so on its screen.
+//
+// reason - 'video', 'tech' or '' for a pause the referee does not explain.
+function gamePause(reason)
+{
+	game.pause = { reason: reason };
+	gameDirty();
+}
+
+function gameResume()
+{
+	if (isSet(game.pause))
+	{
+		delete game.pause;
+		gameDirty();
+	}
+}
+
+// Asked before the game has come from the site too: the stream settings can answer first.
+function gameIsPaused()
+{
+	return isSet(game) && game != null && isSet(game.pause);
+}
+
 function gameBack()
 {
 	if (gameCanGoBack())
@@ -2824,15 +2859,20 @@ function gameBack()
 			let rating = !isSet(game.rating) || game.rating;
 			let features = isSet(game.features) ? game.features : DEFAULT_FEATURES;
 			let streaming = gameIsStreaming();
-			
+			let pause = game.pause;
+
 			game = g;
-			
+
 			// restore non-revertable parameters
 			game.streaming = streaming;
 			game.features = features;
 			game.rating = rating;
 			if (game.rating)
 				delete game.rating;
+			if (isSet(pause))
+				game.pause = pause;
+			else
+				delete game.pause;
 		}
 		lastSaved = Math.min(lastSaved, log.length);
 		gameDirty();

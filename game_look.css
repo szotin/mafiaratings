@@ -198,12 +198,16 @@ body.game-full button.game-btn img { filter: brightness(0) invert(1); width: cla
 body.game-full button.game-btn[disabled] { opacity: .25; cursor: default; box-shadow: none; filter: none; }
 body.game-full button.scene-btn { height: var(--g-ctl); margin: 0 3px; padding: 0 14px !important; border: 0 !important; border-radius: 999px; background: #fff; color: var(--ink); font: 600 13.5px var(--font); box-shadow: var(--shadow-card); cursor: pointer; }
 body.game-full button.scene-btn.current { background: var(--ink); color: #fff; }
+/* Resume: red, so that a game standing still is not taken for one being played */
+body.game-full button.scene-btn.pause-btn.current { background: var(--red); }
 body.game-full .scene-mode { color: var(--slate); font-size: 12.5px; }
 
 /* the word over the demo */
 /* the word "Demo" over the table, never wider than the window: a phone browser widens the whole page
    to fit anything that sticks out, and then the page is larger than the screen and cannot be scrolled */
 body.game-full #demo { top: 30%; overflow: hidden; white-space: nowrap; font: 700 min(14em, 24vw) var(--font-display); color: var(--ink); opacity: .08; }
+body.game-full #paused { top: 30%; overflow: hidden; white-space: nowrap; font: 700 min(12em, 20vw) var(--font-display); color: var(--red); opacity: .12; }
+body.game-full #paused .paused-reason { font-size: .3em; }
 
 /* the votes a nominee has, in the cell beside the choices: a number to be read across the room */
 body.game-full #players td[id^="panel"] center { font: 700 24px var(--font-display); }

@@ -463,7 +463,18 @@ class ApiPage extends GetApiPageBase
 			$game->state = 'notStarted';
 		}
 
-			
+		// The referee has stopped the game. The phase and the state above are still what the game
+		// was doing, and it goes on from there - the pause is said beside them rather than instead.
+		if (isset($g->pause))
+		{
+			$game->paused = true;
+			if (isset($g->pause->reason) && ($g->pause->reason == 'video' || $g->pause->reason == 'tech'))
+			{
+				$game->pauseReason = $g->pause->reason;
+			}
+		}
+
+
 		if ($game->phase != 'night' && isset($g->time))
 		{
 			$game->nominees = array();
@@ -781,6 +792,8 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('hideRoles', 'True when the roles are kept off the overlays. The players then have no role, and nobody has a checkedByDon or a checkedBySheriff. It is the event\'s answer: a club manager turns it over from the stream settings, and every table of the event follows at once.');
  			$param->sub_param('phase', 'Current game phase - "day" or "night".');
  			$param->sub_param('state', 'Contains more detailed information about the game phase - which part of the day or night. One of:<ul><li>"notStarted" - when the game is not started yet.</li><li>"starting" - night before shooting, or day before any speaches.</li><li>"arranging" - mafia is arranging in night 0.</li><li>"sitting" - the free seating of night 0, after the mafia have arranged.</li><li>"speaking" - normal day speaches.</li><li>"nightKillSpeaking" - a player gives their last speach after being night-shooted.</li><li>"voting" - voting phase.</li><li>"nomineeSpeaking" - 30-sec speach after splitting the table.</li><li>"shooting" - mafia is shooting.</li><li>"donChecking" - don is checking.</li><li>"sheriffChecking" - sheriff is checking.</li><li>"mafiaWon" - game over mafia won.</li><li>"townWon" - game over town won.</li><li>"unknown" - something strange happening.</li></ul>');
+ 			$param->sub_param('paused', 'True while the referee has the game paused. The phase and the state are still the ones the game was in when it was paused, and it goes on from them. Not set when the game is not paused.');
+ 			$param->sub_param('pauseReason', 'Why the game is paused, when the referee said: "video" - a video review, "tech" - technical problems. Not set when the referee gave no reason, or when the game is not paused.');
  			$param->sub_param('round', 'Current round number, which is also the number a table calls the night or the day by. A game starts with night-0, where nobody is shot; then day-0, with all ten at the table; then night-1, the first shot; then day-1; and so on.');
  			$param->sub_param('step', 'How far the game has got, as a single number. It grows as the game is played and gets smaller only when the moderator goes back, which is the only way of telling a step back from a step forward: an overlay reading this answer sees the state the game is in and not the way it got there. The number itself means nothing but its order - do not read a round or a phase out of it.');
  			$param->sub_param('nominees', 'Array of players currently nominated, in the order the moderator calls them. When the table has split, only the players who tied are here. It is set only in the day phase.');

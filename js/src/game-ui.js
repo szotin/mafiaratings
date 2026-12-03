@@ -828,12 +828,15 @@ function _uiRender(resetTimer)
 	if (resetTimer) // game time changed - timer has to be reset
 	{
 		timer.reset(timerTime);
-		if (timerNeeded && (_settingsFlags & 2/*GAME_SETTINGS_START_TIMER*/) != 0)
+		// Not while the game is paused: the referee moving it on during a pause is putting right
+		// what the pause was about, and nobody is speaking.
+		if (timerNeeded && (_settingsFlags & 2/*GAME_SETTINGS_START_TIMER*/) != 0 && !gameIsPaused())
 		{
 			timer.start();
 		}
 		_uiShowMarked();
 	}
+	_uiShowPause();
 	_uiFitWidth();
 	
 	if (_renderCallback != null)
@@ -1650,7 +1653,73 @@ function uiStart(eventId, tableNum, roundNum)
 	});
 }
 	
-// Call this to change a player at num. Don't use gameSetPlayer.	
+//-----------------------------------------------------------
+// Pause
+//-----------------------------------------------------------
+// Whether the Pause button is offered. A pause is for the stream - it brings up the scene set
+// against it and covers the picture (see gamePause() in game.js) - so the button is there only
+// while this table's scenes are switched by the game. game.php says which, as it learns it -
+// see sceneButtonsRead() there. A game that is already paused keeps its Resume whatever is said.
+var _pauseAllowed = false;
+
+function uiAllowPause(allowed)
+{
+	allowed = !!allowed;
+	if (allowed != _pauseAllowed)
+	{
+		_pauseAllowed = allowed;
+		_uiShowPause();
+	}
+}
+
+// The button, and the word over the table while the game is paused - drawn the way the demo is.
+function _uiShowPause()
+{
+	let paused = gameIsPaused();
+	let html = '';
+	if (paused || _pauseAllowed)
+	{
+		html = '<button class="scene-btn pause-btn' + (paused ? ' current' : '') + '" onclick="uiPause()">' +
+			l(paused ? 'Resume' : 'Pause') + '</button>';
+	}
+	$('#pause-box').html(html);
+
+	let reason = paused ? game.pause.reason : '';
+	$('#paused').html(paused ? l('Paused') + (reason ? '<div class="paused-reason">' + l('Pause_' + reason) + '</div>' : '') : '').toggle(paused);
+}
+
+// Pausing asks why, and the answer is what the stream says over the picture; a pause with no
+// reason given says only that the game is paused. Resuming asks nothing.
+function uiPause()
+{
+	if (!isSet(game) || game == null)
+	{
+		return; // the game has not come from the site yet
+	}
+	if (gameIsPaused())
+	{
+		gameResume();
+		return;
+	}
+
+	let buttons = {};
+	let pause = function(reason)
+	{
+		return function()
+		{
+			$(this).dialog('close');
+			timer.stop();
+			gamePause(reason);
+		};
+	};
+	buttons[l('Pause_video')] = pause('video');
+	buttons[l('Pause_tech')] = pause('tech');
+	buttons[l('PauseNoReason')] = pause('');
+	buttons[l('Cancel')] = function() { $(this).dialog('close'); };
+	dlg.custom('<p>' + l('PauseWhy') + '</p>', l('Pause'), 560, buttons, undefined, 'confirm');
+}
+
+// Call this to change a player at num. Don't use gameSetPlayer.
 // User with userId must be registered for the event. Use uiRegisterPlayer instead if uncertain.
 function uiSetPlayer(num, userId)
 {

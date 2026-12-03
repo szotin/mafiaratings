@@ -523,7 +523,9 @@ class Page extends PageBase
 			
 			echo '<div id="demo">'.get_label('Demo').'</div>';
 		}
-		
+		// The word over the table while the referee has the game paused - see _uiShowPause() in js/src/game-ui.js.
+		echo '<div id="paused"></div>';
+
 		$back_page = get_back_page();
 		echo '<ul id="ops-menu" style="position:absolute;" hidden>';
 		// The whole screen for the game: on a phone the address bar and the system bars take a good part of
@@ -640,7 +642,7 @@ class Page extends PageBase
 		
 		echo '<div class="btn-panel"><table class="transp" width="100%"><tr>';
 		echo '<td><button class="game-btn" id="game-back" onclick="uiBack()"><img src="images/prev.png" class="text" title="' . get_label('Back') . '"></button></td>';
-		echo '<td align="center"><div id="scene-btns"></div></td>';
+		echo '<td align="center"><span id="pause-box"></span><div id="scene-btns"></div></td>';
 		echo '<td align="right"><button class="game-btn" id="game-next" onclick="uiNext()" title="' . get_label('Next') . '"><img src="images/next.png" class="text"></button></td>';
 		echo '</tr></table></div>';
 		echo '<span id="sound"></span>';
@@ -795,6 +797,9 @@ class Page extends PageBase
 					let scene = answer.stream.scene;
 					let names = scene.names ? scene.names : [];
 					let switching = !!scene.switching;
+					// A pause is for the stream, and only a game that switches the scenes by
+					// itself can bring up the scene set against it - see uiAllowPause().
+					uiAllowPause(switching);
 					let auto = scene.auto ? scene.auto : '';
 					if (auto != _sceneAuto)
 					{

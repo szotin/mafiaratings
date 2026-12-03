@@ -726,7 +726,9 @@ class Page extends StreamsPageBase
 		var sceneGuesses = [
 			{ what: <?php echo json_encode(get_label('Day')); ?>, events: ['day'],
 				names: ['day', 'день', 'дневная', 'денна', 'game', 'игра', 'гра', 'table', 'стол', 'стіл'] },
-			{ what: <?php echo json_encode(get_label('Night')); ?>, events: ['night', 'start'],
+			// The night scene also covers a pause: it is the scene that shows nothing of the table,
+			// and the overlay draws its curtain over the picture for a pause as it does for a night.
+			{ what: <?php echo json_encode(get_label('Night')); ?>, events: ['night', 'start', 'paused'],
 				names: ['night', 'ночь', 'ночная', 'ніч', 'нічна'] },
 			{ what: <?php echo json_encode(get_label('Break')); ?>, events: ['end'],
 				names: ['break', 'перерыв', 'перерва', 'pause', 'пауза', 'brb', 'intermission', 'заставка'] }];

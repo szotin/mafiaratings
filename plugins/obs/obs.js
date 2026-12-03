@@ -226,6 +226,7 @@ var obs = new function()
 		thumb: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 10h3.4a.6.6 0 0 1 .6.6v9.8a.6.6 0 0 1-.6.6H3a.6.6 0 0 1-.6-.6v-9.8A.6.6 0 0 1 3 10zm6 11V10.6l3.9-6.4a1.6 1.6 0 0 1 2.9 1.2l-.9 3.6h4.6a2.2 2.2 0 0 1 2.1 2.8l-2 7.3a2.6 2.6 0 0 1-2.5 1.9z"/></svg>',
 		excl: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M10 3h4l-.6 12h-2.8zM12 17.2a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2z"/></svg>',
 		cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>',
+		pause: '<svg viewBox="0 0 24 24"><g fill="currentColor"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></g></svg>',
 		gavel: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M13.2 2.6l6.2 6.2-2.1 2.1-6.2-6.2zM8.3 7.5l6.2 6.2-2.1 2.1-6.2-6.2zM11.3 5.9l4.8 4.8-1.8 1.8-4.8-4.8zM10.4 13l1.4 1.4-7.3 7.3L3 20.3zM13 20h9v2h-9z"/></svg>'
 	};
 
@@ -694,6 +695,15 @@ var obs = new function()
 		return (g.hideRoles === true && g.phase == 'night' && g.state != 'notStarted');
 	}
 
+	// A game the referee has paused is covered too, and whatever its roles: the table is not
+	// playing, and what the camera would show in the meantime - a video being looked at, somebody
+	// fixing a microphone - is not the game. The curtain then says that the game is paused, and
+	// why where the referee said - see pauseCover().
+	function covered(g)
+	{
+		return g.paused === true || nightCovered(g);
+	}
+
 	// Where the night has got to: the step it is standing in, or -1 before the first of them and
 	// the number of them after the last. The moon stands over both ends - the steps are all
 	// still to come at one and all behind at the other - and a step stands over the middle.
@@ -732,7 +742,7 @@ var obs = new function()
 			return; // one of the two narrow views, which has no picture to cover
 		}
 
-		if (nightCovered(g))
+		if (covered(g))
 		{
 			clearTimeout(curtainTimer);
 			curtainTimer = null;
@@ -741,7 +751,9 @@ var obs = new function()
 				div.innerHTML = '<div class="cl"><div class="cin"></div></div>' +
 					'<div class="cr"><div class="cin"></div></div>';
 			}
-			var html = nightCover(g);
+			// A pause that comes in the middle of a night takes the curtain over without lifting it,
+			// and gives it back to the night the same way.
+			var html = (g.paused === true) ? pauseCover(g) : nightCover(g);
 			var halves = div.getElementsByClassName('cin');
 			for (var i = 0; i < halves.length; ++i)
 			{
@@ -831,6 +843,34 @@ var obs = new function()
 		return html + nightFoot(g);
 	}
 
+	// The curtain of a paused game: the frame of the night cover with the pause in place of the
+	// night - its sign in the middle and, where the referee gave one, the reason under it - and the
+	// players along the bottom as the night has them. Nothing here reads a role either: a pause can
+	// come in a game whose roles are hidden, and in the middle of its night.
+	function pauseCover(g)
+	{
+		var html = '<div class="nbg"><div class="glow g1"></div><div class="glow g2"></div>' +
+			'<div class="glow g3"></div><div class="glow g4"></div><div class="glow vig"></div></div>';
+
+		html += nightHead(g, options.labels.paused);
+
+		var reason = (g.pauseReason && options.labels.pauseReasons[g.pauseReason])
+			? options.labels.pauseReasons[g.pauseReason] : '';
+		html += '<div class="nmain"><div class="nbig w">' + IC.pause + '</div>' +
+			(reason ? '<div class="nstage">' + escapeHtml(reason) + '</div>' : '') + '</div>';
+
+		var cards = '';
+		var players = g.players ? g.players : [];
+		var count = Math.max(players.length, SEATS);
+		for (var i = 0; i < count; ++i)
+		{
+			cards += nightCard(players[i] ? players[i] : { number: i + 1 });
+		}
+		html += '<div class="nt-row">' + cards + '</div>';
+
+		return html + nightFoot(g);
+	}
+
 	// What a step is called, in the words the overlay already names the phases of a game by.
 	function stepName(state)
 	{
@@ -840,8 +880,8 @@ var obs = new function()
 	// The corners of the frame, the same ones every between-games screen wears: the tournament
 	// and which part of it on the left, the night in the middle, which game of how many on the
 	// right. The logo is the tournament's own, or its club's where it has none - the same answer
-	// the pill in the corner of the overlay gives.
-	function nightHead(g)
+	// the pill in the corner of the overlay gives. A pause puts its own title in the middle.
+	function nightHead(g, title)
 	{
 		var owner = g.tournament ? g.tournament : (g.club ? g.club : null);
 		var stage = stageName(g);
@@ -859,7 +899,7 @@ var obs = new function()
 			'<div><div class="b1">' + escapeHtml(owner ? owner.name : '') + '</div>' +
 			(stage ? '<div class="b2">' + escapeHtml(stage) + '</div>' : '') + '</div></div>' +
 			'<div class="nttl"><h1>' +
-			escapeHtml(options.labels.night.replace('[0]', g.round)) + '</h1></div>' +
+			escapeHtml(title ? title : options.labels.night.replace('[0]', g.round)) + '</h1></div>' +
 			'<div class="blk r"><div class="b1">' + escapeHtml(num) + '</div></div></div>';
 	}
 

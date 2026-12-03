@@ -100,6 +100,12 @@ function show_obs_page($view)
 	$options->labels->tie = get_label('Tie');
 	$options->labels->gameOver = get_label('Game over');
 	$options->labels->offline = get_label('OFFLINE');
+	// The curtain of a paused game: its title, and why the game is paused where the referee
+	// said - see pauseCover() in obs.js. A pause with no reason given says only that it is one.
+	$options->labels->paused = get_label('Game paused');
+	$options->labels->pauseReasons = array(
+		'video' => get_label('Video review'),
+		'tech' => get_label('Technical problems'));
 	// What a card says when a player's own side lost the game because of them. Three letters in
 	// every language we draw in, which is what a table calls it by - see .elim.td in obs.css.
 	$options->labels->teamDefeat = get_label('TD');
