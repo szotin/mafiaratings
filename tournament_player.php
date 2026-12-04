@@ -164,6 +164,10 @@ class Page extends TournamentPageBase
 		echo '<tr><td align="right">';
 		echo get_label('Select a player') . ': ';
 		show_user_input('user_name', '', 'must&tournament=' . $this->id, get_label('Select a player'), 'selectPlayer');
+		if ($this->player->id > 0)
+		{
+			echo '</td><td align="right" width="20"><button onclick="window.location.href=\'' . $this->compare_url() . '\'" title="' . get_label('Compare [0] with other players in [1].', $this->player->name, $this->name) . '">' . get_label('Compare') . '</button>';
+		}
 		if ($this->player->id > 0 && is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $this->club_id, $this->id))
 		{
 			echo '</td><td align="right" width="20"><button class="icon" onclick="changeTournamentPlayer(' . $this->id . ', ' . $this->player->id . ', \'' . $this->player->name . '\')" title="' . get_label('Replace [0] with someone else in [1].', $this->player->name, $this->name) . '">';
@@ -187,6 +191,27 @@ class Page extends TournamentPageBase
 		}
 	}
 	
+	// The comparison in the games of this tournament: the viewer against this player when the viewer played here too,
+	// otherwise this player alone, and the page offers the ones they played with most.
+	private function compare_url()
+	{
+		global $_profile;
+
+		$url = 'player_compare.php?tournament_id=' . $this->id;
+		if ($_profile != NULL && !$this->is_me)
+		{
+			$query = new DbQuery(
+				'SELECT g.id FROM players p JOIN games g ON g.id = p.game_id' .
+				' WHERE p.user_id = ? AND g.tournament_id = ? AND g.result > 0 AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0 LIMIT 1',
+				$_profile->user_id, $this->id);
+			if ($query->next())
+			{
+				return $url . '&id1=' . $_profile->user_id . '&id2=' . $this->player->id;
+			}
+		}
+		return $url . '&id1=' . $this->player->id;
+	}
+
 	private function show_games()
 	{
 		global $_scoring_groups, $_lang;

@@ -518,6 +518,7 @@ class PageBase
 				new MenuItem(NULL, get_label('Reports'), NULL),
 				new MenuItem('stats.php' . $ccc, get_label('General stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
 				new MenuItem('by_numbers.php' . $ccc, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
+				new MenuItem('player_compare.php', get_label('Compare players'), get_label('Compare two players: how each of them plays, and how they play together.')),
 				new MenuItem('nominations.php' . $ccc, get_label('Nomination winners'), get_label('Custom nomination winners. For example who had most warnings, or who was checked by sheriff most often.')),
 				new MenuItem('referees.php' . $ccc, get_label('Referees'), get_label('Referees statistics')),
 				new MenuItem('competition.php' . $ccc, get_label('Competition chart'), get_label('Competition chart at the top of the rating.')),

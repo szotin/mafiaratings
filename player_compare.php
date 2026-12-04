@@ -1,575 +1,743 @@
 <?php
 
+require_once 'include/page_base.php';
 require_once 'include/user.php';
-require_once 'include/player_stats.php';
+require_once 'include/pages.php';
+require_once 'include/scoring.php';
+require_once 'include/game_rows.php';
+require_once 'include/game.php';
+require_once 'include/series.php';
 
-// Most likely using these flags is incorrect here.
-// The role that is sent is most likely one of POINTS_ALL, POINTS_RED, POINTS_BLACK, etc.
-define("ROLE_FLAG_CIVIL", 1);
-define("ROLE_FLAG_SHERIFF", 2);
-define("ROLE_FLAG_MAFIA", 4);
-define("ROLE_FLAG_DON", 8);
-define("ROLE_FLAG_ANY", 15);
+define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
-function row($title, $value1, $value2, $count1, $count2, $value1_str = NULL, $value2_str = NULL)
+// Two players side by side: the first on the left, the second on the right, each with the role
+// their games are taken in. Three tabs:
+//   0 - how each of them plays, every game they played;
+//   1 - the games they played at one table, with whether each of them won;
+//   2 - how each of them played in those games.
+// The games at one table can be narrowed to those where the two played for one team or for the
+// opposite ones (the parameter "team").
+define('CMP_TAB_OVERALL', 0);
+define('CMP_TAB_GAMES', 1);
+define('CMP_TAB_TOGETHER', 2);
+
+// Not every game has everything in it: a referee may not have entered the votings, the warnings or
+// who was killed when. A number is counted over the games that have what it is counted from - a game
+// without warnings entered is not a game without warnings.
+define('CMP_HAS_VOTING', '(g.feature_flags & ' . GAME_FEATURE_FLAG_VOTING . ') <> 0');
+define('CMP_HAS_WARNINGS', '(g.feature_flags & ' . GAME_FEATURE_FLAG_WARNINGS . ') <> 0');
+define('CMP_HAS_DEATH', '(g.feature_flags & ' . GAME_FEATURE_FLAG_DEATH . ') <> 0');
+
+// The sums of the votes and warnings of the player aliased $p, over the games that have them: the
+// games with warnings, the warnings, the votes against blacks and all the votes.
+function cmp_sums_sql($p)
 {
-//	$title = get_label($title);
-	if ($value1_str == NULL)
+	return
+		' IFNULL(SUM(' . CMP_HAS_WARNINGS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_WARNINGS . ', IFNULL(' . $p . '.warns, 0), 0)), 0),' .
+		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_mafia, 0), 0)), 0),' .
+		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_civil, 0) + IFNULL(' . $p . '.voted_mafia, 0) + IFNULL(' . $p . '.voted_sheriff, 0), 0)), 0)';
+}
+
+define('CMP_TEAM_ANY', 0);
+define('CMP_TEAM_SAME', 1);
+define('CMP_TEAM_OPPOSITE', 2);
+
+// The condition on the role of the player in the table aliased $alias.
+function cmp_role_sql($alias, $role)
+{
+	switch ($role)
 	{
-		$value1_str = $value1;
+		case POINTS_RED:
+			return ' AND ' . $alias . '.role < ' . ROLE_MAFIA;
+		case POINTS_BLACK:
+			return ' AND ' . $alias . '.role >= ' . ROLE_MAFIA;
+		case POINTS_CIVIL:
+			return ' AND ' . $alias . '.role = ' . ROLE_CIVILIAN;
+		case POINTS_SHERIFF:
+			return ' AND ' . $alias . '.role = ' . ROLE_SHERIFF;
+		case POINTS_MAFIA:
+			return ' AND ' . $alias . '.role = ' . ROLE_MAFIA;
+		case POINTS_DON:
+			return ' AND ' . $alias . '.role = ' . ROLE_DON;
+	}
+	return '';
+}
+
+function cmp_percent($part, $whole)
+{
+	return $whole > 0 ? $part * 100.0 / $whole : 0;
+}
+
+function cmp_format_percent($value)
+{
+	return number_format($value, $value > 0 && $value < 10 ? 1 : 0) . '%';
+}
+
+// A face: smiling for a win, sad for a loss, straight for a tie.
+function cmp_face($won, $tie)
+{
+	if ($tie)
+	{
+		$class = 'tie';
+		$mouth = '<path d="M8.5 15.5h7"/>';
+		$title = get_label('Tie');
+	}
+	else if ($won)
+	{
+		$class = 'win';
+		$mouth = '<path d="M7.5 14q4.5 4.5 9 0"/>';
+		$title = get_label('win');
+	}
+	else
+	{
+		$class = 'loss';
+		$mouth = '<path d="M7.5 17q4.5 -4.5 9 0"/>';
+		$title = get_label('loss');
+	}
+	return '<span class="cmp-face ' . $class . '" title="' . $title . '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><circle class="eye" cx="8.5" cy="9.5" r="1.4"/><circle class="eye" cx="15.5" cy="9.5" r="1.4"/>' . $mouth . '</svg></span>';
+}
+
+function cmp_role_icon($role)
+{
+	switch ($role)
+	{
+		case ROLE_CIVILIAN:
+			return '<img src="images/civ.png" alt="" title="' . get_label('civil') . '">';
+		case ROLE_SHERIFF:
+			return '<img src="images/sheriff.png" alt="" title="' . get_label('sheriff') . '">';
+		case ROLE_MAFIA:
+			return '<img src="images/maf.png" alt="" title="' . get_label('mafia') . '">';
+	}
+	return '<img src="images/don.png" alt="" title="' . get_label('don') . '">';
+}
+
+// One line of the comparison: the value of the left player and a bar growing from the middle to
+// the left, the name of what is compared in the middle, the bar and the value of the right player.
+// $bar1 and $bar2 are the lengths of the bars from 0 to 1. $better says which value wins: 1 the
+// greater, -1 the smaller, 0 neither.
+function cmp_row($label, $value1, $value2, $sub1, $sub2, $bar1, $bar2, $better, $cmp1, $cmp2)
+{
+	$lead1 = $lead2 = false;
+	if ($better != 0 && $cmp1 != $cmp2)
+	{
+		$lead1 = ($cmp1 > $cmp2) == ($better > 0);
+		$lead2 = !$lead1;
+	}
+	echo '<div class="cmp-row">';
+	echo '<div class="cmp-val l' . ($lead1 ? ' lead' : '') . '"><b>' . $value1 . '</b>' . ($sub1 == '' ? '' : '<small>' . $sub1 . '</small>') . '</div>';
+	echo '<div class="cmp-track l"><i style="width: ' . round(max(0, min(1, $bar1)) * 100, 1) . '%"></i></div>';
+	echo '<div class="cmp-lbl">' . $label . '</div>';
+	echo '<div class="cmp-track r"><i style="width: ' . round(max(0, min(1, $bar2)) * 100, 1) . '%"></i></div>';
+	echo '<div class="cmp-val r' . ($lead2 ? ' lead' : '') . '"><b>' . $value2 . '</b>' . ($sub2 == '' ? '' : '<small>' . $sub2 . '</small>') . '</div>';
+	echo '</div>';
+}
+
+function cmp_ring($percent, $class, $caption)
+{
+	return '<div class="cmp-ring ' . $class . '" style="--p: ' . round($percent, 1) . '"><b>' . cmp_format_percent($percent) . '</b><small>' . $caption . '</small></div>';
+}
+
+class CmpPlayer
+{
+	public $id;
+	public $name;
+	public $flags;
+	public $city;
+	public $role;
+
+	function __construct($id, $role)
+	{
+		global $_lang;
+
+		$this->id = $id;
+		$this->role = $role;
+		if ($id > 0)
+		{
+			list ($this->name, $this->flags, $this->city) = Db::record(get_label('user'),
+				'SELECT nu.name, u.flags, ni.name FROM users u' .
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
+				' JOIN cities i ON i.id = u.city_id' .
+				' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
+				' WHERE u.id = ?', $id);
+		}
+	}
+}
+
+// The games the two are compared in: all of them, or the games of a club, an event, a tournament, a
+// series (with its subseries) or a league - the one of these the page is opened from. The parameter
+// is the one these pages are linked with: club_id, event_id, tournament_id, series_id, league_id.
+class CmpScope
+{
+	public $param = NULL;
+	public $id = 0;
+	public $name;
+	public $pic;
+	public $sql = '';
+
+	function __construct()
+	{
+		global $_lang;
+
+		$types = array(
+			'event_id' => array('events', EVENT_PICTURE),
+			'tournament_id' => array('tournaments', TOURNAMENT_PICTURE),
+			'series_id' => array('series', SERIES_PICTURE),
+			'league_id' => array('leagues', LEAGUE_PICTURE),
+			'club_id' => array('clubs', CLUB_PICTURE));
+		foreach ($types as $param => $type)
+		{
+			if (!isset($_REQUEST[$param]) || (int)$_REQUEST[$param] <= 0)
+			{
+				continue;
+			}
+			list ($table, $pic_type) = $type;
+			$this->param = $param;
+			$this->id = (int)$_REQUEST[$param];
+			list ($this->name, $flags) = Db::record(get_label('game'),
+				'SELECT n.name, x.flags FROM ' . $table . ' x JOIN names n ON n.id = x.name_id AND (n.langs & '.$_lang.') <> 0 WHERE x.id = ?', $this->id);
+			$this->pic = new Picture($pic_type);
+			$this->pic->set($this->id, $this->name, $flags);
+			switch ($param)
+			{
+				case 'event_id':
+					$this->sql = ' AND g.event_id = ' . $this->id;
+					break;
+				case 'tournament_id':
+					$this->sql = ' AND g.tournament_id = ' . $this->id;
+					break;
+				case 'series_id':
+					$this->sql = ' AND g.tournament_id IN (SELECT tournament_id FROM series_tournaments WHERE series_id IN (' . get_subseries_csv($this->id) . '))';
+					break;
+				case 'league_id':
+					$this->sql = ' AND g.tournament_id IN (SELECT st.tournament_id FROM series_tournaments st JOIN series s ON s.id = st.series_id WHERE s.league_id = ' . $this->id . ')';
+					break;
+				case 'club_id':
+					$this->sql = ' AND g.club_id = ' . $this->id;
+					break;
+			}
+			break;
+		}
 	}
 
-	if ($value2_str == NULL)
+	// What the list of players under the field to choose one from is narrowed to, where the list can be.
+	function user_input_condition()
 	{
-		$value2_str = $value2;
-	}
-	
-	if ($count1 > 0)
-	{
-		if ($count2 > 0)
+		switch ($this->param)
 		{
-			if ($value1 > $value2)
+			case 'event_id':
+				return 'must&event=' . $this->id;
+			case 'tournament_id':
+				return 'must&tournament=' . $this->id;
+		}
+		return 'must';
+	}
+}
+
+class Page extends PageBase
+{
+	private $scope;
+	private $p1;
+	private $p2;
+	private $tab;
+	private $team;
+
+	protected function prepare()
+	{
+		global $_profile;
+
+		$id1 = isset($_REQUEST['id1']) ? (int)$_REQUEST['id1'] : 0;
+		$id2 = isset($_REQUEST['id2']) ? (int)$_REQUEST['id2'] : 0;
+		$this->scope = new CmpScope();
+		if ($id1 <= 0 && $id2 <= 0 && $_profile != NULL)
+		{
+			// The one who looks is the first player - if they played these games.
+			list ($count) = Db::record(get_label('game'),
+				'SELECT count(*) FROM players p JOIN games g ON g.id = p.game_id WHERE p.user_id = ?' . $this->scope->sql, $_profile->user_id);
+			if ($count > 0)
 			{
-				$marking = 1;
+				$id1 = $_profile->user_id;
 			}
-			else if ($value1 < $value2)
+		}
+		if ($id1 == $id2)
+		{
+			$id2 = 0;
+		}
+
+		$this->p1 = new CmpPlayer(max($id1, 0), isset($_REQUEST['role1']) ? (int)$_REQUEST['role1'] : POINTS_ALL);
+		$this->p2 = new CmpPlayer(max($id2, 0), isset($_REQUEST['role2']) ? (int)$_REQUEST['role2'] : POINTS_ALL);
+		$this->tab = isset($_REQUEST['tab']) ? (int)$_REQUEST['tab'] : CMP_TAB_OVERALL;
+		if ($this->tab < CMP_TAB_OVERALL || $this->tab > CMP_TAB_TOGETHER)
+		{
+			$this->tab = CMP_TAB_OVERALL;
+		}
+		$this->team = isset($_REQUEST['team']) ? (int)$_REQUEST['team'] : CMP_TEAM_ANY;
+		if ($this->team < CMP_TEAM_ANY || $this->team > CMP_TEAM_OPPOSITE)
+		{
+			$this->team = CMP_TEAM_ANY;
+		}
+	}
+
+	// The address of this page with some of its parameters changed. The ones at their defaults are left out.
+	private function url($changes = array())
+	{
+		$params = array(
+			'id1' => $this->p1->id,
+			'id2' => $this->p2->id,
+			'tab' => $this->tab,
+			'role1' => $this->p1->role,
+			'role2' => $this->p2->role,
+			'team' => $this->team);
+		if (!is_null($this->scope->param))
+		{
+			$params[$this->scope->param] = $this->scope->id;
+		}
+		foreach ($changes as $key => $value)
+		{
+			$params[$key] = $value;
+		}
+		$url = 'player_compare.php';
+		$delim = '?';
+		foreach ($params as $key => $value)
+		{
+			if ($value != 0)
 			{
-				$marking = 2;
+				$url .= $delim . $key . '=' . $value;
+				$delim = '&';
 			}
-			else
-			{
-				$marking = 0;
-			}
+		}
+		return $url;
+	}
+
+	private function show_player($p, $num)
+	{
+		$side = $num == 1 ? 'l' : 'r';
+		echo '<div class="cmp-p ' . $side . '">';
+		if ($p->id > 0)
+		{
+			$pic = new Picture(USER_PICTURE);
+			$pic->set($p->id, $p->name, $p->flags);
+			echo '<a class="cmp-ava" href="user_info.php?bck=1&id=' . $p->id . '"><img src="' . $pic->url(TNAILS_DIR) . '" alt=""></a>';
+			echo '<div class="cmp-who"><h2><a href="user_info.php?bck=1&id=' . $p->id . '">' . $p->name . '</a></h2>';
+			echo '<div class="cmp-city">' . $p->city . '</div>';
 		}
 		else
 		{
-			$marking = 1;
+			echo '<span class="cmp-ava none" aria-hidden="true">?</span>';
+			echo '<div class="cmp-who"><h2>' . get_label('Select player') . '</h2>';
 		}
-	}
-	else if ($count2 > 0)
-	{
-		$marking = 2;
-	}
-	else
-	{
-		$marking = 0;
-	}
-	
-	echo '<tr><td class="dark">' . $title . ':</td>';
-	switch ($marking)
-	{
-		case 1:
-			echo '<td class="lighter">' . $value1_str . '</td><td class="light">' . $value2_str;
-			break;
-		case 2:
-			echo '<td class="light">' . $value1_str . '</td><td class="lighter">' . $value2_str;
-			break;
-		default:
-			echo '<td class="light">' . $value1_str . '</td><td class="light">' . $value2_str;
-			break;
-	}
-	echo '</td></tr>';
-}
+		echo '<div class="cmp-pick">';
+		show_user_input('cmp-pick' . $num, '', $this->scope->user_input_condition(), get_label('Select player'), 'cmpPick' . $num);
+		echo '</div></div>';
 
-function format_int($id, $value)
-{
-	if ($id <= 0)
-	{
-		return number_format($value, 2);
-	}
-	return $value;
-}
-
-function role_select($form_name, $role_name, $role, $together = false)
-{
-	$role = (int)$role;
-	echo '<select name="' . $role_name . '" onChange = "document.' . $form_name . '.submit()">';
-	show_option(0, $role, get_label('Any role'));
-	show_option(1, $role, get_label('Red'));
-	show_option(2, $role, get_label('Black'));
-	show_option(3, $role, get_label('Civilian'));
-	show_option(4, $role, get_label('Sheriff'));
-	show_option(5, $role, get_label('Mafiosi'));
-	show_option(6, $role, get_label('Don'));
-	if ($together)
-	{
-		show_option(7, $role, get_label('Played together'));
-	}
-	echo '</select>';
-}
-
-function get_player_info($id)
-{
-	global $_lang;
-
-	if ($id > 0)
-	{
-		return Db::record(get_label('user'), 'SELECT name, flags FROM users WHERE id = ?', $id);
-	}
-	
-	if ($id < 0)
-	{
-		list ($name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', -$id);
-		$name = get_label('Average player of [0]', $name);
-	}
-	else
-	{
-		$name = get_label('Average player');
-	}
-	return array ($name, 0);
-}
-
-class Page extends UserPageBase
-{
-	private $id2;
-	private $name2;
-	private $flags2;
-
-	private function standard_compare($role)
-	{
-		$mafia_role = ($role == (ROLE_FLAG_MAFIA | ROLE_FLAG_DON) ? -1 : 1);
-		$condition = new SQL(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		$stats1 = new PlayerStats($this->id, $role, $condition);
-		$stats2 = new PlayerStats($this->id2, $role, $condition);
-		
-		$winning_percentage1 = 0;
-		$rating_per_game1 = 0;
-		$best_player_pecent1 = 0;
-		$voted_civil1 = 0;
-		$voted_mafia1 = 0;
-		$voted_sheriff1 = 0;
-		$voted_by1 = 0;
-		$nominated_civil1 = 0;
-		$nominated_mafia1 = 0;
-		$nominated_sheriff1 = 0;
-		$nominated_by1 = 0;
-		$checked_by_sheriff1 = 0;
-		$survived1 = 0;
-		if ($stats1->games_played > 0)
+		// The role the games of this player are taken in.
+		$roles = array(
+			POINTS_ALL => '',
+			POINTS_RED => 'red_dot.png',
+			POINTS_BLACK => 'black_dot.png',
+			POINTS_CIVIL => 'civ.png',
+			POINTS_SHERIFF => 'sheriff.png',
+			POINTS_MAFIA => 'maf.png',
+			POINTS_DON => 'don.png');
+		echo '<nav class="cmp-roles" aria-label="' . get_label('Use stats of a specific role.') . '">';
+		foreach ($roles as $role => $image)
 		{
-			$winning_percentage1 = $stats1->games_won * 100.0 / $stats1->games_played;
-			$rating_per_game1 = $stats1->rating / $stats1->games_played;
-			$best_player_pecent1 = $stats1->best_player * 100.0 / $stats1->games_played;
-			$voted_civil1 = $stats1->voted_civil / $stats1->games_played;
-			$voted_mafia1 = $stats1->voted_mafia / $stats1->games_played;
-			$voted_sheriff1 = $stats1->voted_sheriff / $stats1->games_played;
-			$voted_by1 = ($stats1->voted_by_civil + $stats1->voted_by_mafia + $stats1->voted_by_sheriff) / $stats1->games_played;
-			$nominated_civil1 = $stats1->nominated_civil / $stats1->games_played;
-			$nominated_mafia1 = $stats1->nominated_mafia / $stats1->games_played;
-			$nominated_sheriff1 = $stats1->nominated_sheriff / $stats1->games_played;
-			$nominated_by1 = ($stats1->nominated_by_civil + $stats1->nominated_by_mafia + $stats1->nominated_by_sheriff) / $stats1->games_played;
-			$checked_by_sheriff1 = $stats1->checked_by_sheriff / $stats1->games_played;
-			if (count($stats1->surviving) > 0)
+			echo '<a href="' . $this->url(array('role' . $num => $role)) . '"' . ($role == $p->role ? ' aria-current="true"' : '') . '>';
+			if ($image != '')
 			{
-				$survived1 = $stats1->surviving[0]->count * 100.0 / $stats1->games_played;
+				echo '<img src="images/' . $image . '" alt="">';
 			}
+			echo get_role_name($role) . '</a>';
 		}
-		
-		$winning_percentage2 = 0;
-		$rating_per_game2 = 0;
-		$best_player_pecent2 = 0;
-		$voted_civil2 = 0;
-		$voted_mafia2 = 0;
-		$voted_sheriff2 = 0;
-		$voted_by2 = 0;
-		$nominated_civil2 = 0;
-		$nominated_mafia2 = 0;
-		$nominated_sheriff2 = 0;
-		$nominated_by2 = 0;
-		$checked_by_sheriff2 = 0;
-		$survived2 = 0;
-		if ($stats2->games_played > 0)
+		echo '</nav>';
+		echo '</div>';
+	}
+
+	protected function show_title()
+	{
+		// Where the games are from, and the way back to all of them.
+		echo '<div class="cmp-scope">';
+		if (!is_null($this->scope->param))
 		{
-			$winning_percentage2 = $stats2->games_won * 100.0 / $stats2->games_played;
-			$rating_per_game2 = $stats2->rating / $stats2->games_played;
-			$best_player_pecent2 = $stats2->best_player * 100.0 / $stats2->games_played;
-			$voted_civil2 = $stats2->voted_civil / $stats2->games_played;
-			$voted_mafia2 = $stats2->voted_mafia / $stats2->games_played;
-			$voted_sheriff2 = $stats2->voted_sheriff / $stats2->games_played;
-			$voted_by2 = ($stats2->voted_by_civil + $stats2->voted_by_mafia + $stats2->voted_by_sheriff) / $stats2->games_played;
-			$nominated_civil2 = $stats2->nominated_civil / $stats2->games_played;
-			$nominated_mafia2 = $stats2->nominated_mafia / $stats2->games_played;
-			$nominated_sheriff2 = $stats2->nominated_sheriff / $stats2->games_played;
-			$nominated_by2 = ($stats2->nominated_by_civil + $stats2->nominated_by_mafia + $stats2->nominated_by_sheriff) / $stats2->games_played;
-			$checked_by_sheriff2 = $stats2->checked_by_sheriff / $stats2->games_played;
-			if (count($stats2->surviving) > 0)
+			echo '<a class="cmp-scope-at" href="' . $this->scope->pic->hyperlink() . '"><img src="' . $this->scope->pic->url(ICONS_DIR) . '" alt="">' . get_label('Games of [0]', $this->scope->name) . '</a>';
+			echo '<a class="cmp-scope-x" href="' . $this->url(array($this->scope->param => 0)) . '" title="' . get_label('Compare in all games') . '">&times; ' . get_label('All games') . '</a>';
+		}
+		else
+		{
+			echo '<span class="cmp-scope-at">' . get_label('All games') . '</span>';
+		}
+		echo '</div>';
+
+		echo '<div class="cmp-hd">';
+		$this->show_player($this->p1, 1);
+		echo '<div class="cmp-vs"><span class="cmp-vs-mark">VS</span>';
+		if ($this->p1->id > 0 || $this->p2->id > 0)
+		{
+			echo '<a class="cmp-swap" href="' . $this->url(array('id1' => $this->p2->id, 'id2' => $this->p1->id, 'role1' => $this->p2->role, 'role2' => $this->p1->role)) . '" title="' . get_label('Swap the players') . '">&#8646;</a>';
+		}
+		if ($this->tab != CMP_TAB_OVERALL)
+		{
+			// Whether the two played for one team, for the opposite ones, or either.
+			echo '<nav class="cmp-team" aria-label="' . get_label('Filter games by the colors of the players.') . '">';
+			$teams = array(
+				CMP_TEAM_ANY => get_label('Any colors'),
+				CMP_TEAM_SAME => get_label('Same color'),
+				CMP_TEAM_OPPOSITE => get_label('Different colors'));
+			foreach ($teams as $team => $text)
 			{
-				$survived2 = $stats2->surviving[0]->count * 100.0 / $stats2->games_played;
+				echo '<a class="t' . $team . '" href="' . $this->url(array('team' => $team)) . '"' . ($team == $this->team ? ' aria-current="true"' : '') . '><span></span>' . $text . '</a>';
 			}
+			echo '</nav>';
 		}
-		
-		row(get_label('Games played'), $stats1->games_played, $stats2->games_played, $stats1->games_played, $stats2->games_played, format_int($this->id, $stats1->games_played), format_int($this->id2, $stats2->games_played, 0));
-		row(get_label('Best player'), $best_player_pecent1, $best_player_pecent2, $stats1->games_played, $stats2->games_played, number_format($best_player_pecent1, 1) . '%', number_format($best_player_pecent2, 1) . '%');
-		row(get_label('Rating'), $stats1->rating, $stats2->rating, $stats1->games_played, $stats2->games_played, format_int($this->id, $stats1->rating), format_int($this->id2, $stats2->rating));
-		row(get_label('Rating per game'), $rating_per_game1, $rating_per_game2, $stats1->games_played, $stats2->games_played, number_format($rating_per_game1, 2), number_format($rating_per_game2, 2));
-		row(get_label('Winning rate'), $winning_percentage1, $winning_percentage2, $stats1->games_played, $stats2->games_played, number_format($winning_percentage1, 1) . '%', number_format($winning_percentage2, 1) . '%');
-		row(get_label('Surviving rate'), $survived1, $survived2, $stats1->games_played, $stats2->games_played, number_format($survived1, 1) . '%', number_format($survived2, 1) . '%');
-		if ($role != ROLE_FLAG_ANY)
+		echo '</div>';
+		$this->show_player($this->p2, 2);
+		echo '</div>';
+
+		echo '<nav class="tabs"><div class="tabs-inner">';
+		$tabs = array(
+			CMP_TAB_OVERALL => get_label('Overall comparison'),
+			CMP_TAB_GAMES => get_label('Games together~tab'),
+			CMP_TAB_TOGETHER => get_label('Comparison in games together'));
+		foreach ($tabs as $tab => $text)
 		{
-			row(get_label('Votes against mafia'), $voted_mafia1 * $mafia_role, $voted_mafia2 * $mafia_role, $stats1->games_played, $stats2->games_played, number_format($voted_mafia1, 2) . get_label(' per game'), number_format($voted_mafia2, 2) . get_label(' per game'));
-			row(get_label('Votes against civilians'), -$voted_civil1 * $mafia_role, -$voted_civil2 * $mafia_role, $stats1->games_played, $stats2->games_played, number_format($voted_civil1, 2) . get_label(' per game'), number_format($voted_civil2, 2) . get_label(' per game'));
-			row(get_label('Votes against sheriff'), -$voted_sheriff1 * $mafia_role, -$voted_sheriff2 * $mafia_role, $stats1->games_played, $stats2->games_played, number_format($voted_sheriff1, 2) . get_label(' per game'), number_format($voted_sheriff2, 2) . get_label(' per game'));
+			echo '<a href="' . $this->url(array('tab' => $tab)) . '"' . ($tab == $this->tab ? ' aria-current="page"' : '') . '><span>' . $text . '</span></a>';
 		}
-		row(get_label('Voted by others'), -$voted_by1, -$voted_by2, $stats1->games_played, $stats2->games_played, number_format($voted_by1, 2) . get_label(' per game'), number_format($voted_by2, 2) . get_label(' per game'));
-		if ($role != ROLE_FLAG_ANY)
-		{
-			row(get_label('Nominates mafia'), $nominated_mafia1 * $mafia_role, $nominated_mafia2 * $mafia_role, $stats1->games_played, $stats2->games_played, number_format($nominated_mafia1, 2) . get_label(' per game'), number_format($nominated_mafia2, 2) . get_label(' per game'));
-			row(get_label('Nominates civilians'), -$nominated_civil1 * $mafia_role, -$nominated_civil2 * $mafia_role, $stats1->games_played, $stats2->games_played, number_format($nominated_civil1, 2) . get_label(' per game'), number_format($nominated_civil2, 2) . get_label(' per game'));
-			row(get_label('Nominates sheriff'), -$nominated_sheriff1 * $mafia_role, -$nominated_sheriff2 * $mafia_role, $stats1->games_played, $stats2->games_played, number_format($nominated_sheriff1, 2) . get_label(' per game'), number_format($nominated_sheriff2, 2) . get_label(' per game'));
-		}
-		row(get_label('Nominated by others'), -$nominated_by1, -$nominated_by2, $stats1->games_played, $stats2->games_played, number_format($nominated_by1, 2) . get_label(' per game'), number_format($nominated_by2, 2) . get_label(' per game'));
-		if ($role != ROLE_FLAG_SHERIFF)
-		{
-			row(get_label('Checked by sheriff'), -$checked_by_sheriff1, -$checked_by_sheriff2, $stats1->games_played, $stats2->games_played, number_format($checked_by_sheriff1, 2) . get_label(' per game'), number_format($checked_by_sheriff2, 2) . get_label(' per game'));
-		}
+		echo '</div></nav>';
 	}
 
-	private function mafia_compare($role)
-	{
-		$stats1 = new MafiaStats($this->id, $role);
-		$stats2 = new MafiaStats($this->id2, $role);
-		
-		$shots_count1 = $stats1->shots1_ok + $stats1->shots1_miss + $stats1->shots2_ok + $stats1->shots2_miss + $stats1->shots3_ok + $stats1->shots3_miss;
-		$shots_percent1 = 0;
-		if ($shots_count1 > 0)
-		{
-			$shots_percent1 = ($stats1->shots1_ok + $stats1->shots2_ok + $stats1->shots3_ok) * 100.0 / $shots_count1;
-		}
-		$shots_per_game1 = 0;
-		if ($stats1->games_played > 0)
-		{
-			$shots_per_game1 = $shots_count1 / $stats1->games_played;
-		}
-		
-		$shots1_count1 = $stats1->shots1_ok + $stats1->shots1_miss;
-		$shots1_percent1 = 0;
-		if ($shots1_count1 > 0)
-		{
-			$shots1_percent1 = $stats1->shots1_ok * 100.0 / $shots1_count1;
-		}
-		$shots1_per_game1 = 0;
-		if ($stats1->games_played > 0)
-		{
-			$shots1_per_game1 = $shots1_count1 / $stats1->games_played;
-		}
-		
-		$shots2_count1 = $stats1->shots2_ok + $stats1->shots2_miss;
-		$shots2_percent1 = 0;
-		if ($shots2_count1 > 0)
-		{
-			$shots2_percent1 = $stats1->shots2_ok * 100.0 / $shots2_count1;
-		}
-		$shots2_per_game1 = 0;
-		if ($stats1->games_played > 0)
-		{
-			$shots2_per_game1 = $shots2_count1 / $stats1->games_played;
-		}
-		
-		$shots3_count1 = $stats1->shots3_ok + $stats1->shots3_miss;
-		$shots3_percent1 = 0;
-		if ($shots3_count1 > 0)
-		{
-			$shots3_percent1 = $stats1->shots3_ok * 100.0 / $shots3_count1;
-		}
-		$shots3_per_game1 = 0;
-		if ($stats1->games_played > 0)
-		{
-			$shots3_per_game1 = $shots3_count1 / $stats1->games_played;
-		}
-		
-		$shots_count2 = $stats2->shots1_ok + $stats2->shots1_miss + $stats2->shots2_ok + $stats2->shots2_miss + $stats2->shots3_ok + $stats2->shots3_miss;
-		$shots_percent2 = 0;
-		if ($shots_count2 > 0)
-		{
-			$shots_percent2 = ($stats2->shots1_ok + $stats2->shots2_ok + $stats2->shots3_ok) * 100.0 / $shots_count2;
-		}
-		$shots_per_game2 = 0;
-		if ($stats2->games_played > 0)
-		{
-			$shots_per_game2 = $shots_count2 / $stats2->games_played;
-		}
-		
-		$shots1_count2 = $stats2->shots1_ok + $stats2->shots1_miss;
-		$shots1_percent2 = 0;
-		if ($shots1_count2 > 0)
-		{
-			$shots1_percent2 = $stats2->shots1_ok * 100.0 / $shots1_count2;
-		}
-		$shots1_per_game2 = 0;
-		if ($stats2->games_played > 0)
-		{
-			$shots1_per_game2 = $shots1_count2 / $stats2->games_played;
-		}
-		
-		$shots2_count2 = $stats2->shots2_ok + $stats2->shots2_miss;
-		$shots2_percent2 = 0;
-		if ($shots2_count2 > 0)
-		{
-			$shots2_percent2 = $stats2->shots2_ok * 100.0 / $shots2_count2;
-		}
-		$shots2_per_game2 = 0;
-		if ($stats2->games_played > 0)
-		{
-			$shots2_per_game2 = $shots2_count2 / $stats2->games_played;
-		}
-		
-		$shots3_count2 = $stats2->shots3_ok + $stats2->shots3_miss;
-		$shots3_percent2 = 0;
-		if ($shots3_count2 > 0)
-		{
-			$shots3_percent2 = $stats2->shots3_ok * 100.0 / $shots3_count2;
-		}
-		$shots3_per_game2 = 0;
-		if ($stats2->games_played > 0)
-		{
-			$shots3_per_game2 = $shots3_count2 / $stats2->games_played;
-		}
-		
-		row(get_label('Mafia shooting'), $shots_per_game1, $shots_per_game2, $stats1->games_played, $stats2->games_played, number_format($shots_per_game1, 2) . get_label(' per game'), number_format($shots_per_game2, 2) . get_label(' per game'));
-		row(get_label('Mafia shooting success'), $shots_percent1, $shots_percent2, $shots_count1, $shots_count2, number_format($shots_percent1, 1) . '%', number_format($shots_percent2, 1) . '%');
-		row(get_label('1 mafia shooter'), $shots1_per_game1, $shots1_per_game2, $stats1->games_played, $stats2->games_played, number_format($shots1_per_game1, 2) . get_label(' per game'), number_format($shots1_per_game2, 2) . get_label(' per game'));
-		row(get_label('1 mafia shooter success'), $shots1_percent1, $shots1_percent2, $shots1_count1, $shots1_count2, number_format($shots1_percent1, 1) . '%', number_format($shots1_percent2, 1) . '%');
-		row(get_label('2 mafia shooters'), $shots2_per_game1, $shots2_per_game2, $stats1->games_played, $stats2->games_played, number_format($shots2_per_game1, 2) . get_label(' per game'), number_format($shots2_per_game2, 2) . get_label(' per game'));
-		row(get_label('2 mafia shooters success'), $shots2_percent1, $shots2_percent2, $shots2_count1, $shots2_count2, number_format($shots2_percent1, 1) . '%', number_format($shots2_percent2, 1) . '%');
-		row(get_label('3 mafia shooters'), $shots3_per_game1, $shots3_per_game2, $stats1->games_played, $stats2->games_played, number_format($shots3_per_game1, 2) . get_label(' per game'), number_format($shots3_per_game2, 2) . get_label(' per game'));
-		row(get_label('3 mafia shooters success'), $shots3_percent1, $shots3_percent2, $shots3_count1, $shots3_count2, number_format($shots3_percent1, 1) . '%', number_format($shots3_percent2, 1) . '%');
-	}
-
-	private function sheriff_compare()
-	{
-		$stats1 = new SheriffStats($this->id);
-		$stats2 = new SheriffStats($this->id2);
-		
-		$checks_count1 = $stats1->civil_found + $stats1->mafia_found;
-		$checks_per_game1 = 0;
-		if ($stats1->games_played)
-		{
-			$checks_per_game1 = $checks_count1 / $stats1->games_played;
-		}
-		$black_checks1 = 0;
-		if ($checks_count1 > 0)
-		{
-			$black_checks1 = $stats1->mafia_found * 100.0 / $checks_count1;
-		}
-		
-		$checks_count2 = $stats2->civil_found + $stats2->mafia_found;
-		$checks_per_game2 = 0;
-		if ($stats2->games_played)
-		{
-			$checks_per_game2 = $checks_count2 / $stats2->games_played;
-		}
-		$black_checks2 = 0;
-		if ($checks_count2 > 0)
-		{
-			$black_checks2 = $stats2->mafia_found * 100.0 / $checks_count2;
-		}
-		
-		row(get_label('Checks'), $checks_per_game1, $checks_per_game2, $stats1->games_played, $stats2->games_played, number_format($checks_per_game1, 2) . get_label(' per game'), number_format($checks_per_game2, 2) . get_label(' per game'));
-		row(get_label('Mafia checks'), $black_checks1, $black_checks2, $checks_count1, $checks_count2, number_format($black_checks1, 1) . '%', number_format($black_checks2, 1) . '%');
-	}
-
-	private function pvp_compare()
-	{
-		global $_REQUEST;
-
-		$role1 = -1;
-		if (isset($_REQUEST['role1']))
-		{
-			$role1 = $_REQUEST['role1'];
-		}
-
-		$role2 = -1;
-		if (isset($_REQUEST['role2']))
-		{
-			$role2 = $_REQUEST['role2'];
-		}
-		
-		$query = new DbQuery(
-			'SELECT count(*),' .
-			' SUM(p1.rating_earned), SUM(p2.rating_earned),' .
-			' SUM(IF(p1.rating_earned > 0, 1, 0)), SUM(IF(p2.rating_earned > 0, 1, 0)),' .
-			' SUM(IF(p1.kill_type = ' . KILL_TYPE_SURVIVED . ', 1, 0)), SUM(IF(p2.kill_type = ' . KILL_TYPE_SURVIVED . ', 1, 0)),' .
-			' SUM(p1.voted_by_civil + p1.voted_by_mafia + p1.voted_by_sheriff), SUM(p2.voted_by_civil + p2.voted_by_mafia + p2.voted_by_sheriff),' .
-			' SUM(p1.nominated_by_civil + p1.nominated_by_mafia + p1.nominated_by_sheriff), SUM(p2.nominated_by_civil + p2.nominated_by_mafia + p2.nominated_by_sheriff),' .
-			' SUM(IF(p1.checked_by_sheriff >= 0, 1, 0)), SUM(IF(p2.checked_by_sheriff >= 0, 1, 0)),' .
-			' SUM(p1.extra_points), SUM(p2.extra_points)' .
-			' FROM players p1, players p2, games g' .
-			' WHERE g.id = p1.game_id AND g.id = p2.game_id AND p1.user_id = ? AND p2.user_id = ?', $this->id, $this->id2);
-			
-		switch ($role1)
-		{
-			case 1: // Red player
-				$query->add(' AND p1.role <= ' . ROLE_SHERIFF);
-				break;
-			case 2: // Dark player
-				$query->add(' AND p1.role >= ' . ROLE_MAFIA);
-				break;
-			case 3: // Civilian
-				$query->add(' AND p1.role = ' . ROLE_CIVILIAN);
-				break;
-			case 4: // Sheriff
-				$query->add(' AND p1.role = ' . ROLE_SHERIFF);
-				break;
-			case 5: // Mafiosi
-				$query->add(' AND p1.role = ' . ROLE_MAFIA);
-				break;
-			case 6: // Don
-				$query->add(' AND p1.role = ' . ROLE_DON);
-				break;
-		}
-			
-		switch ($role2)
-		{
-			case 1: // Red player
-				$query->add(' AND p2.role <= ' . ROLE_SHERIFF);
-				break;
-			case 2: // Dark player
-				$query->add(' AND p2.role >= ' . ROLE_MAFIA);
-				break;
-			case 3: // Civilian
-				$query->add(' AND p2.role = ' . ROLE_CIVILIAN);
-				break;
-			case 4: // Sheriff
-				$query->add(' AND p2.role = ' . ROLE_SHERIFF);
-				break;
-			case 5: // Mafiosi
-				$query->add(' AND p2.role = ' . ROLE_MAFIA);
-				break;
-			case 6: // Don
-				$query->add(' AND p2.role = ' . ROLE_DON);
-				break;
-		}
-		
-		list (
-			$games_played, $rating1, $rating2, $won1, $won2,
-			$survived1, $survived2, $voted_by1, $voted_by2,
-			$nominated_by1, $nominated_by2, $sheriff_check1, $sheriff_check2,
-			$extra_points1, $extra_points2) = $query->record(get_label('player'));
-	
-		echo '<form method="get" name="roleform" action="player_compare.php">';
-		echo '<input type="hidden" name="id1" value="' . $this->id . '">';
-		echo '<input type="hidden" name="id2" value="' . $this->id2 . '">';
-		echo '<input type="hidden" name="view" value="7">';
-		
-		echo '<tr class="darker"><td>&nbsp</td><td width="280">' . cut_long_name($this->name, 40) . '&nbsp&nbsp';
-		role_select('roleform', 'role1', $role1);
-		echo '</td><td width="280">' . cut_long_name($this->name2, 40) . '&nbsp&nbsp';
-		role_select('roleform', 'role2', $role2);
-		echo '</td></tr></form>';
-		
-		echo '<tr class="darker"><td>'.get_label('Games played').':</td><td colspan="2" align="center">' . $games_played . '</td></tr>';
-		if ($games_played > 0)
-		{
-			row(get_label('Wins'), $won1, $won2, $games_played, $games_played);
-			row(get_label('Rating'), $rating1, $rating2, $games_played, $games_played);
-			row(get_label('Bonus Points'), $extra_points1, $extra_points2, $games_played, $games_played);
-			row(get_label('Survived'), $survived1, $survived2, $games_played, $games_played);
-			row(get_label('Voted by others'), -$voted_by1, -$voted_by2, $games_played, $games_played, $voted_by1, $voted_by2);
-			row(get_label('Nominated by others'), -$nominated_by1, -$nominated_by2, $games_played, $games_played, $nominated_by1, $nominated_by2);
-			row(get_label('Checked by sheriff'), -$sheriff_check1, -$sheriff_check2, $games_played, $games_played, $sheriff_check1, $sheriff_check2);
-		}
-	}
-
-	//-----------------------------------------------------------------------------------------------
-	// Page Implementation
-	//-----------------------------------------------------------------------------------------------
-	protected function prepare()
-	{
-		$this->id = 0;
-		if (isset($_REQUEST['id1']))
-		{
-			$this->id = $_REQUEST['id1'];
-		}
-
-		$this->id2 = 0;
-		if (isset($_REQUEST['id2']))
-		{
-			$this->id2 = $_REQUEST['id2'];
-		}
-
-		list ($this->name, $this->flags) = get_player_info($this->id);
-		list ($this->name2, $this->flags2) = get_player_info($this->id2);
-	}
-	
 	protected function show_body()
 	{
-		$view = 0;
-		if (isset($_REQUEST['view']))
+		if ($this->p1->id <= 0 || $this->p2->id <= 0)
 		{
-			$view = $_REQUEST['view'];
+			$this->show_suggestions();
+			return;
 		}
-		
-		echo '<form method="get" name="form" action="player_compare.php">';
-		echo '<table class="transp" width="100%"><tr><td>';
-		echo '<input type="hidden" name="id1" value="' . $this->id . '">';
-		echo '<input type="hidden" name="id2" value="' . $this->id2 . '">';
-		role_select('form', 'view', $view, $this->id > 0 && $this->id2 > 0);
-		echo '</td><td align="right"><a href="player_compare_select.php?id=' . $this->id . '">'.get_label('Compare with another player').'</a></td></tr></table></form>';
 
-		switch ($view)
+		switch ($this->tab)
 		{
-			case 1: // red
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_CIVIL | ROLE_FLAG_SHERIFF);
-				echo '</table>';
+			case CMP_TAB_GAMES:
+				$this->show_games();
 				break;
-			case 2: // dark
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_MAFIA | ROLE_FLAG_DON);
-				$this->mafia_compare(ROLE_FLAG_MAFIA | ROLE_FLAG_DON);
-				echo '</table>';
+			case CMP_TAB_TOGETHER:
+				$this->show_together();
 				break;
-			case 3: // civil
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_CIVIL);
-				echo '</table>';
-				break;
-			case 4: // sheriff
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_SHERIFF);
-				$this->sheriff_compare();
-				echo '</table>';
-				break;
-			case 5: // mafia
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_MAFIA);
-				$this->mafia_compare(ROLE_FLAG_MAFIA);
-				echo '</table>';
-				break;
-			case 6: // don
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_DON);
-				$this->mafia_compare(ROLE_FLAG_DON);
-				echo '</table>';
-				break;
-			case 7: // player vs player
-				if ($this->id > 0 && $this->id2 > 0)
-				{
-					echo '<table class="bordered" width="100%">';
-					$this->pvp_compare();
-					echo '</table>';
-					break;
-				}
-				
-			case 0:
 			default:
-				
-				echo '<table class="bordered" width="100%">';
-				echo '<tr class="darker"><td>&nbsp;</td><td width="280">' . cut_long_name($this->name, 40) . '</td><td width="280">' . cut_long_name($this->name2, 40) . '</td></tr>';
-				$this->standard_compare(ROLE_FLAG_ANY);
-				echo '</table>';
+				$this->show_overall();
 				break;
 		}
+	}
+
+	// When one of the players is not chosen: the ones the other played with most.
+	private function show_suggestions()
+	{
+		global $_lang;
+
+		$p = $this->p1->id > 0 ? $this->p1 : $this->p2;
+		if ($p->id > 0)
+		{
+			$query = new DbQuery(
+				'SELECT u.id, nu.name, u.flags, count(*) AS cnt FROM players p1' .
+				' JOIN players p2 ON p2.game_id = p1.game_id AND p2.user_id <> p1.user_id' .
+				' JOIN games g ON g.id = p1.game_id' .
+				' JOIN users u ON u.id = p2.user_id' .
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
+				' WHERE p1.user_id = ? AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0' . $this->scope->sql .
+				' GROUP BY u.id ORDER BY cnt DESC LIMIT 24', $p->id);
+			$key = $this->p1->id > 0 ? 'id2' : 'id1';
+			$title = get_label('[0] played most with', $p->name);
+			$together = true;
+		}
+		else if (!is_null($this->scope->param))
+		{
+			// Neither is chosen: the ones who played here most, to start with.
+			$query = new DbQuery(
+				'SELECT u.id, nu.name, u.flags, count(*) AS cnt FROM players p' .
+				' JOIN games g ON g.id = p.game_id' .
+				' JOIN users u ON u.id = p.user_id' .
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
+				' WHERE (g.flags & ' . GAME_FLAG_CANCELED . ') = 0' . $this->scope->sql .
+				' GROUP BY u.id ORDER BY cnt DESC LIMIT 24');
+			$key = 'id1';
+			$title = get_label('Who played most in [0]', $this->scope->name);
+			$together = false;
+		}
+		else
+		{
+			echo '<p class="empty">' . get_label('Select two players to compare them.') . '</p>';
+			return;
+		}
+
+		$pic = new Picture(USER_PICTURE);
+		$html = '';
+		while ($row = $query->next())
+		{
+			list ($id, $name, $flags, $count) = $row;
+			$pic->set($id, $name, $flags);
+			$html .= '<a class="cmp-sugg-item" href="' . $this->url(array($key => $id)) . '"><img src="' . $pic->url(TNAILS_DIR) . '" alt=""><span><b>' . $name . '</b><small>' . ($together ? get_label('[0] games together', $count) : get_label('[0] games played', $count)) . '</small></span></a>';
+		}
+		if ($html == '')
+		{
+			echo '<p class="empty">' . get_label('Select a player to compare with.') . '</p>';
+			return;
+		}
+		echo '<h3 class="cmp-h">' . $title . '</h3>';
+		echo '<div class="cmp-sugg">' . $html . '</div>';
+	}
+
+	private function show_overall()
+	{
+		$s = array();
+		foreach (array($this->p1, $this->p2) as $p)
+		{
+			$st = new stdClass();
+			list ($st->games, $st->wins, $st->warn_games, $st->warns, $st->voted_black, $st->votes) = Db::record(get_label('player'),
+				'SELECT count(*), IFNULL(SUM(p.won > 0), 0),' . cmp_sums_sql('p') .
+				' FROM players p JOIN games g ON g.id = p.game_id' .
+				' WHERE p.user_id = ? AND g.result > 0 AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0' . $this->scope->sql . cmp_role_sql('p', $p->role), $p->id);
+			$s[] = $st;
+		}
+		list ($a, $b) = $s;
+
+		$win_rate1 = cmp_percent($a->wins, $a->games);
+		$win_rate2 = cmp_percent($b->wins, $b->games);
+		echo '<div class="cmp-hero">';
+		echo cmp_ring($win_rate1, 'l', get_label('[0] of [1]', $a->wins, $a->games));
+		echo '<div class="cmp-hero-mid"><span>' . get_label('Win rate') . '</span></div>';
+		echo cmp_ring($win_rate2, 'r', get_label('[0] of [1]', $b->wins, $b->games));
+		echo '</div>';
+
+		echo '<div class="sheet cmp-rows">';
+		$max = max($a->games, $b->games, 1);
+		cmp_row(get_label('Games played'), $a->games, $b->games, '', '', $a->games / $max, $b->games / $max, 1, $a->games, $b->games);
+		// How many, as the line says; who wins more often is the rings above.
+		$max = max($a->wins, $b->wins, 1);
+		cmp_row(get_label('Wins'), $a->wins, $b->wins, cmp_format_percent($win_rate1), cmp_format_percent($win_rate2), $a->wins / $max, $b->wins / $max, 1, $a->wins, $b->wins);
+		$this->warnings_row($a, $b);
+		$this->voted_black_row($a, $b);
+		echo '</div>';
+	}
+
+	private function warnings_row($a, $b)
+	{
+		$per_game1 = $a->warn_games > 0 ? $a->warns / $a->warn_games : 0;
+		$per_game2 = $b->warn_games > 0 ? $b->warns / $b->warn_games : 0;
+		$max = max($per_game1, $per_game2);
+		cmp_row(get_label('Warnings'), $a->warns, $b->warns,
+			get_label('[0] per game', number_format($per_game1, 2)), get_label('[0] per game', number_format($per_game2, 2)),
+			$max > 0 ? $per_game1 / $max : 0, $max > 0 ? $per_game2 / $max : 0, -1, $per_game1, $per_game2);
+	}
+
+	private function voted_black_row($a, $b)
+	{
+		$percent1 = cmp_percent($a->voted_black, $a->votes);
+		$percent2 = cmp_percent($b->voted_black, $b->votes);
+		cmp_row(get_label('Votes against blacks'), cmp_format_percent($percent1), cmp_format_percent($percent2),
+			get_label('[0] of [1] votes', $a->voted_black, $a->votes), get_label('[0] of [1] votes', $b->voted_black, $b->votes),
+			$percent1 / 100, $percent2 / 100, 0, 0, 0);
+	}
+
+	// The games the two played at one table, as a condition after "FROM players p1 JOIN players p2 JOIN games g".
+	private function together_condition()
+	{
+		$condition = new SQL(
+			' WHERE p1.user_id = ? AND p2.user_id = ? AND g.result > 0 AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0' . $this->scope->sql .
+			cmp_role_sql('p1', $this->p1->role) . cmp_role_sql('p2', $this->p2->role), $this->p1->id, $this->p2->id);
+		switch ($this->team)
+		{
+			case CMP_TEAM_SAME:
+				$condition->add(' AND (p1.role < ' . ROLE_MAFIA . ') = (p2.role < ' . ROLE_MAFIA . ')');
+				break;
+			case CMP_TEAM_OPPOSITE:
+				$condition->add(' AND (p1.role < ' . ROLE_MAFIA . ') <> (p2.role < ' . ROLE_MAFIA . ')');
+				break;
+		}
+		return $condition;
+	}
+
+	private function show_games()
+	{
+		global $_lang, $_page;
+
+		$from = ' FROM players p1 JOIN players p2 ON p2.game_id = p1.game_id JOIN games g ON g.id = p1.game_id';
+		$condition = $this->together_condition();
+		list ($count) = Db::record(get_label('game'), 'SELECT count(*)' . $from, $condition);
+		if ($count == 0)
+		{
+			echo '<p class="empty">' . get_label('They have not played together.') . '</p>';
+			return;
+		}
+
+		echo '<p class="cmp-count">' . get_label('Games together') . ': <b>' . $count . '</b></p>';
+		show_pages_navigation(PAGE_SIZE, $count);
+
+		echo '<div class="sheet"><table class="tbl games cmp-games">';
+		echo '<thead><tr><th class="cmp-me l" scope="col">' . $this->p1->name . '</th>';
+		echo '<th scope="col">' . get_label('Game') . '</th>';
+		echo '<th scope="col">' . get_label('Result') . '</th>';
+		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
+		echo '<th class="cmp-me r" scope="col">' . $this->p2->name . '</th>';
+		echo '</tr></thead><tbody>';
+
+		$query = new DbQuery(
+			'SELECT g.id, c.id, nc.name, c.flags, ct.timezone, g.start_time, g.result, g.flags, g.video_id, e.id, ne.name, e.flags, t.id, nt.name, t.flags, g.table_num, g.game_num,' .
+			' p1.role, p1.won, p2.role, p2.won' . $from .
+			' JOIN clubs c ON c.id = g.club_id' .
+			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
+			' JOIN events e ON e.id = g.event_id' .
+			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
+			' LEFT OUTER JOIN tournaments t ON t.id = g.tournament_id' .
+			' LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
+			' JOIN addresses a ON a.id = e.address_id' .
+			' JOIN cities ct ON ct.id = a.city_id', $condition);
+		$query->add(' ORDER BY g.end_time DESC, g.id DESC LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
+		while ($row = $query->next())
+		{
+			$g = new stdClass();
+			list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->timezone, $g->start, $g->result, $g->flags, $g->video_id,
+				$g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->table_num, $g->game_num,
+				$role1, $won1, $role2, $won2) = $row;
+			$tie = ($g->result == GAME_RESULT_TIE);
+			echo '<tr>';
+			echo '<td class="cmp-me l"><span>' . cmp_face($won1 > 0, $tie) . cmp_role_icon($role1) . '</span></td>';
+			echo game_row_cell($g, array('tournament', 'event', 'time'), '&user_id=' . $this->p1->id);
+			echo game_result_cell($g);
+			echo game_club_cell($g);
+			echo '<td class="cmp-me r"><span>' . cmp_role_icon($role2) . cmp_face($won2 > 0, $tie) . '</span></td>';
+			echo '</tr>';
+		}
+		echo '</tbody></table></div>';
+		show_pages_navigation(PAGE_SIZE, $count);
+	}
+
+	private function show_together()
+	{
+		$from = ' FROM players p1 JOIN players p2 ON p2.game_id = p1.game_id JOIN games g ON g.id = p1.game_id';
+		$condition = $this->together_condition();
+
+		$a = new stdClass();
+		$b = new stdClass();
+		list ($games, $a->wins, $b->wins, $only1, $only2, $both,
+			$a->warn_games, $a->warns, $a->voted_black, $a->votes,
+			$b->warn_games, $b->warns, $b->voted_black, $b->votes,
+			$death_games, $a->survived, $b->survived) = Db::record(get_label('game'),
+			'SELECT count(*), IFNULL(SUM(p1.won > 0), 0), IFNULL(SUM(p2.won > 0), 0),' .
+			' IFNULL(SUM(p1.won > 0 AND p2.won = 0), 0), IFNULL(SUM(p2.won > 0 AND p1.won = 0), 0), IFNULL(SUM(p1.won > 0 AND p2.won > 0), 0),' .
+			cmp_sums_sql('p1') . ',' . cmp_sums_sql('p2') . ',' .
+			' IFNULL(SUM(' . CMP_HAS_DEATH . '), 0),' .
+			' IFNULL(SUM(' . CMP_HAS_DEATH . ' AND p1.kill_type = ' . KILL_TYPE_SURVIVED . '), 0),' .
+			' IFNULL(SUM(' . CMP_HAS_DEATH . ' AND p2.kill_type = ' . KILL_TYPE_SURVIVED . '), 0)' .
+			$from, $condition);
+		if ($games == 0)
+		{
+			echo '<p class="empty">' . get_label('They have not played together.') . '</p>';
+			return;
+		}
+		$a->games = $b->games = $games;
+		$neither = $games - $only1 - $only2 - $both;
+
+		// The votes of each of them for the other, from the votings of the games. As in the stats of the
+		// players (include/game_players_stats.php), the votings of the first day are left out: they are
+		// mostly splitting.
+		$a->votes_other = $a->votes_all = $b->votes_other = $b->votes_all = 0;
+		$query = new DbQuery('SELECT g.json, p1.number, p2.number' . $from, $condition);
+		$query->add(' AND ' . CMP_HAS_VOTING);
+		while ($row = $query->next())
+		{
+			list ($json, $num1, $num2) = $row;
+			$game = json_decode($json);
+			if (!isset($game->players))
+			{
+				continue;
+			}
+			$this->count_votes($game, $num1, $num2, $a);
+			$this->count_votes($game, $num2, $num1, $b);
+		}
+
+		echo '<div class="cmp-hero together">';
+		echo '<div class="cmp-total"><b>' . $games . '</b><span>' . get_label('games together') . '</span></div>';
+		echo '<div class="cmp-stack">';
+		$parts = array(
+			array($only1, 's1', get_label('Only [0] won', $this->p1->name)),
+			array($both, 'sb', get_label('Both won')),
+			array($neither, 'sn', get_label('Both lost')),
+			array($only2, 's2', get_label('Only [0] won', $this->p2->name)));
+		foreach ($parts as $part)
+		{
+			if ($part[0] > 0)
+			{
+				echo '<i class="' . $part[1] . '" style="flex-grow: ' . $part[0] . '" title="' . htmlspecialchars($part[2], ENT_QUOTES) . ': ' . $part[0] . '">' . $part[0] . '</i>';
+			}
+		}
+		echo '</div><div class="cmp-legend">';
+		foreach ($parts as $part)
+		{
+			if ($part[0] > 0)
+			{
+				echo '<span><i class="' . $part[1] . '"></i>' . $part[2] . ' <b>' . $part[0] . '</b></span>';
+			}
+		}
+		echo '</div></div>';
+
+		echo '<div class="sheet cmp-rows">';
+		$win_rate1 = cmp_percent($a->wins, $games);
+		$win_rate2 = cmp_percent($b->wins, $games);
+		cmp_row(get_label('Wins'), $a->wins, $b->wins, cmp_format_percent($win_rate1), cmp_format_percent($win_rate2), $win_rate1 / 100, $win_rate2 / 100, 1, $a->wins, $b->wins);
+		$this->voted_black_row($a, $b);
+		$percent1 = cmp_percent($a->votes_other, $a->votes_all);
+		$percent2 = cmp_percent($b->votes_other, $b->votes_all);
+		cmp_row(get_label('Votes for each other'), cmp_format_percent($percent1), cmp_format_percent($percent2),
+			get_label('[0] of [1] votes', $a->votes_other, $a->votes_all), get_label('[0] of [1] votes', $b->votes_other, $b->votes_all),
+			$percent1 / 100, $percent2 / 100, 0, 0, 0);
+		$this->warnings_row($a, $b);
+		$survived1 = cmp_percent($a->survived, $death_games);
+		$survived2 = cmp_percent($b->survived, $death_games);
+		cmp_row(get_label('Survived to the end'), $a->survived, $b->survived, cmp_format_percent($survived1), cmp_format_percent($survived2), $survived1 / 100, $survived2 / 100, 1, $a->survived, $b->survived);
+		echo '</div>';
+	}
+
+	// Counts the votes of the player at $num for the one at $other into $stats.
+	private function count_votes($game, $num, $other, $stats)
+	{
+		if (!isset($game->players[$num - 1]->voting))
+		{
+			return;
+		}
+		$voting = $game->players[$num - 1]->voting;
+		for ($i = 1; $i < count($voting); ++$i)
+		{
+			$votes = $voting[$i];
+			if (is_null($votes))
+			{
+				continue;
+			}
+			if (!is_array($votes))
+			{
+				$votes = array($votes);
+			}
+			foreach ($votes as $vote)
+			{
+				if (is_bool($vote))
+				{
+					break; // the voting for killing all
+				}
+				++$stats->votes_all;
+				if ($vote == $other)
+				{
+					++$stats->votes_other;
+				}
+			}
+		}
+	}
+
+	protected function js()
+	{
+?>
+		function cmpPick1(u) { goTo({ id1: u.id, page: undefined }); }
+		function cmpPick2(u) { goTo({ id2: u.id, page: undefined }); }
+<?php
 	}
 }
 
 $page = new Page();
-$page->run(get_label('Сomparison'));
+$page->run(get_label('Players comparison'));
 
 ?>

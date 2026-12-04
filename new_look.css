@@ -2201,3 +2201,180 @@ a.ach:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
   .race-row .rv { min-width: 52px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .race-row { transition: none; } } /* and race.js does not play it */
+
+/* =================================================================== the comparison of two players
+   player_compare.php. The player on the left is blue and the one on the right red, in the band and
+   on the sheets below it alike: every bar, ring and value of a player is in their colour. */
+:root { --cmp1: #2F6FD6; --cmp1-hi: #6FA2F2; --cmp2: var(--red); --cmp2-hi: #FF7A80; }
+
+/* where the games are from: a club, an event, a tournament, a series, a league - or all of them */
+.cmp-scope { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: -6px 0 18px; }
+.cmp-scope-at { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 6px; border-radius: 999px; background: rgba(255,255,255,.08);
+  box-shadow: inset 0 0 0 1px var(--night-line); font: 500 13.5px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--night-text); }
+span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
+.cmp-scope-at img { width: 22px; height: 22px; border-radius: 50%; background: #fff; object-fit: contain; }
+.cmp-scope-x { font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--night-dim); }
+.mast a.cmp-scope-x { color: var(--night-dim); }
+.mast a.cmp-scope-x:hover { color: #fff; }
+.cmp-hd { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 18px 28px; }
+.cmp-p { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 18px; }
+.cmp-p.r { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+.cmp-p.r .cmp-ava { grid-column: 2; grid-row: 1; }
+.cmp-p.r .cmp-who { grid-column: 1; grid-row: 1; }
+.cmp-ava { display: block; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 4px var(--cmp1), 0 0 26px rgba(47,111,214,.55); }
+.cmp-p.r .cmp-ava { box-shadow: 0 0 0 4px var(--cmp2), 0 0 26px var(--red-glow); }
+.cmp-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cmp-ava.none, .cmp-p.r .cmp-ava.none { display: grid; place-items: center; background: rgba(255,255,255,.06); color: var(--night-dim); font: 600 44px var(--font-display); box-shadow: 0 0 0 2px var(--night-line); }
+.cmp-who { min-width: 0; }
+.mast .cmp-who h2 { font-size: 30px; overflow-wrap: anywhere; }
+@media (min-width: 760px) { .mast .cmp-who h2 { font-size: 36px; } }
+.cmp-city { margin-top: 4px; font-size: 14px; color: var(--night-dim); }
+.cmp-pick { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; }
+.cmp-pick input { width: 190px; max-width: 100%; height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: rgba(255,255,255,.1); color: #fff; font: 14px var(--font);
+  box-shadow: inset 0 0 0 1px var(--night-line); }
+.cmp-pick input::placeholder { color: var(--night-dim); }
+.cmp-pick input:focus { outline: none; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.cmp-pick button.small_icon { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); cursor: pointer; }
+.cmp-pick button.small_icon img { filter: invert(1); opacity: .8; vertical-align: middle; }
+
+/* the role of each, a row of chips under them */
+.cmp-roles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp-p.r .cmp-roles { justify-content: flex-end; }
+.cmp-roles a { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 999px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--night-line);
+  font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--night-dim); white-space: nowrap; }
+.cmp-roles a img { width: 18px; height: 18px; padding: 1px; border-radius: 50%; background: #fff; }
+.mast .cmp-roles a:hover { color: #fff; background: rgba(255,255,255,.14); }
+.mast .cmp-p.l .cmp-roles a[aria-current] { background: var(--cmp1); color: #fff; box-shadow: none; }
+.mast .cmp-p.r .cmp-roles a[aria-current] { background: var(--cmp2); color: #fff; box-shadow: none; }
+
+/* VS, the swap, and the colours of the two in their games together */
+.cmp-vs { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 18px; }
+.cmp-vs-mark { font: 700 44px/1 var(--font-display); letter-spacing: .04em; background: linear-gradient(90deg, var(--cmp1-hi), var(--cmp2-hi)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cmp-swap { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--night-line); font-size: 18px; line-height: 1; }
+.mast a.cmp-swap:hover { color: #fff; background: rgba(255,255,255,.18); }
+.cmp-team { display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--night-line); }
+.cmp-team a { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 10px; font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--night-dim); white-space: nowrap; }
+.mast .cmp-team a:hover { color: #fff; }
+.mast .cmp-team a[aria-current] { background: #fff; color: var(--ink); }
+/* the mark of each: two halves - any colours, red and red, red and black */
+.cmp-team a span { flex: none; width: 18px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--mist) 50%, var(--mist) 50%); box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.cmp-team a.t0 span { background: linear-gradient(90deg, #E0343C 0 25%, #05080F 25% 50%, #E0343C 50% 75%, #05080F 75%); }
+.cmp-team a.t1 span { background: linear-gradient(90deg, #E0343C 0 50%, #E0343C 50%); }
+.cmp-team a.t2 span { background: linear-gradient(90deg, #E0343C 0 50%, #05080F 50%); }
+
+@media (max-width: 759px) {
+  .cmp-hd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cmp-vs { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 0; }
+  .cmp-vs-mark { font-size: 30px; }
+  .cmp-team { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .cmp-p, .cmp-p.r { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .cmp-p.r .cmp-ava, .cmp-p.r .cmp-who { grid-column: 1; grid-row: auto; }
+  .cmp-ava { width: 72px; height: 72px; }
+  .mast .cmp-who h2 { font-size: 22px; }
+  .cmp-pick input { width: 140px; }
+  .cmp-roles, .cmp-p.r .cmp-roles { justify-content: center; }
+  .cmp-roles a { height: 26px; padding: 0 8px; font-size: 11.5px; }
+}
+
+/* win rates as two rings, or the games together and how they ended */
+.cmp-hero { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin: 6px 0 22px; }
+.cmp-hero .cmp-ring.l { justify-self: end; }
+.cmp-hero .cmp-ring.r { justify-self: start; }
+.cmp-hero-mid span { font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--slate); }
+.cmp-ring { --p: 0; --c: var(--cmp1); position: relative; display: grid; place-content: center; text-align: center; width: 164px; height: 164px; border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--sky-deep) 0); box-shadow: var(--shadow-card); }
+.cmp-ring.r { --c: var(--cmp2); }
+.cmp-ring::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: var(--paper); }
+.cmp-ring > * { position: relative; }
+.cmp-ring b { font: 600 38px/1 var(--font-display); color: var(--c); }
+.cmp-ring small { margin-top: 4px; font-size: 13px; color: var(--slate); }
+
+.cmp-hero.together { grid-template-columns: auto minmax(0, 1fr); gap: 14px 26px; padding: 20px 24px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
+.cmp-total { display: flex; flex-direction: column; align-items: center; }
+.cmp-total b { font: 600 52px/1 var(--font-display); color: var(--ink); }
+.cmp-total span { font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .07em; color: var(--slate); }
+.cmp-stack { display: flex; height: 34px; border-radius: 10px; overflow: hidden; gap: 2px; background: var(--paper); }
+.cmp-stack i { display: grid; place-items: center; min-width: 26px; font: 600 14px var(--font-display); font-style: normal; color: #fff; }
+.cmp-legend { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-soft); }
+.cmp-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.cmp-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.cmp-stack .s1, .cmp-legend .s1 { background: var(--cmp1); }
+.cmp-stack .s2, .cmp-legend .s2 { background: var(--cmp2); }
+.cmp-stack .sb, .cmp-legend .sb { background: var(--up); }
+.cmp-stack .sn, .cmp-legend .sn { background: var(--mist); }
+.cmp-legend > span:has(.s1) b { color: var(--cmp1); }
+.cmp-legend > span:has(.s2) b { color: var(--cmp2); }
+
+/* a line of the comparison: value, a bar growing to the left, what it is, a bar growing to the right, value */
+.cmp-rows { padding: 6px 0; }
+.cmp-row { display: grid; grid-template-columns: minmax(84px, 130px) minmax(0, 1fr) minmax(110px, 200px) minmax(0, 1fr) minmax(84px, 130px);
+  grid-template-areas: "v1 b1 lbl b2 v2"; align-items: center; gap: 6px 14px; padding: 14px 22px; }
+.cmp-row + .cmp-row { border-top: 1px solid var(--rule-soft); }
+.cmp-val { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cmp-val.l { grid-area: v1; }
+.cmp-val.r { grid-area: v2; align-items: flex-end; text-align: right; }
+.cmp-val b { font: 600 26px/1 var(--font-display); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cmp-val small { font-size: 12.5px; color: var(--slate); }
+.cmp-val.lead b::after { content: "\2605"; margin-left: 6px; font-size: 15px; vertical-align: 5px; }
+.cmp-val.r.lead b::after { content: none; }
+.cmp-val.r.lead b::before { content: "\2605"; margin-right: 6px; font-size: 15px; vertical-align: 5px; }
+.cmp-val.l.lead b { color: var(--cmp1); }
+.cmp-val.r.lead b { color: var(--cmp2); }
+.cmp-track { display: flex; height: 14px; border-radius: 7px; background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-soft); overflow: hidden; }
+.cmp-track.l { grid-area: b1; justify-content: flex-end; }
+.cmp-track.r { grid-area: b2; }
+.cmp-track i { display: block; height: 100%; border-radius: 7px; }
+.cmp-track.l i { background: linear-gradient(270deg, var(--cmp1), var(--cmp1-hi)); }
+.cmp-track.r i { background: linear-gradient(90deg, var(--cmp2), var(--cmp2-hi)); }
+.cmp-lbl { grid-area: lbl; text-align: center; font: 500 14px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+@media (max-width: 639px) {
+  .cmp-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "lbl lbl" "v1 v2" "b1 b2"; padding: 12px 14px; gap: 6px 8px; }
+  .cmp-val b { font-size: 21px; }
+  .cmp-ring { width: 120px; height: 120px; }
+  .cmp-ring::before { inset: 10px; }
+  .cmp-ring b { font-size: 28px; }
+  .cmp-hero { gap: 8px; }
+  .cmp-hero.together { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .cmp-legend { grid-column: 1; }
+}
+
+/* the games together: the face of each, smiling or not, and their role */
+.cmp-count { margin: 0 0 12px; color: var(--slate); }
+.cmp-count b { color: var(--ink); font: 600 18px var(--font-display); }
+.tbl.cmp-games th.cmp-me { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.tbl.cmp-games th.cmp-me.l { box-shadow: inset 0 -3px 0 var(--cmp1); }
+.tbl.cmp-games th.cmp-me.r { box-shadow: inset 0 -3px 0 var(--cmp2); text-align: right; }
+.tbl.cmp-games td.cmp-me { width: 92px; white-space: nowrap; }
+.tbl.cmp-games td.cmp-me.r { text-align: right; }
+.tbl.cmp-games td.cmp-me > span { display: inline-flex; align-items: center; gap: 8px; }
+.tbl.cmp-games td.cmp-me img { width: 22px; height: 22px; }
+@media (max-width: 639px) {
+  .tbl.cmp-games th.cmp-me { max-width: 64px; font-size: 11px; }
+  .tbl.cmp-games td.cmp-me { width: 40px; padding-left: 8px; padding-right: 8px; }
+  .tbl.cmp-games td.cmp-me > span { flex-direction: column; gap: 4px; }
+  .tbl.cmp-games td.cmp-me.r > span { flex-direction: column-reverse; }
+  .tbl.cmp-games td.res { padding-left: 4px; padding-right: 4px; }
+}
+.cmp-face { display: inline-block; width: 30px; height: 30px; }
+.cmp-face svg { display: block; width: 100%; height: 100%; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+.cmp-face circle:first-child { stroke: none; }
+.cmp-face .eye { stroke: none; }
+.cmp-face.win circle:first-child { fill: #FFC93C; }
+.cmp-face.win .eye { fill: #5A3A00; }
+.cmp-face.win path { stroke: #5A3A00; }
+.cmp-face.loss circle:first-child { fill: #C9D4E2; }
+.cmp-face.loss .eye { fill: var(--slate); }
+.cmp-face.loss path { stroke: var(--slate); }
+.cmp-face.tie circle:first-child { fill: #E6EAF0; }
+.cmp-face.tie .eye { fill: var(--slate); }
+.cmp-face.tie path { stroke: var(--slate); }
+
+/* when one of the two is not chosen: the ones the other played with most */
+.cmp-h { margin: 4px 0 14px; font: 600 20px var(--font-display); text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
+.cmp-sugg { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.cmp-sugg-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-card); text-decoration: none; }
+.cmp-sugg-item img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.cmp-sugg-item span { display: flex; flex-direction: column; min-width: 0; }
+.cmp-sugg-item b { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-sugg-item small { color: var(--slate); }
+.cmp-sugg-item:hover b { color: var(--red); }

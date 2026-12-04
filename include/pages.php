@@ -5,7 +5,7 @@ define('PAGE_THUMBNAILS_COUNT', 11);
 $_page = 0;
 if (isset($_REQUEST['page']))
 {
-	$_page = $_REQUEST['page'];
+	$_page = (int)$_REQUEST['page'];
 }
 
 function get_last_page($page_size, $count)

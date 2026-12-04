@@ -190,7 +190,15 @@ class UserPageBase extends PageBase
 	protected function show_title()
 	{
 		global $_profile;
-		
+
+		// Someone else's player is compared with whoever looks at them, the viewer on the left; one's
+		// own, or anybody's for a guest, waits for the second player to be chosen.
+		$compare_url = 'player_compare.php?id1=' . $this->id;
+		if ($_profile != NULL && $_profile->user_id != $this->id)
+		{
+			$compare_url = 'player_compare.php?id1=' . $_profile->user_id . '&id2=' . $this->id;
+		}
+
 		$menu = array
 		(
 			new MenuItem('user_info.php?id=' . $this->id, get_label('Player'), get_label('User information')),
@@ -203,7 +211,7 @@ class UserPageBase extends PageBase
 			(
 				new MenuItem('user_stats.php?id=' . $this->id, get_label('Stats'), get_label('General statistics. How many games played, winning percentage, nominating/voting, etc.')),
 				new MenuItem('user_by_numbers.php?id=' . $this->id, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
-				//new MenuItem('player_compare_select.php?id=' . $this->id, get_label('Compare'), get_label('Compare [0] with other players', $this->title)),
+				new MenuItem($compare_url, get_label('Compare'), get_label('Compare [0] with other players', $this->title)),
 				new MenuItem('user_referees.php?id=' . $this->id, get_label('Referees'), get_label('How [0] played with different referees', $this->title)),
 			)),
 			new MenuItem('#resources', get_label('Resources'), NULL, array
