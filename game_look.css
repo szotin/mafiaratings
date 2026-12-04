@@ -76,6 +76,9 @@ body.game-full #players tr[id^="r"]:not(#r-1) > td:first-child { width: 44px; pa
 /* the cell of the choices of a row (the numbers at night, the votes): wide enough for all ten numbers
    in one row - a row that grew would push the table out of the window */
 body.game-full #players td[id^="control"]:not(#control-1) { width: 360px !important; white-space: nowrap; }
+/* the button of the foot (randomize the seating, generate the roles, no check...): as wide as its words
+   on one line - the 160px game.css gives it cut "Рандомизировать рассадку" in two */
+body.game-full #players #control-1 button { width: auto; min-width: 160px; white-space: nowrap; }
 body.game-full #players .night-alive select option, body.game-full #players .night-mark select option { color: var(--ink); }
 /* the player chosen from the list: wide enough for a name, and as wide in every phase of the game -
    only the window decides it, not how much the other columns of the row hold at the moment */
