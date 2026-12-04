@@ -1561,6 +1561,9 @@ var mr = new function()
 			function()
 			{
 				state.stop = true;
+				// Closed is the end of it: a pass still under way when the dialog goes must not come
+				// back and put its seating into the tournament behind the user's back.
+				state.finished = true;
 				// The quality on the page behind is out of date now, so let the server redraw it.
 				if (state.passes > 0) { window.location.reload(); }
 			});
@@ -1588,6 +1591,7 @@ var mr = new function()
 		// leave the dialog sitting there with no word of why it stopped.
 		function finish(message)
 		{
+			if (state.finished) { return; }
 			state.finished = true;
 			show();
 			$('#opt-dlg-msg').text(message);

@@ -13,6 +13,39 @@ class SeatingOptimization extends Updater
 	function __construct()
 	{
 		parent::__construct(__FILE__);
+		$this->forgetOtherTask();
+	}
+
+	// A run asked for one task of one seating - the optimize dialog asks so, a few seconds at a
+	// time - is a run of that task of that seating. The updater resumes whatever task the last run
+	// left unfinished, whatever it is asked for, so a dialog opened on one seating used to spend
+	// its first slices finishing the background's work on another, and showed nothing for them.
+	// That unfinished task is dropped here: its seating keeps its counters, so the background
+	// comes back to it. The dialog's own task, carried from one slice to the next, is kept.
+	private function forgetOtherTask()
+	{
+		$hash = $this->getArg('hash');
+		$task = $this->getArg('task');
+		$file = 'seating_optimization.task.txt';
+		if (empty($hash) || empty($task) || !file_exists($file))
+		{
+			return;
+		}
+		$current = trim((string)file_get_contents($file));
+		if ($current === '')
+		{
+			return;
+		}
+		if ($current == $task)
+		{
+			$row = (new DbQuery('SELECT vars FROM maintenance_tasks WHERE name = ? AND script_name = ?', $current, get_class($this)))->next();
+			$vars = $row ? json_decode($row[0]) : null;
+			if (isset($vars->hash) && $vars->hash === $hash)
+			{
+				return;
+			}
+		}
+		unlink($file);
 	}
 
 	// Failure isolation for the optimizer queue. The three optimizers each pick one hash
