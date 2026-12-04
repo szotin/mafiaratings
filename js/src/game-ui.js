@@ -1716,7 +1716,11 @@ function uiPause()
 	buttons[l('Pause_tech')] = pause('tech');
 	buttons[l('PauseNoReason')] = pause('');
 	buttons[l('Cancel')] = function() { $(this).dialog('close'); };
-	dlg.custom('<p>' + l('PauseWhy') + '</p>', l('Pause'), 560, buttons, undefined, 'confirm');
+	// Four buttons do not fit in one row of it, and the one that goes down to the next row is
+	// Cancel - which is kept to the right there, where it is in every other dialog. See .pause-dlg
+	// in game.css.
+	dlg.custom('<p>' + l('PauseWhy') + '</p>', l('Pause'), 560, buttons, undefined, 'confirm').
+		closest('.ui-dialog').addClass('pause-dlg');
 }
 
 // Call this to change a player at num. Don't use gameSetPlayer.

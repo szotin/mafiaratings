@@ -114,6 +114,9 @@ button.leave:active { border: 1px inset #dddddd; padding: 0px;  }
 /*  Pause stands in the same row as the scenes, before them. */
 #scene-btns { display: inline-block; }
 #pause-box:not(:empty) { margin-right: 12px; }
+/*  The dialog asking why the game is paused: its buttons are kept to the right when they run
+    to a second row, so that Cancel, which is the one that goes down, stays where it always is. */
+.pause-dlg.ui-dialog .ui-dialog-buttonpane .ui-dialog-buttonset { display: flex; flex-wrap: wrap; justify-content: flex-end; float: none; }
 #saving { padding:8px; font-weight:bold; }
 
 img.role-icon { opacity: 0.5; }
