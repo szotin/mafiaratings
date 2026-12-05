@@ -52,7 +52,7 @@ class Page extends GeneralPageBase
 	{
 		global $_profile, $_page, $_lang;
 		
-		// The toolbar of a list (see new_look.css): the place and the kind of video; the languages at
+		// The toolbar of a list (see site.css): the place and the kind of video; the languages at
 		// the right end.
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		echo '<div class="toolbar"><div class="tb-field">';

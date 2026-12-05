@@ -27,7 +27,7 @@ try
 	echo '</table>';
 
 	// The pairs as a list of the new look: what it is and the button that adds one on a line above
-	// it, the table in a sheet, a row's cross at its end. See .pairs-bar in new_look.css.
+	// it, the table in a sheet, a row's cross at its end. See .pairs-bar in site.css.
 	echo '<div class="pairs-bar"><b>' . get_label('Players who cannot play together') . '</b>';
 	echo '<button type="button" onclick="addPair()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>' . get_label('Add pair') . '</span></button></div>';
 	echo '<div class="sheet"><table class="tbl" id="form-pairs-table"><thead><tr>';

@@ -91,7 +91,7 @@ class Page extends GeneralPageBase
 			$condition->add(' AND s.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
 		}
 		
-		// The toolbar of a list (see new_look.css): the name, the switch and - there is no place to
+		// The toolbar of a list (see site.css): the name, the switch and - there is no place to
 		// filter by - the dates; then the types and the three-state filters.
 		$search = card_search_condition($condition, 's.name_id');
 		echo '<div class="toolbar">' . card_search_field($search, get_label('Series name'));

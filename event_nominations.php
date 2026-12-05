@@ -49,7 +49,7 @@ class Page extends EventPageBase
 			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
 		}
 		
-		// The toolbar of a list (see new_look.css): the place, the dates and how many games a player
+		// The toolbar of a list (see site.css): the place, the dates and how many games a player
 		// needs on the first line; on the second the kinds of games. What is counted -
 		// the nomination and the role - is over the table (show_nominations()).
 		echo '<div class="toolbar">';

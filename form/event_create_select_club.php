@@ -25,7 +25,7 @@ try
 		$query = new DbQuery('SELECT c.id, nc.name, c.flags FROM club_regs cu JOIN clubs c ON c.id = cu.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE cu.user_id = ? AND (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 AND (cu.flags & ' . USER_PERM_REFEREE . ') <> 0 ORDER BY nc.name', $_profile->user_id);
 	}				
 	
-	// The clubs as the cards of the screens before the game (see .pick in new_look.css), with a
+	// The clubs as the cards of the screens before the game (see .pick in site.css), with a
 	// filter by name over them: an administrator is offered every club there is.
 	$club_pic = new Picture(CLUB_PICTURE);
 	$cards = '';

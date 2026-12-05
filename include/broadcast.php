@@ -1416,7 +1416,7 @@ function show_broadcast_tile($tile)
 	// the picture and the bar move again, by less. A browser that will not work the height out
 	// leaves the square as it was.
 	//
-	// In the look of the site (new_look.css) the square is a card, as a tournament is: a dark cover
+	// In the look of the site (site.css) the square is a card, as a tournament is: a dark cover
 	// with the kind of broadcast on it, the competition as its heading, the table and the round under
 	// it, the club, and the light at the bottom. The whole card is the link to the broadcast.
 	$lines = explode('<br>', $tile->caption);

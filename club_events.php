@@ -110,7 +110,7 @@ class Page extends ClubPageBase
 		}
 		$search = event_search_condition($condition);
 		
-		// The toolbar of a list (see new_look.css): the name, the switch and - there is no place to
+		// The toolbar of a list (see site.css): the name, the switch and - there is no place to
 		// filter by - the dates; then the three-state filters.
 		echo '<div class="toolbar">' . card_search_field($search, get_label('Game day, tournament or club'));
 		echo card_seg(array(

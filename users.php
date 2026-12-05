@@ -84,7 +84,7 @@ class Page extends GeneralPageBase
 
 		// The list of the v3 design, after ratings.php: the filter and the search in a toolbar, the
 		// table in a sheet.
-		// The toolbar of a list (see new_look.css): the search first, then the place.
+		// The toolbar of a list (see site.css): the search first, then the place.
 		echo '<div class="toolbar"><div class="field grow">' . PageBase::icon('search');
 		show_user_input('page', $this->user_name, '', get_label('Go to the page where a specific user is located.'));
 		echo '</div><div class="tb-field">';

@@ -2,7 +2,7 @@
    night-mark... only: the rows are told apart by their ids here - r0..r9 the players, r-1 the foot -
    never by the player-row and footer-row of the markup.
 
-   The game in the look of the site (see new_look.css), drawn over game.css: game.css holds what each
+   The game in the look of the site (see site.css), drawn over game.css: game.css holds what each
    class is for, this file only how it looks. The game takes the whole window - no header, no footer -
    and never scrolls: the table of the players is as tall as the window leaves it, its ten rows
    sharing the height. js/game-ui.js is untouched: the same cells, the same classes, the same

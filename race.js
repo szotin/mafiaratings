@@ -1,5 +1,5 @@
 // The race of a competition - see include/race.php. Plain JavaScript, loaded as it is: it is not
-// compiled and it does not use jQuery, like new_look.js.
+// compiled and it does not use jQuery, like site.js.
 //
 // The race moves along the games: position k is the moment game k ended, and between two of them
 // every score is a straight line from one to the other, so the numbers and the bars grow smoothly

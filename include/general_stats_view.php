@@ -8,7 +8,7 @@ require_once __DIR__ . '/datetime.php';
 // The filters of a stats page. $kinds are the switches of the kinds of games it shows, of 'tournament' and
 // 'rating', two bits each of $filter in this order: 1 - only these, 2 - all but these.
 
-// The toolbar (see new_look.css): where the games were - $ccc_filter, or NULL where the page is about one
+// The toolbar (see site.css): where the games were - $ccc_filter, or NULL where the page is about one
 // place already - and the dates, then what the page adds ($extra, html), and on a line of its own the kinds.
 function show_stats_toolbar($ccc_filter, $kinds, $filter, $extra = '', $on_change = NULL)
 {
@@ -254,11 +254,15 @@ function show_general_stats($condition, $games_url)
 			array('ps-c-sher', $first_killed[ROLE_SHERIFF], get_label('Sheriff')),
 			array('ps-c-maf', $first_killed[ROLE_MAFIA] + $first_killed[ROLE_DON], get_label('Mafiosies')),
 			array('ps-c-out', max(0, $death_games - $killed), get_label('Nobody'))));
+		// The mafia in the legacy and the sheriff's first night on one list of meters.
 		if ($legacy_count > 0)
 		{
-			ps_legacy($guess3, $guess2, $guess1, $legacy_count);
+			ps_legacy($guess3, $guess2, $guess1, $legacy_count, false);
 		}
-		echo '<div class="ps-block">';
+		else
+		{
+			echo '<div class="ps-block">';
+		}
 		ps_share(get_label('Sheriff found first night'), $sheriff_found_first_night, $don_check_games);
 		ps_share(get_label('Sheriff killed first night'), $first_killed[ROLE_SHERIFF], $death_games);
 		echo '</div>';

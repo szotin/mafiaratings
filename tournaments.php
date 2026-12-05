@@ -50,7 +50,7 @@ class Page extends GeneralPageBase
 	{
 		global $_profile, $_page, $_lang;
 		
-		// The toolbar of a list (see new_look.css): the name, the place and the switch; then the dates
+		// The toolbar of a list (see site.css): the name, the place and the switch; then the dates
 		// and the three-state filters.
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		$search = isset($_REQUEST['search']) ? trim($_REQUEST['search']) : '';

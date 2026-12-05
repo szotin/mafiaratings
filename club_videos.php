@@ -51,7 +51,7 @@ class Page extends ClubPageBase
 		
 		list ($count) = Db::record(get_label('video'), 'SELECT count(*) FROM videos v WHERE v.club_id = ?', $this->id, $condition);
 		
-		// The toolbar of a list (see new_look.css): the kind of video; the languages and adding one at
+		// The toolbar of a list (see site.css): the kind of video; the languages and adding one at
 		// the right end.
 		echo '<div class="toolbar">';
 		show_video_type_select($this->video_type, 'vtype', 'filter()');

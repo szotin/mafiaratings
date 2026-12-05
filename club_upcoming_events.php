@@ -31,7 +31,7 @@ class Page extends ClubPageBase
 		}
 		$search = event_search_condition($condition);
 		
-		// The toolbar of a list (see new_look.css): the name, and the button that creates one.
+		// The toolbar of a list (see site.css): the name, and the button that creates one.
 		echo '<div class="toolbar">' . card_search_field($search, get_label('Game day, tournament or club')) . '</div>';
 		
 		$from = 

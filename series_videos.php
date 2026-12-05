@@ -33,7 +33,7 @@ class Page extends SeriesPageBase
 			$langs = $_profile->user_langs;
 		}
 		
-		// The toolbar of a list (see new_look.css): the kind of video; the languages and adding one at
+		// The toolbar of a list (see site.css): the kind of video; the languages and adding one at
 		// the right end.
 		echo '<div class="toolbar">';
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);

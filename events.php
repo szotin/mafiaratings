@@ -97,7 +97,7 @@ class Page extends GeneralPageBase
 		// The filter by name: of the event, or of the tournament it is a round of.
 		$search = event_search_condition($condition);
 		
-		// The toolbar of a list (see new_look.css): the name, the place and the switch; then the dates
+		// The toolbar of a list (see site.css): the name, the place and the switch; then the dates
 		// and the three-state filters.
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		echo '<div class="toolbar">' . card_search_field($search, get_label('Game day, tournament or club'));

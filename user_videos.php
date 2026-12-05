@@ -43,7 +43,7 @@ class Page extends UserPageBase
 		list ($count2) = Db::record(get_label('video'), 'SELECT count(*) FROM players p JOIN games g ON g.id = p.game_id JOIN videos v ON v.id = g.video_id WHERE p.user_id = ?', $this->id, $condition);
 		$count = $count1 + $count2;
 		
-		// The toolbar of a list (see new_look.css): the kind of video; the languages and adding one at
+		// The toolbar of a list (see site.css): the kind of video; the languages and adding one at
 		// the right end.
 		echo '<div class="toolbar">';
 		show_video_type_select($this->video_type, 'vtype', 'filter()');

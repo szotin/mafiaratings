@@ -155,7 +155,7 @@ function card_seg($items, $label)
 
 // The actions of a row of a table as one button, "≡", that opens a menu of them - rather than a
 // row of icons nobody can tell apart. $items is an array of array(onclick, image, words); the
-// image is one of images/*.png the buttons used to show. new_look.js closes the menu on a click
+// image is one of images/*.png the buttons used to show. site.js closes the menu on a click
 // anywhere else and on Escape. A single action is its own icon button instead.
 function card_row_menu($items, $label = NULL)
 {
@@ -194,7 +194,7 @@ function card_menu($buttons, $prep = NULL, $items = array())
 		return '';
 	}
 	// Not the menu of a heading (eh-menu): one of a card is placed against the window when it opens,
-	// as the menus of rows are, or the cover it stands on would cut it off - see new_look.js.
+	// as the menus of rows are, or the cover it stands on would cut it off - see site.js.
 	$menu = str_replace('row-menu eh-menu', 'row-menu', trim(PageBase::manage_menu($buttons, $items, $prep)));
 	return $menu == '' ? '' : '<div class="card-menu">' . $menu . '</div>';
 }
@@ -215,7 +215,7 @@ function card_search_condition($condition, $name_id_column)
 }
 
 // Its field, first on the first line of the toolbar of a list (see the toolbar pattern in
-// new_look.css). Its id is not "search": that is the search of the site in the header.
+// site.css). Its id is not "search": that is the search of the site in the header.
 function card_search_field($search, $placeholder = NULL)
 {
 	if (is_null($placeholder))

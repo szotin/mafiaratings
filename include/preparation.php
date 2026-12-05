@@ -488,7 +488,7 @@ trait PreparationTabs
 		for ($t_idx = 0; $t_idx < $num_tables; ++$t_idx)
 		{
 			echo '<p><center><h2>' . get_label('Table [0]', $t_idx + 1) . '</h2></center></p>';
-			// Ten seats across must fit the card: see .seat-grid in new_look.css.
+			// Ten seats across must fit the card: see .seat-grid in site.css.
 			echo '<table class="bordered light seat-grid" width="100%">';
 			echo '<tr class="dark"><td width="8%"></td>';
 			for ($k = 0; $k < 10; ++$k)

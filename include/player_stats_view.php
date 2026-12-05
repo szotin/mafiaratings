@@ -151,7 +151,8 @@ function ps_columns($caption, $columns)
 	{
 		echo '<div class="ps-cap">' . $caption . '</div>';
 	}
-	echo '<div class="ps-cols">';
+	// Where there are many, a phone stands the numbers over them on end - see site.css.
+	echo '<div class="ps-cols' . (count($columns) > 10 ? ' ps-cols-many' : '') . '">';
 	foreach ($columns as $column)
 	{
 		list($label, $parts) = $column;
@@ -251,7 +252,8 @@ function ps_rounds($caption, $rounds)
 }
 
 // How many mafiosi the legacy of the first killed guessed, out of $total legacies.
-function ps_legacy($guess3, $guess2, $guess1, $total)
+// With $close false the block of the meter is left open, for the meters that go on the same list after it.
+function ps_legacy($guess3, $guess2, $guess1, $total, $close = true)
 {
 	ps_stack(get_label('How many mafiosi the legacy guessed'), array(
 		array('ps-c-g3', $guess3, get_label('Guessed [0] mafia', 3)),
@@ -262,7 +264,10 @@ function ps_legacy($guess3, $guess2, $guess1, $total)
 	$p = ps_percent($mafs, $total * 3);
 	echo '<div class="ps-block">';
 	ps_meter(get_label('Mafia in legacy'), ps_format_percent($p), get_label('[0] of [1]', ps_num($mafs), ps_num($total * 3)), $p, 'ps-c-g3');
-	echo '</div>';
+	if ($close)
+	{
+		echo '</div>';
+	}
 }
 
 // Bars split the same way, one under another, with one legend for all. $legend: array(array(class, label), ...);

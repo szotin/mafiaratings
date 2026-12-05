@@ -16,7 +16,7 @@ class GeneralPageBase extends PageBase
 	{
 		echo '<div class="page-hd"><div>' . $this->standard_title() . '</div><div class="page-hd-side">';
 		// What the page offers and the menu "≡" at the bottom of the band, side by side; the way back
-		// above them (see .page-hd-acts in new_look.css).
+		// above them (see .page-hd-acts in site.css).
 		echo '<div class="page-hd-acts">' . $this->title_actions() . ($this->has_admin_menu() ? PageBase::manage_menu('', PageBase::get_admin_menu()) : '') . '</div>';
 		show_back_button();
 		echo '</div></div>';

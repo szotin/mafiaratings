@@ -77,7 +77,7 @@ try
 		echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
 		echo '<link rel="stylesheet" href="' . versioned_asset('common.css') . '" type="text/css" media="screen" />';
 		// The look of the site, dark: the screen hangs in the hall and is read from across it.
-		echo '<link rel="stylesheet" href="' . versioned_asset('new_look.css') . '" type="text/css" />';
+		echo '<link rel="stylesheet" href="' . versioned_asset('site.css') . '" type="text/css" />';
 		
 		echo '</head><body class="scr">';
 		

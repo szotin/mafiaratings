@@ -84,7 +84,7 @@ class Page extends GeneralPageBase
 		}
 		$condition = new SQL(' WHERE TRUE');
 
-		// The toolbar of a list (see new_look.css), in one line: the name, the place, closed.
+		// The toolbar of a list (see site.css), in one line: the name, the place, closed.
 		$search = card_search_condition($condition, 'l.name_id');
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		echo '<div class="toolbar">' . card_search_field($search, get_label('League name'));

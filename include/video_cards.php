@@ -6,7 +6,7 @@ require_once __DIR__ . '/languages.php';
 require_once __DIR__ . '/localization.php';
 
 // The cards of videos, in the look of the cards of tournaments and game days (.posters / .pcard in
-// new_look.css): the picture YouTube makes of the video with a "play" over it and the language in
+// site.css): the picture YouTube makes of the video with a "play" over it and the language in
 // the corner; under it the name, what it is - a game at a table, or the kind of video - and where it
 // is from; the day it was played at the foot.
 //

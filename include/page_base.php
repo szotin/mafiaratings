@@ -299,7 +299,7 @@ class PageBase
 		
 		echo '<link rel="stylesheet" href="' . versioned_asset('desktop.css') . '" type="text/css" media="screen" />';
 		echo '<link rel="stylesheet" href="' . versioned_asset('common.css') . '" type="text/css" media="screen" />';
-		echo '<link rel="stylesheet" href="' . versioned_asset('new_look.css') . '" type="text/css" />';
+		echo '<link rel="stylesheet" href="' . versioned_asset('site.css') . '" type="text/css" />';
 		$this->add_headers();
 		show_back_tab_script();
 		echo '</head>';
@@ -480,8 +480,8 @@ class PageBase
 
 		// Keeps a row of tabs to one row, with a menu for those that do not fit - see tabs.js.
 		echo '<script src="' . versioned_asset('tabs.js') . '"></script>';
-		// The header: its menus, the drawer, the language - see new_look.js.
-		echo '<script src="' . versioned_asset('new_look.js') . '"></script>';
+		// The header: its menus, the drawer, the language - see site.js.
+		echo '<script src="' . versioned_asset('site.js') . '"></script>';
 		echo '<div id="dlg"></div>';
 		echo '<div id="loading"><img style="margin-top:20px;z-index:2147483647;" src="images/loading.gif" alt="' . get_label('Loading..') . '"/><h4>' . get_label('Please wait..') . '</h4></div>';
 		echo '</body></html>';
@@ -716,7 +716,7 @@ class PageBase
 	}
 
 	// The search of the header: a dialog with one field, filled as one types from
-	// api/control/search.php by new_look.js. The words the script needs are given to it here, in
+	// api/control/search.php by site.js. The words the script needs are given to it here, in
 	// the language of the page.
 	private static function show_search_dialog()
 	{

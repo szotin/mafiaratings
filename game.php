@@ -13,7 +13,7 @@ class Page extends PageBase
 		// Through versioned_asset like everything page_base.php loads: these are built files that
 		// change under the same name, and without the modification time in the address a browser
 		// keeps handing back the copy it already has.
-		// Only for the game itself. game.css imports common.css once more, after new_look.css, and
+		// Only for the game itself. game.css imports common.css once more, after site.css, and
 		// the old rules come back over the band of the screens before the game - the way back
 		// turned into an empty pill with its word under it.
 		if ($this->is_game_screen())
