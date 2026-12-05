@@ -2488,6 +2488,30 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .bn-table tbody tr:hover td { box-shadow: inset 0 0 0 999px rgba(19, 35, 58, .04); }
 .bn-table tfoot td { border-top: 2px solid var(--rule); border-bottom: 0; background: var(--frost); font: 600 14px var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
 
+/* the nomination winners (include/nominations_view.php): the nomination and its average over the table; under
+   each value a bar from zero, the mark on it where the average of all the players is. */
+.nm-tabs { display: flex; gap: 2px; margin: 6px 0 14px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+.nm-tabs::-webkit-scrollbar { display: none; }
+.nm-tabs a, .nl .nm-tabs a:link, .nl .nm-tabs a:visited { position: relative; flex: none; padding: 10px 14px 12px; font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--slate); text-decoration: none; white-space: nowrap; }
+.nm-tabs a:hover, .nl .nm-tabs a:hover { color: var(--ink); }
+.nm-tabs a[aria-current], .nl .nm-tabs a[aria-current]:link, .nl .nm-tabs a[aria-current]:visited { color: var(--ink); }
+.nm-tabs a[aria-current]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--red); }
+.nm-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.nm-noms { display: flex; flex-wrap: wrap; gap: 6px; }
+.nm-noms a, .nl .nm-noms a:link, .nl .nm-noms a:visited { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); font-size: 14px; color: var(--ink-soft); text-decoration: none; }
+.nm-noms a:hover, .nl .nm-noms a:hover { box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--ink); }
+.nm-noms a[aria-current], .nl .nm-noms a[aria-current]:link, .nl .nm-noms a[aria-current]:visited { background: var(--night); box-shadow: none; color: #fff; }
+.nm-roles { max-width: 100%; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.nm-roles::-webkit-scrollbar { display: none; }
+.nm-roles .seg a { padding: 0 12px; white-space: nowrap; }
+.nm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 14px 20px; border-bottom: 1px solid var(--rule); }
+.nm-head h3 { margin: 0; font: 600 18px var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.nm > .empty { padding: 18px 20px; margin: 0; }
+.tbl td.nm-val { min-width: 110px; }
+.nm-bar { position: relative; display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-soft); }
+.nm-bar i { position: absolute; right: auto; left: 0; top: 0; bottom: 0; max-width: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--red), var(--red-hi)); }
+.nm-bar s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); text-decoration: none; }
+
 @media (max-width: 759px) {
   .bn-area { height: 140px; }
   .bn-table td { font-size: 14px; padding: 8px 6px; }
