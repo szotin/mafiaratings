@@ -98,6 +98,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		check_scoring($scoring);
 		$function_flags = get_scoring_function_flags($scoring);
+		$matter_flags = get_scoring_matter_flags($scoring);
 		$scoring = json_encode($scoring);
 		
 		Db::begin();
@@ -108,14 +109,14 @@ class ApiPage extends OpsApiPageBase
 		
 		if ($copy_id > 0)
 		{
-			$query = new DbQuery('SELECT scoring, functions FROM scoring_versions WHERE scoring_id = ? ORDER BY version DESC LIMIT 1', $copy_id);
+			$query = new DbQuery('SELECT scoring, functions, matters FROM scoring_versions WHERE scoring_id = ? ORDER BY version DESC LIMIT 1', $copy_id);
 			if ($row = $query->next())
 			{
-				list ($scoring, $function_flags) = $row;
+				list ($scoring, $function_flags, $matter_flags) = $row;
 			}
 		}
 
-		Db::exec(get_label('scoring system'), 'INSERT INTO scoring_versions (scoring_id, version, scoring, functions) VALUES (?, 1, ?, ?)', $scoring_id, $scoring, $function_flags);
+		Db::exec(get_label('scoring system'), 'INSERT INTO scoring_versions (scoring_id, version, scoring, functions, matters) VALUES (?, 1, ?, ?, ?)', $scoring_id, $scoring, $function_flags, $matter_flags);
 		Db::exec(get_label('scoring system'), 'UPDATE scorings SET version = 1 WHERE id = ?', $scoring_id);
 		
 		$log_details = new stdClass();
@@ -204,6 +205,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		check_scoring($scoring);
 		$function_flags = get_scoring_function_flags($scoring);
+		$matter_flags = get_scoring_matter_flags($scoring);
 		$scoring = json_encode($scoring);
 		
 		// Rewriting a version with what it already holds leaves it alone. Creating one is a
@@ -222,13 +224,13 @@ class ApiPage extends OpsApiPageBase
 		if (!$changed)
 		{
 			// The formulas are the same, so only what they add up to may have moved.
-			Db::exec(get_label('scoring system'), 'UPDATE scoring_versions SET functions = ? WHERE scoring_id = ? AND version = ?', $function_flags, $scoring_id, $version);
+			Db::exec(get_label('scoring system'), 'UPDATE scoring_versions SET functions = ?, matters = ? WHERE scoring_id = ? AND version = ?', $function_flags, $matter_flags, $scoring_id, $version);
 		}
 		else
 		{
 			if ($exists)
 			{
-				Db::exec(get_label('scoring system'), 'UPDATE scoring_versions SET scoring = ?, functions = ? WHERE scoring_id = ? AND version = ?', $scoring, $function_flags, $scoring_id, $version);
+				Db::exec(get_label('scoring system'), 'UPDATE scoring_versions SET scoring = ?, functions = ?, matters = ? WHERE scoring_id = ? AND version = ?', $scoring, $function_flags, $matter_flags, $scoring_id, $version);
 				if (Db::affected_rows() > 0)
 				{
 					$log_details = new stdClass();
@@ -244,7 +246,7 @@ class ApiPage extends OpsApiPageBase
 			else
 			{
 				$current_version = $version;
-				Db::exec(get_label('scoring system'), 'INSERT INTO scoring_versions (scoring_id, version, scoring, functions) VALUES (?, ?, ?, ?)', $scoring_id, $version, $scoring, $function_flags);
+				Db::exec(get_label('scoring system'), 'INSERT INTO scoring_versions (scoring_id, version, scoring, functions, matters) VALUES (?, ?, ?, ?, ?)', $scoring_id, $version, $scoring, $function_flags, $matter_flags);
 				Db::exec(get_label('scoring system'), 'UPDATE scorings SET version = ? WHERE id = ?', $version, $scoring_id);
 				if (Db::affected_rows() > 0)
 				{

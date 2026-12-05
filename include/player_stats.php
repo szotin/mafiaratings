@@ -39,71 +39,25 @@ function stats_time_sql()
 	return '(g.feature_flags & ' . GAME_FEATURE_FLAG_TIME_ESTIMATED . ') = 0';
 }
 
-// What the scorings of the games give points for. A tournament whose scoring has nothing for the best player
-// gave no best player - the referees did not choose one, so showing that the player never was one says nothing.
-// The games of a tournament are scored by its scoring, the other games by the scoring of their event.
-// -1 when it is not known.
+// What the scorings of the games give points for (scoring_versions.matters). A tournament whose scoring has
+// nothing for the best player gave no best player - the referees did not choose one, so showing that the player
+// never was one says nothing. The games of a tournament are scored by its scoring, the other games by the scoring
+// of their event. -1 when it is not known.
 function stats_scoring_matters($user_id, $condition)
 {
-	static $scorings = array();
-
 	$matters = 0;
 	$query = new DbQuery(
-		'SELECT DISTINCT IF(t.id IS NULL, e.scoring_id, t.scoring_id), IF(t.id IS NULL, e.scoring_version, t.scoring_version)' .
+		'SELECT DISTINCT v.matters' .
 		' FROM players p JOIN games g ON g.id = p.game_id JOIN events e ON e.id = g.event_id LEFT JOIN tournaments t ON t.id = g.tournament_id' .
+		' JOIN scoring_versions v ON v.scoring_id = IF(t.id IS NULL, e.scoring_id, t.scoring_id) AND v.version = IF(t.id IS NULL, e.scoring_version, t.scoring_version)' .
 		' WHERE p.user_id = ?', $user_id, $condition);
 	while ($row = $query->next())
 	{
-		$key = $row[0] . '-' . $row[1];
-		if (!isset($scorings[$key]))
-		{
-			$scorings[$key] = -1;
-			$query1 = new DbQuery('SELECT scoring FROM scoring_versions WHERE scoring_id = ? AND version = ?', $row[0], $row[1]);
-			if ($row1 = $query1->next())
-			{
-				$scoring = json_decode($row1[0]);
-				if (is_object($scoring))
-				{
-					$scorings[$key] = 0;
-					foreach ($scoring as $section => $policies)
-					{
-						if (is_array($policies))
-						{
-							foreach ($policies as $policy)
-							{
-								if (isset($policy->matter))
-								{
-									$scorings[$key] |= (int)$policy->matter;
-								}
-								// and the matters in the formulas: matter(24) is the worst move, 1 << 24
-								foreach ($policy as $value)
-								{
-									if (is_string($value) && preg_match_all('/matter\(([^)]*)\)/', $value, $matches))
-									{
-										foreach ($matches[1] as $args)
-										{
-											foreach (explode(',', $args) as $bit)
-											{
-												$bit = (int)trim($bit);
-												if ($bit >= 0 && $bit < 31)
-												{
-													$scorings[$key] |= 1 << $bit;
-												}
-											}
-										}
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-		if ($scorings[$key] < 0)
+		if ($row[0] < 0)
 		{
 			return -1;
 		}
-		$matters |= $scorings[$key];
+		$matters |= (int)$row[0];
 	}
 	return $matters;
 }

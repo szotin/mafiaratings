@@ -3402,4 +3402,47 @@ function get_scoring_function_flags($scoring)
 	return $flags;
 }
 
+// What the scoring gives points for: the matters (SCORING_FLAG_*) it looks at, in the "matter" of a policy or in
+// matter(n) of a formula - matter(24) is the worst move, 1 << 24. Kept in scoring_versions.matters, so that a page
+// knows that a tournament gave no best player, best move or auto-bonus without reading its scoring: where the
+// scoring has nothing for the best player, the referees did not choose one.
+function get_scoring_matter_flags($scoring)
+{
+	global $_scoring_groups;
+
+	$flags = 0;
+	foreach ($_scoring_groups as $group_name)
+	{
+		if (!isset($scoring->$group_name) || !is_array($scoring->$group_name))
+		{
+			continue;
+		}
+		foreach ($scoring->$group_name as $policy)
+		{
+			if (isset($policy->matter))
+			{
+				$flags |= (int)$policy->matter;
+			}
+			foreach (array('points', 'mvp') as $formula)
+			{
+				if (isset($policy->$formula) && is_string($policy->$formula) && preg_match_all('/matter\s*\(([^)]*)\)/', $policy->$formula, $matches))
+				{
+					foreach ($matches[1] as $args)
+					{
+						foreach (explode(',', $args) as $bit)
+						{
+							$bit = trim($bit);
+							if (is_numeric($bit) && $bit >= 0 && $bit < 31)
+							{
+								$flags |= 1 << (int)$bit;
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return $flags;
+}
+
 ?>

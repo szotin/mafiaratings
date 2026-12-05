@@ -680,7 +680,8 @@ CREATE TABLE `scoring_versions` (
   `scoring_id` int(11) NOT NULL,
   `version` int(11) NOT NULL,
   `scoring` text NOT NULL,
-  `functions` int(11) NOT NULL
+  `functions` int(11) NOT NULL,
+  `matters` int(11) NOT NULL DEFAULT '-1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `seatings`;
