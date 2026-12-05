@@ -2314,7 +2314,7 @@ $labelMenu = array (
 '[0] of [1] nights' => '[0] из [1] ночей', // include/player_stats_view.php
 'guilty in [0] misses' => 'виноват(а) в промахах: [0]', // include/player_stats_view.php
 'When they left the game, by rounds' => 'Когда выбывал(а), по раундам', // include/player_stats_view.php
-'How the game ended, by role' => 'Чем заканчивалась игра, по ролям', // include/general_stats_view.php
+'Survival in the game, by role' => 'Выживание в игре, по ролям', // include/general_stats_view.php
 'When players left the game, by rounds' => 'Когда игроки выбывали, по раундам', // include/general_stats_view.php
 'Who was killed the first night' => 'Кого убили в первую ночь', // include/general_stats_view.php
 'Nobody' => 'Никого', // include/general_stats_view.php
@@ -2332,6 +2332,9 @@ $labelMenu = array (
 'Nominations' => 'Номинации', // include/nominations_view.php
 'Counted in [0] games.' => 'Учтено игр: [0].', // include/referees_view.php
 'Who wins' => 'Кто побеждает', // include/referees_view.php
+'Table [0] on YouTube' => 'Стол [0] на YouTube', // index.php
+'Watch on YouTube' => 'Смотреть на YouTube', // index.php, index.php
+'Video and text broadcasts from the tables' => 'Видео- и текстовые трансляции со столов', // index.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Игрока, которого нет в рассадке раунда, можно поставить на чьё-то место только во всех турах сразу. Чтобы поменять в одном туре, поменяйте игрока прямо в игре.', // api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Игровой день еще не начался. Текущие рейтинги:', // event_screen.php
 'Edit calculator \'[0]\'.' => 'Редактировать калькулятор статистик \'[0]\'.', // stats_calculator.php
@@ -2352,9 +2355,6 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
-'Table [0] on YouTube' => 'Стол [0] на YouTube', // index.php
-'Watch on YouTube' => 'Смотреть на YouTube', // index.php, index.php
-'Video and text broadcasts from the tables' => 'Видео- и текстовые трансляции со столов', // index.php
 );
 
 return $labelMenu;

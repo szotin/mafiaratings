@@ -227,7 +227,7 @@ function show_general_stats($condition, $games_url)
 
 	if ($surviving_games > 0)
 	{
-		ps_card_begin(get_label('How the game ended, by role'), $surviving_games, $games);
+		ps_card_begin(get_label('Survival in the game, by role'), $surviving_games, $games);
 		$rows = array(
 			array(get_label('Civilians'), $by_role[ROLE_CIVILIAN]),
 			array(get_label('Sheriffs'), $by_role[ROLE_SHERIFF]),

@@ -2314,7 +2314,7 @@ $labelMenu = array (
 '[0] of [1] nights' => '[0] з [1] ночей', // include/player_stats_view.php, include/player_stats_view.php
 'guilty in [0] misses' => 'винен(на) в промахах: [0]', // include/player_stats_view.php, include/player_stats_view.php
 'When they left the game, by rounds' => 'Коли вибував(ла), по раундах', // include/player_stats_view.php, include/player_stats_view.php
-'How the game ended, by role' => 'Чим закінчувалася гра, за ролями', // include/general_stats_view.php, include/general_stats_view.php
+'Survival in the game, by role' => 'Виживання в грі, за ролями', // include/general_stats_view.php, include/general_stats_view.php
 'When players left the game, by rounds' => 'Коли гравці вибували, за раундами', // include/general_stats_view.php, include/general_stats_view.php
 'Who was killed the first night' => 'Кого вбили першої ночі', // include/general_stats_view.php, include/general_stats_view.php
 'Nobody' => 'Нікого', // include/general_stats_view.php, include/general_stats_view.php
@@ -2332,6 +2332,9 @@ $labelMenu = array (
 'Nominations' => 'Номінації', // include/nominations_view.php, include/nominations_view.php
 'Counted in [0] games.' => 'Враховано ігор: [0].', // include/referees_view.php, include/referees_view.php
 'Who wins' => 'Хто перемагає', // include/referees_view.php, include/referees_view.php
+'Table [0] on YouTube' => 'Стіл [0] на YouTube', // index.php, index.php
+'Watch on YouTube' => 'Дивитися на YouTube', // index.php, index.php, index.php, index.php
+'Video and text broadcasts from the tables' => 'Відео- та текстові трансляції зі столів', // index.php, index.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Гравця, якого немає в розсадці раунду, можна поставити на чиєсь місце лише в усіх турах одразу. Щоб поміняти в одному турі, поміняйте гравця просто в грі.', // api/ops/event.php, form/seating_edit.php, api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Ігровий день ще не розпочався. Поточні рейтинги:', // event_screen.php, event_screen.php
 'clear loosing (all day-kills were from the player\'s team)' => 'чисту поразку (вдень ішли лише члени команди)', // scoring.php, include/scoring.php, scoring.php, include/scoring.php
@@ -2352,9 +2355,6 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
-'Table [0] on YouTube' => 'Стіл [0] на YouTube', // index.php
-'Watch on YouTube' => 'Дивитися на YouTube', // index.php, index.php
-'Video and text broadcasts from the tables' => 'Відео- та текстові трансляції зі столів', // index.php
 );
 
 return $labelMenu;
