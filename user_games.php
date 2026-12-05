@@ -1,7 +1,6 @@
 <?php 
 
 require_once 'include/user.php';
-require_once 'include/player_stats.php';
 require_once 'include/pages.php';
 require_once 'include/scoring.php';
 require_once 'include/event.php';

@@ -1,7 +1,7 @@
 <?php
 
 require_once 'include/page_base.php';
-require_once 'include/player_stats.php';
+require_once 'include/game.php';
 require_once 'include/club.php';
 require_once 'include/languages.php';
 require_once 'include/address.php';

@@ -1,6 +1,5 @@
 <?php
 require_once 'include/page_base.php';
-require_once 'include/player_stats.php';
 require_once 'include/image.php';
 require_once 'include/address.php';
 require_once 'include/pages.php';

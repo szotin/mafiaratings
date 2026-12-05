@@ -1,7 +1,6 @@
 <?php
 
 require_once 'include/league.php';
-require_once 'include/player_stats.php';
 require_once 'include/ccc_filter.php';
 require_once 'include/scoring.php';
 require_once 'include/checkbox_filter.php';

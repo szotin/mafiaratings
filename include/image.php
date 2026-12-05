@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/constants.php';
+require_once __DIR__ . '/pages.php';
 
 define('TNAIL_OPTION_SCALE', 0);
 define('TNAIL_OPTION_CUT', 1);

@@ -2,7 +2,7 @@
 
 require_once 'include/address.php';
 require_once 'include/user.php';
-require_once 'include/player_stats.php';
+require_once 'include/scoring.php';
 require_once 'include/club.php';
 require_once 'include/checkbox_filter.php';
 require_once 'include/datetime.php';

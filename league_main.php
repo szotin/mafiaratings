@@ -1,7 +1,6 @@
 <?php
 
 require_once 'include/league.php';
-require_once 'include/player_stats.php';
 require_once 'include/pages.php';
 require_once 'include/address.php';
 require_once 'include/user.php';

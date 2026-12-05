@@ -2,7 +2,6 @@
 
 require_once 'include/seating.php';
 require_once 'include/seating_matrix.php';
-require_once 'include/player_stats.php';
 require_once 'include/tournament.php';
 require_once 'include/pages.php';
 require_once 'include/address.php';
