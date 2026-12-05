@@ -30,13 +30,6 @@ class Page extends UserPageBase
 			$filter = (int)$_REQUEST['filter'];
 		}
 		
-		$min_time = $max_time = 0;
-		$query = new DbQuery('SELECT MIN(game_end_time), MAX(game_end_time) FROM players WHERE user_id = ?', $this->id);
-		if ($row = $query->next())
-		{
-			list($min_time, $max_time) = $row;
-		}
-		
 		// The filters in a toolbar, as on ratings.php; the three-way filters on a line of their own.
 		echo '<div class="toolbar">';
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
@@ -58,7 +51,7 @@ class Page extends UserPageBase
 			}
 			else if ($ccc_id == 0 && $_profile != NULL)
 			{
-				$condition->add(' AND g.club_id IN (' . $_profile->get_comma_sep_clubs() . ')');
+				$condition->add(' AND g.club_id IN (SELECT club_id FROM club_regs WHERE user_id = ?)', $_profile->user_id);
 			}
 			break;
 		case CCCF_CITY:
@@ -113,18 +106,26 @@ class Page extends UserPageBase
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' WHERE p.user_id = ?',
 			$this->id, $condition);
-		$query->add(' GROUP BY u.id ORDER BY gcount DESC, rating DESC, gwon DESC, p.user_id LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
+		// The order: sort is the column times two, plus one going up - 0 the games, 1 the rating earned,
+		// 2 the wins, 3 the share of them, 4 the rating per game; by the games down unless asked.
+		$sort = isset($_REQUEST['sort']) ? (int)$_REQUEST['sort'] : 0;
+		if ($sort < 0 || ($sort >> 1) > 4)
+		{
+			$sort = 0;
+		}
+		$orders = array('gcount', 'rating', 'gwon', 'SUM(p.won) / COUNT(g.id)', 'SUM(p.rating_earned) / COUNT(g.id)');
+		$query->add(' GROUP BY u.id ORDER BY ' . $orders[$sort >> 1] . (($sort & 1) ? '' : ' DESC') . ', gcount DESC, rating DESC, u.id DESC LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
 		
 		// The table of the v3 design, after ratings.php: the place, the referee with a round picture,
 		// the numbers on the right.
 		echo '<div class="sheet"><table class="tbl mid">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Referee') . '</th>';
-		echo '<th class="num" scope="col">' . get_label('Rating earned') . '</th>';
-		echo '<th class="num p3" scope="col">' . get_label('Games played') . '</th>';
-		echo '<th class="num p3" scope="col">' . get_label('Wins') . '</th>';
-		echo '<th class="num p2" scope="col">' . get_label('Winning %') . '</th>';
-		echo '<th class="num p4" scope="col">' . get_label('Rating per game') . '</th>';
+		echo sort_header($sort, 1, 'num', get_label('Rating earned'));
+		echo sort_header($sort, 0, 'num p3', get_label('Games played'));
+		echo sort_header($sort, 2, 'num p3', get_label('Wins'));
+		echo sort_header($sort, 3, 'num p2', get_label('Winning %'));
+		echo sort_header($sort, 4, 'num p4', get_label('Rating per game'));
 		echo '</tr></thead><tbody>';
 
 		$number = $_page * PAGE_SIZE;
@@ -133,7 +134,7 @@ class Page extends UserPageBase
 			++$number;
 			list ($id, $name, $flags, $games_played, $rating, $games_won) = $row;
 
-			echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
+			echo '<tr><td class="rk"><span class="medal' . ($sort == 0 && $number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
 			echo '<td><a class="who" href="user_games.php?id=' . $id . '&moder=1&bck=1">' . card_avatar($this->user_pic, $id, $name, $flags, '') .
 				'<span class="who-txt"><span class="who-name">' . cut_long_name($name, 88) . '</span></span></a></td>';
 			echo '<td class="num strong">' . number_format($rating, 2) . '</td>';
@@ -156,6 +157,7 @@ class Page extends UserPageBase
 	
 	protected function js()
 	{
+		parent::js();
 ?>
 		function filterChanged()
 		{

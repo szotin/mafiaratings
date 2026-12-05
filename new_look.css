@@ -2490,6 +2490,26 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 
 /* the nomination winners (include/nominations_view.php): the nomination and its average over the table; under
    each value a bar from zero, the mark on it where the average of all the players is. */
+/* the referees (include/referees_view.php): how their games ended as one bar - the town red, the mafia black,
+   the ties grey - and the shares under it */
+/* The table of the referees: a long name breaks where it must; on the tabs of what the referee decided each
+   count is a pair of columns, all of it and per game, the pairs set apart by a line. */
+.rf-tbl .who-name { overflow-wrap: anywhere; min-width: 6em; }
+.tbl.rf-tbl td.rf-total { border-left: 1px solid #EDF1F6; }
+.tbl.rf-tbl th.rf-total { box-shadow: inset 1px 0 rgba(255,255,255,.08); }
+.tbl.rf-tbl td.rf-rate { color: var(--slate); }
+.tbl.rf-tbl td.num small.rf-pg { display: none; }
+@media (max-width: 639px) { .tbl.rf-tbl td.num small.rf-pg { display: block; margin-top: 2px; font-size: 11px; color: var(--slate); white-space: nowrap; } .tbl.th-wrap.rf-dec th, .tbl.th-wrap.rf-dec td { padding-left: 5px; padding-right: 5px; } }
+.rf-res { display: flex; gap: 1px; width: 100%; min-width: 96px; max-width: 160px; height: 9px; border-radius: 5px; overflow: hidden; background: var(--frost); }
+.rf-res i { display: block; min-width: 2px; }
+.rf-res .rf-town { background: var(--red-hi); }
+.rf-res .rf-maf { background: #1B2433; }
+.rf-res .rf-tie { background: var(--mist); }
+.rf-maf-n { color: var(--ink); font-weight: 600; }
+.rf-tie-n { color: var(--mist); }
+.rf-res-n { display: block; margin-top: 4px; font-size: 12px; color: var(--slate); white-space: nowrap; cursor: help; }
+.rf-res-n b { color: var(--red); font-weight: 600; }
+@media (max-width: 639px) { .rf-res { min-width: 64px; } .tbl td.rf-res-c { width: 72px; } .rf-res-n { white-space: normal; } }
 .nm-tabs { display: flex; gap: 2px; margin: 6px 0 14px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
 .nm-tabs::-webkit-scrollbar { display: none; }
 .nm-tabs a, .nl .nm-tabs a:link, .nl .nm-tabs a:visited { position: relative; flex: none; padding: 10px 14px 12px; font: 500 15px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--slate); text-decoration: none; white-space: nowrap; }

@@ -141,4 +141,32 @@ function show_pages_navigation($page_size, $count, $exclude_param = NULL)
 	echo '</nav>';
 }
 
+// The header of a column a table sorts by. The order is in the address as sort: the column times two,
+// plus one going up; 0 - the first column down - is the default and is left out. The first click on a
+// column sorts it down, the next one the other way. The list starts from its first page again, unless it
+// was asked to go to someone (a negative page) - then it is their page in the new order.
+function sort_header($sort, $column, $class, $text)
+{
+	$params = $_GET;
+	if (isset($params['page']) && (int)$params['page'] >= 0)
+	{
+		unset($params['page']);
+	}
+	$attr = '';
+	if ($column == ($sort >> 1))
+	{
+		$params['sort'] = $sort ^ 1;
+		$attr = ' aria-sort="' . (($sort & 1) ? 'ascending' : 'descending') . '"';
+	}
+	else
+	{
+		$params['sort'] = $column * 2;
+	}
+	if ($params['sort'] == 0)
+	{
+		unset($params['sort']);
+	}
+	return '<th class="' . $class . '" scope="col"' . $attr . '><a class="th-sort" href="?' . htmlspecialchars(http_build_query($params)) . '">' . $text . '</a></th>';
+}
+
 ?>
