@@ -20,12 +20,12 @@ function ps_format_percent($p)
 	return number_format($p, 1) . '%';
 }
 
-// A count: whole for a player, with a decimal for an average player.
+// A count: whole for a player, with a decimal for an average player; the thousands set apart, as everywhere.
 function ps_num($n)
 {
 	if (abs($n - round($n)) < 0.05)
 	{
-		return (string)(int)round($n);
+		return number_format(round($n));
 	}
 	return number_format($n, 1);
 }
@@ -487,7 +487,7 @@ function show_player_stats($user_id, $roles, $condition)
 			$sub = get_label('per game');
 			if ($stats->warning_games < $games)
 			{
-				$sub .= '<br>' . get_label('counting only the games where they were entered: [0]', ps_num($stats->warning_games));
+				$sub .= '<br><span title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', ps_num($stats->warning_games), ps_num($games)) . '</span>';
 			}
 			ps_meter(get_label('Warnings'), number_format($per_game, 2), $sub, $per_game * 25);
 		}

@@ -797,6 +797,8 @@ a.nrow-name:hover { color: var(--red); }
 .home-now a.ql:hover { background: var(--night); color: #fff; }
 .home-now a.ql.bc { background: var(--night); color: #fff; }
 .home-now a.ql.bc:hover { background: var(--red); }
+.home-now a.ql.yt { background: var(--red); }
+.home-now a.ql.yt:hover { background: var(--night); }
 .nquiet { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; padding: 12px 14px; border-radius: 12px; background: var(--frost); color: var(--ink-soft); font-size: 14px; }
 .nquiet .ic { flex: none; width: 18px; height: 18px; color: var(--slate); }
 
@@ -816,6 +818,9 @@ a.nrow-name:hover { color: var(--red); }
 a.bcgo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--frost); color: var(--ink); }
 a.bcgo:hover { background: var(--night); color: #fff; }
 a.bcgo .ic { width: 16px; height: 16px; }
+.bct .dim b.bcyt { font-weight: 650; color: var(--red); }
+.bcrow.is-video a.bcgo { background: var(--red); color: #fff; }
+.bcrow.is-video a.bcgo:hover { background: var(--night); }
 
 /* phones: what is happening, what is on air, the best players, then the series */
 @media (max-width: 1079px) {

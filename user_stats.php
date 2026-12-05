@@ -1,26 +1,12 @@
 <?php
 
 require_once 'include/user.php';
-require_once 'include/player_stats_view.php';
-require_once 'include/club.php';
-require_once 'include/scoring.php';
-require_once 'include/checkbox_filter.php';
-require_once 'include/datetime.php';
-require_once 'include/ccc_filter.php';
-
-define('FLAG_FILTER_TOURNAMENT', 0x0001);
-define('FLAG_FILTER_NO_TOURNAMENT', 0x0002);
-define('FLAG_FILTER_RATING', 0x0004);
-define('FLAG_FILTER_NO_RATING', 0x0008);
-
-define('FLAG_FILTER_DEFAULT', 0);
+require_once 'include/general_stats_view.php';
 
 class Page extends UserPageBase
 {
 	protected function show_body()
 	{
-		global $_profile;
-		
 		if (LOCK_DATE != NULL && !is_permitted(PERMISSION_ADMIN))
 		{
 			$dt = new DateTime(LOCK_DATE, new DateTimeZone(get_timezone()));
@@ -35,78 +21,18 @@ class Page extends UserPageBase
 		{
 			$roles = (int)$_REQUEST['roles'];
 		}
+		$filter = isset($_REQUEST['filter']) ? (int)$_REQUEST['filter'] : 0;
+		$kinds = array('tournament', 'rating');
 		
-		$filter = FLAG_FILTER_DEFAULT;
-		if (isset($_REQUEST['filter']))
-		{
-			$filter = (int)$_REQUEST['filter'];
-		}
-		
-		$min_time = $max_time = 0;
-		$query = new DbQuery('SELECT MIN(game_end_time), MAX(game_end_time) FROM players WHERE user_id = ?', $this->id);
-		if ($row = $query->next())
-		{
-			list($min_time, $max_time) = $row;
-		}
-		
-		echo '<table class="transp" width="100%"><tr><td>';
+		// the toolbar of the stats pages, with the role whose stats these are
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
-		$ccc_filter->show(get_label('Filter [0] by club/city/country.', get_label('games')));
-		echo '&emsp;&emsp;';
+		ob_start();
 		show_roles_select($roles, 'filterChanged()', get_label('Use stats of a specific role.'), ROLE_NAME_FLAG_SINGLE);
-		echo '&emsp;&emsp;';
-		show_date_filter();
-		echo '&emsp;&emsp;';
-		show_checkbox_filter(array(get_label('tournament games'), get_label('rating games')), $filter, 'filterChanged');
-		echo '</td></tr></table>';
+		show_stats_toolbar($ccc_filter, $kinds, $filter, ob_get_clean(), 'filterChanged');
 		
-		$condition = new SQL(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		$ccc_id = $ccc_filter->get_id();
-		switch($ccc_filter->get_type())
-		{
-		case CCCF_CLUB:
-			if ($ccc_id > 0)
-			{
-				$condition->add(' AND g.club_id = ?', $ccc_id);
-			}
-			else if ($ccc_id == 0 && $_profile != NULL)
-			{
-				$condition->add(' AND g.club_id IN (' . $_profile->get_comma_sep_clubs() . ')');
-			}
-			break;
-		case CCCF_CITY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.id = ? OR i.area_id = ?)', $ccc_id, $ccc_id);
-			break;
-		case CCCF_COUNTRY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.country_id = ?)', $ccc_id);
-			break;
-		}
-		
-		if ($filter & FLAG_FILTER_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
+		$condition = new SQL(' AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0');
+		$condition->add(stats_ccc_condition($ccc_filter));
+		$condition->add(stats_filter_condition($kinds, $filter));
 		
 		show_player_stats($this->id, $roles, $condition);
 		
@@ -144,13 +70,13 @@ class Page extends UserPageBase
 		echo '<div class="ps">';
 		ps_card_begin(get_label('Refereeing'), NULL, NULL, 'wide');
 		echo '<div class="ps-tiles">';
-		ps_tile($refereed, get_label('Games refereed'), $playing_count > 0 ? get_label('Still playing') . ': ' . $playing_count : '');
+		ps_tile(number_format($refereed), get_label('Games refereed'), $playing_count > 0 ? get_label('Still playing') . ': ' . $playing_count : '');
 		if ($refereed > 0)
 		{
 			list ($players_refereed) = Db::record(get_label('player'),
 				'SELECT COUNT(DISTINCT p.user_id) FROM players p JOIN games g ON g.id = p.game_id' .
 				' WHERE g.moderator_id = ? AND g.result > 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0', $this->id);
-			ps_tile($players_refereed, get_label('Refereed players'));
+			ps_tile(number_format($players_refereed), get_label('Refereed players'));
 			
 			// warnings only in the games where they were entered
 			list ($warning_games, $warnings) = Db::record(get_label('player'),
@@ -161,9 +87,9 @@ class Page extends UserPageBase
 				$sub = get_label('[0] per game', number_format($warnings / $warning_games, 2));
 				if ($warning_games < $refereed)
 				{
-					$sub .= '<br>' . get_label('counting only the games where they were entered: [0]', $warning_games);
+					$sub .= '<br><span title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', number_format($warning_games), number_format($refereed)) . '</span>';
 				}
-				ps_tile((int)$warnings, get_label('Gave warnings'), $sub);
+				ps_tile(number_format($warnings), get_label('Gave warnings'), $sub);
 			}
 		}
 		echo '</div>';
@@ -180,6 +106,7 @@ class Page extends UserPageBase
 	
 	protected function js()
 	{
+		parent::js();
 ?>
 		function filterChanged()
 		{
@@ -190,6 +117,6 @@ class Page extends UserPageBase
 }
 
 $page = new Page();
-$page->run(get_label('General Stats'));
+$page->run(get_label('Stats'));
 
 ?>

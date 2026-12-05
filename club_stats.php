@@ -1,80 +1,33 @@
 <?php
 
-require_once 'include/page_base.php';
+require_once 'include/club.php';
 require_once 'include/general_stats_view.php';
-require_once 'include/user.php';
-require_once 'include/scoring.php';
-require_once 'include/checkbox_filter.php';
-require_once 'include/datetime.php';
-
-define('FLAG_FILTER_TOURNAMENT', 0x0001);
-define('FLAG_FILTER_NO_TOURNAMENT', 0x0002);
-define('FLAG_FILTER_RATING', 0x0004);
-define('FLAG_FILTER_NO_RATING', 0x0008);
-
-define('FLAG_FILTER_DEFAULT', 0);
 
 class Page extends ClubPageBase
 {
-	private $min_games;
-	private $games_count;
-
 	protected function prepare()
 	{
 		parent::prepare();
 		
+		// the dates of the filter are where the games were
 		list($timezone) = Db::record(get_label('club'), 'SELECT i.timezone FROM clubs c JOIN cities i ON c.city_id = i.id WHERE c.id = ?', $this->id);
 		date_default_timezone_set($timezone);
 	}
 	
 	protected function show_body()
 	{
-		global $_profile;
-		
-		$filter = FLAG_FILTER_DEFAULT;
-		if (isset($_REQUEST['filter']))
-		{
-			$filter = (int)$_REQUEST['filter'];
-		}
-		
-		echo '<p><table class="transp" width="100%"><tr><td>';
-		show_date_filter();
-		echo '&emsp;&emsp;';
-		show_checkbox_filter(array(get_label('tournament games'), get_label('rating games')), $filter);
-		echo '</td></tr></table></p>';
+		$filter = isset($_REQUEST['filter']) ? (int)$_REQUEST['filter'] : 0;
+		$kinds = array('tournament', 'rating');
+		$ccc_filter = NULL;
+		show_stats_toolbar($ccc_filter, $kinds, $filter);
 		
 		$condition = new SQL(' AND g.club_id = ?', $this->id);
-		if ($filter & FLAG_FILTER_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
-
+		$condition->add(stats_filter_condition($kinds, $filter));
 		show_general_stats($condition, 'club_games.php?bck=1&id=' . $this->id);
 	}
 }
 
 $page = new Page();
-$page->run(get_label('General Stats'));
+$page->run(get_label('General stats'));
 
 ?>

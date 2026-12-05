@@ -1,6 +1,96 @@
 <?php
 
 require_once __DIR__ . '/player_stats_view.php';
+require_once __DIR__ . '/ccc_filter.php';
+require_once __DIR__ . '/checkbox_filter.php';
+require_once __DIR__ . '/datetime.php';
+
+// The filters of a stats page. $kinds are the switches of the kinds of games it shows, of 'tournament' and
+// 'rating', two bits each of $filter in this order: 1 - only these, 2 - all but these.
+
+// The toolbar (see new_look.css): where the games were - $ccc_filter, or NULL where the page is about one
+// place already - and the dates, then what the page adds ($extra, html), and on a line of its own the kinds.
+function show_stats_toolbar($ccc_filter, $kinds, $filter, $extra = '', $on_change = NULL)
+{
+	$labels = array('tournament' => get_label('tournament games'), 'rating' => get_label('rating games'));
+	$switches = array();
+	foreach ($kinds as $kind)
+	{
+		$switches[] = $labels[$kind];
+	}
+	echo '<div class="toolbar">';
+	if (!is_null($ccc_filter))
+	{
+		$ccc_filter->show(get_label('Filter [0] by club/city/country.', get_label('games')));
+	}
+	echo '<div class="tb-dates">';
+	show_date_filter();
+	echo '</div>';
+	echo $extra;
+	echo '<div class="tb-line tb-start">';
+	show_checkbox_filter($switches, $filter, $on_change);
+	echo '</div>';
+	echo '</div>';
+}
+
+// The condition of the kinds of games and of the dates, on the games as g.
+function stats_filter_condition($kinds, $filter)
+{
+	$conditions = array(
+		'tournament' => array(' AND g.tournament_id IS NOT NULL', ' AND g.tournament_id IS NULL'),
+		'rating' => array(' AND (g.flags & ' . GAME_FLAG_RATING . ') <> 0', ' AND (g.flags & ' . GAME_FLAG_RATING . ') = 0'));
+	$condition = new SQL();
+	foreach ($kinds as $i => $kind)
+	{
+		$bits = ((int)$filter >> ($i * 2)) & 3;
+		if ($bits == 1)
+		{
+			$condition->add($conditions[$kind][0]);
+		}
+		else if ($bits == 2)
+		{
+			$condition->add($conditions[$kind][1]);
+		}
+	}
+	if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
+	{
+		$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
+	}
+	if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
+	{
+		$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
+	}
+	return $condition;
+}
+
+// The condition of the club/city/country filter: where the games were played, on the games as g.
+function stats_ccc_condition($ccc_filter)
+{
+	global $_profile;
+
+	$condition = new SQL();
+	$ccc_id = $ccc_filter->get_id();
+	switch ($ccc_filter->get_type())
+	{
+	case CCCF_CLUB:
+		if ($ccc_id > 0)
+		{
+			$condition->add(' AND g.club_id = ?', $ccc_id);
+		}
+		else if ($ccc_id == 0 && $_profile != NULL)
+		{
+			$condition->add(' AND g.club_id IN (SELECT club_id FROM club_regs WHERE user_id = ?)', $_profile->user_id);
+		}
+		break;
+	case CCCF_CITY:
+		$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities c ON c.id = a.city_id WHERE c.id = ? OR c.area_id = ?)', $ccc_id, $ccc_id);
+		break;
+	case CCCF_COUNTRY:
+		$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities c ON c.id = a.city_id WHERE c.country_id = ?)', $ccc_id);
+		break;
+	}
+	return $condition;
+}
 
 // The stats of a set of games drawn: stats.php, and the stats tab of a club, an address, an event, a tournament,
 // a series and a league. $condition says which games, on the games as g. As for a player (player_stats_view.php),
@@ -122,10 +212,11 @@ function show_general_stats($condition, $games_url)
 	ps_tile(number_format($referees), get_label('Referees'));
 	if ($warning_games > 0)
 	{
+		// in how many games, when not in all: in the words of the cards, which say it the same way
 		$sub = get_label('per game');
 		if ($warning_games < $games)
 		{
-			$sub .= '<br>' . get_label('counting only the games where they were entered: [0]', number_format($warning_games));
+			$sub .= '<br><span title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', number_format($warning_games), number_format($games)) . '</span>';
 		}
 		ps_tile(number_format($warns / $warning_games, 2), get_label('Warnings'), $sub);
 	}

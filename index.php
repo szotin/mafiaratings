@@ -38,6 +38,7 @@ class Page extends GeneralPageBase
 	private $condition;
 	private $now;
 	private $band_shown = false;
+	private $streams = NULL;
 
 	protected function prepare()
 	{
@@ -525,6 +526,65 @@ class Page extends GeneralPageBase
 		return array_slice($items, 0, $limit);
 	}
 
+	// The videos running right now, the whole site over: one for each table being filmed, the last
+	// part of its last day - a day or a part that has been replaced by the next one is not what
+	// somebody opening the page wants. Read once and asked twice: by the rows of "Happening now" and
+	// by "On air".
+	private function select_streams()
+	{
+		global $_lang;
+
+		if (!is_null($this->streams))
+		{
+			return $this->streams;
+		}
+		$this->streams = array();
+		$query = new DbQuery(
+			'SELECT b.event_id, e.tournament_id, t.flags, ne.name, nt.name, nc.name, b.table_num, b.url' .
+			' FROM event_broadcasts b JOIN events e ON e.id = b.event_id' .
+			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
+			' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id' .
+			' LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
+			' LEFT OUTER JOIN clubs c ON c.id = e.club_id' .
+			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
+			' WHERE NOT ' . broadcast_past_expr($this->now) . ' AND ' . broadcast_started_expr($this->now) .
+			' AND (e.flags & ' . EVENT_FLAG_CANCELED . ') = 0' .
+			' ORDER BY e.start_time, e.id, b.table_num, b.day_num, b.part_num');
+		while ($row = $query->next())
+		{
+			list ($event_id, $tournament_id, $tournament_flags, $event_name, $tournament_name, $club_name, $table, $url) = $row;
+			$s = new stdClass();
+			$s->event_id = (int)$event_id;
+			$s->tournament_id = is_null($tournament_id) ? 0 : (int)$tournament_id;
+			// Tables are counted from zero in event_broadcasts and from one everywhere else.
+			$s->table = (int)$table + 1;
+			$s->url = $url;
+			// A round of a tournament played all season is called by the round, as it is in
+			// "Happening now"; the rounds of a short tournament by the tournament.
+			$s->name = ($s->tournament_id > 0 && ($tournament_flags & TOURNAMENT_FLAG_LONG_TERM) == 0) ? $tournament_name : $event_name;
+			$s->club = is_null($club_name) ? '' : $club_name;
+			$s->key = stream_live_key($s->tournament_id, $s->event_id, $s->table);
+			// The later rows of the same table replace the earlier ones.
+			$this->streams[$s->event_id . '-' . $s->table] = $s;
+		}
+		$this->streams = array_values($this->streams);
+		return $this->streams;
+	}
+
+	// The videos of one row of "Happening now": of the tournament, or of the game day.
+	private function row_streams($i)
+	{
+		$streams = array();
+		foreach ($this->select_streams() as $s)
+		{
+			if ($i->is_tournament ? ($s->tournament_id == $i->id) : ($s->event_id == $i->id))
+			{
+				$streams[] = $s;
+			}
+		}
+		return $streams;
+	}
+
 	// When a row starts, on the stamp beside it: the time, and over it today, tomorrow or the date.
 	private function now_stamp($i)
 	{
@@ -588,7 +648,7 @@ class Page extends GeneralPageBase
 		}
 		echo '</div>';
 		// What there is to look at while it is on and once it is over: the standings, the games, and
-		// while it is on the text broadcast of its tables.
+		// while it is on the video of its tables, if they are filmed, and the text broadcast of them.
 		if ($state == 'live' || $state == 'done')
 		{
 			$what = $i->is_tournament ? 'tournament' : 'event';
@@ -597,6 +657,12 @@ class Page extends GeneralPageBase
 			echo '<a class="ql" href="' . $what . '_games.php?bck=1&id=' . $i->id . '">' . get_label('Games') . '</a>';
 			if ($state == 'live')
 			{
+				$streams = $this->row_streams($i);
+				foreach ($streams as $s)
+				{
+					$text = (count($streams) > 1) ? get_label('Table [0] on YouTube', $s->table) : get_label('Watch on YouTube');
+					echo '<a class="ql bc yt" href="' . htmlspecialchars($s->url, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . PageBase::icon('play') . $text . '</a>';
+				}
 				echo '<a class="ql bc" href="text_broadcast.php?' . $what . '_id=' . $i->id . '" target="_blank">' . PageBase::icon('video') . get_label('Watch in text') . '</a>';
 			}
 			echo '</div>';
@@ -699,6 +765,20 @@ class Page extends GeneralPageBase
 		$live_keys = stream_live_keys($scope->condition);
 		$played_keys = stream_played_keys($scope->condition, $this->now);
 		$rows = array();
+		// The videos first: where a table is both filmed and written down, the picture is what most
+		// people come for.
+		foreach ($this->select_streams() as $s)
+		{
+			$r = new stdClass();
+			$r->state = isset($live_keys[$s->key]) ? 0 : (isset($played_keys[$s->key]) ? 1 : 2);
+			$r->url = htmlspecialchars($s->url, ENT_QUOTES, 'UTF-8');
+			$r->name = $s->name;
+			$r->club = $s->club;
+			$r->table = $s->table;
+			$r->video = true;
+			$rows[] = $r;
+		}
+		$videos = count($rows);
 		foreach (broadcast_live_competitions($scope) as $competition)
 		{
 			foreach (stream_text_tables($competition->owner) as $table_num)
@@ -710,14 +790,17 @@ class Page extends GeneralPageBase
 				$r->name = $competition->name;
 				$r->club = $competition->club_name;
 				$r->table = $table_num;
+				$r->video = false;
 				$rows[] = $r;
 			}
 		}
-		usort($rows, function($a, $b) { return $a->state - $b->state; });
+		// By the light, and the videos before the words under the same light. usort() is not stable,
+		// so the videos are told apart from the words by hand.
+		usort($rows, function($a, $b) { return ($a->state != $b->state) ? ($a->state - $b->state) : ((int)$b->video - (int)$a->video); });
 		$rows = array_slice($rows, 0, HOME_AIR_COUNT);
 
 		echo '<section class="rail-box home-live" aria-labelledby="h-live"><div class="sec-hd"><div><h2 id="h-live">' . get_label('On air') . '</h2>';
-		echo '<p class="sub">' . get_label('Text broadcasts from the tables') . '</p></div>';
+		echo '<p class="sub">' . ($videos > 0 ? get_label('Video and text broadcasts from the tables') : get_label('Text broadcasts from the tables')) . '</p></div>';
 		echo '<a class="more" href="broadcasts.php?bck=1">' . get_label('Broadcasts') . '</a></div>';
 		if (count($rows) == 0 || $rows[0]->state != 0)
 		{
@@ -731,9 +814,9 @@ class Page extends GeneralPageBase
 			foreach ($rows as $r)
 			{
 				$where = ($r->club != '' ? $r->club . ' · ' : '') . get_label('Table [0]', $r->table) . ' · ' . $words[$r->state];
-				echo '<li class="bcrow"><span class="bcl ' . $lights[$r->state] . '" aria-hidden="true"></span>';
-				echo '<div class="bct"><a href="' . $r->url . '" target="_blank">' . $r->name . '</a><span class="dim">' . $where . '</span></div>';
-				echo '<a class="bcgo" href="' . $r->url . '" target="_blank" title="' . get_label('Watch in text') . '" aria-label="' . htmlspecialchars(strip_tags($r->name), ENT_QUOTES, 'UTF-8') . '">' . PageBase::icon('chev-r') . '</a></li>';
+				echo '<li class="bcrow' . ($r->video ? ' is-video' : '') . '"><span class="bcl ' . $lights[$r->state] . '" aria-hidden="true"></span>';
+				echo '<div class="bct"><a href="' . $r->url . '" target="_blank">' . $r->name . '</a><span class="dim">' . ($r->video ? '<b class="bcyt">' . get_label('YouTube') . '</b> · ' : '') . $where . '</span></div>';
+				echo '<a class="bcgo" href="' . $r->url . '" target="_blank" title="' . ($r->video ? get_label('Watch on YouTube') : get_label('Watch in text')) . '" aria-label="' . htmlspecialchars(strip_tags($r->name), ENT_QUOTES, 'UTF-8') . '">' . PageBase::icon($r->video ? 'play' : 'chev-r') . '</a></li>';
 			}
 			echo '</ul>';
 		}
