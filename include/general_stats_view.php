@@ -88,16 +88,16 @@ function show_general_stats($condition, $games_url)
 		ksort($rounds);
 	}
 
-	// how long the games were: the ones under 15 minutes or over five and a half hours were not timed right
+	// how long the games were: the ones under 15 minutes or over five and a half hours were not timed right,
+	// and the imported ones were not timed at all
+	$timed = ' AND ' . stats_time_sql() . ' AND g.end_time > g.start_time + 900 AND g.end_time < g.start_time + 20000';
 	$durations = array();
 	list($average, $shortest, $longest) = Db::record(get_label('game'),
-		'SELECT AVG(g.end_time - g.start_time), MIN(g.end_time - g.start_time), MAX(g.end_time - g.start_time)' . $finished .
-			' AND g.end_time > g.start_time + 900 AND g.end_time < g.start_time + 20000',
+		'SELECT AVG(g.end_time - g.start_time), MIN(g.end_time - g.start_time), MAX(g.end_time - g.start_time)' . $finished . $timed,
 		$condition);
 	if (!is_null($average))
 	{
-		$query = new DbQuery('SELECT LEAST(FLOOR((g.end_time - g.start_time) / 600), 15), count(*)' . $finished .
-			' AND g.end_time > g.start_time + 900 AND g.end_time < g.start_time + 20000', $condition);
+		$query = new DbQuery('SELECT LEAST(FLOOR((g.end_time - g.start_time) / 600), 15), count(*)' . $finished . $timed, $condition);
 		$query->add(' GROUP BY 1');
 		while ($row = $query->next())
 		{

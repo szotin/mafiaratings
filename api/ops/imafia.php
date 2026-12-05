@@ -343,7 +343,7 @@ class ApiPage extends OpsApiPageBase
 				$g->gameNum = (int)$game->name;
 				$g->language = $lang;
 				$g->rules = $rules_code;
-				$g->features = 'ldut';
+				$g->features = 'ldutfe'; // only the first night of the deaths, the time made up: see GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY
 				$g->tournamentId = (int)$tournament_id;
 				$g->moderator = new stdClass();
 				$mapping = $players[$game->referees_id];
@@ -423,7 +423,7 @@ class ApiPage extends OpsApiPageBase
 			
 			foreach ($games as $g)
 			{
-				$game = new Game($g, 'ldut');
+				$game = new Game($g);
 				$game->create();
 			}
 		}

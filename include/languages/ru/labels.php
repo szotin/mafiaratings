@@ -2334,6 +2334,7 @@ $labelMenu = array (
 '[0]-[1] minutes' => '[0]–[1] минут', // include/general_stats_view.php
 '[0] minutes and more' => '[0] минут и больше', // include/general_stats_view.php
 'How long the games were, minutes' => 'Сколько длились игры, минут', // include/general_stats_view.php
+'counting only the games where they were entered: [0]' => 'учтены только игры, где их вводили: [0]', // user_stats.php, include/general_stats_view.php, include/player_stats_view.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Игрока, которого нет в рассадке раунда, можно поставить на чьё-то место только во всех турах сразу. Чтобы поменять в одном туре, поменяйте игрока прямо в игре.', // api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Игровой день еще не начался. Текущие рейтинги:', // event_screen.php
 'Edit calculator \'[0]\'.' => 'Редактировать калькулятор статистик \'[0]\'.', // stats_calculator.php
@@ -2354,7 +2355,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
-'counting only the games where they were entered: [0]' => 'учтены только игры, где их вводили: [0]', // user_stats.php, include/general_stats_view.php, include/player_stats_view.php
+'The time of this game is not known.' => 'Время этой игры неизвестно.', // view_game.php
 );
 
 return $labelMenu;

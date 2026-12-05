@@ -26,15 +26,17 @@ function stats_legacy_sql()
 // Who died, when and how.
 define('STATS_DEATH_FLAGS', GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE);
 
-// The deaths of the whole game, not only of the first night. The games imported from iMafia and EMO are marked
-// as having the deaths entered, but only the first night is in them, so whoever else was killed there "survived".
-// A game can not end with nobody gone but the one killed the first night: when the deaths were all entered,
-// somebody else left it too.
+// The deaths of the whole game, not only of the first night: the games imported from iMafia and EMO have only
+// the one killed the first night, whoever else was killed there looks as if they survived.
 function stats_all_deaths_sql()
 {
-	return stats_feature_sql(STATS_DEATH_FLAGS) .
-		' AND g.id IN (SELECT p1.game_id FROM players p1 WHERE p1.kill_type <> ' . KILL_TYPE_SURVIVED .
-		' AND (p1.kill_type <> ' . KILL_TYPE_NIGHT . ' OR p1.kill_round <> 1))';
+	return stats_feature_sql(STATS_DEATH_FLAGS) . ' AND (g.feature_flags & ' . GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY . ') = 0';
+}
+
+// The time of the game is real: the imported games have it made up, the next round an hour later, every game 35 minutes.
+function stats_time_sql()
+{
+	return '(g.feature_flags & ' . GAME_FEATURE_FLAG_TIME_ESTIMATED . ') = 0';
 }
 
 // What the scorings of the games give points for. A tournament whose scoring has nothing for the best player

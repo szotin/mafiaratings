@@ -2334,6 +2334,7 @@ $labelMenu = array (
 '[0]-[1] minutes' => '[0]–[1] хвилин', // include/general_stats_view.php, include/general_stats_view.php
 '[0] minutes and more' => '[0] хвилин і більше', // include/general_stats_view.php, include/general_stats_view.php
 'How long the games were, minutes' => 'Скільки тривали ігри, хвилин', // include/general_stats_view.php, include/general_stats_view.php
+'counting only the games where they were entered: [0]' => 'враховано лише ігри, де їх вводили: [0]', // user_stats.php, include/general_stats_view.php, include/player_stats_view.php, user_stats.php, include/general_stats_view.php, include/player_stats_view.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Гравця, якого немає в розсадці раунду, можна поставити на чиєсь місце лише в усіх турах одразу. Щоб поміняти в одному турі, поміняйте гравця просто в грі.', // api/ops/event.php, form/seating_edit.php, api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Ігровий день ще не розпочався. Поточні рейтинги:', // event_screen.php, event_screen.php
 'clear loosing (all day-kills were from the player\'s team)' => 'чисту поразку (вдень ішли лише члени команди)', // scoring.php, include/scoring.php, scoring.php, include/scoring.php
@@ -2354,7 +2355,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
-'counting only the games where they were entered: [0]' => 'враховано лише ігри, де їх вводили: [0]', // user_stats.php, include/general_stats_view.php, include/player_stats_view.php
+'The time of this game is not known.' => 'Час цієї гри невідомий.', // view_game.php
 );
 
 return $labelMenu;

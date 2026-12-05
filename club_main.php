@@ -345,7 +345,7 @@ class Page extends ClubPageBase
 		list ($average, $shortest, $longest) = Db::record(
 			get_label('game'),
 			'SELECT AVG(end_time - start_time), MIN(end_time - start_time), MAX(end_time - start_time) ' .
-				'FROM games WHERE (flags & '.GAME_FLAG_CANCELED.') = 0 AND club_id = ? AND end_time > start_time + 900 AND end_time < start_time + 20000',
+				'FROM games WHERE (flags & '.GAME_FLAG_CANCELED.') = 0 AND (feature_flags & '.GAME_FEATURE_FLAG_TIME_ESTIMATED.') = 0 AND club_id = ? AND end_time > start_time + 900 AND end_time < start_time + 20000',
 			$this->id);
 
 		$percent = function($n) use ($games) { return number_format($n * 100.0 / $games, 1) . '%'; };

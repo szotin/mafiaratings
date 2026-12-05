@@ -278,11 +278,20 @@ class Page extends PageBase
 				$this->event_id, $this->tournament_id, $this->club_id, $this->game->data->moderator->id);
 		}
 		
-		$this->start_time = format_date($this->game->data->startTime, $this->timezone, true);
-		$this->duration = '';
-		if (isset($this->game->data->endTime))
+		if ($this->game->flags & GAME_FEATURE_FLAG_TIME_ESTIMATED)
 		{
-			$this->duration = format_time($this->game->data->endTime - $this->game->data->startTime);
+			// an imported game: only the day is known, its hour and length were made up
+			$this->start_time = format_date($this->game->data->startTime, $this->timezone, false);
+			$this->duration = '<span title="' . get_label('The time of this game is not known.') . '">&mdash;</span>';
+		}
+		else
+		{
+			$this->start_time = format_date($this->game->data->startTime, $this->timezone, true);
+			$this->duration = '';
+			if (isset($this->game->data->endTime))
+			{
+				$this->duration = format_time($this->game->data->endTime - $this->game->data->startTime);
+			}
 		}
 		$this->lang = get_lang_by_code($this->game->data->language);
 		$this->is_rating = isset($this->game->data->rating) ? $this->game->data->rating : true;

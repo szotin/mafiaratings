@@ -31,6 +31,11 @@ define('GAME_FEATURE_FLAG_WARNINGS_DETAILS',            0x00002000); // 'r' - 81
 // define('GAME_FEATURE_FLAG_SPLITTING',                   0x00004000); // 'p' - 16384
 define('GAME_FEATURE_FLAG_ON_RECORD',                   0x00008000); // 'o' - 32768
 define('GAME_FEATURE_FLAG_SIMPLIFIED_LEGACY',           0x00010000); // 'i' - 65536
+// The two below say what a game does not have, unlike the ones above. The games imported from iMafia and EMO
+// have them: only the one killed the first night is known there, and the time of each game is made up - the
+// next round an hour later, every game 35 minutes long. Not in GAME_FEATURE_MASK_ALL, so nothing is removed for them.
+define('GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY',     0x00020000); // 'f' - 131072: of the deaths only the first night is entered, the others are unknown
+define('GAME_FEATURE_FLAG_TIME_ESTIMATED',             0x00040000); // 'e' - 262144: the start and the end of the game are estimated, not real
 
 define('GAME_CONFIGURABLE_FEATURES',                    0x00008e87); // ARRANGEMENT | DON_CHECKS | SHERIFF_CHECKS | LEGACY | VOTING | VOTING_KILL_ALL | NOMINATING | ON_RECORD
 define('GAME_NON_CONFIGURABLE_FEATURES',                0x00003178); // DEATH | DEATH_ROUND | DEATH_TYPE | DEATH_TIME | SHOOTING | WARNINGS | WARNINGS_DETAILS
@@ -2806,6 +2811,14 @@ class Game
 		{
 			$letters .= 'i';
 		}
+		if ($flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY)
+		{
+			$letters .= 'f';
+		}
+		if ($flags & GAME_FEATURE_FLAG_TIME_ESTIMATED)
+		{
+			$letters .= 'e';
+		}
 		if ($flags & GAME_FEATURE_FLAG_SHOOTING)
 		{
 			$letters .= 'h';
@@ -2874,6 +2887,12 @@ class Game
 				break;
 			case 'i':
 				$flags |= GAME_FEATURE_FLAG_SIMPLIFIED_LEGACY;
+				break;
+			case 'f':
+				$flags |= GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY;
+				break;
+			case 'e':
+				$flags |= GAME_FEATURE_FLAG_TIME_ESTIMATED;
 				break;
 			case 'h':
 				$flags |= GAME_FEATURE_FLAG_SHOOTING;
@@ -4466,6 +4485,8 @@ class Game
 		$text .= '<li><b>n</b> - the game contains nominating details. Players have "nominating" field containg the details about their voting.</li>';
 		$text .= '<li><b>w</b> - the game contains warnings information. Players have "warnings" field containing what warnings each of them has.</li>';
 		$text .= '<li><b>r</b> - the game contains warnings details (<b>v</b> must be set when <b>r</b> is set). Player\'s "warnings" field contains an array with times in the game when warning was received.</li>';
+		$text .= '<li><b>f</b> - unlike the letters above, says what the game does not contain: of the deaths only who was killed the first night is entered (<b>d</b> must be set when <b>f</b> is set). Whether the others survived is unknown. The games imported from other sites have it.</li>';
+		$text .= '<li><b>e</b> - unlike the letters above, says what the game does not contain: "startTime" and "endTime" are estimated, not real, so how long the game was is unknown. The games imported from other sites have it.</li>';
 		$text .= '<ul>';
 		$param->sub_param('features', $text);
 	}
