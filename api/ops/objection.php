@@ -20,7 +20,12 @@ function cancel_game($game_id, $club_id)
 		Db::exec(get_label('player'), 'DELETE FROM dons WHERE game_id = ?', $game_id);
 		Db::exec(get_label('player'), 'DELETE FROM sheriffs WHERE game_id = ?', $game_id);
 		Db::exec(get_label('player'), 'DELETE FROM mafiosos WHERE game_id = ?', $game_id);
+		$user_ids = query_user_ids(new DbQuery('SELECT user_id FROM players WHERE game_id = ?', $game_id));
 		Db::exec(get_label('player'), 'DELETE FROM players WHERE game_id = ?', $game_id);
+		Db::exec(get_label('game'), 'UPDATE games SET flags = flags & ~' . GAME_FLAG_RATING . ' WHERE id = ?', $game_id);
+
+		// A canceled game is not played: its players may become rating players later, or stop being them.
+		refresh_rating_players($user_ids);
 		if ($flags & GAME_FLAG_RATING)
 		{
 			$prev_game_id = NULL;

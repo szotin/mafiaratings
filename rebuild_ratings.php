@@ -2,13 +2,11 @@
 
 require_once 'include/updater.php';
 require_once 'include/game_ratings.php';
-require_once 'include/snapshot.php';
 
 define('PROCEED_GAMES', 'games');
 define('PROCEED_RED_RATINGS', 'red-ratings');
 define('PROCEED_BLACK_RATINGS', 'black-ratings');
 define('PROCEED_RATINGS', 'ratings');
-define('PROCEED_SNAPSHOTS', 'snapshots');
 
 class RebuildRatings extends Updater
 {
@@ -59,14 +57,6 @@ class RebuildRatings extends Updater
 		if (isset($this->vars->id))
 		{
 			Db::begin();
-			if (is_null($this->vars->initial_game_id))
-			{
-				Db::exec('snapshot', 'DELETE FROM snapshots');
-			}
-			else
-			{
-				Db::exec('snapshot', 'DELETE FROM snapshots WHERE time > (SELECT end_time FROM games WHERE id = ?)', $this->vars->initial_game_id);
-			}
 			Db::exec('rebuild plan', 'UPDATE rebuild_ratings SET end_time = ? WHERE id = ?', time(), $this->vars->id);
 			Db::commit();
 		}
@@ -139,12 +129,14 @@ class RebuildRatings extends Updater
 		Db::exec('user', 
 			'UPDATE users u'.
 			' JOIN (SELECT id FROM users WHERE (flags & ' . USER_FLAG_RESET_RED_RATING . ') <> 0 LIMIT ' . $items_count . ') l ON u.id = l.id'. 
-			' JOIN players p1 ON u.id = p1.user_id AND p1.game_id = ('.
+			// A player with no rating games of this color left has none of this rating either: the games
+			// that gave it to them may have stopped being rating games.
+			' LEFT OUTER JOIN players p1 ON u.id = p1.user_id AND p1.game_id = ('.
 				'SELECT p11.game_id FROM players p11'.
-				' WHERE p11.user_id = p1.user_id AND p11.is_rating <> 0 AND p11.role <= ' . ROLE_SHERIFF.
+				' WHERE p11.user_id = u.id AND p11.is_rating <> 0 AND p11.role <= ' . ROLE_SHERIFF.
 				' ORDER BY p11.game_end_time DESC, p11.game_id DESC'.
 				' LIMIT 1)'.
-			' SET u.red_rating = p1.role_rating_before + p1.rating_earned, u.flags = u.flags & ~' . USER_FLAG_RESET_RED_RATING);
+			' SET u.red_rating = COALESCE(p1.role_rating_before + p1.rating_earned, 0), u.flags = u.flags & ~' . USER_FLAG_RESET_RED_RATING);
 		list($items_count) = Db::record('user', 'SELECT ROW_COUNT()');
 		Db::commit();
 		return (int)$items_count;
@@ -181,12 +173,14 @@ class RebuildRatings extends Updater
 		Db::exec('user', 
 			'UPDATE users u'.
 			' JOIN (SELECT id FROM users WHERE (flags & ' . USER_FLAG_RESET_BLACK_RATING . ') <> 0 LIMIT ' . $items_count . ') l ON u.id = l.id'. 
-			' JOIN players p1 ON u.id = p1.user_id AND p1.game_id = ('.
+			// A player with no rating games of this color left has none of this rating either: the games
+			// that gave it to them may have stopped being rating games.
+			' LEFT OUTER JOIN players p1 ON u.id = p1.user_id AND p1.game_id = ('.
 				'SELECT p11.game_id FROM players p11'.
-				' WHERE p11.user_id = p1.user_id AND p11.is_rating <> 0 AND p11.role > ' . ROLE_SHERIFF.
+				' WHERE p11.user_id = u.id AND p11.is_rating <> 0 AND p11.role > ' . ROLE_SHERIFF.
 				' ORDER BY p11.game_end_time DESC, p11.game_id DESC'.
 				' LIMIT 1)'.
-			' SET u.black_rating = p1.role_rating_before + p1.rating_earned, u.flags = u.flags & ~' . USER_FLAG_RESET_BLACK_RATING);
+			' SET u.black_rating = COALESCE(p1.role_rating_before + p1.rating_earned, 0), u.flags = u.flags & ~' . USER_FLAG_RESET_BLACK_RATING);
 		list($items_count) = Db::record('user', 'SELECT ROW_COUNT()');
 		Db::commit();
 		return (int)$items_count;
@@ -214,57 +208,6 @@ class RebuildRatings extends Updater
 		Db::commit();
 		$this->vars->last_user_id = (int)$max_user_id;
 		return (int)$items_count;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
-	// RebuildRatings.snapshots
-	//-------------------------------------------------------------------------------------------------------
-	private function getSnapshotTime()
-	{
-		$query = new DbQuery('SELECT time FROM snapshots ORDER BY time DESC LIMIT 1');
-		if ($row = $query->next())
-		{
-			$time = (int)$row[0];
-		}
-		else
-		{
-			$query = new DbQuery('SELECT end_time FROM games WHERE (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_RATING.') <> 0 ORDER BY end_time LIMIT 1');
-			if ($row = $query->next())
-			{
-				$time = (int)$row[0];
-			}
-			else
-			{
-				$time = time();
-			}
-		}
-		$time = Snapshot::next_snapshot_time($time);
-		if ($time < time())
-		{
-			return $time;
-		}
-		return 0;
-	}
-	
-	function snapshots_task($items_count)
-	{
-		$count = 0;
-		Db::begin();
-		for ($count = 0; $count < $items_count && $this->canDoOneMoreItem(); ++$count)
-		{
-			$time = $this->getSnapshotTime();
-			if ($time <= 0)
-			{
-				break;
-			}
-			
-			$snapshot = new Snapshot($time);
-			$snapshot->shot();
-			Db::exec(get_label('snapshot'), 'INSERT INTO snapshots (time, snapshot) VALUES (?, ?)', $snapshot->time, $snapshot->get_json());
-			$this->log('Snapshot created for ' . date('F d, Y', $time));
-		}
-		Db::commit();
-		return $count;
 	}
 }
 

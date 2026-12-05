@@ -802,12 +802,6 @@ CREATE TABLE `sheriffs` (
   `mafia_found` tinyint(2) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-DROP TABLE IF EXISTS `snapshots`;
-CREATE TABLE `snapshots` (
-  `time` int(11) NOT NULL,
-  `snapshot` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
-
 DROP TABLE IF EXISTS `sounds`;
 CREATE TABLE `sounds` (
   `id` int(11) NOT NULL,
@@ -1009,7 +1003,8 @@ CREATE TABLE `users` (
   `imafia_id` int(11) DEFAULT NULL,
   `imafia_name` varchar(128) NOT NULL DEFAULT '',
   `emo_id` int(11) DEFAULT NULL,
-  `emo_name` varchar(128) NOT NULL DEFAULT ''
+  `emo_name` varchar(128) NOT NULL DEFAULT '',
+  `rating_since` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `user_photos`;
@@ -2129,12 +2124,6 @@ ALTER TABLE `series_tournaments`
 --
 ALTER TABLE `sheriffs`
   ADD PRIMARY KEY (`game_id`,`user_id`);
-
---
--- Indexes for table `snapshots`
---
-ALTER TABLE `snapshots`
-  ADD PRIMARY KEY (`time`);
 
 --
 -- Indexes for table `sounds`

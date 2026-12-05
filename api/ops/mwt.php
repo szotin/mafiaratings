@@ -734,15 +734,15 @@ class ApiPage extends OpsApiPageBase
 		{
 			$tournament_id = (int)get_required_param('tournament_id');
 			
-			list ($total) = Db::record(get_label('game'), 'SELECT count(*) FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_RATING.') <> 0 AND table_num IS NOT NULL AND game_num IS NOT NULL', $tournament_id);
+			list ($total) = Db::record(get_label('game'), 'SELECT count(*) FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_COUNTED.') <> 0 AND table_num IS NOT NULL AND game_num IS NOT NULL', $tournament_id);
 			$total = (int)$total;
 			
-			list ($progress) = Db::record(get_label('game'), 'SELECT count(*) FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_RATING.') <> 0 AND table_num IS NOT NULL AND game_num IS NOT NULL AND (flags & '.GAME_FLAG_FIIM.') <> 0', $tournament_id);
+			list ($progress) = Db::record(get_label('game'), 'SELECT count(*) FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_COUNTED.') <> 0 AND table_num IS NOT NULL AND game_num IS NOT NULL AND (flags & '.GAME_FLAG_FIIM.') <> 0', $tournament_id);
 			$progress = (int)$progress;
 			
 			if ($progress < $total)
 			{
-				list ($game_id) = Db::record(get_label('game'), 'SELECT id FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_RATING.') <> 0 AND (flags & '.GAME_FLAG_FIIM.') = 0 LIMIT 1', $tournament_id);
+				list ($game_id) = Db::record(get_label('game'), 'SELECT id FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_COUNTED.') <> 0 AND (flags & '.GAME_FLAG_FIIM.') = 0 LIMIT 1', $tournament_id);
 				$this->export_game($game_id);
 				++$progress;
 			}

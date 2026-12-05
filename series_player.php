@@ -684,7 +684,7 @@ class Page extends SeriesPageBase
 				$game_result, $flags, $role, $rating_before, $rating_earned, $video_id, $event_id, $event_name, $event_flags, $tournament_id, $tournament_name, $tournament_flags, $address_id, $address_name, $address_flags, $table_num, $game_num) = $row;
 		
 			echo '<tr align="center"';
-			if (($flags & (GAME_FLAG_RATING | GAME_FLAG_CANCELED)) != GAME_FLAG_RATING)
+			if (($flags & (GAME_FLAG_COUNTED | GAME_FLAG_CANCELED)) != GAME_FLAG_COUNTED)
 			{
 				echo ' class="dark"';
 			}
@@ -821,7 +821,7 @@ class Page extends SeriesPageBase
 		
 		$subseries_csv = get_subseries_csv($this->id);
 		
-		$condition = new SQL(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0 AND g.tournament_id IN (SELECT tournament_id FROM series_tournaments WHERE series_id IN ('.$subseries_csv.'))');
+		$condition = new SQL(' AND (g.flags & '.GAME_FLAG_COUNTED.') <> 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0 AND g.tournament_id IN (SELECT tournament_id FROM series_tournaments WHERE series_id IN ('.$subseries_csv.'))');
 		if ($this->user_id <= 0)
 		{
 			return; // no player is chosen yet

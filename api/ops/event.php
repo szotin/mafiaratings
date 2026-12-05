@@ -634,6 +634,10 @@ class ApiPage extends OpsApiPageBase
 					Db::exec(get_label('game'), 'UPDATE games SET tournament_id = ?, json = ? WHERE id = ?', $tournament_id, json_encode($game), $game_id);
 				}
 			}
+
+			// A game in a tournament makes its players rating players, so its players may have become
+			// them earlier, or later, now that the games are in another one, or in none.
+			refresh_rating_players(query_user_ids(new DbQuery('SELECT DISTINCT p.user_id FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = ?', $event_id)));
 		}
 		else if ($scoring_version <= 0)
 		{
@@ -1229,6 +1233,8 @@ class ApiPage extends OpsApiPageBase
 		Db::exec(get_label('player'), 'DELETE FROM dons WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id);
 		Db::exec(get_label('player'), 'DELETE FROM mafiosos WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id);
 		Db::exec(get_label('player'), 'DELETE FROM sheriffs WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id);
+		// The players of these games may stop being rating players without them - see refresh_rating_players().
+		$rating_user_ids = query_user_ids(new DbQuery('SELECT DISTINCT user_id FROM players WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id));
 		Db::exec(get_label('player'), 'DELETE FROM players WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id);
 		Db::exec(get_label('game'), 'DELETE FROM objections WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id);
 		Db::exec(get_label('game'), 'DELETE FROM game_issues WHERE game_id IN (SELECT id FROM games WHERE event_id = ?)', $event_id);
@@ -1242,6 +1248,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			$log_details->games = Db::affected_rows();
 		}
+		refresh_rating_players($rating_user_ids);
 		Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id = ?', $event_id);
 		Db::exec(get_label('score'), 'DELETE FROM  tournament_scores_cache WHERE tournament_id = ?', $tournament_id);
 		
@@ -1933,6 +1940,9 @@ class ApiPage extends OpsApiPageBase
 			$game->tournamentId = (int)$tournament_id;
 			Db::exec(get_label('game'), 'UPDATE games SET tournament_id = ?, json = ? WHERE id = ?', $tournament_id, json_encode($game), $game_id);
 		}
+
+		// Now that they are tournament games, their players are rating players from them on.
+		refresh_rating_players(query_user_ids(new DbQuery('SELECT DISTINCT p.user_id FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = ?', $event_id)));
 
 		if ($long_term)
 		{

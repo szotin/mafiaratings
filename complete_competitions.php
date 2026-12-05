@@ -301,13 +301,13 @@ class CompleteCompetitions extends Updater
 						'SELECT COUNT(g.id)'.
 						' FROM games g'.
 						' JOIN events e ON e.id = g.event_id'.
-						' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.' AND e.round = 0', $tournament_id);
+						' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.' AND e.round = 0', $tournament_id);
 					if (empty($all_games))
 					{
 						list($all_games) = Db::record(get_label('tournament'), 
 							'SELECT COUNT(g.id)'.
 							' FROM games g'.
-							' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING, $tournament_id);
+							' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED, $tournament_id);
 						if (empty($all_games))
 						{
 							$all_games = $max_games = 0;
@@ -317,7 +317,7 @@ class CompleteCompetitions extends Updater
 							list($max_games) = Db::record(get_label('tournament'), 
 								'SELECT MAX(games) FROM (SELECT COUNT(p.game_id) as games FROM players p'.
 								' JOIN games g ON g.id = p.game_id'.
-								' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.' GROUP BY p.user_id) as players', $tournament_id);
+								' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.' GROUP BY p.user_id) as players', $tournament_id);
 							if (empty($max_games))
 							{
 								$max_games = 0;
@@ -330,7 +330,7 @@ class CompleteCompetitions extends Updater
 							'SELECT MAX(games) FROM (SELECT COUNT(p.game_id) as games FROM players p'.
 							' JOIN games g ON g.id = p.game_id'.
 							' JOIN events e ON e.id = g.event_id'.
-							' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.' AND e.round = 0 GROUP BY p.user_id) as players', $tournament_id);
+							' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.' AND e.round = 0 GROUP BY p.user_id) as players', $tournament_id);
 						if (empty($max_games))
 						{
 							$max_games = 0;

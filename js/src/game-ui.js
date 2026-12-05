@@ -1792,12 +1792,14 @@ function uiConfig(txt, onClose)
 			html += '</select></td></tr>';
 		}
 		
-		html += '<tr><td colspan="2"><input type="checkbox" id="dlg-rating"';
-		if (gameIsRating())
+		// Out of competition: the game does not count in its event and tournament. Whether it goes into
+		// the ratings is not set here - the site works it out from who played it.
+		html += '<tr><td colspan="2"><input type="checkbox" id="dlg-out"';
+		if (!gameIsCounted())
 		{
 			html += ' checked';
 		}
-		html += '> ' + l('Rating') + '<br>'
+		html += '> ' + l('OutOfCompetition') + '<br>'
 		
 		html += '</td></tr>';
 
@@ -1822,7 +1824,7 @@ function uiConfig(txt, onClose)
 	dlg.okCancel(html, $('#game-id').text(), 500, function()
 	{
 		_renderCallback = null;
-		gameSetIsRating($('#dlg-rating').attr('checked') ? 1 : 0);
+		gameSetIsCounted($('#dlg-out').attr('checked') ? 0 : 1);
 		if (langs.length > 1)
 		{
 			gameSetLang($('#dlg-lang').val());
@@ -2104,7 +2106,7 @@ function uiNext()
 				{
 					dlg.yesNo(l('AllNoReg'), null, null, gameNext);
 				}
-				else if (hasNoReg && (!isSet(game.rating) || game.rating))
+				else if (hasNoReg)
 				{
 					dlg.yesNo(l('HasNoReg'), null, null, gameNext);
 				}

@@ -148,13 +148,6 @@ try
 	}
 	echo '> '.get_label('everyone can referee games.');
 	
-	echo '<br><input type="checkbox" id="form-fun"';
-	if (($flags & EVENT_FLAG_FUN) != 0)
-	{
-		echo ' checked';
-	}
-	echo '> '.get_label('non-rating event.');
-	
 	if (is_permitted(PERMISSION_ADMIN))
 	{
 		echo '<br><input type="checkbox" id="form-pin"';
@@ -299,7 +292,7 @@ try
 		// form from clearing what either of them has set.
 		var _flags = 0;
 		if ($("#form-all_mod").attr('checked')) _flags |= <?php echo EVENT_FLAG_ALL_CAN_REFEREE; ?>;
-		if ($("#form-fun").attr('checked')) _flags |= <?php echo EVENT_FLAG_FUN; ?>;
+		// EVENT_FLAG_FUN is in the mask with nothing set for it, so that saving an event clears it.
 		if ($("#form-pin").attr('checked')) _flags |= <?php echo EVENT_FLAG_PINNED; ?>;
 		if (!$("#form-show-roles").attr('checked')) _flags |= <?php echo EVENT_FLAG_HIDE_ROLES; ?>;
 

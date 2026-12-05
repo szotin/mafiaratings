@@ -112,7 +112,7 @@ class Page extends PageBase
 		}
 		
 		$game_num = is_null($this->game_num) ? ('#' . $this->id) : $this->game_num;
-		$rating = $this->is_rating ? '.' : (' (' . get_label('non-rating') . ').');
+		$rating = $this->is_counted ? '.' : (' (' . get_label('out of competition') . ').');
 		if (is_null($this->table_num))
 		{
 			$title .= get_label('Game [0]. [1][2]', $game_num, $state, $rating);
@@ -294,7 +294,10 @@ class Page extends PageBase
 			}
 		}
 		$this->lang = get_lang_by_code($this->game->data->language);
-		$this->is_rating = isset($this->game->data->rating) ? $this->game->data->rating : true;
+		// "rating": false in the json is a game out of competition; whether it is a rating game is worked
+		// out from its players and kept in the flags. A game that is not saved yet is neither.
+		$this->is_counted = isset($this->game->data->rating) ? $this->game->data->rating : true;
+		$this->is_rating = ($this->flags !== false) && ($this->flags & GAME_FLAG_RATING) != 0;
 		
 		$this->result = 0;
 		if (isset($this->game->data->winner))
@@ -622,7 +625,11 @@ class Page extends PageBase
 				$sub .= '<span class="chip">' . get_label('Tie') . '</span>';
 				break;
 		}
-		if (!$this->is_rating)
+		if (!$this->is_counted)
+		{
+			$sub .= '<span class="chip">' . get_label('out of competition') . '</span>';
+		}
+		if ($this->flags !== false && !$this->is_rating)
 		{
 			$sub .= '<span class="chip">' . get_label('non-rating') . '</span>';
 		}

@@ -839,7 +839,9 @@ class GamePlayersStats
     function save()
     {
 		$data = $this->game->data;
-		$is_rating = isset($data->rating) && !$data->rating ? 0 : 1;
+		// Whether the game goes into the ratings is decided after the players are written down, from all
+		// of them - see update_game_rating_flag(). Until then it is not.
+		$is_rating = 0;
 
 		// mr points removed
 		// Db::exec(get_label('stats'), 

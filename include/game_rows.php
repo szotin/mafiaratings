@@ -83,9 +83,18 @@ function game_result_cell($g)
 	{
 		$html .= '<span class="chip res note">' . get_label('Canceled') . '</span>';
 	}
-	else if (($g->flags & GAME_FLAG_RATING) == 0)
+	else
 	{
-		$html .= '<span class="chip res note">' . get_label('Non-rating') . '</span>';
+		// Two different things: out of competition is set by hand in the game, non-rating comes from who
+		// played it.
+		if (($g->flags & GAME_FLAG_COUNTED) == 0)
+		{
+			$html .= '<span class="chip res note">' . get_label('Out of competition') . '</span>';
+		}
+		if (($g->flags & GAME_FLAG_RATING) == 0)
+		{
+			$html .= '<span class="chip res note">' . get_label('Non-rating') . '</span>';
+		}
 	}
 	return $html . '</td>';
 }

@@ -49,7 +49,7 @@ class Page extends TournamentPageBase
 				$this->mwt_players = $tournament_misc->mwt_players;
 			}
 		}
-		list($this->games_count) = Db::record(get_label('game'), 'SELECT COUNT(*) FROM games WHERE tournament_id = ? AND (flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING, $this->id);
+		list($this->games_count) = Db::record(get_label('game'), 'SELECT COUNT(*) FROM games WHERE tournament_id = ? AND (flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED, $this->id);
 		
 		$this->view = -1;
 		if (isset($_REQUEST['view']))
@@ -311,7 +311,7 @@ class Page extends TournamentPageBase
 		echo '<div id="progress"></div>';
 		echo '<p><table class="bordered light" width="100%">';
 		echo '<tr class="dark"><th width="80"></th><th width="40">'.get_label('Table').'</th><th width="40">'.get_label('Game').'</th><th width="32"></th><th></th></tr>';
-		$query = new DbQuery('SELECT id, table_num, game_num, flags FROM games WHERE tournament_id = ? AND (flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.' AND table_num IS NOT NULL AND game_num IS NOT NULL ORDER BY table_num, game_num, id', $this->id);
+		$query = new DbQuery('SELECT id, table_num, game_num, flags FROM games WHERE tournament_id = ? AND (flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.' AND table_num IS NOT NULL AND game_num IS NOT NULL ORDER BY table_num, game_num, id', $this->id);
 		while ($row = $query->next())
 		{
 			list ($id, $table_num, $game_num, $flags) = $row;

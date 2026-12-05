@@ -234,14 +234,16 @@ define('DEFAULT_ROW_COUNT', 20);
 define('DEFAULT_COLUMN_COUNT', 5);
 
 // game flags
-//  1  - 0x0001 -      1 - rating game when set
+//  1  - 0x0001 -      1 - the game counts in its event and tournament; a game "out of competition" when not set. Set by hand in the game ("rating": false in its json clears it).
 //  2  - 0x0002 -      2 - canceled
 //  3  - 0x0004 -      4 - exported from MWT site
 //  4  - 0x0008 -      8 - won by a team kick out (ППК) rather than at the table
-define('GAME_FLAG_RATING', 0x1);
+//  5  - 0x0010 -     16 - rating game: everybody at the table is a rating player. Never set by hand - see update_game_rating_flag() in game_ratings.php.
+define('GAME_FLAG_COUNTED', 0x1);
 define('GAME_FLAG_CANCELED', 0x2);
 define('GAME_FLAG_FIIM', 0x4);
 define('GAME_FLAG_TEAM_KICK_OUT', 0x8);
+define('GAME_FLAG_RATING', 0x10);
 
 // tournament stream flags - how the between-games screens are drawn at one table
 //  1  - 0x0001 -      1 - the dark wall rather than the pale ground a table gets by default
@@ -292,7 +294,7 @@ define('STREAM_FLAG_HIDE_SPEAKER', 0x10000);
 //  3  - 0x0004 -      4 - canceled
 //  4  - 0x0008 -      8 - everyone can referee
 //  5  - 0x0010 -     16 - event is finished - all scoring is complete
-//  6  - 0x0020 -     32 - event is for fun, most of the games are non-rating
+//  6  - 0x0020 -     32 - not used any more: was "event is for fun, most of the games are non-rating", and never did anything. Whether a game is a rating one comes from its players now (GAME_FLAG_RATING). Saving an event clears it.
 //  7  - 0x0040 -     64 - icon mask
 //  8  - 0x0080 -    128 - icon mask
 //  9  - 0x0100 -    256 - icon mask

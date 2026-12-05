@@ -4125,13 +4125,18 @@ class Game
 		$data = $this->data;
 		$json = $this->to_json();
 		$old_feature_flags = $this->flags;
-		$is_data_rating = !isset($data->rating) || $data->rating;
+		// "rating": false in the json is a game out of competition - it does not count in its event and
+		// tournament. The name is older than the rating games: whether a game goes into the ratings is
+		// worked out from its players, see update_game_rating_flag().
+		$is_counted = !isset($data->rating) || $data->rating;
 		
 		if (!isset($data->id))
 		{
 			throw new Exc(get_label('Game number is not set.'));
 		}
-		list($flags) = Db::record(get_label('game'), 'SELECT flags FROM games WHERE id = ?', $data->id);
+		list($flags, $old_end_time) = Db::record(get_label('game'), 'SELECT flags, end_time FROM games WHERE id = ?', $data->id);
+		$flags = (int)$flags;
+		$old_end_time = (int)$old_end_time;
 				
 		if (!isset($data->clubId))
 		{
@@ -4185,17 +4190,13 @@ class Game
 		}
 		
 		$rebuild_ratings = false;
+		$old_user_ids = array();
 		if (($flags & GAME_FLAG_CANCELED) == 0)
 		{
-			if ($is_data_rating || ($flags & GAME_FLAG_RATING) != 0)
-			{
-				list($games_after_count) = Db::record(get_label('game'), 'SELECT count(*) FROM games g WHERE (g.flags & '.GAME_FLAG_RATING.') <> 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0 AND g.end_time >= ?', $data->id);
-				if ($games_after_count > 0)
-				{
-					$rebuild_ratings = true;
-				}
-			}
-			
+			// Who was at the table before the change: a player taken out of the game may stop being a
+			// rating player, or become one later.
+			$old_user_ids = query_user_ids(new DbQuery('SELECT user_id FROM players WHERE game_id = ?', $data->id));
+
 			// clean up stats
 			Db::exec(get_label('user'), 'UPDATE users SET games_moderated = games_moderated - 1 WHERE id = (SELECT moderator_id FROM games WHERE id = ?)', $data->id);
 			Db::exec(get_label('user'), 'UPDATE players p JOIN users u ON u.id = p.user_id SET u.games = u.games - 1, u.games_won = u.games_won - p.won, u.rating = u.rating - p.rating_earned, u.red_rating = u.red_rating - p.rating_earned WHERE p.game_id = ? AND p.role <= ' . ROLE_SHERIFF, $data->id);
@@ -4275,7 +4276,7 @@ class Game
 				'rules = ?, flags = ?, table_num = ?, game_num = ?, maf_alive = ?, civ_alive = ? WHERE id = ?',
 			$json, $this->flags, $data->clubId, $data->eventId, $tournament_id, $data->moderator->id,
 			$language, $data->startTime, $data->endTime, $game_result,
-			$data->rules, ($is_data_rating ? GAME_FLAG_RATING : 0) | ($team_kick_out ? GAME_FLAG_TEAM_KICK_OUT : 0),
+			$data->rules, ($is_counted ? GAME_FLAG_COUNTED : 0) | ($team_kick_out ? GAME_FLAG_TEAM_KICK_OUT : 0),
 			$table_num, $game_num, $maf_alive, $civ_alive, $data->id);
 
 		// A game of a finished tournament has changed - added by an import, edited afterwards - so
@@ -4294,19 +4295,33 @@ class Game
 			$stats = new GamePlayersStats($this);
 			$stats->save();
 			
-			// calculate ratings
+			// The players who are at the table now, and the ones who were and are not any more, may have
+			// become rating players at another moment: this game may be their thirtieth, or their first in
+			// a tournament, or have stopped being it.
+			$user_ids = array_merge($old_user_ids, query_user_ids(new DbQuery('SELECT user_id FROM players WHERE game_id = ?', $data->id)));
+			$rebuild_from = update_rating_since($user_ids);
+
+			// calculate ratings - and whether the game is a rating one at all
 			update_game_ratings($data->id);
-			
+
+			// The games after this one have to be rebuilt if this one is or was a rating game, from where
+			// it is or where it was, whichever is earlier.
+			list($new_flags) = Db::record(get_label('game'), 'SELECT flags FROM games WHERE id = ?', $data->id);
+			if ((($flags | $new_flags) & GAME_FLAG_RATING) != 0)
+			{
+				$time = min($old_end_time, $data->endTime);
+				$rebuild_from = is_null($rebuild_from) ? $time : min($rebuild_from, $time);
+			}
+			if (!is_null($rebuild_from))
+			{
+				$rebuild_ratings = Game::rebuild_ratings_from_time($rebuild_from, $data->id);
+			}
+
 			Db::exec(get_label('user'), 'UPDATE players p JOIN users u ON u.id = p.user_id SET u.games = u.games + 1, u.games_won = u.games_won + p.won, u.rating = u.rating + p.rating_earned, u.red_rating = u.red_rating + p.rating_earned, u.flags = u.flags & ~' . USER_FLAG_RESET_RED_RATING . ' WHERE p.game_id = ? AND p.role <= ' . ROLE_SHERIFF, $data->id);
 			Db::exec(get_label('user'), 'UPDATE players p JOIN users u ON u.id = p.user_id SET u.games = u.games + 1, u.games_won = u.games_won + p.won, u.rating = u.rating + p.rating_earned, u.black_rating = u.black_rating + p.rating_earned, u.flags = u.flags & ~' . USER_FLAG_RESET_BLACK_RATING . ' WHERE p.game_id = ? AND p.role >= ' . ROLE_MAFIA, $data->id);
 			Db::exec(get_label('user'), 'UPDATE users SET games_moderated = games_moderated + 1 WHERE id = ?', $data->moderator->id);
 		}
-		
-		if ($rebuild_ratings)
-		{
-			Game::rebuild_ratings($data->id, $data->endTime);
-		}
-		
+
 		Db::exec(get_label('event'), 'UPDATE events SET flags = (flags & ~' . EVENT_FLAG_FINISHED . ') WHERE id = ?', $data->eventId);
 		Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = (flags & ~' . TOURNAMENT_FLAG_FINISHED . ') WHERE id = ?', $tournament_id);
 		Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id = ?', $data->eventId);
@@ -4468,6 +4483,30 @@ class Game
 		}
 	}
 	
+	// Asks for the ratings to be rebuilt from the games that ended at $time or later - the ones a change
+	// may have made rating or non-rating games. $except_game_id is a game that is already done: when it
+	// is the only one there, there is nothing to rebuild. Returns whether anything is to be rebuilt.
+	static function rebuild_ratings_from_time($time, $except_game_id = NULL)
+	{
+		$query = new DbQuery('SELECT id FROM games WHERE end_time >= ? AND (flags & ' . GAME_FLAG_CANCELED . ') = 0 AND id <> ? LIMIT 1', $time, is_null($except_game_id) ? 0 : $except_game_id);
+		if (!$query->next())
+		{
+			return false;
+		}
+
+		// The rebuilding starts after a game, so it is given the last one before that time - or none,
+		// which rebuilds everything.
+		$prev_game_id = NULL;
+		$prev_end_time = $time;
+		$query = new DbQuery('SELECT id, end_time FROM games WHERE end_time < ? ORDER BY end_time DESC, id DESC LIMIT 1', $time);
+		if ($row = $query->next())
+		{
+			list($prev_game_id, $prev_end_time) = $row;
+		}
+		Game::rebuild_ratings($prev_game_id, $prev_end_time);
+		return true;
+	}
+
 	private static function feature_flags_help($param, $text)
 	{
 		$text .= '<ul>';
@@ -4500,7 +4539,7 @@ class Game
 		$param->sub_param('clubId', 'Club id. Unique club identifier.');
 		$param->sub_param('eventId', 'Event id. Unique event identifier.');
 		$param->sub_param('tournamentId', 'Tournament id. Unique tournament identifier. Event in this case is a tournament round - semifinal, final, etc.', 'this is not a tournament game.');
-		$param->sub_param('rating', 'When false this is non-rating game played for fun. It is kept in the database for user stats but it is not used in rating calculation nor tournament/event scoring.', 'True. This is a rating game.');
+		$param->sub_param('rating', 'When false the game is out of competition: it is kept in the database for user stats but it does not count in the tournament/event scoring. Whether the game goes into the ratings does not depend on it: a game is a rating one when all ten players at the table are rating players - the ones who played ' . RATING_PLAYER_GAMES . ' games, or a game in any tournament.', 'True. The game counts in its event and tournament.');
 		$param->sub_param('startTime', 'Game start in ISO-8601.');
 		$param->sub_param('endTime', 'Game end in ISO-8601.');
 		$param->sub_param('timezone', 'Timezone in text format. For example "America/New_York".');

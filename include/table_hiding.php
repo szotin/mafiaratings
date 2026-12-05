@@ -302,7 +302,7 @@ function is_hiding_in_effect($h, $condition = NULL)
 	}
 	list ($count) = Db::record(get_label('game'),
 		'SELECT count(*) FROM games g JOIN events e ON e.id = g.event_id' .
-		' WHERE g.tournament_id = ? AND (g.flags & ' . (GAME_FLAG_RATING | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_RATING .
+		' WHERE g.tournament_id = ? AND (g.flags & ' . (GAME_FLAG_COUNTED | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_COUNTED .
 		' AND NOT ' . _hiding_shown_games_expr($h), $h->tournament_id, is_null($condition) ? new SQL() : $condition);
 	return $count > 0;
 }
@@ -316,7 +316,7 @@ function is_event_hiding_in_effect($h, $event_id)
 	}
 	list ($count) = Db::record(get_label('game'),
 		'SELECT count(*) FROM games g JOIN events e ON e.id = g.event_id' .
-		' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_RATING | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_RATING .
+		' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_COUNTED | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_COUNTED .
 		' AND NOT ' . _hiding_shown_games_expr($h), $event_id);
 	return $count > 0;
 }

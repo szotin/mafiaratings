@@ -620,14 +620,16 @@ function gameSetPlayer(num, id)
 	return result;
 }
 
-function gameIsRating()
+// Whether the game counts in its event and tournament. It is kept as "rating": false, a name older than
+// the rating games - whether a game goes into the ratings is worked out by the site from its players.
+function gameIsCounted()
 {
 	return !isSet(game.rating) || game.rating;
 }
 
-function gameSetIsRating(isRating)
+function gameSetIsCounted(isCounted)
 {
-	if (isRating)
+	if (isCounted)
 	{
 		delete game.rating;
 	}

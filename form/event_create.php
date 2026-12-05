@@ -142,7 +142,6 @@ try
 	echo '<tr><td colspan="2">';
 		
 	echo '<input type="checkbox" id="form-all_mod" checked> '.get_label('everyone can referee games.');
-	echo '<br><input type="checkbox" id="form-fun"> '.get_label('non-rating event.');
 	if (is_permitted(PERMISSION_ADMIN))
 	{
 		echo '<br><input type="checkbox" id="form-pin"> '.get_label('pin to the main page.');
@@ -373,7 +372,6 @@ try
 		// are changed on the Rules tab of its preparation from here on.
 		var _flags = <?php echo EVENT_FLAG_AWARD_MVP | EVENT_FLAG_AWARD_RED | EVENT_FLAG_AWARD_BLACK; ?>;
 		if ($("#form-all_mod").attr('checked')) _flags |= <?php echo EVENT_FLAG_ALL_CAN_REFEREE; ?>;
-		if ($("#form-fun").attr('checked')) _flags |= <?php echo EVENT_FLAG_FUN; ?>;
 		if ($("#form-pin").attr('checked')) _flags |= <?php echo EVENT_FLAG_PINNED; ?>;
 		if (!$("#form-show-roles").attr('checked')) _flags |= <?php echo EVENT_FLAG_HIDE_ROLES; ?>;
 

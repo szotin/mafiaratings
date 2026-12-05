@@ -1315,7 +1315,7 @@ class SeatingOptimization extends Updater
 		$games = array();   // game id => (game number, players)
 		$query = new DbQuery(
 			'SELECT g.id, g.game_num, p.user_id FROM games g JOIN players p ON p.game_id = g.id' .
-			' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_CANCELED | GAME_FLAG_RATING) . ') = ' . GAME_FLAG_RATING .
+			' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_CANCELED | GAME_FLAG_COUNTED) . ') = ' . GAME_FLAG_COUNTED .
 			' AND g.game_num IS NOT NULL AND g.table_num IS NOT NULL',
 			$event_id);
 		while ($row = $query->next())
@@ -1386,7 +1386,7 @@ class SeatingOptimization extends Updater
 		$q = new DbQuery(
 			'SELECT g.id, g.table_num, g.game_num, p.number, p.user_id' .
 			' FROM games g JOIN players p ON p.game_id = g.id' .
-			' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_CANCELED | GAME_FLAG_RATING) . ') = ' . GAME_FLAG_RATING .
+			' WHERE g.event_id = ? AND (g.flags & ' . (GAME_FLAG_CANCELED | GAME_FLAG_COUNTED) . ') = ' . GAME_FLAG_COUNTED .
 			' ORDER BY g.id, p.number',
 			$event_id);
 		while ($row = $q->next())

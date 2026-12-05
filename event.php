@@ -5,7 +5,7 @@ require_once 'include/constants.php';
 
 $id = isset($_REQUEST['id']) ? (int)$_REQUEST['id'] : 0;
 
-list($games_count) = Db::record(null, 'SELECT count(*) FROM games WHERE event_id = ? AND (flags & ' . (GAME_FLAG_RATING | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_RATING, $id);
+list($games_count) = Db::record(null, 'SELECT count(*) FROM games WHERE event_id = ? AND (flags & ' . (GAME_FLAG_COUNTED | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_COUNTED, $id);
 
 $params = $_GET;
 $query_str = http_build_query($params);

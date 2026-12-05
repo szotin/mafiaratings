@@ -1820,7 +1820,7 @@ function _event_scores($event_id, $players_list, $lod_flags, $scoring, $options,
 			' LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = e.id' .
 			' LEFT OUTER JOIN tournament_regs tu ON tu.user_id = u.id AND tu.tournament_id = e.tournament_id' .
 			' LEFT OUTER JOIN club_regs cu ON cu.user_id = u.id AND cu.club_id = e.club_id' .
-			' WHERE g.event_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.
+			' WHERE g.event_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.
 			' AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $event_id, $condition);
     $query->add(' GROUP BY u.id');
 	while ($row = $query->next())
@@ -1853,7 +1853,7 @@ function _event_scores($event_id, $players_list, $lod_flags, $scoring, $options,
 	$red_win_rate = 0;
 	if ($scoring->is_game_difficulty_used)
 	{
-		list ($count, $red_wins) = Db::record(get_label('event'), 'SELECT count(id), SUM(IF(result = ' . GAME_RESULT_TOWN . ', 1, 0)) FROM games WHERE event_id = ? AND (flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING . $hiding_red_condition, $event_id);
+		list ($count, $red_wins) = Db::record(get_label('event'), 'SELECT count(id), SUM(IF(result = ' . GAME_RESULT_TOWN . ', 1, 0)) FROM games WHERE event_id = ? AND (flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED . $hiding_red_condition, $event_id);
 		if ($count > 0)
 		{
 			$red_win_rate = max(min((float)($red_wins / $count), 1), 0);
@@ -1866,7 +1866,7 @@ function _event_scores($event_id, $players_list, $lod_flags, $scoring, $options,
 	
 	// Calculate final values for counters
 	$games = array();
-	$query = new DbQuery('SELECT p.user_id, p.flags, p.role, p.extra_points, p.mr_points, g.id, g.end_time, g.table_num, g.game_num FROM players p JOIN games g ON g.id = p.game_id JOIN users u ON u.id = p.user_id LEFT OUTER JOIN clubs c ON c.id = u.club_id LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = g.event_id WHERE g.event_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.' AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $event_id, $condition);
+	$query = new DbQuery('SELECT p.user_id, p.flags, p.role, p.extra_points, p.mr_points, g.id, g.end_time, g.table_num, g.game_num FROM players p JOIN games g ON g.id = p.game_id JOIN users u ON u.id = p.user_id LEFT OUTER JOIN clubs c ON c.id = u.club_id LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = g.event_id WHERE g.event_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.' AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $event_id, $condition);
     $query->add(' ORDER BY g.end_time');
 	while ($row = $query->next())
 	{
@@ -2373,7 +2373,7 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 	$max_rounds_played = 0;
 	if (!$condition->is_empty())
 	{
-		$query = new DbQuery('SELECT p.user_id, COUNT(DISTINCT g.id), COUNT(DISTINCT g.event_id) FROM players p JOIN games g ON g.id = p.game_id JOIN events e ON e.id = g.event_id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING, $tournament_id, $hide_table_condition);
+		$query = new DbQuery('SELECT p.user_id, COUNT(DISTINCT g.id), COUNT(DISTINCT g.event_id) FROM players p JOIN games g ON g.id = p.game_id JOIN events e ON e.id = g.event_id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED, $tournament_id, $hide_table_condition);
 		$query->add(' GROUP BY p.user_id');
 		while ($row = $query->next())
 		{
@@ -2402,7 +2402,7 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 			' LEFT OUTER JOIN cities ct1 ON ct1.id = tu.city_id' .
 			' LEFT OUTER JOIN club_regs cu ON cu.user_id = u.id AND cu.club_id = g.club_id' .
 			' LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = e.id' .
-			' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.
+			' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.
 			' AND (tu.flags IS NULL OR (tu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)'.
 			' AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $tournament_id, $condition);
 	$query->add(' GROUP BY u.id');
@@ -2463,7 +2463,7 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 		$red_win_rate = 0;
 		if ($scoring->is_game_difficulty_used)
 		{
-			list ($count, $red_wins) = Db::record(get_label('tournament'), 'SELECT count(g.id), SUM(IF(g.result = '.GAME_RESULT_TOWN.', 1, 0)) FROM games g JOIN events e ON e.id = g.event_id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING, $tournament_id, $hide_table_condition);
+			list ($count, $red_wins) = Db::record(get_label('tournament'), 'SELECT count(g.id), SUM(IF(g.result = '.GAME_RESULT_TOWN.', 1, 0)) FROM games g JOIN events e ON e.id = g.event_id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED, $tournament_id, $hide_table_condition);
 			if ($count > 0)
 			{
 				$red_win_rate = max(min((float)($red_wins / $count), 1), 0);
@@ -2472,7 +2472,7 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 		
 		// Calculate final values for counters
 		$games = array();
-		$query = new DbQuery('SELECT p.user_id, p.flags, p.role, p.extra_points, p.mr_points, g.id, g.end_time, ne.name, e.round, p.rating_before, g.table_num, g.game_num FROM players p JOIN games g ON g.id = p.game_id JOIN events e ON e.id = g.event_id JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 JOIN users u ON u.id = p.user_id LEFT OUTER JOIN clubs c ON c.id = u.club_id LEFT OUTER JOIN tournament_regs tu ON tu.user_id = u.id AND tu.tournament_id = g.tournament_id LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = e.id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.' AND (tu.flags IS NULL OR (tu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0) AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $tournament_id, $condition);
+		$query = new DbQuery('SELECT p.user_id, p.flags, p.role, p.extra_points, p.mr_points, g.id, g.end_time, ne.name, e.round, p.rating_before, g.table_num, g.game_num FROM players p JOIN games g ON g.id = p.game_id JOIN events e ON e.id = g.event_id JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 JOIN users u ON u.id = p.user_id LEFT OUTER JOIN clubs c ON c.id = u.club_id LEFT OUTER JOIN tournament_regs tu ON tu.user_id = u.id AND tu.tournament_id = g.tournament_id LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = e.id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.' AND (tu.flags IS NULL OR (tu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0) AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $tournament_id, $condition);
 		$query->add(' ORDER BY g.end_time');
 		while ($row = $query->next())
 		{
@@ -2603,7 +2603,7 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 			$group->red_win_rate = 0;
 			if ($scoring->is_game_difficulty_used)
 			{
-				list ($count, $red_wins) = Db::record(get_label('event'), 'SELECT count(g.id), SUM(IF(g.result = '.GAME_RESULT_TOWN.', 1, 0)) FROM games g JOIN events e ON e.id = g.event_id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING . $group->cond, $tournament_id, $hide_table_condition);
+				list ($count, $red_wins) = Db::record(get_label('event'), 'SELECT count(g.id), SUM(IF(g.result = '.GAME_RESULT_TOWN.', 1, 0)) FROM games g JOIN events e ON e.id = g.event_id WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED . $group->cond, $tournament_id, $hide_table_condition);
 				if ($count > 0)
 				{
 					$group->red_win_rate = max(min((float)($red_wins / $count), 1), 0);
@@ -2623,7 +2623,7 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 				' LEFT OUTER JOIN clubs c ON c.id = u.club_id'.
 				' LEFT OUTER JOIN tournament_regs tu ON tu.user_id = u.id AND tu.tournament_id = g.tournament_id'.
 				' LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = e.id'.
-				' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_RATING | GAME_FLAG_CANCELED).') = '.GAME_FLAG_RATING.
+				' WHERE g.tournament_id = ? AND (g.flags & '.(GAME_FLAG_COUNTED | GAME_FLAG_CANCELED).') = '.GAME_FLAG_COUNTED.
 				' AND (tu.flags IS NULL OR (tu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)'.
 				' AND (eu.flags IS NULL OR (eu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)' . $group->cond, $tournament_id, $condition);
             $query->add(' ORDER BY g.end_time');

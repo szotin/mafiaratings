@@ -128,7 +128,8 @@ class ApiPage extends OpsApiPageBase
 		{
 			Game::rebuild_ratings($prev_game_id, $end_time);
 		}
-		
+		$user_ids = query_user_ids(new DbQuery('SELECT user_id FROM players WHERE game_id = ?', $game_id));
+
 		Db::exec(get_label('game'), 'UPDATE rebuild_ratings SET game_id = ? WHERE game_id = ?', $prev_game_id, $game_id); // it also triggers rebuilding mr_bonus_stats
 		Db::exec(get_label('game'), 'UPDATE rebuild_ratings SET current_game_id = ? WHERE current_game_id = ?', $prev_game_id, $game_id);
 		Db::exec(get_label('game'), 'UPDATE mwt_games SET game_id = NULL WHERE game_id = ?', $game_id);
@@ -142,7 +143,10 @@ class ApiPage extends OpsApiPageBase
 		Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id = ?', $event_id);
 		Db::exec(get_label('score'), 'DELETE FROM tournament_scores_cache WHERE tournament_id = ?', $tournament_id);
 		Db::exec(get_label('game'), 'DELETE FROM games WHERE id = ?', $game_id);
-		
+
+		// Without this game its players may become rating players later, or stop being them.
+		refresh_rating_players($user_ids);
+
 		db_log(LOG_OBJECT_GAME, 'deleted', NULL, $game_id, $club_id);
 		Db::commit();
 	}
