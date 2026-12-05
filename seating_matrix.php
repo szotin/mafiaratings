@@ -34,7 +34,7 @@ class Page extends GeneralPageBase
 	// the tournament is, and there is nothing else on the page to keep it company.
 	protected function content_class()
 	{
-		return 'nl seating-matrix';
+		return 'site-look seating-matrix';
 	}
 
 	protected function add_headers()

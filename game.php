@@ -136,7 +136,7 @@ class Page extends PageBase
 
 	protected function content_class()
 	{
-		return $this->is_game_screen() ? 'game-page' : 'nl';
+		return $this->is_game_screen() ? 'game-page' : 'site-look';
 	}
 
 	// The game takes the whole window: no header, no footer, nothing to scroll.

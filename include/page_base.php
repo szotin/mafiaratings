@@ -234,12 +234,12 @@ class PageBase
 		return '';
 	}
 
-	// The class of the sheet the page's content is on. 'nl' restyles the markup every page shares -
+	// The class of the sheet the page's content is on. 'site-look' restyles the markup every page shares -
 	// the bordered tables, buttons, inputs - in the look of the site. A page with a look of its own,
 	// as the game is, returns something else.
 	protected function content_class()
 	{
-		return 'nl';
+		return 'site-look';
 	}
 
 	private function show_lock_page()
