@@ -1,0 +1,200 @@
+<?php
+
+require_once __DIR__ . '/player_stats_view.php';
+
+// The stats of a set of games drawn: stats.php, and the stats tab of a club, an address, an event, a tournament,
+// a series and a league. $condition says which games, on the games as g. As for a player (player_stats_view.php),
+// every number is counted only in the games where it was entered, and a card for what was never entered is not shown.
+function show_general_stats($condition, $games_url)
+{
+	$finished = ' FROM games g WHERE (g.flags & ' . GAME_FLAG_CANCELED . ') = 0 AND g.result > 0';
+	$players = ' FROM players p JOIN games g ON g.id = p.game_id WHERE (g.flags & ' . GAME_FLAG_CANCELED . ') = 0 AND g.result > 0';
+
+	$death = stats_feature_sql(STATS_DEATH_FLAGS);
+	$all_deaths = stats_all_deaths_sql();
+	$don_checks = stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS);
+	$warnings = stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS);
+	$first_night = $death . ' AND (p.flags & ' . SCORING_FLAG_KILLED_FIRST_NIGHT . ') <> 0';
+	$legacy = $first_night . ' AND ' . stats_legacy_sql();
+
+	// the games
+	$town = $mafia = $tie = 0;
+	$query = new DbQuery('SELECT g.result, count(*)' . $finished, $condition);
+	$query->add(' GROUP BY g.result');
+	while ($row = $query->next())
+	{
+		switch ($row[0])
+		{
+			case GAME_RESULT_TOWN:
+				$town = (int)$row[1];
+				break;
+			case GAME_RESULT_MAFIA:
+				$mafia = (int)$row[1];
+				break;
+			case GAME_RESULT_TIE:
+				$tie = (int)$row[1];
+				break;
+		}
+	}
+	$games = $town + $mafia + $tie;
+	if ($games <= 0)
+	{
+		echo '<p class="empty">' . get_label('No games played.') . '</p>';
+		return;
+	}
+
+	list($referees, $death_games, $surviving_games, $don_check_games, $warning_games) = Db::record(get_label('game'),
+		'SELECT COUNT(DISTINCT g.moderator_id), SUM(IF(' . $death . ', 1, 0)), SUM(IF(' . $all_deaths . ', 1, 0)), SUM(IF(' . $don_checks . ', 1, 0)), SUM(IF(' . $warnings . ', 1, 0))' . $finished,
+		$condition);
+
+	// the players
+	list($people, $warns, $legacy_count, $guess3, $guess2, $guess1, $sheriff_found_first_night) = Db::record(get_label('player'),
+		'SELECT COUNT(DISTINCT p.user_id), SUM(IF(' . $warnings . ', p.warns, 0)), ' .
+			'SUM(IF(' . $legacy . ', 1, 0)), ' .
+			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_3 . ') <> 0, 1, 0)), ' .
+			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_2 . ') <> 0, 1, 0)), ' .
+			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_1 . ') <> 0, 1, 0)), ' .
+			'SUM(IF(' . $don_checks . ' AND p.role = ' . ROLE_SHERIFF . ' AND p.checked_by_don = 1, 1, 0))' . $players,
+		$condition);
+
+	// who was killed the first night, in the games with the deaths entered (the imported ones have that much)
+	$first_killed = array(ROLE_CIVILIAN => 0, ROLE_SHERIFF => 0, ROLE_MAFIA => 0, ROLE_DON => 0);
+	if ($death_games > 0)
+	{
+		$query = new DbQuery('SELECT p.role, count(*)' . $players . ' AND ' . $first_night, $condition);
+		$query->add(' GROUP BY p.role');
+		while ($row = $query->next())
+		{
+			$first_killed[(int)$row[0]] = (int)$row[1];
+		}
+	}
+
+	// how the game ended for each role, and when they left it, in the games with all the deaths entered
+	$by_role = array(ROLE_CIVILIAN => array(0, 0, 0, 0), ROLE_SHERIFF => array(0, 0, 0, 0), ROLE_MAFIA => array(0, 0, 0, 0), ROLE_DON => array(0, 0, 0, 0));
+	$rounds = array();
+	if ($surviving_games > 0)
+	{
+		$query = new DbQuery('SELECT p.role, p.kill_type, p.kill_round, count(*)' . $players . ' AND ' . $all_deaths, $condition);
+		$query->add(' GROUP BY p.role, p.kill_type, p.kill_round');
+		while ($row = $query->next())
+		{
+			list($role, $type, $round, $count) = $row;
+			$kind = ps_rounds_add($rounds, $type, $round, (int)$count);
+			if (isset($by_role[$role]))
+			{
+				$by_role[$role][$kind + 1] += $count;
+			}
+		}
+		ksort($rounds);
+	}
+
+	// how long the games were: the ones under 15 minutes or over five and a half hours were not timed right
+	$durations = array();
+	list($average, $shortest, $longest) = Db::record(get_label('game'),
+		'SELECT AVG(g.end_time - g.start_time), MIN(g.end_time - g.start_time), MAX(g.end_time - g.start_time)' . $finished .
+			' AND g.end_time > g.start_time + 900 AND g.end_time < g.start_time + 20000',
+		$condition);
+	if (!is_null($average))
+	{
+		$query = new DbQuery('SELECT LEAST(FLOOR((g.end_time - g.start_time) / 600), 15), count(*)' . $finished .
+			' AND g.end_time > g.start_time + 900 AND g.end_time < g.start_time + 20000', $condition);
+		$query->add(' GROUP BY 1');
+		while ($row = $query->next())
+		{
+			$durations[(int)$row[0]] = (int)$row[1];
+		}
+	}
+
+	echo '<div class="ps">';
+
+	echo '<section class="ps-hero">';
+	echo '<div class="ps-total"><b><a href="' . $games_url . '">' . number_format($games) . '</a></b><span>' . get_label('Games played') . '</span></div>';
+	echo '<div class="ps-win">';
+	ps_ring(ps_percent($town, $games), ps_format_percent(ps_percent($town, $games)), get_label('Town wins') . ': ' . number_format($town));
+	echo '</div>';
+	echo '<div class="ps-tiles">';
+	ps_tile(number_format($mafia), get_label('Mafia wins'), ps_format_percent(ps_percent($mafia, $games)));
+	if ($tie > 0)
+	{
+		ps_tile(number_format($tie), get_label('Ties'), ps_format_percent(ps_percent($tie, $games)));
+	}
+	ps_tile(number_format($people), get_label('People played'));
+	ps_tile(number_format($referees), get_label('Referees'));
+	if ($warning_games > 0)
+	{
+		$sub = get_label('per game');
+		if ($warning_games < $games)
+		{
+			$sub .= '<br>' . get_label('counting only the games where they were entered: [0]', number_format($warning_games));
+		}
+		ps_tile(number_format($warns / $warning_games, 2), get_label('Warnings'), $sub);
+	}
+	echo '</div>';
+	echo '</section>';
+
+	echo '<div class="ps-grid">';
+
+	if ($surviving_games > 0)
+	{
+		ps_card_begin(get_label('How the game ended, by role'), $surviving_games, $games);
+		$rows = array(
+			array(get_label('Civilians'), $by_role[ROLE_CIVILIAN]),
+			array(get_label('Sheriffs'), $by_role[ROLE_SHERIFF]),
+			array(get_label('Mafiosies'), $by_role[ROLE_MAFIA]),
+			array(get_label('Dons'), $by_role[ROLE_DON]));
+		ps_stack_rows(NULL, array(
+			array('ps-c-surv', get_label('Survived to the end')),
+			array('ps-c-day', get_label('Killed in day')),
+			array('ps-c-night', get_label('Killed in night')),
+			array('ps-c-out', get_label('Other'))), $rows);
+		ps_card_end();
+
+		ps_card_begin(get_label('When players left the game, by rounds'), $surviving_games, $games);
+		ps_rounds(NULL, $rounds);
+		ps_card_end();
+	}
+
+	if ($death_games > 0)
+	{
+		ps_card_begin(get_label('First night'), $death_games, $games);
+		$killed = array_sum($first_killed);
+		ps_stack(get_label('Who was killed the first night'), array(
+			array('ps-c-civ', $first_killed[ROLE_CIVILIAN], get_label('Civilians')),
+			array('ps-c-sher', $first_killed[ROLE_SHERIFF], get_label('Sheriff')),
+			array('ps-c-maf', $first_killed[ROLE_MAFIA] + $first_killed[ROLE_DON], get_label('Mafiosies')),
+			array('ps-c-out', max(0, $death_games - $killed), get_label('Nobody'))));
+		if ($legacy_count > 0)
+		{
+			ps_legacy($guess3, $guess2, $guess1, $legacy_count);
+		}
+		echo '<div class="ps-block">';
+		ps_share(get_label('Sheriff found first night'), $sheriff_found_first_night, $don_check_games);
+		ps_share(get_label('Sheriff killed first night'), $first_killed[ROLE_SHERIFF], $death_games);
+		echo '</div>';
+		ps_card_end();
+	}
+
+	if (count($durations) > 0)
+	{
+		ps_card_begin(get_label('Game duration'));
+		$columns = array();
+		for ($i = min(array_keys($durations)); $i <= max(array_keys($durations)); ++$i)
+		{
+			$count = isset($durations[$i]) ? $durations[$i] : 0;
+			$label = $i < 15 ? (string)($i * 10) : ($i * 10) . '+';
+			$title = ($i < 15 ? get_label('[0]-[1] minutes', $i * 10, $i * 10 + 9) : get_label('[0] minutes and more', $i * 10)) . ': ' . number_format($count);
+			$columns[] = array($label, array(array('ps-c-night', $count, $title)));
+		}
+		ps_columns(get_label('How long the games were, minutes'), $columns);
+		echo '<div class="ps-block ps-tiles">';
+		ps_tile(format_time($average), get_label('Average game duration'));
+		ps_tile(format_time($shortest), get_label('Shortest game'));
+		ps_tile(format_time($longest), get_label('Longest game'));
+		echo '</div>';
+		ps_card_end();
+	}
+
+	echo '</div></div>';
+}
+
+?>

@@ -2,18 +2,116 @@
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/scoring.php';
+require_once __DIR__ . '/game.php';
 
 // Set to any date in the future to lock stats.
 define('LOCK_DATE', '2022-01-01');
 
 define("AVERAGE_PLAYER", -1);
 
+// Not every game has everything written down: a referee may leave out the voting, the warnings, the checks.
+// A number is counted only in the games where it was entered, and divided by how many of those there were -
+// a game without warnings entered is not a game without warnings.
+function stats_feature_sql($flags)
+{
+	return '(g.feature_flags & ' . $flags . ') = ' . $flags;
+}
+
+// Any of the two kinds of the legacy.
+function stats_legacy_sql()
+{
+	return '(g.feature_flags & ' . (GAME_FEATURE_FLAG_LEGACY | GAME_FEATURE_FLAG_SIMPLIFIED_LEGACY) . ') <> 0';
+}
+
+// Who died, when and how.
+define('STATS_DEATH_FLAGS', GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE);
+
+// The deaths of the whole game, not only of the first night. The games imported from iMafia and EMO are marked
+// as having the deaths entered, but only the first night is in them, so whoever else was killed there "survived".
+// A game can not end with nobody gone but the one killed the first night: when the deaths were all entered,
+// somebody else left it too.
+function stats_all_deaths_sql()
+{
+	return stats_feature_sql(STATS_DEATH_FLAGS) .
+		' AND g.id IN (SELECT p1.game_id FROM players p1 WHERE p1.kill_type <> ' . KILL_TYPE_SURVIVED .
+		' AND (p1.kill_type <> ' . KILL_TYPE_NIGHT . ' OR p1.kill_round <> 1))';
+}
+
+// What the scorings of the games give points for. A tournament whose scoring has nothing for the best player
+// gave no best player - the referees did not choose one, so showing that the player never was one says nothing.
+// The games of a tournament are scored by its scoring, the other games by the scoring of their event.
+// -1 when it is not known.
+function stats_scoring_matters($user_id, $condition)
+{
+	static $scorings = array();
+
+	$matters = 0;
+	$query = new DbQuery(
+		'SELECT DISTINCT IF(t.id IS NULL, e.scoring_id, t.scoring_id), IF(t.id IS NULL, e.scoring_version, t.scoring_version)' .
+		' FROM players p JOIN games g ON g.id = p.game_id JOIN events e ON e.id = g.event_id LEFT JOIN tournaments t ON t.id = g.tournament_id' .
+		' WHERE p.user_id = ?', $user_id, $condition);
+	while ($row = $query->next())
+	{
+		$key = $row[0] . '-' . $row[1];
+		if (!isset($scorings[$key]))
+		{
+			$scorings[$key] = -1;
+			$query1 = new DbQuery('SELECT scoring FROM scoring_versions WHERE scoring_id = ? AND version = ?', $row[0], $row[1]);
+			if ($row1 = $query1->next())
+			{
+				$scoring = json_decode($row1[0]);
+				if (is_object($scoring))
+				{
+					$scorings[$key] = 0;
+					foreach ($scoring as $section => $policies)
+					{
+						if (is_array($policies))
+						{
+							foreach ($policies as $policy)
+							{
+								if (isset($policy->matter))
+								{
+									$scorings[$key] |= (int)$policy->matter;
+								}
+								// and the matters in the formulas: matter(24) is the worst move, 1 << 24
+								foreach ($policy as $value)
+								{
+									if (is_string($value) && preg_match_all('/matter\(([^)]*)\)/', $value, $matches))
+									{
+										foreach ($matches[1] as $args)
+										{
+											foreach (explode(',', $args) as $bit)
+											{
+												$bit = (int)trim($bit);
+												if ($bit >= 0 && $bit < 31)
+												{
+													$scorings[$key] |= 1 << $bit;
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if ($scorings[$key] < 0)
+		{
+			return -1;
+		}
+		$matters |= $scorings[$key];
+	}
+	return $matters;
+}
+
 class Surviving
 {
 	public $round;
 	public $type;
 	public $count;
-	
+
 	function __construct($round, $type, $count)
 	{
 		$this->round = $round;
@@ -32,61 +130,100 @@ class PlayerStats
 	public $best_move;
 	public $worst_move;
 	public $bonus;
-	public $guess3maf;
-	public $guess2maf;
-	public $guess1maf;
-	public $killed_first_night;
-	
+
 	public $roles;
-	
+
+	// in the games with the voting entered
+	public $voting_games;
     public $voted_civil;
     public $voted_mafia;
     public $voted_sheriff;
     public $voted_by_mafia;
     public $voted_by_civil;
     public $voted_by_sheriff;
+
+	// in the games with the nominations entered
+	public $nominating_games;
     public $nominated_civil;
     public $nominated_mafia;
     public $nominated_sheriff;
     public $nominated_by_mafia;
     public $nominated_by_civil;
     public $nominated_by_sheriff;
-	
+
+	// in the games with the warnings entered
+	public $warning_games;
 	public $warnings;
+
+	// in the games with the mafia arrangement entered
+	public $arrangement_games;
 	public $arranged;
+
+	// in the games with the checks of the don, and of the sheriff, entered
+	public $don_check_games;
 	public $checked_by_don;
+	public $sheriff_found_first_night;
+	public $sheriff_check_games;
 	public $checked_by_sheriff;
-	
+
+	// in the games with the deaths entered
+	public $death_games;
+	// in the games with the deaths of the whole game entered, not only of the first night
+	public $surviving_games;
+	public $killed_first_night;
+	public $sheriff_killed_first_night;
 	public $surviving;
-	
+
+	// killed the first night in the games with the legacy entered, and how many mafiosi they guessed
+	public $legacy_games;
+	public $guess3maf;
+	public $guess2maf;
+	public $guess1maf;
+
 	// if $user_id <= 0: gives stats of an average player
 	function __construct($user_id, $roles, $condition = NULL)
 	{
 		$this->user_id = $user_id;
 		$this->roles = $roles;
-		
+
 		$this->games_played = 0;
 		$this->games_won = 0;
 		$this->rating = 0;
+		$this->best_player = 0;
+		$this->best_move = 0;
+		$this->worst_move = 0;
+		$this->bonus = 0;
+		$this->voting_games = 0;
 		$this->voted_civil = 0;
 		$this->voted_mafia = 0;
 		$this->voted_sheriff = 0;
 		$this->voted_by_mafia = 0;
 		$this->voted_by_civil = 0;
 		$this->voted_by_sheriff = 0;
+		$this->nominating_games = 0;
 		$this->nominated_civil = 0;
 		$this->nominated_mafia = 0;
 		$this->nominated_sheriff = 0;
 		$this->nominated_by_mafia = 0;
 		$this->nominated_by_civil = 0;
 		$this->nominated_by_sheriff = 0;
+		$this->warning_games = 0;
 		$this->warnings = 0;
+		$this->arrangement_games = 0;
 		$this->arranged = 0;
+		$this->don_check_games = 0;
 		$this->checked_by_don = 0;
-		$this->checked_by_sheriff = 0;
 		$this->sheriff_found_first_night = 0;
+		$this->sheriff_check_games = 0;
+		$this->checked_by_sheriff = 0;
+		$this->death_games = 0;
+		$this->surviving_games = 0;
+		$this->killed_first_night = 0;
 		$this->sheriff_killed_first_night = 0;
-		$this->bonus = 0;
+		$this->legacy_games = 0;
+		$this->guess3maf = 0;
+		$this->guess2maf = 0;
+		$this->guess1maf = 0;
 		$this->surviving = array();
 
 		if ($condition == NULL)
@@ -99,7 +236,7 @@ class PlayerStats
 		}
 		$condition->add(get_roles_condition($roles));
 
-		$count = 1; 
+		$count = 1;
 		if ($user_id > 0)
 		{
 			$condition->add(' AND p.user_id = ?', $user_id);
@@ -112,63 +249,67 @@ class PlayerStats
 				$count = 1;
 			}
 		}
-		
+
+		$voting = stats_feature_sql(GAME_FEATURE_FLAG_VOTING);
+		$nominating = stats_feature_sql(GAME_FEATURE_FLAG_NOMINATING);
+		$warnings = stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS);
+		$arrangement = stats_feature_sql(GAME_FEATURE_FLAG_ARRANGEMENT);
+		$don_checks = stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS);
+		$sheriff_checks = stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS);
+		$death = stats_feature_sql(STATS_DEATH_FLAGS);
+		$all_deaths = stats_all_deaths_sql();
+		$first_night = $death . ' AND (p.flags & ' . SCORING_FLAG_KILLED_FIRST_NIGHT . ') <> 0';
+		$legacy = $first_night . ' AND ' . stats_legacy_sql();
+
 		$query = new DbQuery(
-			'SELECT count(*), SUM(p.won), SUM(p.rating_earned), ' .
-				'SUM(p.voted_civil), SUM(p.voted_mafia), SUM(p.voted_sheriff), ' .
-				'SUM(p.voted_by_civil), SUM(p.voted_by_mafia), SUM(p.voted_by_sheriff), ' .
-				'SUM(p.nominated_civil), SUM(p.nominated_mafia), SUM(p.nominated_sheriff), ' .
-				'SUM(p.nominated_by_civil), SUM(p.nominated_by_mafia), SUM(p.nominated_by_sheriff), ' .
-				'SUM(p.warns), SUM(IF(p.was_arranged >= 0, 1, 0)), ' .
-				'SUM(IF(p.checked_by_don >= 0, 1, 0)), SUM(IF(p.checked_by_sheriff >= 0, 1, 0)), ' .
+			'SELECT count(*), SUM(p.won), SUM(p.rating_earned), SUM(p.extra_points), ' .
 				'SUM(IF((p.flags & ' . SCORING_FLAG_BEST_PLAYER . ') <> 0, 1, 0)), ' .
 				'SUM(IF((p.flags & ' . SCORING_FLAG_BEST_MOVE . ') <> 0, 1, 0)), ' .
 				'SUM(IF((p.flags & ' . SCORING_FLAG_WORST_MOVE . ') <> 0, 1, 0)), ' .
-				'SUM(IF((p.flags & ' . SCORING_FLAG_FIRST_LEGACY_3 . ') <> 0, 1, 0)), ' .
-				'SUM(IF((p.flags & ' . SCORING_FLAG_FIRST_LEGACY_2 . ') <> 0, 1, 0)), ' .
-				'SUM(IF((p.flags & ' . SCORING_FLAG_FIRST_LEGACY_1 . ') <> 0, 1, 0)), ' .
-				'SUM(IF((p.flags & ' . SCORING_FLAG_KILLED_FIRST_NIGHT . ') <> 0, 1, 0)), ' .
-				'SUM(IF((p.flags & ' . SCORING_FLAG_SHERIFF_FOUND_FIRST_NIGHT . ') <> 0, 1, 0)), ' .
-				'SUM(IF((p.flags & ' . SCORING_FLAG_SHERIFF_KILLED_FIRST_NIGHT . ') <> 0, 1, 0)), ' .
-				'SUM(p.extra_points) ' .
+				'SUM(IF(' . $voting . ', 1, 0)), ' .
+				'SUM(IF(' . $voting . ', p.voted_civil, 0)), SUM(IF(' . $voting . ', p.voted_mafia, 0)), SUM(IF(' . $voting . ', p.voted_sheriff, 0)), ' .
+				'SUM(IF(' . $voting . ', p.voted_by_civil, 0)), SUM(IF(' . $voting . ', p.voted_by_mafia, 0)), SUM(IF(' . $voting . ', p.voted_by_sheriff, 0)), ' .
+				'SUM(IF(' . $nominating . ', 1, 0)), ' .
+				'SUM(IF(' . $nominating . ', p.nominated_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_sheriff, 0)), ' .
+				'SUM(IF(' . $nominating . ', p.nominated_by_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_by_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_by_sheriff, 0)), ' .
+				'SUM(IF(' . $warnings . ', 1, 0)), SUM(IF(' . $warnings . ', p.warns, 0)), ' .
+				'SUM(IF(' . $arrangement . ', 1, 0)), SUM(IF(' . $arrangement . ' AND p.was_arranged >= 0, 1, 0)), ' .
+				'SUM(IF(' . $don_checks . ', 1, 0)), SUM(IF(' . $don_checks . ' AND p.checked_by_don >= 0, 1, 0)), ' .
+				'SUM(IF(' . $don_checks . ' AND (p.flags & ' . SCORING_FLAG_SHERIFF_FOUND_FIRST_NIGHT . ') <> 0, 1, 0)), ' .
+				'SUM(IF(' . $sheriff_checks . ', 1, 0)), SUM(IF(' . $sheriff_checks . ' AND p.checked_by_sheriff >= 0, 1, 0)), ' .
+				'SUM(IF(' . $death . ', 1, 0)), SUM(IF(' . $all_deaths . ', 1, 0)), SUM(IF(' . $first_night . ', 1, 0)), ' .
+				'SUM(IF(' . $death . ' AND (p.flags & ' . SCORING_FLAG_SHERIFF_KILLED_FIRST_NIGHT . ') <> 0, 1, 0)), ' .
+				'SUM(IF(' . $legacy . ', 1, 0)), ' .
+				'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_3 . ') <> 0, 1, 0)), ' .
+				'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_2 . ') <> 0, 1, 0)), ' .
+				'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_1 . ') <> 0, 1, 0)) ' .
 				'FROM players p JOIN games g ON g.id = p.game_id WHERE TRUE',
 			$condition);
-		
+
 		$row = $query->record(get_label('player'));
 		$this->games_played = $row[0] / $count;
 		if ($this->games_played > 0)
 		{
-			$this->games_won = $row[1] / $count;
-			$this->rating = $row[2] / $count;
-			$this->voted_civil = $row[3] / $count;
-			$this->voted_mafia = $row[4] / $count;
-			$this->voted_sheriff = $row[5] / $count;
-			$this->voted_by_civil = $row[6] / $count;
-			$this->voted_by_mafia = $row[7] / $count;
-			$this->voted_by_sheriff = $row[8] / $count;
-			$this->nominated_civil = $row[9] / $count;
-			$this->nominated_mafia = $row[10] / $count;
-			$this->nominated_sheriff = $row[11] / $count;
-			$this->nominated_by_civil = $row[12] / $count;
-			$this->nominated_by_mafia = $row[13] / $count;
-			$this->nominated_by_sheriff = $row[14] / $count;
-			$this->warnings = $row[15] / $count;
-			$this->arranged = $row[16] / $count;
-			$this->checked_by_don = $row[17] / $count;
-			$this->checked_by_sheriff = $row[18] / $count;
-			$this->best_player = $row[19] / $count;
-			$this->best_move = $row[20] / $count;
-			$this->worst_move = $row[21] / $count;
-			$this->guess3maf = $row[22] / $count;
-			$this->guess2maf = $row[23] / $count;
-			$this->guess1maf = $row[24] / $count;
-			$this->killed_first_night = $row[25] / $count;
-			$this->sheriff_found_first_night = $row[26] / $count;
-			$this->sheriff_killed_first_night = $row[27] / $count;
-			$this->bonus = $row[28] / $count;
+			list (, $this->games_won, $this->rating, $this->bonus,
+				$this->best_player, $this->best_move, $this->worst_move,
+				$this->voting_games, $this->voted_civil, $this->voted_mafia, $this->voted_sheriff, $this->voted_by_civil, $this->voted_by_mafia, $this->voted_by_sheriff,
+				$this->nominating_games, $this->nominated_civil, $this->nominated_mafia, $this->nominated_sheriff, $this->nominated_by_civil, $this->nominated_by_mafia, $this->nominated_by_sheriff,
+				$this->warning_games, $this->warnings,
+				$this->arrangement_games, $this->arranged,
+				$this->don_check_games, $this->checked_by_don, $this->sheriff_found_first_night,
+				$this->sheriff_check_games, $this->checked_by_sheriff,
+				$this->death_games, $this->surviving_games, $this->killed_first_night, $this->sheriff_killed_first_night,
+				$this->legacy_games, $this->guess3maf, $this->guess2maf, $this->guess1maf) = $row;
+			foreach (get_object_vars($this) as $name => $value)
+			{
+				if ($name != 'user_id' && $name != 'roles' && $name != 'games_played' && $name != 'surviving')
+				{
+					$this->$name = $value / $count;
+				}
+			}
 		}
-		
-		$query = new DbQuery('SELECT p.kill_round, p.kill_type, count(*) FROM players p JOIN games g ON g.id = p.game_id WHERE TRUE', $condition);
+
+		$query = new DbQuery('SELECT p.kill_round, p.kill_type, count(*) FROM players p JOIN games g ON g.id = p.game_id WHERE ' . $all_deaths, $condition);
 		$query->add(' GROUP BY p.kill_type, p.kill_round ORDER BY p.kill_round, p.kill_type');
 		while ($row = $query->next())
 		{
@@ -177,14 +318,15 @@ class PlayerStats
 	}
 }
 
+// in the games with the sheriff's checks entered
 class SheriffStats
 {
     public $user_id;
 	public $games_played;
-	
+
     public $civil_found;
     public $mafia_found;
-	
+
 	// if $user_id <= 0: gives stats of an average player
 	function __construct($user_id, $condition = NULL)
 	{
@@ -193,37 +335,40 @@ class SheriffStats
 		$this->mafia_found = 0;
 
 		$this->user_id = $user_id;
-		
-		$count = 1; 
+
+		if ($condition == NULL)
+		{
+			$condition = new SQL();
+		}
+		else
+		{
+			$condition = clone $condition;
+		}
+		$condition->add(' AND ' . stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS));
+
+		$count = 1;
 		if ($user_id > 0)
 		{
-			if ($condition == NULL)
-			{
-				$condition = new SQL();
-			}
-			else
-			{
-				$condition = clone $condition;
-			}
 			$condition->add(' AND p.user_id = ?', $user_id);
 		}
 		else
 		{
-			list ($count) = Db::record(get_label('player'), 
-				'SELECT count(DISTINCT user_id)' .
+			list ($count) = Db::record(get_label('player'),
+				'SELECT count(DISTINCT s.user_id)' .
 					' FROM sheriffs s ' .
-					' JOIN players p ON p.game_id = s.game_id AND p.user_id = s.user_id' . 
-					' JOIN games g ON g.id = s.game_id', $condition);
+					' JOIN players p ON p.game_id = s.game_id AND p.user_id = s.user_id' .
+					' JOIN games g ON g.id = s.game_id' .
+					' WHERE TRUE', $condition);
 			if ($count <= 0)
 			{
 				$count = 1;
 			}
 		}
-		
+
 		$row = Db::record(get_label('player'),
-			'SELECT count(*), SUM(s.civil_found), SUM(s.mafia_found)' . 
+			'SELECT count(*), SUM(s.civil_found), SUM(s.mafia_found)' .
 				' FROM sheriffs s ' .
-				' JOIN players p ON p.game_id = s.game_id AND p.user_id = s.user_id' . 
+				' JOIN players p ON p.game_id = s.game_id AND p.user_id = s.user_id' .
 				' JOIN games g ON g.id = s.game_id' .
 				' WHERE TRUE', $condition);
 		$this->games_played = $row[0] / $count;
@@ -235,13 +380,14 @@ class SheriffStats
 	}
 }
 
+// in the games with the shooting entered
 class MafiaStats
 {
     public $user_id;
 	public $games_played;
-	
+
 	public $role;
-	
+
     public $shots1_ok;
     public $shots1_miss;
     public $shots2_ok;        // 2 mafia players are alive: successful shots
@@ -253,26 +399,26 @@ class MafiaStats
     public $shots3_blank;     // 3 mafia players are alive: this player didn't shoot
     public $shots3_fail;      // 3 mafia players are alive: missed because of this player (others shoot the same person)
     public $shots3_rearrange; // 3 mafia players are alive: killed a player who was not arranged
-	
+
 	// if $user_id <= 0: gives stats of an average player
 	function __construct($user_id, $role, $condition = NULL)
 	{
 		$this->user_id = $user_id;
 		$this->role = $role;
-		
+
 		$this->games_played = 0;
 		$this->shots1_ok = 0;
 		$this->shots1_miss = 0;
-		$this->shots2_ok = 0;       
-		$this->shots2_miss = 0;     
-		$this->shots2_blank = 0;    
+		$this->shots2_ok = 0;
+		$this->shots2_miss = 0;
+		$this->shots2_blank = 0;
 		$this->shots2_rearrange = 0;
-		$this->shots3_ok = 0;       
-		$this->shots3_miss = 0;     
-		$this->shots3_blank = 0;    
-		$this->shots3_fail = 0;     
+		$this->shots3_ok = 0;
+		$this->shots3_miss = 0;
+		$this->shots3_blank = 0;
+		$this->shots3_fail = 0;
 		$this->shots3_rearrange = 0;
-		
+
 		if ($condition == NULL)
 		{
 			$condition = new SQL();
@@ -281,7 +427,8 @@ class MafiaStats
 		{
 			$condition = clone $condition;
 		}
-		
+		$condition->add(' AND ' . stats_feature_sql(GAME_FEATURE_FLAG_SHOOTING));
+
 		if ($role == POINTS_MAFIA)
 		{
 			$condition->add(' AND m.is_don = false');
@@ -290,8 +437,8 @@ class MafiaStats
 		{
 			$condition->add(' AND m.is_don = true');
 		}
-		
-		$count = 1; 
+
+		$count = 1;
 		if ($user_id > 0)
 		{
 			$condition->add(' AND m.user_id = ?', $user_id);
@@ -299,9 +446,9 @@ class MafiaStats
 		else
 		{
 			list ($count) = Db::record(get_label('player'),
-				'SELECT count(DISTINCT m.user_id)' . 
+				'SELECT count(DISTINCT m.user_id)' .
 					' FROM mafiosos m' .
-					' JOIN players p ON p.game_id = m.game_id AND p.user_id = m.user_id' . 
+					' JOIN players p ON p.game_id = m.game_id AND p.user_id = m.user_id' .
 					' JOIN games g ON g.id = m.game_id' .
 					' WHERE TRUE', $condition);
 			if ($count <= 0)
@@ -309,14 +456,14 @@ class MafiaStats
 				$count = 1;
 			}
 		}
-		
+
 		$query = new DbQuery(
 			'SELECT count(*), ' .
 				'SUM(m.shots1_ok), SUM(m.shots1_miss), ' .
 				'SUM(m.shots2_ok), SUM(m.shots2_miss), SUM(m.shots2_blank), SUM(m.shots2_rearrange), ' .
 				'SUM(m.shots3_ok), SUM(m.shots3_miss), SUM(m.shots3_blank), SUM(m.shots3_fail), SUM(m.shots3_rearrange)' .
 					' FROM mafiosos m' .
-					' JOIN players p ON p.game_id = m.game_id AND p.user_id = m.user_id' . 
+					' JOIN players p ON p.game_id = m.game_id AND p.user_id = m.user_id' .
 					' JOIN games g ON g.id = m.game_id' .
 					' WHERE TRUE', $condition);
 		$row = $query->record(get_label('player'));
@@ -341,19 +488,24 @@ class MafiaStats
 class DonStats
 {
     public $user_id;
-	public $games_played;
-	
+
+	// in the games with the don's checks entered
+	public $found_games;
     public $sheriff_found;
+
+	// in the games with the mafia arrangement entered
+	public $arranged_games;
     public $sheriff_arranged;
-	
+
 	// if $user_id <= 0: gives stats of an average player
 	function __construct($user_id, $condition = NULL)
 	{
 		$this->user_id = $user_id;
-		$this->games_played = 0;
+		$this->found_games = 0;
 		$this->sheriff_found = 0;
+		$this->arranged_games = 0;
 		$this->sheriff_arranged = 0;
-		
+
 		if ($condition == NULL)
 		{
 			$condition = new SQL();
@@ -362,18 +514,18 @@ class DonStats
 		{
 			$condition = clone $condition;
 		}
-		
-		$count = 1; 
+
+		$count = 1;
 		if ($user_id > 0)
 		{
 			$condition->add(' AND p.user_id = ?', $user_id);
 		}
 		else
 		{
-			list($count) = Db::record(
-				'SELECT count(DISTINCT duser_id)' . 
+			list($count) = Db::record(get_label('player'),
+				'SELECT count(DISTINCT d.user_id)' .
 				' FROM dons d' .
-				' JOIN players p ON p.game_id = d.game_id AND p.user_id = d.user_id' . 
+				' JOIN players p ON p.game_id = d.game_id AND p.user_id = d.user_id' .
 				' JOIN games g ON g.id = d.game_id' .
 				' WHERE TRUE', $condition);
 			if ($count <= 0)
@@ -381,16 +533,20 @@ class DonStats
 				$count = 1;
 			}
 		}
-		
+
+		$checks = stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS);
+		$arrangement = stats_feature_sql(GAME_FEATURE_FLAG_ARRANGEMENT);
 		$row = Db::record(get_label('player'),
-			'SELECT count(*), SUM(IF(d.sheriff_found >= 0, 1, 0)), SUM(IF(d.sheriff_arranged >= 0, 1, 0))' . 
+			'SELECT SUM(IF(' . $checks . ', 1, 0)), SUM(IF(' . $checks . ' AND d.sheriff_found >= 0, 1, 0)),' .
+				' SUM(IF(' . $arrangement . ', 1, 0)), SUM(IF(' . $arrangement . ' AND d.sheriff_arranged >= 0, 1, 0))' .
 				' FROM dons d' .
-				' JOIN players p ON p.game_id = d.game_id AND p.user_id = d.user_id' . 
+				' JOIN players p ON p.game_id = d.game_id AND p.user_id = d.user_id' .
 				' JOIN games g ON g.id = d.game_id' .
 				' WHERE TRUE', $condition);
-		$this->games_played = $row[0] / $count;
+		$this->found_games = $row[0] / $count;
 		$this->sheriff_found = $row[1] / $count;
-		$this->sheriff_arranged = $row[2] / $count;
+		$this->arranged_games = $row[2] / $count;
+		$this->sheriff_arranged = $row[3] / $count;
 	}
 }
 

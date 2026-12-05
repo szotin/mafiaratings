@@ -12,14 +12,14 @@ define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
 // Two players side by side: the first on the left, the second on the right, each with the role
 // their games are taken in. Three tabs:
-//   0 - how each of them plays, every game they played;
-//   1 - the games they played at one table, with whether each of them won;
-//   2 - how each of them played in those games.
+//   0 - how each of them played in the games they played at one table;
+//   1 - those games, with whether each of them won;
+//   2 - how each of them plays, every game they played.
 // The games at one table can be narrowed to those where the two played for one team or for the
 // opposite ones (the parameter "team").
-define('CMP_TAB_OVERALL', 0);
+define('CMP_TAB_TOGETHER', 0);
 define('CMP_TAB_GAMES', 1);
-define('CMP_TAB_TOGETHER', 2);
+define('CMP_TAB_OVERALL', 2);
 
 // Not every game has everything in it: a referee may not have entered the votings, the warnings or
 // who was killed when. A number is counted over the games that have what it is counted from - a game
@@ -265,10 +265,10 @@ class Page extends PageBase
 
 		$this->p1 = new CmpPlayer(max($id1, 0), isset($_REQUEST['role1']) ? (int)$_REQUEST['role1'] : POINTS_ALL);
 		$this->p2 = new CmpPlayer(max($id2, 0), isset($_REQUEST['role2']) ? (int)$_REQUEST['role2'] : POINTS_ALL);
-		$this->tab = isset($_REQUEST['tab']) ? (int)$_REQUEST['tab'] : CMP_TAB_OVERALL;
-		if ($this->tab < CMP_TAB_OVERALL || $this->tab > CMP_TAB_TOGETHER)
+		$this->tab = isset($_REQUEST['tab']) ? (int)$_REQUEST['tab'] : CMP_TAB_TOGETHER;
+		if ($this->tab < CMP_TAB_TOGETHER || $this->tab > CMP_TAB_OVERALL)
 		{
-			$this->tab = CMP_TAB_OVERALL;
+			$this->tab = CMP_TAB_TOGETHER;
 		}
 		$this->team = isset($_REQUEST['team']) ? (int)$_REQUEST['team'] : CMP_TEAM_ANY;
 		if ($this->team < CMP_TEAM_ANY || $this->team > CMP_TEAM_OPPOSITE)
@@ -394,9 +394,9 @@ class Page extends PageBase
 
 		echo '<nav class="tabs"><div class="tabs-inner">';
 		$tabs = array(
-			CMP_TAB_OVERALL => get_label('Overall comparison'),
+			CMP_TAB_TOGETHER => get_label('Comparison in games together'),
 			CMP_TAB_GAMES => get_label('Games together~tab'),
-			CMP_TAB_TOGETHER => get_label('Comparison in games together'));
+			CMP_TAB_OVERALL => get_label('Overall comparison'));
 		foreach ($tabs as $tab => $text)
 		{
 			echo '<a href="' . $this->url(array('tab' => $tab)) . '"' . ($tab == $this->tab ? ' aria-current="page"' : '') . '><span>' . $text . '</span></a>';
@@ -417,11 +417,11 @@ class Page extends PageBase
 			case CMP_TAB_GAMES:
 				$this->show_games();
 				break;
-			case CMP_TAB_TOGETHER:
-				$this->show_together();
+			case CMP_TAB_OVERALL:
+				$this->show_overall();
 				break;
 			default:
-				$this->show_overall();
+				$this->show_together();
 				break;
 		}
 	}

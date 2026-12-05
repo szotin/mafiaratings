@@ -2378,3 +2378,96 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .cmp-sugg-item b { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp-sugg-item small { color: var(--slate); }
 .cmp-sugg-item:hover b { color: var(--red); }
+
+/* =================================================================== the stats of a player
+   user_stats.php and the stats tab of tournament_player.php, event_player.php, series_player.php;
+   the stats of a set of games too - stats.php and the stats tab of a club, an event, a tournament and so on
+   (include/player_stats_view.php): a card for each part, the shares as bars split by whom they are
+   about - civilians red, mafia black, the sheriff gold. */
+.ps { display: grid; gap: 18px; margin: 8px 0 24px; }
+.ps-hero { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 18px 32px; padding: 22px 26px;
+  border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
+.ps-total { display: flex; flex-direction: column; align-items: center; }
+.ps-total b { font: 600 56px/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ps-total span { margin-top: 4px; font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .07em; color: var(--slate); }
+.ps-ring { --p: 0; --c: var(--red); position: relative; display: grid; place-content: center; text-align: center; width: 148px; height: 148px; border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--sky-deep) 0); }
+.ps-ring::before { content: ""; position: absolute; inset: 13px; border-radius: 50%; background: var(--paper); }
+.ps-ring > * { position: relative; }
+.ps-ring b { font: 600 34px/1 var(--font-display); color: var(--c); }
+.ps-ring small { margin-top: 5px; font-size: 13px; color: var(--slate); }
+.ps-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ps-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-soft); }
+.ps-tile b { font: 600 24px/1.1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ps-tile span { font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+.ps-tile small { font-size: 12.5px; color: var(--slate); }
+
+.ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.ps-card { padding: 18px 22px 20px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
+.ps-card.wide { grid-column: 1 / -1; }
+.ps-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 14px; }
+.ps-card h3 { margin: 0; font: 600 18px var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.ps-of { padding: 3px 10px; border-radius: 999px; background: var(--sky); font-size: 12.5px; color: var(--slate); cursor: help; }
+.ps-block + .ps-block, .ps-m + .ps-block, .ps-tiles + .ps-block { margin-top: 18px; }
+.ps-cap { margin-bottom: 7px; font: 500 13px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+
+/* a bar split in parts */
+.ps-stack { display: flex; gap: 2px; height: 30px; border-radius: 9px; overflow: hidden; background: var(--frost); }
+.ps-stack i { display: grid; place-items: center; min-width: 4px; overflow: hidden; font: 600 13px var(--font-display); font-style: normal; color: #fff; }
+.ps-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13.5px; color: var(--ink-soft); }
+.ps-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ps-legend i { flex: none; width: 11px; height: 11px; border-radius: 3px; }
+.ps-legend small { color: var(--slate); }
+
+/* bars split the same way one under another, what each is about at its left */
+.ps-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+.ps-rows-l { font-size: 14px; color: var(--ink-soft); }
+.ps-rows .ps-stack { height: 26px; }
+.ps-total a { color: inherit; text-decoration: none; }
+.ps-total a:hover { color: var(--red); }
+
+/* a line: what, a bar, how much */
+.ps-m { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) minmax(90px, 170px); align-items: center; gap: 4px 14px; padding: 9px 0; }
+.ps-m + .ps-m { border-top: 1px solid var(--rule-soft); }
+.ps-m-l { font-size: 14px; color: var(--ink-soft); }
+.ps-m-t { height: 12px; border-radius: 6px; background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-soft); overflow: hidden; }
+.ps-m-t i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--red), var(--red-hi)); }
+.ps-m-v { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.ps-m-v b { font: 600 19px/1.1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ps-m-v small { font-size: 12px; color: var(--slate); }
+
+/* whom a part is about */
+.ps .ps-c-civ { background: var(--red-hi); }
+.ps .ps-c-maf { background: #1B2433; }
+.ps .ps-c-sher { background: #E0A100; }
+.ps .ps-c-surv { background: var(--up); }
+.ps .ps-c-day { background: #E8892A; }
+.ps .ps-c-night { background: #2C4C86; }
+.ps .ps-c-out { background: var(--mist); }
+.ps .ps-c-g3 { background: #0E6B3F; }
+.ps .ps-c-g2 { background: #2E9E63; }
+.ps .ps-c-g1 { background: #8FD0AA; color: var(--ink); }
+.ps .ps-c-g0 { background: var(--rule-strong); color: var(--ink); }
+
+/* when they left the game: a column a round, split into the day, the night and the rest */
+.ps-cols { display: flex; gap: 6px; }
+.ps-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ps-col-area { width: 100%; height: 150px; padding-top: 18px; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; border-bottom: 1px solid var(--rule); }
+.ps-col-bar { position: relative; width: 100%; max-width: 38px; display: flex; flex-direction: column; gap: 1px; }
+.ps-col-bar b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; font: 600 12.5px var(--font-display); color: var(--ink-soft); white-space: nowrap; }
+.ps-col-bar i { display: block; min-height: 2px; }
+.ps-col-bar i:first-of-type { border-radius: 5px 5px 0 0; }
+.ps-col > span { font: 500 12.5px var(--font-display); color: var(--slate); }
+
+@media (max-width: 759px) {
+  .ps-grid { grid-template-columns: minmax(0, 1fr); }
+  .ps-hero { grid-template-columns: auto auto; justify-content: center; padding: 18px; }
+  .ps-hero .ps-tiles { grid-column: 1 / -1; }
+}
+@media (max-width: 479px) {
+  .ps-hero { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .ps-hero .ps-tiles { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-card { padding: 16px; }
+  .ps-m { grid-template-columns: minmax(0, 1fr) auto; }
+  .ps-m-t { grid-column: 1 / -1; grid-row: 2; }
+}
