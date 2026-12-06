@@ -5,6 +5,11 @@ require_once '../include/game.php';
 
 initiate_session();
 
+function show_check_line($id, $checked, $text)
+{
+	echo '<label class="check-line"><input type="checkbox" id="' . $id . '"' . ($checked ? ' checked' : '') . '><span>' . $text . '</span></label>';
+}
+
 try
 {
 	if ($_profile == NULL)
@@ -97,11 +102,16 @@ try
 	}
 	echo '</select></td></tr></table></td></tr>';
 	
+	// One checkbox to a line, its words wrapping under themselves rather than under the box -
+	// see label.check-line in site.css.
 	echo '<tr><td colspan="2">';
-	echo '<input type="checkbox" id="form-start-timer"' . (($flags & GAME_SETTINGS_START_TIMER) ? ' checked' : '') . '> ' . get_label('start timer automaticaly');
-	echo '<br><input type="checkbox" id="form-change-roles"' . (($flags & GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT) ? ' checked' : '') . '> ' . get_label('roles can be changed during arrangement');
-	echo '<br><input type="checkbox" id="form-no-blink"' . (($flags & GAME_SETTINGS_NO_BLINKING) ? ' checked' : '') . '> ' . get_label('timer is not blinking in the end');
-	echo '<br><input type="checkbox" id="form-rand-seating"' . (($flags & GAME_SETTINGS_RANDOMIZE_SEATING) ? ' checked' : '') . '> ' . get_label('ability to randomize seating before the game');
+	show_check_line('form-start-timer', ($flags & GAME_SETTINGS_START_TIMER) != 0, get_label('start timer automaticaly'));
+	show_check_line('form-change-roles', ($flags & GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT) != 0, get_label('roles can be changed during arrangement'));
+	show_check_line('form-no-blink', ($flags & GAME_SETTINGS_NO_BLINKING) != 0, get_label('timer is not blinking in the end'));
+	show_check_line('form-rand-seating', ($flags & GAME_SETTINGS_RANDOMIZE_SEATING) != 0, get_label('ability to randomize seating before the game'));
+	// Said the way it works rather than the way it is stored: checked is the old behaviour,
+	// which is the flag not being set. See GAME_SETTINGS_SINGLE_VOTE_DAY0.
+	show_check_line('form-votes-day0', ($flags & GAME_SETTINGS_SINGLE_VOTE_DAY0) == 0, get_label('in the voting of day 0, the first vote also marks the next four players'));
 	echo '</td></tr>';
 	
 	echo '</table>';
@@ -147,7 +157,9 @@ try
 			flags |= <?php echo GAME_SETTINGS_NO_BLINKING; ?>;
 		if ($("#form-rand-seating").attr('checked'))
 			flags |= <?php echo GAME_SETTINGS_RANDOMIZE_SEATING; ?>;
-		
+		if (!$("#form-votes-day0").attr('checked'))
+			flags |= <?php echo GAME_SETTINGS_SINGLE_VOTE_DAY0; ?>;
+
 		let request =
 		{
 			op: 'settings'

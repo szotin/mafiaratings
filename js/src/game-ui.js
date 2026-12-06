@@ -494,7 +494,7 @@ function _uiRender(resetTimer)
 						
 						if (vote == game.time.nominee)
 						{
-							$('#control' + i).html('<button class="day-vote" onclick="gameVote(' + i + ', 1)" checked>' + l('vote', i + 1, game.time.nominee) + '</button>');
+							$('#control' + i).html('<button class="day-vote" onclick="uiVote(' + i + ')" checked>' + l('vote', i + 1, game.time.nominee) + '</button>');
 						}
 						else
 						{
@@ -508,7 +508,7 @@ function _uiRender(resetTimer)
 							}
 							if (j == index)
 							{
-								$('#control' + i).html('<button class="day-vote" onclick="gameVote(' + i + ', 1)" ' + chState + '>' + l('vote', i + 1, game.time.nominee) + '</button>');
+								$('#control' + i).html('<button class="day-vote" onclick="uiVote(' + i + ')" ' + chState + '>' + l('vote', i + 1, game.time.nominee) + '</button>');
 							}
 						}
 					}
@@ -1131,7 +1131,7 @@ function _uiProceedKeyEvent(e)
 					return true;
 				case 'voting':
 					if (exists)
-						gameVote(index, 0);
+						uiVote(index);
 					return true;
 				case 'voting kill all':
 					if (exists)
@@ -1721,6 +1721,13 @@ function uiPause()
 	// in game.css.
 	dlg.custom('<p>' + l('PauseWhy') + '</p>', l('Pause'), 560, buttons, undefined, 'confirm').
 		closest('.ui-dialog').addClass('pause-dlg');
+}
+
+// A vote of the player at voter (0-9), by a click on it or by its key. Whether the first vote of
+// day 0 marks the four players after the voter too is the referee's setting.
+function uiVote(voter)
+{
+	gameVote(voter, (_settingsFlags & 32/*GAME_SETTINGS_SINGLE_VOTE_DAY0*/) == 0);
 }
 
 // Call this to change a player at num. Don't use gameSetPlayer.

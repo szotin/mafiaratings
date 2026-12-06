@@ -628,7 +628,12 @@ define('GAME_SETTINGS_START_TIMER', 0x2);
 define('GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT', 0x4);
 define('GAME_SETTINGS_NO_BLINKING', 0x8);
 define('GAME_SETTINGS_RANDOMIZE_SEATING', 0x10);
-define('GAME_SETTINGS_EDITABLE_MASK', 0x1e); // GAME_SETTINGS_START_TIMER | GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT | GAME_SETTINGS_NO_BLINKING | GAME_SETTINGS_RANDOMIZE_SEATING
+// In the voting of day 0, the first vote for a nominee is the voter's alone. Without it, the four
+// players after the voter are marked too, which is how it always worked - so it is the refusal
+// that is stored, and every referee who has never opened the settings keeps it. Some old rows had
+// this bit set from long before it meant anything - db/alter235.sql clears them.
+define('GAME_SETTINGS_SINGLE_VOTE_DAY0', 0x20);
+define('GAME_SETTINGS_EDITABLE_MASK', 0x3e); // GAME_SETTINGS_START_TIMER | GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT | GAME_SETTINGS_NO_BLINKING | GAME_SETTINGS_RANDOMIZE_SEATING | GAME_SETTINGS_SINGLE_VOTE_DAY0
 
 define('UPDATE_FLAG_EVENT', 1);
 define('UPDATE_FLAG_TOURNAMENT', 2);

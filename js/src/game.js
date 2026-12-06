@@ -1847,7 +1847,9 @@ function _gameVote(voter, type)
 }
 
 // voter is 0-9
-function gameVote(voter)
+// together - whether the first vote of day 0 marks the four players after the voter too. It is the
+// referee's choice - see GAME_SETTINGS_SINGLE_VOTE_DAY0 in include/constants.php.
+function gameVote(voter, together)
 {
 	if (game.time.time == 'voting' && isSet(game.time.nominee))
 	{
@@ -1855,7 +1857,7 @@ function gameVote(voter)
 		if (result != 0)
 		{
 			// For round 0 if all players are alive and nobody voted yet - next 4 players should also vote
-			if (result > 0 && game.time.round == 0)
+			if (together && result > 0 && game.time.round == 0)
 			{
 				let nobodyVoted = true;
 				for (let i = 0; i < 10; ++i)

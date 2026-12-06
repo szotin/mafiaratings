@@ -1523,6 +1523,10 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
   background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23516580' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
 .ui-dialog select[multiple], .site-look select[multiple] { padding-right: 10px !important; background-image: none !important; }
 .ui-dialog input[type=checkbox], .ui-dialog input[type=radio] { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--red); cursor: pointer; }
+/* a checkbox on a line of its own, whose words wrap under themselves rather than under the box -
+   form/game_settings.php; the box is lowered to stand by the first line of them */
+.ui-dialog label.check-line { display: flex; align-items: flex-start; margin: 3px 0; cursor: pointer; }
+.ui-dialog label.check-line input[type=checkbox] { flex: none; margin: 2px 8px 0 0; vertical-align: 0; }
 .ui-dialog input[type=file] { max-width: 100%; font: 400 13px var(--font); color: var(--slate); }
 .ui-dialog input[type=file]::file-selector-button, .site-look input[type=file]::file-selector-button { margin-right: 10px; height: 34px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--paper); color: var(--ink); font: 500 13.5px var(--font); cursor: pointer; }
 .ui-dialog input[disabled], .ui-dialog select[disabled], .ui-dialog textarea[disabled] { background-color: var(--frost) !important; color: var(--slate); cursor: not-allowed; }
