@@ -557,14 +557,14 @@ class EventPageBase extends PageBase
 			$this->tournament_id, $this->tournament_name, $this->tournament_flags,
 			$this->address_id, $this->address, $this->address_url, $this->timezone, $this->address_flags,
 			$this->notes, $this->langs, $this->flags, $this->rules_code, $this->scoring_id, $this->scoring_version, $this->scoring_options, 
-			$this->coming_odds, $this->city, $this->country, $this->round_num) =
+			$this->coming_odds, $this->city, $this->country, $this->round_num, $this->misc_json) =
 				Db::record(
 					get_label('event'), 
 					'SELECT ne.name, e.fee, e.currency_id, cu.pattern, c.id, nc.name, c.flags, c.web_site, e.start_time, e.duration,'.
 							' t.id, nt.name, t.flags,'.
 							' a.id, a.address, a.map_url, i.timezone, a.flags,'.
 							' e.notes, e.languages, e.flags, e.rules, e.scoring_id, e.scoring_version, e.scoring_options,'.
-							' u.coming_odds, ni.name, no.name, e.round FROM events e' .
+							' u.coming_odds, ni.name, no.name, e.round, e.misc FROM events e' .
 						' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 						' JOIN addresses a ON e.address_id = a.id' .
 						' JOIN clubs c ON e.club_id = c.id' .
@@ -580,6 +580,11 @@ class EventPageBase extends PageBase
 						' WHERE e.id = ?',
 					$user_id, $this->id);
 					
+		// An event that has a seating shows it on a page of its own, as a tournament does - see
+		// event_seating.php. The test is the one that page and the tournament's make.
+		$misc = is_null($this->misc_json) ? NULL : json_decode($this->misc_json);
+		$this->has_seating = !is_null($misc) && isset($misc->seating);
+
 		list ($this->broadcasts) = Db::record(get_label('event'), 'SELECT count(*) FROM event_broadcasts WHERE event_id = ?', $this->id);
 
 		// And it can be followed in words whether or not anybody is streaming it - see
@@ -640,6 +645,11 @@ class EventPageBase extends PageBase
 		if ($this->broadcasts > 0 || $this->text_broadcasts)
 		{
 			array_splice($menu, 2, 0, array(new MenuItem('event_broadcasts.php?id=' . $this->id, get_label('Broadcasts'), get_label('Event broadcasts.'))));
+		}
+		// Where the tournament has it: after the standings, ahead of the broadcasts and the games.
+		if ($this->has_seating)
+		{
+			array_splice($menu, 2, 0, array(new MenuItem('event_seating.php?id=' . $this->id, get_label('Seating'), get_label('Event seating.'))));
 		}
 		if ($this->is_manager || $this->is_referee)
 		{
