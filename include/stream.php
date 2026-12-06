@@ -386,7 +386,16 @@ function stream_request_lang()
 	}
 
 	$table_num = isset($_REQUEST['table_num']) ? max((int)$_REQUEST['table_num'], 1) : 1;
-	$settings = stream_settings($owner, $table_num);
+	// A tournament that is not there has no settings to read. The page that asked will find
+	// that out for itself and say so; the language is no reason to stop it before it can.
+	try
+	{
+		$settings = stream_settings($owner, $table_num);
+	}
+	catch (Exception $e)
+	{
+		return 0;
+	}
 	return (int)$settings->lang_resolved;
 }
 
@@ -436,7 +445,14 @@ function stream_owner($tournament_id, $event_id)
 	}
 	if ($event_id > 0)
 	{
-		list ($tournament_id) = Db::record(get_label('event'), 'SELECT tournament_id FROM events WHERE id = ?', $event_id);
+		// An event that is not there - deleted, or a mistyped address an OBS source has kept - is
+		// one of the things we cannot make sense of, not a reason to stop the page.
+		$query = new DbQuery('SELECT tournament_id FROM events WHERE id = ?', $event_id);
+		if (!($row = $query->next()))
+		{
+			return NULL;
+		}
+		list ($tournament_id) = $row;
 		return ((int)$tournament_id > 0) ? stream_tournament($tournament_id) : stream_event($event_id);
 	}
 	return NULL;

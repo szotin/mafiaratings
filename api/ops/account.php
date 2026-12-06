@@ -327,7 +327,7 @@ class ApiPage extends OpsApiPageBase
 			' WHERE n.name = ? AND u.email = ?', $name, $email);
 		if (!($row = $query->next()))
 		{
-			throw new Exc(get_label('Your login name and email do not match. You are using different email for this account.') . $sql);
+			throw new Exc(get_label('Your login name and email do not match. You are using different email for this account.'));
 		}
 		
 		list ($id) = $row;

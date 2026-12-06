@@ -33,17 +33,36 @@ $tournament_id = isset($_REQUEST['tournament_id']) ? (int)$_REQUEST['tournament_
 $event_id = isset($_REQUEST['event_id']) ? (int)$_REQUEST['event_id'] : 0;
 $table_num = isset($_REQUEST['table_num']) ? max((int)$_REQUEST['table_num'], 1) : 1;
 
+// An address that names a tournament or an event that is not there - deleted, or mistyped - is
+// answered with a page that says so, not with a fatal error.
+function tb_not_found($what)
+{
+	http_response_code(404);
+	$text = get_label('Unknown [0]', $what);
+	echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . $text . '</title></head><body><p>' . $text . '</p></body></html>';
+	exit;
+}
+
 // Whose table it is, for the title of the window. A round names its tournament, because that
 // is what somebody reading has come for.
 $title = '';
 if ($tournament_id > 0)
 {
-	list ($title) = Db::record(get_label('tournament'), 'SELECT n.name FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
+	$query = new DbQuery('SELECT n.name FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
+	if (!($row = $query->next()))
+	{
+		tb_not_found(get_label('tournament'));
+	}
+	list ($title) = $row;
 }
 else if ($event_id > 0)
 {
-	list ($title, $event_tournament_id) = Db::record(get_label('event'),
-		'SELECT ne.name, e.tournament_id FROM events e JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
+	$query = new DbQuery('SELECT ne.name, e.tournament_id FROM events e JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
+	if (!($row = $query->next()))
+	{
+		tb_not_found(get_label('event'));
+	}
+	list ($title, $event_tournament_id) = $row;
 	if (!is_null($event_tournament_id))
 	{
 		list ($tournament_name) = Db::record(get_label('tournament'),
