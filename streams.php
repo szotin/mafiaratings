@@ -45,6 +45,15 @@ class Page extends StreamsPageBase
 	private $spare;  // whether a tab is kept past them for a table nobody has counted yet
 	private $rounds; // the rounds whose broadcasts are set up at the bottom of a tab
 
+	// The site's look, and a name of this page's own beside it. Everything here is a setting
+	// read one line at a time rather than a sheet of figures read across, so the page is kept
+	// to a column narrow enough for the name of a setting and what it stands at to be taken in
+	// together - see .streams-page in site.css.
+	protected function content_class()
+	{
+		return 'site-look streams-page';
+	}
+
 	protected function prepare()
 	{
 		global $_lang;
@@ -181,25 +190,67 @@ class Page extends StreamsPageBase
 
 	// $group names a set of rows that stand or fall together - see toggle(), which can put
 	// one away when there is no longer anything for it to say. $level is how deep this row
-	// stands under the switches above it, which is said by setting it in - see stream-lvl1
-	// in common.css.
+	// stands under the switches above it, which is said by setting the name in - see
+	// table.stream-settings in site.css.
 	private function show_setting($name, $content, $group = NULL, $level = 0)
 	{
-		echo '<tr' . (is_null($group) ? '' : ' class="' . $group . '"') . '>' .
-			'<td class="dark" align="right">' . $name . ':</td>' .
-			'<td' . ($level > 0 ? ' class="stream-lvl' . $level . '"' : '') . '>' . $content . '</td></tr>';
+		$this->show_row($name, $content, $group, $level, false);
 	}
 
 	// A switch that stands over the rows under it and puts them away when it is off. It is
 	// written as an ordinary row so that the two columns go on lining up, and its name is set
-	// in bold, which is the second thing - after where its switch stands - saying that the
-	// rows below belong to it.
+	// in bold, which is the second thing - after how far the rows under it are set in - saying
+	// that they belong to it.
 	private function show_group($name, $content, $group = NULL, $level = 0)
 	{
-		echo '<tr' . (is_null($group) ? '' : ' class="' . $group . '"') . '>' .
-			'<td class="dark stream-group" align="right"><b>' . $name . '</b>:</td>' .
-			'<td class="stream-group' . ($level > 0 ? ' stream-lvl' . $level : '') . '">' .
-			$content . '</td></tr>';
+		$this->show_row($name, $content, $group, $level, true);
+	}
+
+	// A sentence rather than something to set: what a part of the page would say if it could
+	// be set up and cannot be yet. It stands in the settings table all the same, so that the
+	// section reads as it does when there is something to set, but it is text and is laid out
+	// as text - against the left, where a line of it is read from, and not against the right
+	// edge where the switches stand.
+	private function show_note($name, $text, $group = NULL, $level = 0)
+	{
+		$this->show_row($name, $text, $group, $level, false, true);
+	}
+
+	// One row of a section: what it is at the left edge of the row, what it stands at against
+	// the right. Everything saying how the row is read goes on the row rather than on one of
+	// its cells - both cells answer to it, the name being set in by the level and the line over
+	// a group drawn across the whole width - and the script that puts a group away looks for
+	// rows, so it finds them there as it always did.
+	private function show_row($name, $content, $group, $level, $is_group, $is_note = false)
+	{
+		$classes = 'stream-row';
+		if (!is_null($group))
+		{
+			$classes .= ' ' . $group;
+		}
+		if ($level > 0)
+		{
+			$classes .= ' stream-lvl' . $level;
+		}
+		if ($is_group)
+		{
+			$classes .= ' stream-group';
+		}
+		echo '<tr class="' . $classes . '">';
+		$value = '<td class="stream-value' . ($is_note ? ' stream-note' : '') . '"';
+		if ($name === '')
+		{
+			// Nothing to name it: it is said about the rows around it rather than being one of
+			// them, so it is given the width of both columns instead of standing in the column
+			// the switches stand in.
+			echo $value . ' colspan="2">' . $content . '</td>';
+		}
+		else
+		{
+			echo '<td class="stream-name">' . ($is_group ? '<b>' . $name . '</b>' : $name) . '</td>' .
+				$value . '>' . $content . '</td>';
+		}
+		echo '</tr>';
 	}
 
 	// A yes or no that takes effect the moment it is touched. On the tab of all the tables it
@@ -234,13 +285,16 @@ class Page extends StreamsPageBase
 	}
 
 	// The address of a browser source, ready to be taken to OBS: in a box that can be read and
-	// selected, with the copy button stuck to the end of it, and the size the source wants.
+	// selected, with the copy button stuck to the end of it.
+	//
+	// The size the source wants goes beside the name rather than after the address. It says
+	// what the source is, not what to do with it, and left at the end of the line it was the
+	// one thing in the row that neither began at the left edge nor ended at the right.
 	private function show_url($name, $id, $url, $size)
 	{
-		$this->show_setting($name,
+		$this->show_setting($name . ' <span class="stream-size">' . $size . '</span>',
 			'<span class="stream-url"><input id="' . $id . '" type="text" readonly value="' . htmlspecialchars($url) . '">' .
-			'<button title="' . get_label('Copy') . '" onclick="copyUrl(\'' . $id . '\')"><img src="images/copy.png"></button></span> ' .
-			$size);
+			'<button title="' . get_label('Copy') . '" onclick="copyUrl(\'' . $id . '\')"><img src="images/copy.png"></button></span>');
 	}
 
 	// Whether a round has anything to do with the table whose tab is open. A seating says how
@@ -349,7 +403,7 @@ class Page extends StreamsPageBase
 
 			if ($stored->control_level >= 0 && $stored->control_level < STREAM_CONTROL_ADVANCED)
 			{
-				$this->show_setting('', '<b>' . get_label('The browser source is not allowed to change scenes. Set Page permissions to Advanced in its properties in OBS Studio.') . '</b>');
+				$this->show_note('', '<b>' . get_label('The browser source is not allowed to change scenes. Set Page permissions to Advanced in its properties in OBS Studio.') . '</b>');
 			}
 		}
 
@@ -507,7 +561,7 @@ class Page extends StreamsPageBase
 			// What is under it stands in a table of its own rather than in more rows of the one
 			// above, because it is put away as a whole and a row cannot be hidden by hiding
 			// something around it. The two line up all the same: the column the names stand in is
-			// given its width rather than measured - see table.stream-settings in common.css.
+			// given its width rather than measured - see table.stream-settings in site.css.
 			echo '<div id="scene-switching"' . ($obs_on ? '' : ' style="display: none"') . '>';
 			if (empty($stored->scenes))
 			{
@@ -523,11 +577,11 @@ class Page extends StreamsPageBase
 				$this->open_settings_table();
 				if ($stored->control_level >= 0 && $stored->control_level < STREAM_CONTROL_ADVANCED)
 				{
-					$this->show_setting(get_label('Automatic switching'), '<b>' . get_label('The browser source is not allowed to change scenes. Set Page permissions to Advanced in its properties in OBS Studio.') . '</b>');
+					$this->show_note(get_label('Automatic switching'), '<b>' . get_label('The browser source is not allowed to change scenes. Set Page permissions to Advanced in its properties in OBS Studio.') . '</b>');
 				}
 				else
 				{
-					$this->show_setting(get_label('Automatic switching'), get_label('The OBS Studio at this table has not said what scenes it has. A browser source of ours says it by itself, once its Page permissions are set to Advanced in its properties in OBS Studio - and a source that was already open when that was set has to be refreshed once. Until then there is nothing here to point a phase of the game at.'));
+					$this->show_note(get_label('Automatic switching'), get_label('The OBS Studio at this table has not said what scenes it has. A browser source of ours says it by itself, once its Page permissions are set to Advanced in its properties in OBS Studio - and a source that was already open when that was set has to be refreshed once. Until then there is nothing here to point a phase of the game at.'));
 				}
 				echo '</table>';
 			}
@@ -637,13 +691,17 @@ class Page extends StreamsPageBase
 
 		function renderSceneEvents()
 		{
-			let html = '<table class="bordered light" width="100%"><tr class="header">' +
+			let html = '<table class="bordered light" width="100%"><tr class="th">' +
 				'<td width="32"><button class="icon" onclick="addSceneEvent()"><img src="images/create.png"></button></td>' +
 				// The phase is as wide as it has to be and no wider; the scene takes the rest of
 				// the table, since a scene can be called anything at all.
 				'<td width="280"><?php echo get_label('When'); ?></td>' +
-				'<td><?php echo get_label('Scene'); ?><span style="float: right"><button onclick="autoSceneEvents()">' +
-				'<?php echo get_label('Assign scenes automatically'); ?></button></span></td></tr>';
+				// The name of the column and the button that fills it in, at the two ends of the
+				// same cell. Side by side rather than one floated past the other: the button is
+				// taller than the word, and floated it left the word riding at the top of the bar
+				// while everything else in the bar stood in the middle of it.
+				'<td><span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><?php echo get_label('Scene'); ?>' +
+				'<button onclick="autoSceneEvents()"><?php echo get_label('Assign scenes automatically'); ?></button></span></td></tr>';
 
 			for (let i = 0; i < sceneEvents.length; ++i)
 			{

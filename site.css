@@ -910,11 +910,32 @@ button.dropdown-btn .ic { width: 16px; height: 16px; }
 .seg a:hover, .site-look .seg a:hover { color: var(--ink); }
 .seg a[aria-current], .site-look .seg a[aria-current]:link, .site-look .seg a[aria-current]:visited { background: var(--night); color: #fff; }
 
-/* A filter, and any other switch that takes effect the moment it is touched, is drawn one way
-   everywhere: a round mark - empty when off, a tick on a dark ground when on. A filter with three answers
-   (all / only these / none of these, include/checkbox_filter.php) adds a cross for its third answer, on
-   the same dark ground: no colour tells the answers apart, the mark does. In a toolbar the mark and its words make a chip together, the words working as the
-   mark does. Underneath, an on/off one is still the checkbox with the class toggle it always was. */
+/* A setting that takes effect the moment it is touched is a switch, not a box: the knob slides
+   from one end of the track to the other, so which way the thing was just turned is plain without
+   reading the words beside it. A box, ticked or not, says a form is waiting to be sent, and none of
+   these settings is waiting for anything. Underneath, the switch is still the checkbox with the
+   class toggle it always was - the browser is told not to draw its own box, and the track and the
+   knob are drawn in its place - so nothing about how it is read or written changes. */
+input[type="checkbox"].toggle { appearance: none; -webkit-appearance: none; position: relative; flex: none; display: inline-block;
+  width: 36px; height: 20px; min-width: 0; margin: 0 2px; padding: 0; vertical-align: middle; border: 0; border-radius: 999px;
+  background: var(--rule); box-shadow: inset 0 0 0 1px var(--rule-strong); cursor: pointer; transition: background-color .14s; }
+input[type="checkbox"].toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--paper); box-shadow: 0 1px 2px rgba(11, 20, 34, .35); transition: left .14s; }
+input[type="checkbox"].toggle:checked { background: var(--slate); box-shadow: none; }
+input[type="checkbox"].toggle:checked::after { left: 19px; }
+/* Neither on nor off: on the tab of all the tables at once (streams.php) a setting the tables do
+   not agree about. A track has a middle, so the knob stands in it and says so by itself. */
+input[type="checkbox"].toggle:indeterminate { background: var(--rule-strong); box-shadow: none; }
+input[type="checkbox"].toggle:indeterminate::after { left: 11px; }
+input[type="checkbox"].toggle:hover { box-shadow: inset 0 0 0 1px var(--mist); }
+input[type="checkbox"].toggle:checked:hover { box-shadow: none; }
+input[type="checkbox"].toggle:focus-visible { outline: 2.5px solid var(--link); outline-offset: 2px; }
+
+/* A filter is drawn another way, because it has to match the filter with three answers (all /
+   only these / none of these, include/checkbox_filter.php) standing next to it, and three answers
+   do not fit on a track with two ends. So both are a round mark - empty, a tick on a dark ground,
+   a cross on the same ground - and no colour tells the answers apart, the mark does. In a toolbar
+   the mark and its words make a chip together, the words working as the mark does. */
 .fchips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fchips-label { font-size: 13.5px; color: var(--slate); margin-right: 2px; }
 .fchip, span.switch-item { display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0; padding: 0 14px 0 8px; border-radius: 999px; cursor: pointer; user-select: none;
@@ -924,14 +945,14 @@ span.switch-item > span.switch-text { padding: 0; }
 .fchip:has(input:checked) { background: var(--frost); box-shadow: inset 0 0 0 1px var(--ink-soft); color: var(--ink); }
 .fchip:has(input:focus-visible) { outline: 2.5px solid var(--link); outline-offset: 2px; }
 .fchip input[type="checkbox"].toggle:focus-visible { outline: 0; }
-input[type="checkbox"].toggle, span.tri-filter { appearance: none; -webkit-appearance: none; position: relative; flex: none; display: inline-grid; place-items: center;
+.fchip input[type="checkbox"].toggle, span.tri-filter { appearance: none; -webkit-appearance: none; position: relative; flex: none; display: inline-grid; place-items: center;
   width: 20px; height: 20px; min-width: 0; margin: 0 4px; padding: 0; vertical-align: middle; border: 0; border-radius: 50%;
   background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-strong); cursor: pointer; transition: background-color .12s; }
 .fchip input[type="checkbox"].toggle, span.switch-item span.tri-filter { margin: 0 !important; }
-input[type="checkbox"].toggle::after, span.tri-filter::after { content: ""; position: static; width: auto; height: auto; border-radius: 0; background: none;
+.fchip input[type="checkbox"].toggle::after, span.tri-filter::after { content: ""; position: static; width: auto; height: auto; border-radius: 0; background: none;
   font-size: 12px; font-weight: 700; line-height: 1; color: #fff; transition: none; }
-input[type="checkbox"].toggle:checked { background: var(--ink-soft); box-shadow: none; }
-input[type="checkbox"].toggle:checked::after { content: "\2713"; }
+.fchip input[type="checkbox"].toggle:checked { background: var(--ink-soft); box-shadow: none; }
+.fchip input[type="checkbox"].toggle:checked::after { content: "\2713"; }
 input[type="checkbox"].toggle:disabled { opacity: .4; cursor: default; }
 input[type="checkbox"].toggle:not(:first-child) { margin-left: 16px; }
 span.tri-filter i { display: none; }
@@ -1147,6 +1168,48 @@ a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 .site-look h3.stream-section { margin: 34px 0 14px; padding-top: 22px; border-top: 1px solid var(--rule); }
 .site-look h3.stream-section:first-child, .site-look p + h3.stream-section { margin-top: 18px; }
 .site-look p + h3.stream-section { border-top: 0; padding-top: 0; }
+/* the settings of a stream - streams.php - read as a column of settings rather than as a sheet
+   of data: the name of a setting at the left edge of its row, what it stands at against the
+   right, and the sheet no wider than the two of them need. Spread across the whole page it was
+   a narrow column of names, a column of identical switches beside them and eight hundred
+   pixels of nothing after that, which is what made the switches read as a pile. The width is
+   put on the whole tab rather than on the sheets, so that the headings over them, the rules
+   under the headings and the tables of broadcasts below all end where the sheets do. */
+.streams-page .tabcontent { max-width: 920px; }
+.site-look table.stream-settings col.stream-label { width: 320px; }
+.site-look table.stream-settings > tbody > tr > td { padding: 9px 16px; }
+.site-look table.stream-settings td.stream-name { text-align: left; }
+.site-look table.stream-settings td.stream-value { text-align: right; }
+/* a sentence is read from its left edge, wherever the switches stand */
+.site-look table.stream-settings td.stream-note { text-align: left; font-weight: 400; }
+/* what hangs under what: the rows a switch answers for are set in under it. The names carry it
+   now that they are the edge of the row - the switches are all held against the other one */
+.site-look table.stream-settings tr.stream-lvl1 > td.stream-name { padding-left: 38px; }
+.site-look table.stream-settings tr.stream-lvl2 > td.stream-name { padding-left: 62px; }
+/* and a switch with rows under it opens a group: a full line across the sheet and air over it */
+.site-look table.stream-settings tr.stream-group > td { padding-top: 17px; border-top: 1px solid var(--rule); }
+.site-look table.stream-settings > tbody > tr:first-child > td { border-top: 0; }
+/* the size a browser source wants to be, beside the name of its address */
+.site-look .stream-size { color: var(--mist); font-weight: 400; white-space: nowrap; }
+/* the address takes the room left in its row, all of it and no more: it is longer than any row
+   can be, so the widest box it can have is the one that shows the most of it */
+.site-look table.stream-settings span.stream-url { display: flex; max-width: 100%; }
+.site-look table.stream-settings span.stream-url input { width: auto; flex: 1; min-width: 0; }
+/* the screens between games wrap inside the sheet instead of scrolling sideways in it */
+.site-look .stream-screens { flex-wrap: wrap; overflow: visible; gap: 8px; justify-content: flex-end; }
+/* the name of a round over its broadcasts: the rule that gives every heading the same margins
+   took its room above away, and the rounds ran into the table of the round before */
+.site-look h4.stream-round { margin-top: 26px; }
+/* on a narrow screen the names give up their fixed column and take a share of the width
+   instead. A column measured in pixels does not shrink with the sheet, so what is set stood
+   off the right edge of it - and a name may wrap, while a switch or a list cannot */
+@media (max-width: 820px) {
+  .site-look table.stream-settings col.stream-label { width: 52%; }
+  .site-look table.stream-settings > tbody > tr > td { padding: 9px 10px; }
+  .site-look table.stream-settings tr.stream-lvl1 > td.stream-name { padding-left: 24px; }
+  .site-look table.stream-settings tr.stream-lvl2 > td.stream-name { padding-left: 40px; }
+  .site-look table.stream-settings td.stream-value :is(select, input) { max-width: 100%; }
+}
 .site-look p { line-height: 1.55; }
 
 /* bordered tables are the data sheets */
@@ -1442,6 +1505,13 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 .ui-dialog table.dialog_form .dark, .ui-dialog table.dialog_form .darker, .ui-dialog table.dialog_form .light, .ui-dialog table.dialog_form .lighter { background: transparent !important; }
 .ui-dialog table.bordered { border-collapse: separate; border-spacing: 0; border: 1px solid var(--rule) !important; border-radius: 10px; overflow: hidden; }
 .ui-dialog table.bordered td, .ui-dialog table.bordered th, .ui-dialog table.bordered tr { border: 0 !important; border-top: 1px solid var(--rule-soft) !important; padding: 6px 8px; }
+/* and where such a table names its columns, the dark bar the tables on a page wear. A dialog is
+   drawn outside .site-look, so the bar has to be said again here; said only for a row marked as
+   the header, so a table that has not marked one is left as it is */
+.ui-dialog table.bordered > tbody > tr.th > td, .ui-dialog table.bordered > tbody > tr.th > th {
+  background: var(--night); color: #C3D0E2; font-family: var(--font-display); font-size: 13px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .06em; border-top: 0 !important;
+}
 
 /* fields */
 .ui-dialog input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]):not([type=image]),

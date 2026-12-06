@@ -564,7 +564,7 @@ class Page extends TournamentPageBase
 		echo '<input type="checkbox" class="toggle" id="prep-long-term"' . ($this->long_term ? ' checked' : '') . ' onchange="longTermChanged(this.checked)"> ' . get_label('long term tournament. Like a seasonal club championship.');
 		if ($this->long_term)
 		{
-			echo '<div style="margin: 6px 0 0 28px;"><input type="checkbox" class="toggle" id="prep-single-game"' . (($this->flags & TOURNAMENT_FLAG_SINGLE_GAME) ? ' checked' : '') .
+			echo '<div style="margin: 6px 0 0 42px;"><input type="checkbox" class="toggle" id="prep-single-game"' . (($this->flags & TOURNAMENT_FLAG_SINGLE_GAME) ? ' checked' : '') .
 				' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_SINGLE_GAME . ', this.checked)"> ' . get_label('single games from non-tournament events can be assigned to the tournament.') . '</div>';
 		}
 		echo '</td></tr></table></p>';

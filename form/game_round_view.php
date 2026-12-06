@@ -238,20 +238,23 @@ try
 	}
 	
 	echo '<table class="bordered light" width="100%">';
-	echo '<tr class="header" align="center"><td colspan="2">';
+	// The same bar view_game.php draws over the same columns, and for the same reason: the old
+	// class="header" is a grey-green nothing draws any more, and the two columns the players
+	// stand in are headed by an empty cell rather than by no cell at all.
+	echo '<tr class="th" align="center"><td colspan="2"></td>';
 	if ($is_day)
 	{
-		echo '<td width="80"><b>' . get_label('Nominated') . '</b></td><td width="80"><b>' . get_label('Voted') . '</b></td>';
+		echo '<td width="80">' . get_label('Nominated') . '</td><td width="80">' . get_label('Voted') . '</td>';
 	}
 	else if ($round > 0)
 	{
-		echo '<td width="80"><b>' . get_label('Shot') . '</b></td><td width="80"><b>' . get_label('Checked') . '</b></td>';
+		echo '<td width="80">' . get_label('Shot') . '</td><td width="80">' . get_label('Checked') . '</td>';
 	}
 	else
 	{
-		echo '<td width="160"><b>' . get_label('Arranged') . '</b></td>';
+		echo '<td width="160">' . get_label('Arranged') . '</td>';
 	}
-	echo '<td width="100"><b>' . get_label('Warnings') . '</b></td><td width="100"><b>' . get_label('Killed') . '</b></td><td width="36"><b>' . get_label('Role') . '</b></td></tr>';
+	echo '<td width="100">' . get_label('Warnings') . '</td><td width="100">' . get_label('Killed') . '</td><td width="36">' . get_label('Role') . '</td></tr>';
 	for ($i = 1; $i <= 10; ++$i)
 	{
 		$player = $game->data->players[$i-1];
