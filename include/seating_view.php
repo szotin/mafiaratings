@@ -869,6 +869,13 @@ trait SeatingView
 		for ($i = 0; $i < count($this->tables); ++$i)
 		{
 			$round = array();
+			// A round the filters above have hidden whole is null - see hideGames(). PHP 7 counted
+			// it as nothing; PHP 8 stops the page on it.
+			if (is_null($this->tables[$i]))
+			{
+				$rounds[] = $round;
+				continue;
+			}
 			for ($j = 0; $j < count($this->tables[$i]); ++$j)
 			{
 				if (is_null($this->tables[$i][$j]))
@@ -901,9 +908,12 @@ trait SeatingView
 		$pl = array();
 		for ($i = 0; $i < count($this->tables); ++$i)
 		{
+			// Rounds and games the filters above have hidden are null - see hideGames().
 			$table = &$this->tables[$i];
+			if (is_null($table)) { continue; }
 			for ($j = 0; $j < count($table); ++$j)
 			{
+				if (is_null($table[$j])) { continue; }
 				for ($k = 0; $k < count($table[$j]) && $k < 10; ++$k)
 				{
 					$user_id = $table[$j][$k];
@@ -935,8 +945,10 @@ trait SeatingView
 		for ($i = 0; $i < count($this->tables); ++$i)
 		{
 			$table = &$this->tables[$i];
+			if (is_null($table)) { continue; }
 			for ($j = 0; $j < count($table); ++$j)
 			{
+				if (is_null($table[$j])) { continue; }
 				for ($k = 0; $k < count($table[$j]) && $k < 10; ++$k)
 				{
 					$user1_id = $table[$j][$k];
@@ -1065,9 +1077,12 @@ trait SeatingView
 		$pl = array();
 		for ($i = 0; $i < count($this->tables); ++$i)
 		{
+			// Rounds and games the filters above have hidden are null - see hideGames().
 			$table = &$this->tables[$i];
+			if (is_null($table)) { continue; }
 			for ($j = 0; $j < count($table); ++$j)
 			{
+				if (is_null($table[$j])) { continue; }
 				for ($k = 0; $k < count($table[$j]) && $k < 10; ++$k)
 				{
 					$user_id = $table[$j][$k];

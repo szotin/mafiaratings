@@ -57,7 +57,7 @@ try
 			break;
 	}
 	
-	echo '<tr><td width="100">' . get_label('Email type').':</td><td><select id="form-type" style="max-width:100%">';
+	echo '<tr><td width="160">' . get_label('Email type').':</td><td><select id="form-type" style="max-width:100%">';
 	show_option(EVENT_EMAIL_INVITE, $type, get_label('Invitation'));
 	show_option(EVENT_EMAIL_CANCEL, $type, get_label('Cancel event notification'));
 	show_option(EVENT_EMAIL_RESTORE, $type, get_label('Restore event notification'));
@@ -67,15 +67,15 @@ try
 	
 	echo '<tr><td>'.get_label('Sending time').':</td><td><input value="' . timespan_to_string(TIMESPAN_DAY * 3) . '" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-send-time" onkeyup="check()"> ' . get_label('before the event.') . '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Recipients') . ':</td><td>';
+	echo '<tr><td valign="top">' . get_label('Recipients') . ':</td><td>';
 	
-	echo '<p><input type="checkbox" id="form-attended" onclick="check()" checked> ' . get_label('players who attended the event');
+	echo '<input type="checkbox" id="form-attended" onclick="check()" checked> ' . get_label('players who attended the event');
 	echo '<br><input type="checkbox" id="form-declined" onclick="check()"> ' . get_label('players who declined the event');
-	echo '<br><input type="checkbox" id="form-others" onclick="check()" checked> ' . get_label('players who have not decided') . '</p><p>';
+	echo '<br><input type="checkbox" id="form-others" onclick="check()" checked> ' . get_label('players who have not decided') . '</td></tr>';
 
-	echo get_label('Players who can speak:') . '<br>';
+	echo '<tr><td valign="top">' . get_label('Players who can speak:') . '</td><td>';
 	langs_checkboxes($langs, LANG_ALL, NULL, '<br>', 'form-', 'check()');
-	echo '</p></td></tr>';
+	echo '</td></tr>';
 	
 	echo '</table>';
 

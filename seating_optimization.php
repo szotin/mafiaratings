@@ -58,6 +58,40 @@ class SeatingOptimization extends Updater
 	// This demotes the offending row (advance its counters, clear any partial state) so it
 	// rotates to the back of the queue, letting the rest proceed. Nulling the hash makes the
 	// subsequent *_task_end a no-op.
+	// The tournaments a seating is played to, for the log: a hash alone says how many players,
+	// tables and games, not whose they are, and the monthly review of the logs reports which
+	// tournaments the optimizer got somewhere with. An event keeps the hash of its seating in
+	// misc; the latest tournaments first, a few of them - a common shape is shared by dozens.
+	// Empty where no event plays to it yet, as with a seating asked for from its own page.
+	private function _hash_tournaments($hash)
+	{
+		$pattern = '%"hash":"' . str_replace('_', '\_', $hash) . '"%';
+		$query = new DbQuery(
+			'SELECT t.id, n.name FROM tournaments t' .
+			' JOIN names n ON n.id = t.name_id AND (n.langs & ' . LANG_ENGLISH . ') <> 0' .
+			' WHERE t.id IN (SELECT tournament_id FROM events WHERE misc LIKE ?)' .
+			' ORDER BY t.start_time DESC', $pattern);
+		$names = array();
+		$more = 0;
+		while ($row = $query->next())
+		{
+			list ($id, $name) = $row;
+			if (count($names) < 3)
+			{
+				$names[] = 'tournament ' . $id . ' ' . $name;
+			}
+			else
+			{
+				++$more;
+			}
+		}
+		if (count($names) == 0)
+		{
+			return '';
+		}
+		return ' - ' . implode('; ', $names) . ($more > 0 ? '; and ' . $more . ' more' : '');
+	}
+
 	private function _optimization_failed($kind, $e)
 	{
 		$hash = is_null($this->vars->hash) ? '(none)' : $this->vars->hash;
@@ -534,7 +568,7 @@ class SeatingOptimization extends Updater
 		}
 		if ($this->vars->hash != null)
 		{
-			$this->important($this->vars->hash);
+			$this->important($this->vars->hash . $this->_hash_tournaments($this->vars->hash));
 		}
 	}
 
@@ -965,7 +999,7 @@ class SeatingOptimization extends Updater
 		}
 		if ($this->vars->hash != null)
 		{
-			$this->important($this->vars->hash);
+			$this->important($this->vars->hash . $this->_hash_tournaments($this->vars->hash));
 		}
 	}
 

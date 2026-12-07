@@ -489,9 +489,9 @@ function is_valid_lang_code($lang_code)
 {
 	switch ($lang_code)
 	{
-	case 'en';
-	case 'ru';
-	case 'ua';
+	case 'en':
+	case 'ru':
+	case 'ua':
 		return true;
 	}
 	return false;

@@ -27,7 +27,7 @@ try
 	}
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="100">' . get_label('Email type').':</td><td><select id="form-type">';
+	echo '<tr><td width="160">' . get_label('Email type').':</td><td><select id="form-type">';
 	show_option(EVENT_EMAIL_INVITE, $type, get_label('Invitation'));
 	show_option(EVENT_EMAIL_CANCEL, $type, get_label('Cancel event notification'));
 	show_option(EVENT_EMAIL_RESTORE, $type, get_label('Restore event notification'));
@@ -37,9 +37,9 @@ try
 	
 	echo '<tr><td>'.get_label('Sending time').':</td><td><input value="' . timespan_to_string($time) . '" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-send-time" onkeyup="check()"> ' . get_label('before the event.') . '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Recipients') . ':</td><td>';
+	echo '<tr><td valign="top">' . get_label('Recipients') . ':</td><td>';
 	
-	echo '<p><input type="checkbox" id="form-attended" onclick="check()"';
+	echo '<input type="checkbox" id="form-attended" onclick="check()"';
 	if ($flags & MAILING_FLAG_TO_ATTENDED)
 	{
 		echo ' checked';
@@ -58,11 +58,11 @@ try
 	{
 		echo ' checked';
 	}
-	echo '> ' . get_label('players who have not decided') . '</p><p>';
+	echo '> ' . get_label('players who have not decided') . '</td></tr>';
 
-	echo get_label('Players who can speak:') . '<br>';
+	echo '<tr><td valign="top">' . get_label('Players who can speak:') . '</td><td>';
 	langs_checkboxes($langs, LANG_ALL, NULL, '<br>', 'form-', 'check()');
-	echo '</p></td></tr>';
+	echo '</td></tr>';
 	
 	echo '</table>';
 

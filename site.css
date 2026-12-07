@@ -1498,6 +1498,8 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 .ui-dialog table.dialog_form > tbody > tr, .ui-dialog table.dialog_form > tbody > tr > td, .ui-dialog table.dialog_form > tbody > tr > th,
 .site-look table.dialog_form > tbody > tr, .site-look table.dialog_form > tbody > tr > td, .site-look table.dialog_form > tbody > tr > th { border: 0 !important; background: transparent; }
 .ui-dialog table.dialog_form > tbody > tr > td, .ui-dialog table.dialog_form > tbody > tr > th { padding: 8px 8px; vertical-align: middle; }
+/* Except where the form asks for its label at the top, beside the first of several lines. */
+.ui-dialog table.dialog_form > tbody > tr > td[valign=top] { vertical-align: top; }
 .ui-dialog table.dialog_form > tbody > tr > td:first-child { padding-left: 0; color: var(--slate); font-size: 13.5px; font-weight: 500; }
 .ui-dialog table.dialog_form > tbody > tr > td:last-child { padding-right: 0; }
 .ui-dialog table.dialog_form > tbody > tr + tr > td, .ui-dialog table.dialog_form > tbody > tr + tr > th { border-top: 1px solid var(--rule-soft) !important; }
@@ -1523,6 +1525,11 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
   background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23516580' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
 .ui-dialog select[multiple], .site-look select[multiple] { padding-right: 10px !important; background-image: none !important; }
 .ui-dialog input[type=checkbox], .ui-dialog input[type=radio] { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--red); cursor: pointer; }
+/* A dialog is a form waiting to be sent, so a switch in it (langs_checkboxes() makes one wherever it
+   is given something to call on a click) is drawn as the box it is, like the boxes beside it. */
+.ui-dialog input[type=checkbox].toggle, .ui-dialog input[type=checkbox].toggle:checked, .ui-dialog input[type=checkbox].toggle:hover,
+.ui-dialog input[type=checkbox].toggle:indeterminate { appearance: auto; -webkit-appearance: checkbox; margin: 0 6px 0 0; border-radius: 0; background: none; box-shadow: none; transition: none; }
+.ui-dialog input[type=checkbox].toggle::after { content: none; }
 /* a checkbox on a line of its own, whose words wrap under themselves rather than under the box -
    form/game_settings.php; the box is lowered to stand by the first line of them */
 .ui-dialog label.check-line { display: flex; align-items: flex-start; margin: 3px 0; cursor: pointer; }

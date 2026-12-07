@@ -508,7 +508,7 @@ var mr = new function()
 		{
 			url += '&type=' + mailingType;
 		}
-		dlg.form(url, refr, 640, refr);
+		dlg.form(url, refr, 640, refr, true);
 	}
 	
 	this.editEventMailing = function(mailingId)
