@@ -1539,6 +1539,11 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 /* a text area of a dialog is as wide as its cell: the width its columns give it (cols="80") is,
    in this type, wider than the dialog, and the dialog scrolls sideways */
 .ui-dialog textarea[cols] { width: 100%; min-width: 240px; }
+/* a number is written in a box wide enough for it. The old markup sets the width of such a box by
+   hand - 45px for most of them - and that was the whole of the box when a field had no frame and no
+   padding; here the padding and the border take 22px of it and the arrows of a number field another
+   15, which left the digits a few pixels and cut them off. */
+.ui-dialog input[type=number] { min-width: 76px; }
 .ui-dialog select, .site-look select { -webkit-appearance: none; appearance: none; padding-right: 30px !important; cursor: pointer;
   background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23516580' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
 .ui-dialog select[multiple], .site-look select[multiple] { padding-right: 10px !important; background-image: none !important; }
