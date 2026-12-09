@@ -144,7 +144,7 @@ class Page extends LeaguePageBase
 		}
 		echo '</tr></thead><tbody>';
 		$query = new DbQuery(
-			'SELECT g.id, c.id, nc.name, c.flags, e.id, ne.name, e.flags, t.id, nt.name, t.flags, ct.timezone, m.id, nm.name, m.flags, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, a.id, na.name, a.flags, g.table_num, g.game_num FROM games g' .
+			'SELECT g.id, c.id, nc.name, c.icon, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, ct.timezone, m.id, nm.name, m.icon, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, a.id, na.name, a.flags, g.table_num, g.game_num FROM games g' .
 				' JOIN series_tournaments st ON st.tournament_id = g.tournament_id' .
 				' JOIN series s ON s.id = st.series_id' .
 				' JOIN clubs c ON c.id = g.club_id' .
@@ -164,7 +164,7 @@ class Page extends LeaguePageBase
 		while ($row = $query->next())
 		{
 			$g = new stdClass();
-			list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_flags, $g->start, $duration, $g->result, $g->video_id, $g->flags, $address_id, $address_name, $address_flags, $g->table_num, $g->game_num) = $row;
+			list ($g->id, $g->club_id, $g->club_name, $g->club_icon, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, $address_id, $address_name, $address_flags, $g->table_num, $g->game_num) = $row;
 			
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 			// The game opens in the context of the page, as it did.

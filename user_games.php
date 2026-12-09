@@ -178,7 +178,7 @@ class Page extends UserPageBase
 			echo '</tr></thead><tbody>';
 			
 			$query = new DbQuery(
-				'SELECT g.id, c.id, nc.name, c.flags, ct.timezone, g.start_time, g.end_time - g.start_time, g.result, g.flags, g.video_id, e.id, ne.name, e.flags, t.id, nt.name, t.flags, g.table_num, g.game_num FROM games g' .
+				'SELECT g.id, c.id, nc.name, c.icon, ct.timezone, g.start_time, g.end_time - g.start_time, g.result, g.flags, g.video_id, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, g.table_num, g.game_num FROM games g' .
 				' JOIN clubs c ON c.id = g.club_id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' JOIN events e ON e.id = g.event_id' .
@@ -194,7 +194,7 @@ class Page extends UserPageBase
 			while ($row = $query->next())
 			{
 				$g = new stdClass();
-				list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->timezone, $g->start, $duration, $g->result, $g->flags, $g->video_id, $g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->table_num, $g->game_num) = $row;
+				list ($g->id, $g->club_id, $g->club_name, $g->club_icon, $g->timezone, $g->start, $duration, $g->result, $g->flags, $g->video_id, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->table_num, $g->game_num) = $row;
 				echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 				// The game opens on the referee's side, as it always did. The round and the tournament have columns of their own.
 				echo game_row_cell($g, array('time'), '&moderator_id=' . $this->id);
@@ -240,7 +240,7 @@ class Page extends UserPageBase
 			echo '</tr></thead><tbody>';
 			
 			$query = new DbQuery(
-				'SELECT g.id, c.id, nc.name, c.flags, ct.timezone, g.start_time, g.end_time - g.start_time, g.result, g.flags, p.role, p.rating_before, p.rating_earned, g.video_id, e.id, ne.name, e.flags, t.id, nt.name, t.flags, g.table_num, g.game_num FROM players p' .
+				'SELECT g.id, c.id, nc.name, c.icon, ct.timezone, g.start_time, g.end_time - g.start_time, g.result, g.flags, p.role, p.rating_before, p.rating_earned, g.video_id, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, g.table_num, g.game_num FROM players p' .
 				' JOIN games g ON g.id = p.game_id' .
 				' JOIN clubs c ON c.id = g.club_id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -257,8 +257,8 @@ class Page extends UserPageBase
 			while ($row = $query->next())
 			{
 				$g = new stdClass();
-				list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->timezone, $g->start, $duration, 
-					$g->result, $g->flags, $role, $rating_before, $rating_earned, $g->video_id, $g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->table_num, $g->game_num) = $row;
+				list ($g->id, $g->club_id, $g->club_name, $g->club_icon, $g->timezone, $g->start, $duration, 
+					$g->result, $g->flags, $role, $rating_before, $rating_earned, $g->video_id, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->table_num, $g->game_num) = $row;
 				echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 				// The game opens on the player's side, as it always did. The round and the tournament have columns of their own.
 				echo game_row_cell($g, array('time'), '&user_id=' . $this->id);

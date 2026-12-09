@@ -121,7 +121,7 @@ class Page extends AddressPageBase
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT g.id, m.id, nm.name, m.flags, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, e.id, ne.name, e.flags, t.id, nt.name, t.flags, g.table_num, g.game_num FROM games g' .
+			'SELECT g.id, m.id, nm.name, m.icon, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, g.table_num, g.game_num FROM games g' .
 			' JOIN events e ON e.id = g.event_id' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 			' LEFT OUTER JOIN tournaments t ON t.id = g.tournament_id' .
@@ -134,7 +134,7 @@ class Page extends AddressPageBase
 		while ($row = $query->next())
 		{
 			$g = new stdClass();
-			list ($g->id, $g->moder_id, $g->moder_name, $g->moder_flags, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->table_num, $g->game_num) = $row;
+			list ($g->id, $g->moder_id, $g->moder_name, $g->moder_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->table_num, $g->game_num) = $row;
 			$g->timezone = $this->timezone;
 
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';

@@ -164,7 +164,7 @@ class Page extends GeneralPageBase
 		}
 		echo '</tr></thead><tbody>';
 		$query = new DbQuery(
-			'SELECT g.id, c.id, nc.name, c.flags, e.id, ne.name, e.flags, t.id, nt.name, t.flags, ct.timezone, m.id, nm.name, m.flags, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, g.table_num, g.game_num FROM games g' .
+			'SELECT g.id, c.id, nc.name, c.icon, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, ct.timezone, m.id, nm.name, m.icon, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, g.table_num, g.game_num FROM games g' .
 				' JOIN clubs c ON c.id = g.club_id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' JOIN events e ON e.id = g.event_id' .
@@ -181,7 +181,7 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$g = new stdClass();
-			list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_flags, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->table_num, $g->game_num) = $row;
+			list ($g->id, $g->club_id, $g->club_name, $g->club_icon, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->table_num, $g->game_num) = $row;
 			// The cells of include/game_rows.php, shared by every list of games.
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 			echo game_row_cell($g, array('time')) . game_result_cell($g) . game_club_cell($g) . game_tournament_cell($g) . game_event_cell($g, 'p4') . game_referee_cell($g);

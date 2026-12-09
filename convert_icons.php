@@ -37,8 +37,28 @@ class ConvertIcons extends Updater
 			$forget_task = function() use ($task_file) { if (file_exists($task_file)) { unlink($task_file); } };
 			$forget_task();
 			register_shutdown_function($forget_task);
+		}
+	}
+
+	// Said at the start of every run rather than in the constructor: the page of a run opens the
+	// session before it prints anything, and a constructor that printed first left php complaining
+	// that the headers had already gone out - see Updater::run().
+	private function say_dry()
+	{
+		if ($this->dry)
+		{
 			$this->important('A dry run: nothing is renamed and nothing is written.');
 		}
+	}
+
+	function pictures_run_start()
+	{
+		$this->say_dry();
+	}
+
+	function bits_run_start()
+	{
+		$this->say_dry();
 	}
 
 	// Which registrations the three tables keep, and what their pictures used to be called.
