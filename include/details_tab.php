@@ -340,8 +340,58 @@ function formatPeriod(from, to)
 	return dayFirst ? s.d + ' ' + sm + ' ' + s.y : sm + ' ' + s.d + ', ' + s.y;
 }
 
+// The name being written in the form inside $root - the name control with the translations (see
+// NameControl in js/src/mr.js): in the language of the reader if it has one, otherwise the name
+// every language has. null when there is no name control there, '' while nothing is written.
+function detailsName(root)
+{
+	var div = root.find('[id$="-div"]').filter(function() { return $(this).find('#' + this.id.slice(0, -4)).length > 0; }).first();
+	if (div.length == 0)
+	{
+		return null;
+	}
+	var base = div[0].id.slice(0, -4);
+	var own = $.trim(div.find('#' + base + '-<?php global $_lang; echo get_lang_code($_lang); ?>').val() || '');
+	return own != '' ? own : $.trim(div.find('#' + base).val() || '');
+}
+
+// The two letters card_initials() writes for a name.
+function detailsInitials(name)
+{
+	var words = name.split(/[\s\-_.]+/).filter(function(w) { return w.length > 0; });
+	return (words.length >= 2 ? words[0].charAt(0) + words[1].charAt(0) : name.substr(0, 2)).toUpperCase();
+}
+
+// A thing that is not made yet has no picture to show, and wears the initials of its name instead
+// - see card_new_picture() in include/cards.php. The name is being written as this runs, so the
+// letters follow it: the button of the logo row and the logo of the summary both wear them.
+function detailsLogo()
+{
+	var name = detailsName($('#details-form'));
+	var letters = name ? detailsInitials(name) : '';
+	// Written only when they change. The logo of the form stands inside the form, and the form is
+	// watched for changes - see show_details_form(): writing the same letters anew would be a
+	// change of its own, and the page would go round for ever.
+	$('#form-logo-ini, #wz-sum-logo-ini').each(function()
+	{
+		if (this.textContent != letters)
+		{
+			this.textContent = letters;
+		}
+	});
+}
+
+// A picture was chosen for the thing being made - see logoChosen() in the form/*_create.php of
+// each kind: it takes the place of the initials in both places.
+function wizardLogo(url)
+{
+	$('#form-logo-img, #wz-sum-logo-img').attr('src', url).removeClass('pic-off');
+	$('#form-logo-ini, #wz-sum-logo-ini').addClass('pic-off');
+}
+
 function detailsSummary()
 {
+	detailsLogo();
 	var box = $('#wz-sum');
 	if (box.length == 0)
 	{
@@ -388,14 +438,10 @@ function detailsSummary()
 			}
 			return [formatFee(amount, $(cell).find('#form-currency option:selected').data('pattern'))];
 		}
-		// A name with its translations (see NameControl in js/src/mr.js) is said once: in the language
-		// of the reader if it has one, otherwise the name every language has.
-		var nameDiv = $(cell).find('[id$="-div"]').filter(function() { return $(this).find('#' + this.id.slice(0, -4)).length > 0; }).first();
-		if (nameDiv.length > 0)
+		// A name with its translations is said once - see detailsName().
+		var name = detailsName($(cell));
+		if (name !== null)
 		{
-			var base = nameDiv[0].id.slice(0, -4);
-			var own = $.trim(nameDiv.find('#' + base + '-<?php global $_lang; echo get_lang_code($_lang); ?>').val() || '');
-			var name = own != '' ? own : $.trim(nameDiv.find('#' + base).val() || '');
 			// The name is always there: a dash until it is written.
 			return name == '' ? [{ html: '<span class="dim">—</span>' }] : [name];
 		}

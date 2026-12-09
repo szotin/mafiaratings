@@ -91,11 +91,13 @@ class TournamentPageBase extends PageBase
 	protected $club_id;
 	protected $club_name;
 	protected $club_flags;
+	protected $club_icon;
 	protected $address_id;
 	protected $address_name;
 	protected $address;
 	protected $address_url;
 	protected $address_flags;
+	protected $address_icon;
 	protected $city_id;
 	protected $city_name;
 	protected $country_id;
@@ -115,6 +117,7 @@ class TournamentPageBase extends PageBase
 	protected $normalizer_version;
 	protected $rules_code;
 	protected $flags;
+	protected $icon;
 	protected $team_size;
 	protected $mwt_id;
 	protected $imafia_id;
@@ -139,20 +142,20 @@ class TournamentPageBase extends PageBase
 		}
 		$this->id = (int)$_REQUEST['id'];
 		list(
-			$this->name, $this->club_id, $this->club_name, $this->club_flags, 
-			$this->address_id, $this->address_name, $this->address, $this->address_url, $this->address_flags,
+			$this->name, $this->club_id, $this->club_name, $this->club_flags, $this->club_icon, 
+			$this->address_id, $this->address_name, $this->address, $this->address_url, $this->address_flags, $this->address_icon,
 			$this->city_id, $this->city_name, $this->country_id, $this->country_name, $this->timezone,
 			$this->start_time, $this->duration, $this->langs, $this->notes, $this->fee, $this->currency_id, $this->currency_pattern,
 			$this->scoring_id, $this->scoring_version, $this->normalizer_id, $this->normalizer_version, $this->scoring_options, 
-			$this->rules_code, $this->flags, $this->mwt_id, $this->imafia_id, $this->emo_id, $this->num_players, $this->lat, $this->lon, $this->num_regs, $this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff, $this->team_size) =
+			$this->rules_code, $this->flags, $this->icon, $this->mwt_id, $this->imafia_id, $this->emo_id, $this->num_players, $this->lat, $this->lon, $this->num_regs, $this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff, $this->team_size) =
 		Db::record(
 			get_label('tournament'),
-			'SELECT nt.name, c.id, nc.name, c.flags,' .
-				' a.id, na.name, a.address, a.map_url, a.flags,' . 
+			'SELECT nt.name, c.id, nc.name, c.flags, c.icon,' .
+				' a.id, na.name, a.address, a.map_url, a.flags, a.icon,' . 
 				' ct.id, nct.name, cr.id, ncr.name, ct.timezone,' . 
 				' t.start_time, t.duration, t.langs, t.notes, t.fee, t.currency_id, cu.pattern,'.
 				' t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options,'.
-				' t.rules, t.flags, t.mwt_id, t.imafia_id, t.emo_id, t.num_players, a.lat, a.lon, t.num_regs, t.rating_sum, t.rating_sum_20, t.traveling_distance, t.guest_coeff, t.team_size' .
+				' t.rules, t.flags, t.icon, t.mwt_id, t.imafia_id, t.emo_id, t.num_players, a.lat, a.lon, t.num_regs, t.rating_sum, t.rating_sum_20, t.traveling_distance, t.guest_coeff, t.team_size' .
 				' FROM tournaments t' .
 				' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 				' JOIN clubs c ON c.id = t.club_id' .
@@ -177,15 +180,15 @@ class TournamentPageBase extends PageBase
 			
 		$this->series = array();
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, st.stars, ' . series_owner_fields() .
+			'SELECT s.id, ns.name, s.flags, s.icon, st.stars, ' . series_owner_fields() .
 			' FROM series_tournaments st JOIN series s ON s.id = st.series_id' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' . series_owner_join() .
 			' WHERE st.tournament_id = ?', $this->id);
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list($s->series_id, $s->series_name, $s->series_flags, $s->stars, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
-			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			list($s->series_id, $s->series_name, $s->series_flags, $s->series_icon, $s->stars, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
+			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$this->series[] = $s;
 		}
 		
@@ -255,8 +258,8 @@ class TournamentPageBase extends PageBase
 		// The picture of a tournament as on the cards of the main page: its logo whole, over a blurred
 		// copy of itself; or its initials with the logo of the club.
 		$tournament_pic = new Picture(TOURNAMENT_PICTURE);
-		$tournament_pic->set($this->id, $this->name, $this->flags);
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$tournament_pic->set($this->id, $this->name, $this->flags, $this->icon);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		$h->art = card_cover($tournament_pic, $this->club_pic, $this->name);
 		$h->cover = true;
 		if ($this->address_url != '')
@@ -285,7 +288,7 @@ class TournamentPageBase extends PageBase
 
 		$h->fact('cal', format_date_period($this->start_time, $this->duration, $this->timezone));
 		$h->fact('pin', '<span><a href="address_info.php?bck=1&id=' . $this->address_id . '">' . trim($this->address_name) . '</a>' . (trim($this->address_name) == $this->city_name ? '' : ', ' . $this->city_name) . '</span>');
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		$h->fact('users', PageBase::entity_link($this->club_pic, $this->club_name));
 		if (count($this->series) > 0)
 		{
@@ -293,7 +296,7 @@ class TournamentPageBase extends PageBase
 			$series = '';
 			foreach ($this->series as $s)
 			{
-				$series .= PageBase::entity_link($series_pic->set($s->series_id, $s->series_name, $s->series_flags, $s->owner), $s->series_name);
+				$series .= PageBase::entity_link($series_pic->set($s->series_id, $s->series_name, $s->series_flags, $s->series_icon, $s->owner), $s->series_name);
 				if ($s->stars > 0)
 				{
 					$series .= '<span class="stars">' . tournament_stars_str($s->stars, false) . '</span>';

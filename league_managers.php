@@ -32,7 +32,7 @@ class Page extends LeaguePageBase
 		$user_pic = new Picture(USER_PICTURE);
 		$club_pic = new Picture(CLUB_PICTURE);
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.flags, m.flags, c.id, nc.name, c.flags, ni.name' .
+			'SELECT u.id, nu.name, u.email, u.icon, m.flags, c.id, nc.name, c.flags, c.icon, ni.name' .
 			' FROM league_managers m' .
 			' JOIN users u ON m.user_id = u.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -45,7 +45,7 @@ class Page extends LeaguePageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list($id, $name, $email, $flags, $league_flags, $club_id, $club_name, $club_flags, $city) = $row;
+			list($id, $name, $email, $icon, $league_flags, $club_id, $club_name, $club_flags, $club_icon, $city) = $row;
 			$league_flags = (int)$league_flags;
 		
 			echo '<tr>';
@@ -54,7 +54,7 @@ class Page extends LeaguePageBase
 			echo '<button class="icon" onclick="mr.editLeagueAccess(' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
 			echo '</td>';
 			
-			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a></td>';
 			echo '<td class="p2 dim">';
 			if (is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
@@ -62,7 +62,7 @@ class Page extends LeaguePageBase
 				echo $email;
 			}
 			echo '</td>';
-			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 						// A permission the user does not have is a gap of the same width rather than nothing, so
 			// the icons line up down the column.
 			echo '<td class="num perms">';

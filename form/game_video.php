@@ -64,10 +64,10 @@ try
 	$users = array();
 	if (count($ids) > 0)
 	{
-		$query = new DbQuery('SELECT id, flags FROM users WHERE id IN (' . implode(',', $ids) . ')');
+		$query = new DbQuery('SELECT id, icon FROM users WHERE id IN (' . implode(',', $ids) . ')');
 		while ($row = $query->next())
 		{
-			$users[(int)$row[0]] = (int)$row[1];
+			$users[(int)$row[0]] = is_null($row[1]) ? NULL : (int)$row[1];
 		}
 	}
 	$user_pic = new Picture(USER_PICTURE);
@@ -77,7 +77,7 @@ try
 		$player = $game->data->players[$i];
 		$name = isset($player->name) ? $player->name : '';
 		$player_id = isset($player->id) ? (int)$player->id : 0;
-		if (isset($users[$player_id]))
+		if (array_key_exists($player_id, $users))
 		{
 			echo '<li><a href="user_info.php?bck=1&id=' . $player_id . '" target="_blank" title="' . htmlspecialchars($name, ENT_QUOTES) . '">' . card_avatar($user_pic, $player_id, $name, $users[$player_id], 'lg') . '<span class="n">' . ($i + 1) . '</span></a></li>';
 		}

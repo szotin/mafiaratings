@@ -28,8 +28,8 @@ class Page extends PageBase
 		echo '<th scope="col">' . get_label('Policy') . '</th></tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u1.id, nu1.name, u1.flags,' .
-			' u2.id, nu2.name, u2.flags, p.policy' .
+			'SELECT u1.id, nu1.name, u1.icon,' .
+			' u2.id, nu2.name, u2.icon, p.policy' .
 			' FROM pairs p' .
 			' JOIN users u1 ON u1.id = p.user1_id' .
 			' JOIN users u2 ON u2.id = p.user2_id' .
@@ -39,13 +39,13 @@ class Page extends PageBase
 			' ORDER BY u1.id');
 		while ($row = $query->next())
 		{
-			list ($user1_id, $user1_name, $user1_flags,
-			      $user2_id, $user2_name, $user2_flags, $policy) = $row;
+			list ($user1_id, $user1_name, $user1_icon,
+			      $user2_id, $user2_name, $user2_icon, $policy) = $row;
 			echo '<tr>';
 			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . (int)$user1_id . ',' . (int)$user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
-			echo '<td><a class="who" href="user_info.php?id=' . (int)$user1_id . '&bck=1">' . card_avatar($user_pic, (int)$user1_id, $user1_name, (int)$user1_flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . (int)$user1_id . '&bck=1">' . card_avatar($user_pic, (int)$user1_id, $user1_name, $user1_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $user1_name . '</span></span></a></td>';
-			echo '<td><a class="who" href="user_info.php?id=' . (int)$user2_id . '&bck=1">' . card_avatar($user_pic, (int)$user2_id, $user2_name, (int)$user2_flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . (int)$user2_id . '&bck=1">' . card_avatar($user_pic, (int)$user2_id, $user2_name, $user2_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $user2_name . '</span></span></a></td>';
 			echo '<td class="dim">' . get_pair_policy_name($policy) . '</td>';
 			echo '</tr>';

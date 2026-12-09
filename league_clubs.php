@@ -76,7 +76,7 @@ class Page extends LeaguePageBase
 		
 		$rows = array();
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, c.web_site, l.flags, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM league_clubs l' .
+			'SELECT c.id, nc.name, c.flags, c.icon, c.web_site, l.flags, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM league_clubs l' .
 				' JOIN clubs c ON l.club_id = c.id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON c.city_id = i.id' .
@@ -86,7 +86,7 @@ class Page extends LeaguePageBase
 		$query->add(' ORDER BY l.flags DESC, games DESC, nc.name');
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $url, $league_flags, $city_name) = $row;
+			list ($id, $name, $flags, $icon, $url, $league_flags, $city_name) = $row;
 			$is_club_manager = is_permitted(PERMISSION_CLUB_MANAGER, $id);
 			if ($is_club_manager)
 			{
@@ -114,11 +114,12 @@ class Page extends LeaguePageBase
 		$clubs = array();
 		foreach ($rows as $row)
 		{
-			list ($id, $name, $flags, $url, $league_flags, $city_name, $games) = $row;
+			list ($id, $name, $flags, $icon, $url, $league_flags, $city_name, $games) = $row;
 			$club = new stdClass();
 			$club->id = $id;
 			$club->name = $name;
 			$club->flags = $flags;
+			$club->icon = $icon;
 			$club->city = $city_name;
 			$club->games = $games;
 			

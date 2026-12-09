@@ -146,9 +146,9 @@ class Page extends EventPageBase
 		}
 		echo '</tr></thead><tbody>';
 		$query = new DbQuery(
-			'SELECT g.id, g.user_id, ct.timezone, m.id, nm.name, m.flags, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags,' .
+			'SELECT g.id, g.user_id, ct.timezone, m.id, nm.name, m.icon, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags,' .
 			' t.id, nt.name, t.flags,' . 
-			' eu.nickname, eu.flags, tu.flags, cu.flags, g.table_num, g.game_num FROM games g' .
+			' eu.nickname, eu.icon, tu.icon, cu.icon, g.table_num, g.game_num FROM games g' .
 				' JOIN clubs c ON c.id = g.club_id' .
 				' LEFT OUTER JOIN users m ON m.id = g.moderator_id' .
 				' LEFT OUTER JOIN names nm ON nm.id = m.name_id AND (nm.langs & '.$_lang.') <> 0'.
@@ -166,9 +166,9 @@ class Page extends EventPageBase
 		{
 			$g = new stdClass();
 			list (
-				$g->id, $game_user_id, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_flags, $g->start, $duration, $g->result, $g->video_id, $g->flags, 
+				$g->id, $game_user_id, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, 
 				$g->tournament_id, $g->tournament_name, $g->tournament_flags,
-				$event_referee_nickname, $event_referee_flags, $tournament_referee_flags, $club_referee_flags, $g->table_num, $g->game_num) = $row;
+				$event_referee_nickname, $event_referee_icon, $tournament_referee_icon, $club_referee_icon, $g->table_num, $g->game_num) = $row;
 			
 			// The game opens among the games of this round - of this table when the list is narrowed to
 			// it - so that its arrows lead to the next game of the same.
@@ -192,10 +192,10 @@ class Page extends EventPageBase
 			else
 			{
 				$referee_pic->
-					set($g->moder_id, $event_referee_nickname, $event_referee_flags, 'e' . $this->id)->
-					set($g->moder_id, $g->moder_name, $tournament_referee_flags, 't' . $this->tournament_id)->
-					set($g->moder_id, $g->moder_name, $club_referee_flags, 'c' . $this->club_id)->
-					set($g->moder_id, $g->moder_name, $g->moder_flags);
+					set($g->moder_id, $event_referee_nickname, 0, $event_referee_icon, 'e' . $this->id)->
+					set($g->moder_id, $g->moder_name, 0, $tournament_referee_icon, 't' . $this->tournament_id)->
+					set($g->moder_id, $g->moder_name, 0, $club_referee_icon, 'c' . $this->club_id)->
+					set($g->moder_id, $g->moder_name, 0, $g->moder_icon);
 				$referee_name = empty($event_referee_nickname) ? $g->moder_name : $event_referee_nickname;
 				echo '<a class="who" href="user_info.php?bck=1&id=' . $g->moder_id . '">' . card_avatar_of($referee_pic, $g->moder_id, $referee_name, '') . '<span class="who-txt"><span class="who-name">' . $referee_name . '</span></span></a>';
 			}

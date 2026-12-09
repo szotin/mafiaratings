@@ -211,6 +211,8 @@ a.oauth-btn:hover, .login-panel a.oauth-btn:hover { background: var(--frost); co
   background: var(--sky-deep); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--rule-strong); }
 .hd-avatar:hover, .hd-avatar[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--red); }
 .hd-avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* the picture of the player, or the initials they wear instead, fills the button - card_avatar_of() */
+.hd-avatar .av { width: 100%; height: 100%; font-size: 15px; }
 
 .burger { display: grid; place-items: center; width: 42px; height: 42px; margin-right: -8px; border: 0; background: none; border-radius: var(--r-ctl); cursor: pointer; color: var(--ink); }
 .burger:hover { background: var(--frost); }
@@ -411,11 +413,22 @@ a.back:active span { padding: 0; }
 .eh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: center; }
 .eh-art { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; background: #fff; display: grid; place-items: center;
   box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 30px -12px rgba(0,0,0,.6); }
-.eh-art a, .eh-art > span, .eh-art a > span { display: block; width: 100%; height: 100%; }
+/* what a band's picture is built of fills its frame. A cover is left out of this: each of its
+   parts places itself against the frame, and telling them to fill it beat the rule that puts the
+   initials of a cover in the middle - they came out as a line of text in the corner. */
+.eh-art:not(.cover) a, .eh-art:not(.cover) > span, .eh-art:not(.cover) a > span { display: block; width: 100%; height: 100%; }
 .eh-art img { width: 100% !important; height: 100% !important; object-fit: contain; border-radius: 0 !important; display: block; }
 /* the "closed" mark Picture::show puts over a club's picture */
 .eh-art img + img { position: absolute; left: 0 !important; top: 0; margin: 0 !important; }
 .eh-art.round { border-radius: 50%; }
+/* the picture and the initials of a band sit in the same cell of its grid, one of them off */
+.eh-art:not(.cover) > span, .eh-art:not(.cover) > a { grid-area: 1 / 1; }
+/* an entity with nothing to show wears the initials of its name over the whole frame - see
+   card_art(). The colours are the ones the avatars of the lists use, light enough to stand out
+   against the dark band. The cover is left out so that the rule above the picture does not
+   outweigh this one - that laid the letters out as a line of text in the corner. */
+.eh-art:not(.cover) .art-ini { display: grid; place-items: center; width: 100%; height: 100%;
+  font: 650 28px var(--font-display); letter-spacing: .02em; }
 .eh-art.round img { object-fit: cover; }
 /* a tournament: a cover as on the cards of the main page - the logo whole over a blurred copy of it */
 .eh-art.cover { position: relative; width: 128px; background: var(--night-2); }
@@ -449,6 +462,7 @@ a.back:active span { padding: 0; }
 @media (min-width: 760px) {
   .eh { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 22px; }
   .eh-art { width: 96px; height: 96px; border-radius: 20px; }
+  .eh-art .art-ini { font-size: 36px; }
   .mast .eh h1 { font-size: 46px; }
   .eh-side { grid-column: 3; grid-row: 1; justify-content: flex-end; }
   .eh-facts { grid-column: 2 / -1; }
@@ -576,9 +590,9 @@ input[type=submit].norm, input[type=button].norm, button.norm { width: auto; min
 .av img { width: 100%; height: 100%; object-fit: cover; }
 .av.sm { width: 28px; height: 28px; font-size: 12px; }
 .av.lg { display: inline-grid; width: 48px; height: 48px; font-size: 17px; vertical-align: middle; }
-.av.t1 { background: #DCE8F6; color: #24466F; } .av.t2 { background: #E4E1F3; color: #423A75; }
-.av.t3 { background: #DDEFEA; color: #1F5A4B; } .av.t4 { background: #F3E6DC; color: #6E4325; }
-.av.t5 { background: #E9ECF1; color: #3B4657; } .av.t6 { background: #F4E1E4; color: #722A36; }
+.av.t1, .art-ini.t1 { background: #DCE8F6; color: #24466F; } .av.t2, .art-ini.t2 { background: #E4E1F3; color: #423A75; }
+.av.t3, .art-ini.t3 { background: #DDEFEA; color: #1F5A4B; } .av.t4, .art-ini.t4 { background: #F3E6DC; color: #6E4325; }
+.av.t5, .art-ini.t5 { background: #E9ECF1; color: #3B4657; } .av.t6, .art-ini.t6 { background: #F4E1E4; color: #722A36; }
 .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .who-txt { min-width: 0; }
 .who-name { display: block; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1351,6 +1365,10 @@ button.upload:not(:has(br)) { min-width: 0; padding: 8px; }
 .site-look .seat-bar > div { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
 .site-look .seat-bar button:not([class]) { min-height: 32px; padding: 0 10px; font-size: 13px; }
 button.upload img { width: 56px !important; height: 56px !important; border-radius: 8px; object-fit: cover; }
+/* an entity with no picture wears its initials on the button that changes it, as it does in a
+   list and on its band - see card_picture() */
+button.upload .art-ini { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 8px;
+  font: 650 20px var(--font-display); letter-spacing: .02em; }
 .ui-dialog table.dialog_form td:has(> button.upload) { padding-left: 12px; }
 
 /* the hidden message jQuery UI puts after a field with hints, for screen readers ("15 results are
@@ -1861,10 +1879,16 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 @media (max-width: 479px) { .hd .btn-new { display: none; } }
 .drawer-create.ghost .ic { fill: none; stroke: currentColor; stroke-width: 2.4; }
 
-/* create.php: what can be made, a tile each - its icon, its name, a line of what it is */
-.create-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.create-type { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 16px; background: var(--paper); color: var(--ink);
+/* create.php: what can be made, a tile each - its icon, its name, a line of what it is. The row
+   that does not fill up - the last one, when the kinds do not divide by the columns - stands in the
+   middle: a row of flex centres what is in it, where the grid this was left it hanging at the left
+   edge. A tile grows to fill its row, but not past the width a full row gives it, so that a row of
+   two is not made of wider tiles than the one above; on a narrow screen, where a tile has the row
+   to itself, the width is not capped at all. */
+.create-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.create-type { flex: 1 1 300px; display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 16px; background: var(--paper); color: var(--ink);
   border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); transition: transform .18s, box-shadow .18s; }
+@media (min-width: 760px) { .create-type { max-width: 420px; } }
 .create-type:hover { transform: translateY(-3px); box-shadow: var(--shadow-pop); color: var(--ink); }
 .create-type .ct-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--red-soft); color: var(--red); }
 .create-type .ct-ic .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -1919,6 +1943,9 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 .site-look .wz-sum-hd .wz-sum-type { white-space: nowrap; }
 .wz-sum-logo img { display: block; width: auto !important; max-width: 100%; height: 96px !important; margin-left: auto; padding: 6px; box-sizing: content-box; border-radius: 14px; background: var(--frost); object-fit: contain; }
 .wz-sum-logo > span { display: block; }
+/* nothing to show: the initials in the frame the logo would have had - see card_picture() */
+.wz-sum-logo .art-ini { display: grid; place-items: center; width: 96px; height: 96px; margin-left: auto;
+  border-radius: 14px; font: 650 30px var(--font-display); letter-spacing: .02em; }
 .wz-sum-logo img + img { display: none; }
 .site-look .wz-sum h2 { margin: 0 0 8px; font-family: var(--font-display); text-transform: uppercase; font-weight: 600; font-size: 18px; }
 .site-look .wz-sum h3 { margin: 14px 0 2px; font-size: 12.5px; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: .04em; }
@@ -2647,3 +2674,30 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
   .ps-cols-many .ps-col-bar b { writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); font-size: 11.5px; }
   .ps-cols-many .ps-col > span { font-size: 11px; }
 }
+
+/* the dialog that changes the pictures of an object (form/icon.php): the whole set of them laid out
+   as a grid of cards, the one the object wears outlined. The first card is always the one that says
+   it wears none of its own - what it shows is the picture it falls back to - and every other card
+   carries the cross that takes that picture out of the set. */
+.ui-dialog .icon-set { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 12px; }
+.ui-dialog .icon-slot { position: relative; padding: 6px; border: 2px solid var(--rule); border-radius: 12px;
+  background: var(--paper); cursor: pointer; line-height: 0; }
+.ui-dialog .icon-slot:hover { border-color: var(--rule-strong); background: var(--frost); }
+.ui-dialog .icon-slot.icon-current { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+.ui-dialog .icon-slot img { border-radius: 8px; object-fit: cover; }
+/* the cross sits on the corner of the card and is drawn only where the mouse is, so that a grid of
+   pictures reads as pictures */
+.ui-dialog .icon-slot .icon-del { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; padding: 0;
+  border: 1px solid var(--rule-strong); border-radius: 50%; background: var(--paper); color: var(--slate);
+  font: 600 14px/1 var(--font); cursor: pointer; opacity: 0; transition: opacity .12s; }
+.ui-dialog .icon-slot:hover .icon-del, .ui-dialog .icon-slot .icon-del:focus { opacity: 1; }
+.ui-dialog .icon-slot .icon-del:hover { color: var(--paper); background: var(--red); border-color: var(--red); }
+/* wearing none of the set is a state, not a picture of it: an empty cell of the same size, dashed
+   and with a crossed-out circle where a picture would be. What it means is in its title - a cell
+   this size has no room for words - and it is outlined like a picture when it is what is on */
+.ui-dialog .icon-slot.icon-none { border-style: dashed; color: var(--slate); }
+.ui-dialog .icon-slot.icon-none:hover { color: var(--red); }
+/* the half of a picture that is not the one being shown - the blurred copy and the logo of a
+   cover against the initials in their place, the picture of a band against its initials. See
+   card_cover() and card_art(). */
+.pic-off { display: none !important; }

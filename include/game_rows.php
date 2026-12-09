@@ -12,8 +12,8 @@ require_once __DIR__ . '/localization.php';
 //
 // A game is an object with these fields:
 //   id, table_num, game_num, start, timezone, result, flags, video_id,
-//   event_id, event_name, tournament_id, tournament_name, tournament_flags,
-//   club_id, club_name, club_flags, moder_id, moder_name, moder_flags
+//   event_id, event_name, event_icon, tournament_id, tournament_name, tournament_flags, tournament_icon,
+//   club_id, club_name, club_icon, moder_id, moder_name, moder_icon
 // Whatever a page does not read may be left out where it does not show that cell.
 
 // What a game is called: "Table 1, Game 4", "Game 4", "Game #123".
@@ -107,7 +107,7 @@ function game_club_cell($g, $class = 'p2')
 	{
 		$club_pic = new Picture(CLUB_PICTURE);
 	}
-	return '<td class="' . $class . '">' . card_club($club_pic, $g->club_id, $g->club_name, $g->club_flags) . '</td>';
+	return '<td class="' . $class . '">' . card_club($club_pic, $g->club_id, $g->club_name, $g->club_icon) . '</td>';
 }
 
 // The tournament with its logo and name, a dash for a game of no tournament.
@@ -122,7 +122,7 @@ function game_tournament_cell($g, $class = 'p3')
 	{
 		return '<td class="' . $class . '"><span class="dim">&ndash;</span></td>';
 	}
-	$tournament_pic->set($g->tournament_id, $g->tournament_name, $g->tournament_flags);
+	$tournament_pic->set($g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon);
 	$logo = $tournament_pic->has_image() ? '<img src="' . $tournament_pic->url(ICONS_DIR) . '" alt="" loading="lazy" decoding="async">' : '<span class="club-ini" aria-hidden="true">' . card_initials($g->tournament_name) . '</span>';
 	return '<td class="' . $class . '"><a class="club" href="tournament.php?bck=1&id=' . $g->tournament_id . '" title="' . strip_tags($g->tournament_name) . '">' . $logo . '<span>' . $g->tournament_name . '</span></a></td>';
 }
@@ -135,7 +135,7 @@ function game_event_cell($g, $class = 'p3')
 	{
 		$event_pic = new Picture(EVENT_PICTURE);
 	}
-	$event_pic->set($g->event_id, $g->event_name, isset($g->event_flags) ? $g->event_flags : 0);
+	$event_pic->set($g->event_id, $g->event_name, isset($g->event_flags) ? $g->event_flags : 0, isset($g->event_icon) ? $g->event_icon : NULL);
 	$logo = $event_pic->has_image() ? '<img src="' . $event_pic->url(ICONS_DIR) . '" alt="" loading="lazy" decoding="async">' : '<span class="club-ini" aria-hidden="true">' . card_initials($g->event_name) . '</span>';
 	return '<td class="' . $class . '"><a class="club" href="event.php?bck=1&id=' . $g->event_id . '" title="' . strip_tags($g->event_name) . '">' . $logo . '<span>' . $g->event_name . '</span></a></td>';
 }
@@ -152,7 +152,7 @@ function game_referee_cell($g, $class = 'p2')
 	{
 		return '<td class="' . $class . '"><span class="dim">&ndash;</span></td>';
 	}
-	return '<td class="' . $class . '"><a class="who" href="user_info.php?bck=1&id=' . $g->moder_id . '">' . card_avatar($user_pic, $g->moder_id, $g->moder_name, $g->moder_flags) . '<span class="who-txt"><span class="who-name">' . $g->moder_name . '</span></span></a></td>';
+	return '<td class="' . $class . '"><a class="who" href="user_info.php?bck=1&id=' . $g->moder_id . '">' . card_avatar($user_pic, $g->moder_id, $g->moder_name, $g->moder_icon) . '<span class="who-txt"><span class="who-name">' . $g->moder_name . '</span></span></a></td>';
 }
 
 // The actions of whoever may change the game, under "≡": edit, the video, delete. $can_edit is

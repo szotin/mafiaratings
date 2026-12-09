@@ -80,7 +80,7 @@ try
 		$cols = $_REQUEST['cols'];
 	}
 
-	$query = new DbQuery('SELECT u.id, nu.name, u.rating, u.games, u.games_won, u.flags FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & 2) <> 0 WHERE u.games > 0');
+	$query = new DbQuery('SELECT u.id, nu.name, u.rating, u.games, u.games_won, u.icon FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & 2) <> 0 WHERE u.games > 0');
 	if ($club_id > 0)
 	{
 		$query->add(' AND u.club_id = ?', $club_id);
@@ -147,7 +147,7 @@ try
 	while ($row = $query->next())
 	{
 		++$number;
-		list ($id, $name, $points, $games_played, $games_won, $flags) = $row;
+		list ($id, $name, $points, $games_played, $games_won, $icon) = $row;
 		
 		echo '<tr>';
 		for ($i = 0; $i < $cols_count; ++$i)
@@ -160,7 +160,7 @@ try
 				case 'h':
 					echo '<td width="50"><a href="../user_info.php?id=' . $id . '" target="blank">';
 					$user_pic = new Picture(USER_PICTURE);
-					$user_pic->set($id, $name, $flags);
+					$user_pic->set($id, $name, 0, $icon);
 					$user_pic->show(ICONS_DIR, false, 50);
 					echo '</a></td>';
 					break;

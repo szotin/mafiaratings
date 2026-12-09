@@ -292,7 +292,7 @@ function show_nominations($condition, $roles, $min_games, $player)
 	$average = $all_value / $all_of;
 
 	$query = new DbQuery(
-		'SELECT p.user_id, nu.name, u.flags, COUNT(*) AS cnt, ' . $value . ' AS abs, ' . $of . ' AS den, ' . $value . ' / ' . $of . ' AS val, c.id, nc.name, c.flags' . $columns .
+		'SELECT p.user_id, nu.name, u.icon, COUNT(*) AS cnt, ' . $value . ' AS abs, ' . $of . ' AS den, ' . $value . ' / ' . $of . ' AS val, c.id, nc.name, c.icon' . $columns .
 		' FROM players p' .
 		' JOIN games g ON g.id = p.game_id' .
 		' JOIN users u ON u.id = p.user_id' .
@@ -362,10 +362,10 @@ function show_nominations($condition, $roles, $min_games, $player)
 	foreach ($rows as $row)
 	{
 		++$number;
-		list ($id, $name, $flags, $games_played, $abs, $den, $val, $club_id, $club_name, $club_flags) = $row;
+		list ($id, $name, $icon, $games_played, $abs, $den, $val, $club_id, $club_name, $club_icon) = $row;
 		echo '<tr><td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : '') . '">' . $number . '</span></td>';
 		echo '<td>' . $draw($row, array_slice($row, 10)) . '</td>';
-		echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+		echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 		echo '<td class="num p3 dim">' . number_format($games_played) . '</td>';
 		echo '<td class="num' . (($sort & 2) ? ' strong' : '') . '">' . nom_absolute($abs) . '</td>';
 		echo '<td class="num nm-val' . (($sort & 2) == 0 ? ' strong' : '') . '" title="' . nom_absolute($abs) . ' / ' . number_format($den) . '">' . nom_format($val, $kind);

@@ -28,14 +28,14 @@ class Page extends UserPageBase
 		echo '</td><td width="38"></td><td>'.get_label('Players with the same email').'</td><td width="100">Rating</td><td width="100">'.get_label('Games played').'</td></tr>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.rating, u.games, u.flags'.
+			'SELECT u.id, nu.name, u.rating, u.games, u.icon'.
 			' FROM users u'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' WHERE u.id <> ? AND u.email = ?', $this->id, $this->email);
 		$query->add(' ORDER BY u.games DESC, u.rating DESC LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $rating, $games, $flags) = $row;
+			list ($id, $name, $rating, $games, $icon) = $row;
 			echo '<tr>';
 			
 			echo '<td>';
@@ -44,7 +44,7 @@ class Page extends UserPageBase
 			echo '</td>';
 			
 			echo '<td>';
-			$this->user_pic->set($id, $name, $flags);
+			$this->user_pic->set($id, $name, 0, $icon);
 			$this->user_pic->show(ICONS_DIR, false, 36);
 			echo '</td>';
 			

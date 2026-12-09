@@ -553,17 +553,17 @@ class EventPageBase extends PageBase
 		}
 		
 		list (
-			$this->name, $this->fee, $this->currency_id, $this->currency_pattern, $this->club_id, $this->club_name, $this->club_flags, $this->club_url, $this->start_time, $this->duration,
-			$this->tournament_id, $this->tournament_name, $this->tournament_flags,
-			$this->address_id, $this->address, $this->address_url, $this->timezone, $this->address_flags,
-			$this->notes, $this->langs, $this->flags, $this->rules_code, $this->scoring_id, $this->scoring_version, $this->scoring_options, 
+			$this->name, $this->fee, $this->currency_id, $this->currency_pattern, $this->club_id, $this->club_name, $this->club_flags, $this->club_icon, $this->club_url, $this->start_time, $this->duration,
+			$this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon,
+			$this->address_id, $this->address, $this->address_url, $this->timezone, $this->address_flags, $this->address_icon,
+			$this->notes, $this->langs, $this->flags, $this->icon, $this->rules_code, $this->scoring_id, $this->scoring_version, $this->scoring_options, 
 			$this->coming_odds, $this->city, $this->country, $this->round_num, $this->misc_json) =
 				Db::record(
 					get_label('event'), 
-					'SELECT ne.name, e.fee, e.currency_id, cu.pattern, c.id, nc.name, c.flags, c.web_site, e.start_time, e.duration,'.
-							' t.id, nt.name, t.flags,'.
-							' a.id, a.address, a.map_url, i.timezone, a.flags,'.
-							' e.notes, e.languages, e.flags, e.rules, e.scoring_id, e.scoring_version, e.scoring_options,'.
+					'SELECT ne.name, e.fee, e.currency_id, cu.pattern, c.id, nc.name, c.flags, c.icon, c.web_site, e.start_time, e.duration,'.
+							' t.id, nt.name, t.flags, t.icon,'.
+							' a.id, a.address, a.map_url, i.timezone, a.flags, a.icon,'.
+							' e.notes, e.languages, e.flags, e.icon, e.rules, e.scoring_id, e.scoring_version, e.scoring_options,'.
 							' u.coming_odds, ni.name, no.name, e.round, e.misc FROM events e' .
 						' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 						' JOIN addresses a ON e.address_id = a.id' .
@@ -679,9 +679,9 @@ class EventPageBase extends PageBase
 
 		$event_pic = new Picture(EVENT_PICTURE, new Picture(ADDRESS_PICTURE));
 		$event_pic->
-			set($this->id, $this->name, $this->flags)->
-			set($this->address_id, $this->address, $this->address_flags);
-		$h->art = PageBase::capture(function() use ($event_pic) { $event_pic->show(TNAILS_DIR, false); });
+			set($this->id, $this->name, $this->flags, $this->icon)->
+			set($this->address_id, $this->address, $this->address_flags, $this->address_icon);
+		$h->art = card_art($event_pic, $this->name);
 		if ($this->address_url != '')
 		{
 			$h->art = '<a href="address_info.php?bck=1&id=' . $this->address_id . '">' . $h->art . '</a>';
@@ -703,12 +703,12 @@ class EventPageBase extends PageBase
 		$h->side = $this->registration_html();
 		$h->fact('cal', format_date($this->start_time, $this->timezone, true));
 		$h->fact('pin', '<span><a href="address_info.php?bck=1&id=' . $this->address_id . '">' . trim($this->address) . '</a>' . (trim($this->address) == $this->city ? '' : ', ' . $this->city) . '</span>');
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		$h->fact('users', PageBase::entity_link($this->club_pic, $this->club_name));
 		if (!is_null($this->tournament_id))
 		{
 			$tournament_pic = new Picture(TOURNAMENT_PICTURE);
-			$tournament_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags);
+			$tournament_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon);
 			$h->fact('trophy', PageBase::entity_link($tournament_pic, $this->tournament_name));
 		}
 		if (!is_null($this->currency_pattern) && !is_null($this->fee) && $this->fee > 0)

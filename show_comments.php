@@ -66,7 +66,7 @@ try
 	if ($show_all || !$more_than_max)
 	{
 		$query = new DbQuery(
-			'SELECT c.user_id, nu.name, u.flags, c.comment, c.time, c.lang'.
+			'SELECT c.user_id, nu.name, u.icon, c.comment, c.time, c.lang'.
 			' FROM ' . $object_type . '_comments c'.
 			' JOIN users u ON u.id = c.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -77,7 +77,7 @@ try
 	{
 		$query = new DbQuery(
 			'SELECT * FROM ('.
-			'SELECT c.user_id, nu.name, u.flags, c.comment, c.time as time, c.lang'.
+			'SELECT c.user_id, nu.name, u.icon, c.comment, c.time as time, c.lang'.
 			' FROM ' . $object_type . '_comments c'.
 			' JOIN users u ON u.id = c.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -99,10 +99,10 @@ try
 	$other_class = 'dark';
 	while ($row = $query->next())
 	{
-		list ($user_id, $user_name, $user_flags, $comment, $time, $lang) = $row;
+		list ($user_id, $user_name, $user_icon, $comment, $time, $lang) = $row;
 		echo '<tr class="' . $class . '">';
 		echo '<td width="32" valign="top" style="padding:5px;" class="' . $class . '" align="center">';
-		$user_pic->set($user_id, $user_name, $user_flags);
+		$user_pic->set($user_id, $user_name, 0, $user_icon);
 		$user_pic->show(ICONS_DIR, true, 32);
 		echo '</td>';
 		
@@ -127,7 +127,7 @@ try
 	echo '<tr class=' . $class . '><td width="32" valign="top" class="darker" align="center">';
 	if ($_profile != NULL)
 	{
-		$user_pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
+		$user_pic->set($_profile->user_id, $_profile->user_name, 0, $_profile->user_icon);
 		$user_pic->show(ICONS_DIR, false, 32);
 	}
 	echo '</td><td style="padding:5px;"><textarea class="' . $edit_class . '" id="comment" onkeyup="mr.checkCommentArea()" placeholder="' . get_label('Write a comment...') . '"></textarea></td><tr>';

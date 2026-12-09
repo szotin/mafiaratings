@@ -131,7 +131,7 @@ class Page extends GeneralPageBase
 		show_pages_navigation($page_size, $count);
 		
 		$query = new DbQuery(
-			'SELECT l.id, nl.name, l.flags, l.web_site, (SELECT count(*) FROM league_clubs lc WHERE lc.league_id = l.id AND lc.flags = 0),' .
+			'SELECT l.id, nl.name, l.flags, l.icon, l.web_site, (SELECT count(*) FROM league_clubs lc WHERE lc.league_id = l.id AND lc.flags = 0),' .
 			' (SELECT count(*) FROM series s WHERE s.league_id = l.id AND (s.flags & ' . SERIES_FLAG_CANCELED . ') = 0) FROM leagues l' .
 			' JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0', $condition);
 		$query->add(' ORDER BY nl.name LIMIT ' . ($_page * $page_size) . ',' . $page_size);
@@ -140,14 +140,14 @@ class Page extends GeneralPageBase
 		$leagues_count = 0;
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $url, $clubs, $series_count) = $row;
+			list ($id, $name, $flags, $icon, $url, $clubs, $series_count) = $row;
 			$closed = ($flags & LEAGUE_FLAG_CLOSED) != 0;
 			if ($leagues_count++ == 0)
 			{
 				// The tiles of series.php: as wide, all as tall, the numbers in frames on the right.
 				echo '<div class="tiles wide">';
 			}
-			$league_pic->set($id, $name, $flags);
+			$league_pic->set($id, $name, $flags, $icon);
 			// The menu "≡" of a league for whoever manages it, as on its own page - see card_menu().
 			$menu = '';
 			if ($_profile != NULL && $_profile->is_league_manager($id))

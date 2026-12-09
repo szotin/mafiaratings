@@ -22,8 +22,8 @@ try
 	}
 	$tournament_id = (int)$_REQUEST['id'];
 	
-	list ($club_id, $name_id, $name, $start_time, $duration, $timezone, $address_id, $scoring_id, $scoring_version, $normalizer_id, $normalizer_version, $scoring_options, $fee, $currency_id, $num_players, $langs, $notes, $flags, $mwt_id, $imafia_id, $emo_id, $rules_code) = 
-		Db::record(get_label('tournament'), 'SELECT t.club_id, t.name_id, nt.name, t.start_time, t.duration, ct.timezone, t.address_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options, t.fee, t.currency_id, t.num_players, t.langs, t.notes, t.flags, t.mwt_id, t.imafia_id, t.emo_id, t.rules FROM tournaments t' . 
+	list ($club_id, $name_id, $name, $start_time, $duration, $timezone, $address_id, $scoring_id, $scoring_version, $normalizer_id, $normalizer_version, $scoring_options, $fee, $currency_id, $num_players, $langs, $notes, $flags, $icon, $mwt_id, $imafia_id, $emo_id, $rules_code) = 
+		Db::record(get_label('tournament'), 'SELECT t.club_id, t.name_id, nt.name, t.start_time, t.duration, ct.timezone, t.address_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options, t.fee, t.currency_id, t.num_players, t.langs, t.notes, t.flags, t.icon, t.mwt_id, t.imafia_id, t.emo_id, t.rules FROM tournaments t' . 
 		' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 		' JOIN addresses a ON a.id = t.address_id' .
 		' JOIN cities ct ON ct.id = a.city_id' .
@@ -70,11 +70,11 @@ try
 
 	// The logo is a row like the rest: the picture is the button that changes it.
 	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
-	start_upload_logo_button($tournament_id);
+	start_change_icon_button(TOURNAMENT_PIC_CODE, $tournament_id);
 	$tournament_pic = new Picture(TOURNAMENT_PICTURE);
-	$tournament_pic->set($tournament_id, $name, $flags);
-	$tournament_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(TOURNAMENT_PIC_CODE, $tournament_id);
+	$tournament_pic->set($tournament_id, $name, $flags, $icon);
+	echo card_picture($tournament_pic, $name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 
 	
@@ -374,18 +374,6 @@ try
 		
 		nameControl.fillRequest(params);
 		json.post("api/ops/tournament.php", params, onSuccess);
-	}
-	
-	function uploadLogo(tournamentId, onSuccess)
-	{
-		json.upload('api/ops/tournament.php', 
-		{
-			op: "change"
-			, tournament_id: tournamentId
-			, logo: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
 	}
 	</script>
 <?php

@@ -273,13 +273,13 @@ trait SeatingView
 						$user = new stdClass();
 						$user->id = $user_id;
 						$user->name = '';
-						$user->flags = 0;
+						$user->icon = NULL;
 						// Everything the query below fills in, so that a player it does not
 						// return - no name in the language of the page, no city - is drawn with
 						// nothing rather than read from properties that are not there.
 						$user->city_name = '';
-						$user->tournament_reg_flags = 0;
-						$user->club_reg_flags = 0;
+						$user->tournament_reg_icon = NULL;
+						$user->club_reg_icon = NULL;
 						
 						$this->users[$user_id] = $user;
 						$players_list .= $delim . $user_id;
@@ -292,7 +292,7 @@ trait SeatingView
 		if (!empty($players_list))
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, ni.name, tu.flags, cu.flags'.
+				'SELECT u.id, nu.name, u.icon, ni.name, tu.icon, cu.icon'.
 				' FROM users u'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN cities i ON i.id = u.city_id'.
@@ -303,7 +303,7 @@ trait SeatingView
 			while ($row = $query->next())
 			{
 				$user = $this->users[$row[0]];
-				list($user->id, $user->name, $user->flags, $user->city_name, $user->tournament_reg_flags, $user->club_reg_flags) = $row;
+				list($user->id, $user->name, $user->icon, $user->city_name, $user->tournament_reg_icon, $user->club_reg_icon) = $row;
 			}
 		}
 		
@@ -660,9 +660,9 @@ trait SeatingView
 			{
 				echo '<tr><td align="center">' . $ref_beg;
 				$this->user_pic->
-					set($user->id, $user->name, $user->tournament_reg_flags, 't' . $this->seating_tournament_id)->
-					set($user->id, $user->name, $user->club_reg_flags, 'c' . $this->club_id)->
-					set($user->id, $user->name, $user->flags);
+					set($user->id, $user->name, 0, $user->tournament_reg_icon, 't' . $this->seating_tournament_id)->
+					set($user->id, $user->name, 0, $user->club_reg_icon, 'c' . $this->club_id)->
+					set($user->id, $user->name, 0, $user->icon);
 				// A round picture, as in the standings; a player without one gets their initials.
 				echo card_avatar_of($this->user_pic, $user->id, $user->name, 'lg');
 				echo $ref_end.'</td></tr>';

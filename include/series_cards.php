@@ -7,7 +7,7 @@ require_once __DIR__ . '/cards.php';
 // site - of a club, a league, a player, the series a series is made of.
 //
 // A page reads its series with its own query into objects with these fields:
-//   id, name, flags, start_time, duration, max_stars, owner (a SeriesOwner), tournaments
+//   id, name, flags, icon, start_time, duration, max_stars, owner (a SeriesOwner), tournaments
 // and optionally buttons - the html of the buttons of a manager - and extra, the html of a line of
 // the tile under its dates (the result of a player, the stars of a subseries). Then it calls
 // series_tiles_show() to print them.
@@ -89,7 +89,7 @@ function series_tile_show($series, $timezone = NULL)
 	$canceled = ($series->flags & SERIES_FLAG_CANCELED) != 0;
 	$type = series_type($series->start_time, $series->max_stars);
 
-	echo '<div class="tile st-' . series_type_class($type) . ($canceled ? ' is-off' : '') . '">' . series_card_menu($series) . card_logo($series_pic->set($series->id, $series->name, $series->flags, $series->owner), $series->name);
+	echo '<div class="tile st-' . series_type_class($type) . ($canceled ? ' is-off' : '') . '">' . series_card_menu($series) . card_logo($series_pic->set($series->id, $series->name, $series->flags, $series->icon, $series->owner), $series->name);
 	echo '<div class="who-txt"><a class="who-name" href="series_standings.php?bck=1&id=' . $series->id . '">' . $series->name . '</a>';
 	echo '<span class="who-sub">' . PageBase::icon($series->owner->is_league() ? 'trophy' : 'users') . $series->owner->name . '</span>';
 	echo '<span class="tile-meta">';

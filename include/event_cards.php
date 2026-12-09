@@ -6,9 +6,10 @@ require_once __DIR__ . '/tournament_cards.php';
 // one for every list of events of the site.
 //
 // A page reads its events with its own query into objects with these fields:
-//   id, name, flags, time, duration, timezone, city,
-//   club_id, club_name, club_flags,
-//   tournament_id, tournament_name, tournament_flags (NULL for an event of no tournament),
+//   id, name, flags, icon, time, duration, timezone, city,
+//   club_id, club_name, club_flags, club_icon,
+//   tournament_id, tournament_name, tournament_flags, tournament_icon (NULL for an event of no
+//   tournament),
 //   games_count, users_count, videos_count
 // and optionally buttons - the html of the buttons of a manager, drawn on the cover - and extra,
 // the html a list adds of its own under the place (the result of the player of user_events.php).
@@ -36,11 +37,11 @@ function event_search_condition($condition)
 // the logo of its club; and only without any of them, its initials.
 function event_card_cover($event, $event_pic, $tournament_pic, $club_pic)
 {
-	$event_pic->set($event->id, $event->name, $event->flags);
-	$club_pic->set($event->club_id, $event->club_name, $event->club_flags);
+	$event_pic->set($event->id, $event->name, $event->flags, $event->icon);
+	$club_pic->set($event->club_id, $event->club_name, $event->club_flags, $event->club_icon);
 	if (!$event_pic->has_image(true) && !is_null($event->tournament_id))
 	{
-		$tournament_pic->set($event->tournament_id, $event->tournament_name, $event->tournament_flags);
+		$tournament_pic->set($event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->tournament_icon);
 		if ($tournament_pic->has_image(true))
 		{
 			return card_cover($tournament_pic, $club_pic, $event->name);

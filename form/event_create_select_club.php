@@ -18,11 +18,11 @@ try
 		
 	if (is_permitted(PERMISSION_ADMIN))
 	{
-		$query = new DbQuery('SELECT c.id, n.name, c.flags FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 ORDER BY n.name');
+		$query = new DbQuery('SELECT c.id, n.name, c.flags, c.icon FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 ORDER BY n.name');
 	}
 	else
 	{
-		$query = new DbQuery('SELECT c.id, nc.name, c.flags FROM club_regs cu JOIN clubs c ON c.id = cu.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE cu.user_id = ? AND (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 AND (cu.flags & ' . USER_PERM_REFEREE . ') <> 0 ORDER BY nc.name', $_profile->user_id);
+		$query = new DbQuery('SELECT c.id, nc.name, c.flags, c.icon FROM club_regs cu JOIN clubs c ON c.id = cu.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE cu.user_id = ? AND (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 AND (cu.flags & ' . USER_PERM_REFEREE . ') <> 0 ORDER BY nc.name', $_profile->user_id);
 	}				
 	
 	// The clubs as the cards of the screens before the game (see .pick in site.css), with a
@@ -31,8 +31,8 @@ try
 	$cards = '';
 	while ($row = $query->next())
 	{
-		list ($club_id, $club_name, $club_flags) = $row;
-		$club_pic->set($club_id, $club_name, $club_flags);
+		list ($club_id, $club_name, $club_flags, $club_icon) = $row;
+		$club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 		$cards .= '<a class="pick" href="#" data-name="' . htmlspecialchars(mb_strtolower($club_name, 'UTF-8'), ENT_QUOTES, 'UTF-8') . '" onclick="clubSelected(' . $club_id . '); return false;">' .
 			card_logo($club_pic, $club_name) . '<span class="pick-title">' . $club_name . '</span></a>';
 		++$club_count;

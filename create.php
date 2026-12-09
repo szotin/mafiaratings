@@ -4,7 +4,7 @@ require_once 'include/general_page_base.php';
 require_once 'include/details_tab.php';
 
 // Making something on the site, reached by "Create" in the header. Without ?type= it asks what:
-// a game day, a tournament, a series, a club, a league, an address - those this user may make.
+// a game day, a tournament, a series, a club, a league - those this user may make.
 // With it, it is the first tab of the page the thing is then prepared or managed on
 // (event_preparation.php, tournament_preparation.php...): the fields of the dialog that used to
 // create it, and the names of the tabs that come after, greyed out. The thing is created by the
@@ -183,20 +183,26 @@ class Page extends GeneralPageBase
 		wizard_end(
 			wizard_back_button('createBack()', 'details-back'),
 			wizard_next_button(count($ahead) > 0 ? get_label('Next') : get_label('Create'), 'create()', 'details-btn'),
-			// Everything but a series shows the logo chosen for it - see logoChosen() in the form/*_create.php
-			// of each.
-			wizard_summary_live($name, $this->type != 'series' ? '<img id="wz-sum-logo-img" src="images/' . ICONS_DIR . $this->type . '.png">' : ''));
+			// The logo chosen for it - see logoChosen() in the form/*_create.php of each; until
+			// one is chosen, the initials of the name as it is written.
+			wizard_summary_live($name, card_new_picture('wz-sum-logo')));
 	}
 
 	private function show_types()
 	{
-		if (count($this->types) == 0)
+		// An address is not offered among them: it is made where it is wanted - among the addresses
+		// of its club, or while a game day is being created - and making one by itself is hardly ever
+		// what somebody came here for. The kind itself stays: the button beside the addresses of a
+		// club leads here with ?type=address - see PageBase::create_button().
+		$types = $this->types;
+		unset($types['address']);
+		if (count($types) == 0)
 		{
 			echo '<p class="empty">' . get_label('There is nothing you can create.') . '</p>';
 			return;
 		}
 		echo '<div class="create-types">';
-		foreach ($this->types as $key => $t)
+		foreach ($types as $key => $t)
 		{
 			list($name, $desc, $icon) = $t;
 			$url = 'create.php?type=' . $key;

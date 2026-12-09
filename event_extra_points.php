@@ -45,7 +45,7 @@ class Page extends EventPageBase
 		echo '</tr></thead><tbody>';
 		
 		$query = new DbQuery(
-			'SELECT p.id, u.id, nu.name, u.flags, p.reason, p.details, p.points, p.mvp, eu.nickname, eu.flags, tu.flags, cu.flags' . 
+			'SELECT p.id, u.id, nu.name, u.icon, p.reason, p.details, p.points, p.mvp, eu.nickname, eu.icon, tu.icon, cu.icon' . 
 				' FROM event_extra_points p' . 
 				' JOIN users u ON u.id = p.user_id' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -56,7 +56,7 @@ class Page extends EventPageBase
 				' WHERE p.event_id = ?', $this->id);
 		while ($row = $query->next())
 		{
-			list($points_id, $user_id, $user_name, $user_flags, $reason, $details, $points, $mvp, $user_nickname, $event_reg_flags, $tournament_reg_flags, $club_reg_flags) = $row;
+			list($points_id, $user_id, $user_name, $user_icon, $reason, $details, $points, $mvp, $user_nickname, $event_reg_icon, $tournament_reg_icon, $club_reg_icon) = $row;
 			
 			echo '<tr>';
 			echo '<td class="tb-btns">';
@@ -64,10 +64,10 @@ class Page extends EventPageBase
 			echo '<button class="icon" onclick="editPoints(' . $points_id . ')"><img src="images/edit.png" border="0"></button>';
 			echo '</td>';
 			$event_reg_pic->
-				set($user_id, $user_nickname, $event_reg_flags, 'e' . $this->id)->
-				set($user_id, $user_name, $tournament_reg_flags, 't' . $this->tournament_id)->
-				set($user_id, $user_name, $club_reg_flags, 'c' . $this->club_id)->
-				set($user_id, $user_name, $user_flags);
+				set($user_id, $user_nickname, 0, $event_reg_icon, 'e' . $this->id)->
+				set($user_id, $user_name, 0, $tournament_reg_icon, 't' . $this->tournament_id)->
+				set($user_id, $user_name, 0, $club_reg_icon, 'c' . $this->club_id)->
+				set($user_id, $user_name, 0, $user_icon);
 			echo '<td><a class="who" href="event_player.php?user_id=' . $user_id . '&id=' . $this->id . '&bck=1">' . card_avatar_of($event_reg_pic, $user_id, $user_name, '') .
 				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
 			echo '<td class="dim">' . $reason . '</td>';

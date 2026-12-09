@@ -101,7 +101,7 @@ class Page extends GeneralPageBase
 		show_pages_navigation($page_size, $count);
 		
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, c.web_site, ni.name, u.flags, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM clubs c' .
+			'SELECT c.id, nc.name, c.flags, c.icon, c.web_site, ni.name, u.flags, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM clubs c' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' LEFT OUTER JOIN club_regs u ON u.user_id = ? AND u.club_id = c.id' .
 				' JOIN cities i ON c.city_id = i.id' .
@@ -113,7 +113,7 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$club = new stdClass();
-			list ($club->id, $club->name, $club->flags, $url, $club->city, $memb_flags, $club->games) = $row;
+			list ($club->id, $club->name, $club->flags, $club->icon, $url, $club->city, $memb_flags, $club->games) = $row;
 			$club->mine = !is_null($memb_flags);
 			$clubs[] = $club;
 		}

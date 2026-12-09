@@ -41,7 +41,7 @@ try
 		$games_count_query->add(' AND g.club_id = ?', $club_id);
 	}
 		
-	$query = new DbQuery('SELECT DISTINCT u.id, nu.name, u.flags, c.id, nc.name, a.id, na.name, ct.id, nct.name, IF(nu.name = ?, 0, IF(LOCATE(?, nu.name) = 1, 1, 2)) as mtch, (', $name, $name, $games_count_query);
+	$query = new DbQuery('SELECT DISTINCT u.id, nu.name, u.icon, c.id, nc.name, a.id, na.name, ct.id, nct.name, IF(nu.name = ?, 0, IF(LOCATE(?, nu.name) = 1, 1, 2)) as mtch, (', $name, $name, $games_count_query);
 	$query->add(
 			') as games_count' .
 			' FROM names n'.
@@ -77,12 +77,12 @@ try
 	$user_count = 0;
 	while ($row = $query->next())
 	{
-		list ($p_id, $p_name, $p_flags, $p_club_id, $p_club_name, $p_area_id, $p_area_name, $p_city_id, $p_city_name) = $row;
+		list ($p_id, $p_name, $p_icon, $p_club_id, $p_club_name, $p_area_id, $p_area_name, $p_city_id, $p_city_name) = $row;
 		if ($user_count++ == 0)
 		{
 			echo '<div class="reg-grid">';
 		}
-		echo '<a href="#" class="reg-p" onclick="userSelected(' . $p_id . '); return false;" title="' . htmlspecialchars($p_name, ENT_QUOTES, 'UTF-8') . '">' . card_avatar($pic, $p_id, $p_name, $p_flags, 'lg');
+		echo '<a href="#" class="reg-p" onclick="userSelected(' . $p_id . '); return false;" title="' . htmlspecialchars($p_name, ENT_QUOTES, 'UTF-8') . '">' . card_avatar($pic, $p_id, $p_name, $p_icon, 'lg');
 		echo '<b>' . $p_name . '</b><span>' . $p_city_name . '</span></a>';
 	}
 	if ($user_count > 0)

@@ -65,17 +65,17 @@ function show_player_html($game, $players, $user_pic, $num)
 	echo '<table class="transp" width="100%"><tr><td width="54"><a href="javascript:viewPlayer(' . $num . ')">';
 	if (isset($player->id) && isset($players[$player->id]))
 	{
-		list($player_id, $player_name, $player_flags, $event_player_nickname, $event_player_flags, $tournament_player_flags, $club_player_flags) = $players[$player->id];
+		list($player_id, $player_name, $player_icon, $event_player_nickname, $event_player_icon, $tournament_player_icon, $club_player_icon) = $players[$player->id];
 		if ($player_name != $player->name)
 		{
 			$player_name = $player->name . ' (' . $player_name . ')';
 		}
 		
 		$user_pic->
-			set($player_id, $event_player_nickname, $event_player_flags, 'e' . $game->data->eventId)->
-			set($player_id, $player_name, $tournament_player_flags, 't' . (isset($game->data->tournamentId) ? $game->data->tournamentId : ''))->
-			set($player_id, $player_name, $club_player_flags, 'c' . $game->data->clubId)->
-			set($player_id, $player_name, $player_flags);
+			set($player_id, $event_player_nickname, 0, $event_player_icon, 'e' . $game->data->eventId)->
+			set($player_id, $player_name, 0, $tournament_player_icon, 't' . (isset($game->data->tournamentId) ? $game->data->tournamentId : ''))->
+			set($player_id, $player_name, 0, $club_player_icon, 'c' . $game->data->clubId)->
+			set($player_id, $player_name, 0, $player_icon);
 		$user_pic->show(ICONS_DIR, false, 48);
 		echo '</a>';
 		
@@ -176,7 +176,7 @@ try
 	if (!empty($plist))
 	{
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, eu.nickname, eu.flags, tu.flags, cu.flags' . 
+			'SELECT u.id, nu.name, u.icon, eu.nickname, eu.icon, tu.icon, cu.icon' . 
 				' FROM users u' .
 				' JOIN events e ON e.id = ?'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.

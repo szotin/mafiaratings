@@ -20,7 +20,7 @@ class Page extends GeneralPageBase
 		$user_pic = new Picture(USER_PICTURE);
 
 		$query = new DbQuery(
-			'SELECT b.id, c.id, nc.name, c.flags, e.id, ne.name, e.flags, b.table_num, b.game_num, u.id, nu.name, u.flags, comment'.
+			'SELECT b.id, c.id, nc.name, c.flags, c.icon, e.id, ne.name, e.flags, e.icon, b.table_num, b.game_num, u.id, nu.name, u.icon, comment'.
 			' FROM bug_reports b'.
 			' JOIN events e ON e.id = b.event_id'.
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0'.
@@ -34,7 +34,7 @@ class Page extends GeneralPageBase
 		echo '<tr class="th darker" align="center"><td width="28"></td><td width="48">'.get_label('Club').'</td><td width="48">'.get_label('Event').'</td><td width="48">'.get_label('User').'</td><td width="90">' . get_label('Game') . '</td><td>Report</td></tr>';
 		while ($row = $query->next())
 		{
-			list ($bug_id, $club_id, $club_name, $club_flags, $event_id, $event_name, $event_flags, $table_num, $game_num, $user_id, $user_name, $user_flags, $comment) = $row;
+			list ($bug_id, $club_id, $club_name, $club_flags, $club_icon, $event_id, $event_name, $event_flags, $event_icon, $table_num, $game_num, $user_id, $user_name, $user_icon, $comment) = $row;
 		
 			echo '<tr align="center">';
 			echo '<td valign="middle">';
@@ -42,15 +42,15 @@ class Page extends GeneralPageBase
 			echo '</td>';
 			
 			echo '<td align="center">';
-			$this->club_pic->set($club_id, $club_name, $club_flags);
+			$this->club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			$this->club_pic->show(ICONS_DIR, true, 48);
 			echo '</td>';
 			echo '<td align="center">';
-			$event_pic->set($event_id, $event_name, $event_flags);
+			$event_pic->set($event_id, $event_name, $event_flags, $event_icon);
 			$event_pic->show(ICONS_DIR, true, 48);
 			echo '</td>';
 			echo '<td>';
-			$user_pic->set($user_id, $user_name, $user_flags);
+			$user_pic->set($user_id, $user_name, 0, $user_icon);
 			$user_pic->show(ICONS_DIR, true, 48);
 			echo '</td>';
 			echo '<td align="center"><a href="game.php?bug_id=' . $bug_id . '" target="_blank">' . get_label('Table [0] / Game [1]', $table_num, $game_num) . '</a></td>';

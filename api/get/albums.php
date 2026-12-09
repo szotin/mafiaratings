@@ -1,6 +1,7 @@
 <?php
 
 require_once '../../include/api.php';
+require_once '../../include/picture.php';
 
 class Album
 {
@@ -12,12 +13,12 @@ class Album
 	
 	function __construct($row)
 	{
-		list($this->id, $this->name, $flags, $this->user_id, $this->user_name) = $row;
+		list($this->id, $this->name, $icon, $this->user_id, $this->user_name) = $row;
 		
 		$this->icon_url = '';
-		if (($flags & ALBUM_ICON_MASK) != 0)
+		if (!is_null($icon))
 		{
-			$this->icon_url = get_server_url() . '/' . ALBUM_PICS_DIR . TNAILS_DIR . $this->id . '.png';
+			$this->icon_url = get_server_url() . '/' . ALBUM_PICS_DIR . TNAILS_DIR . icon_filename($this->id, $icon);
 		}
 	}
 }
@@ -36,7 +37,7 @@ class Albums
 		list ($this->count) = Db::record(get_label('photo album'), 'SELECT count(*) FROM photo_albums a WHERE ', $where);
 		
 		$query = new DbQuery(
-			'SELECT a.id, a.name, a.flags, u.id, nu.name'.
+			'SELECT a.id, a.name, a.icon, u.id, nu.name'.
 			' FROM photo_albums a'.
 			' JOIN users u ON u.id = a.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.

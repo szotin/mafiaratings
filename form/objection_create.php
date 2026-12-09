@@ -18,9 +18,9 @@ try
 	else if (isset($_REQUEST['parent_id']))
 	{
 		$parent_id = (int)$_REQUEST['parent_id'];
-		list ($game_id, $club_id, $event_id, $tournament_id, $owner_id, $parent_user_id, $parent_user_name, $parent_user_flags, $parent_message) = 
+		list ($game_id, $club_id, $event_id, $tournament_id, $owner_id, $parent_user_id, $parent_user_name, $parent_user_icon, $parent_message) = 
 			Db::record(get_label('game'), 
-				'SELECT g.id, g.club_id, g.event_id, g.tournament_id, g.user_id, u.id, nu.name, u.flags, o.message FROM objections o' .
+				'SELECT g.id, g.club_id, g.event_id, g.tournament_id, g.user_id, u.id, nu.name, u.icon, o.message FROM objections o' .
 				' JOIN games g ON g.id = o.game_id' .
 				' JOIN users u ON u.id = o.user_id' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -50,7 +50,7 @@ try
 		echo '<p><table class="dialog_form" width="100%">';
 		echo '<tr><td width="60" valign="top">';
 		$user_pic = new Picture(USER_PICTURE);
-		$user_pic->set($parent_user_id, $parent_user_name, $parent_user_flags);
+		$user_pic->set($parent_user_id, $parent_user_name, 0, $parent_user_icon);
 		$user_pic->show(ICONS_DIR, false, 48);
 		echo '<br>' . $parent_user_name . '</td><td valign="top">' . $parent_message . '</td></tr>';
 		echo '</table></p>';

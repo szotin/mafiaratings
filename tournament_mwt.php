@@ -169,7 +169,7 @@ class Page extends TournamentPageBase
 		if (!empty($players_list))
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, ni.name'.
+				'SELECT u.id, nu.name, u.icon, ni.name'.
 				' FROM users u'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN cities i ON i.id = u.city_id'.
@@ -277,8 +277,8 @@ class Page extends TournamentPageBase
 						{
 							if ($game[$k] > 0)
 							{
-								list($user_id, $user_name, $user_flags, $user_city) = $users[$game[$k]];
-								echo '<td align="center">' . card_avatar($user_pic, $user_id, $user_name, $user_flags, 'lg') . '<br>' . $user_name . '</td>';
+								list($user_id, $user_name, $user_icon, $user_city) = $users[$game[$k]];
+								echo '<td align="center">' . card_avatar($user_pic, $user_id, $user_name, $user_icon, 'lg') . '<br>' . $user_name . '</td>';
 							}
 							else
 							{
@@ -356,8 +356,8 @@ class Page extends TournamentPageBase
 			echo '<td class="tb-btns"><button class="big_icon" onclick="mapMwtPlayer('.$player->id.')"><img src="images/right.png" width="32"></button></td>';
 			if ($player->id > 0)
 			{
-				list($user_id, $user_name, $user_flags, $user_city) = $users[$player->id];
-				echo '<td><a class="who" href="user_info.php?id='.$player->id.'&bck=1">' . card_avatar($user_pic, $user_id, $user_name, $user_flags, '') .
+				list($user_id, $user_name, $user_icon, $user_city) = $users[$player->id];
+				echo '<td><a class="who" href="user_info.php?id='.$player->id.'&bck=1">' . card_avatar($user_pic, $user_id, $user_name, $user_icon, '') .
 					'<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $user_city . '</span></span></a></td>';
 			}
 			else

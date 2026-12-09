@@ -49,7 +49,7 @@ class Page extends SeriesPageBase
 		$user_pic = new Picture(USER_PICTURE);
 		$club_pic = new Picture(CLUB_PICTURE);
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, sr.flags, c.id, nc.name, c.flags, ni.name' .
+			'SELECT u.id, nu.name, u.icon, sr.flags, c.id, nc.name, c.flags, c.icon, ni.name' .
 			' FROM series_regs sr' .
 			' JOIN users u ON u.id = sr.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
@@ -62,7 +62,7 @@ class Page extends SeriesPageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list($id, $name, $flags, $reg_flags, $club_id, $club_name, $club_flags, $city) = $row;
+			list($id, $name, $icon, $reg_flags, $club_id, $club_name, $club_flags, $club_icon, $city) = $row;
 			$reg_flags = (int)$reg_flags;
 
 			echo '<tr>';
@@ -77,9 +77,9 @@ class Page extends SeriesPageBase
 				echo '</td>';
 			}
 
-			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a></td>';
-			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 			// The same three icons in the same order as on the club list, so a row reads the same
 			// wherever permissions are shown. A permission the user does not have is a gap of the
 			// same width rather than nothing, so the icons line up down the column. The exhibition

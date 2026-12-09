@@ -278,7 +278,7 @@ class Page extends EventPageBase
 		$club_pic = new Picture(CLUB_PICTURE);
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.flags, eu.nickname, eu.flags, tu.tournament_id, tu.flags, c.id, nc.name, c.flags, cu.club_id, cu.flags, ni.name' .
+			'SELECT u.id, nu.name, u.email, u.icon, eu.nickname, eu.flags, eu.icon, tu.tournament_id, tu.icon, c.id, nc.name, c.flags, c.icon, cu.club_id, cu.icon, ni.name' .
 			' FROM event_regs eu' .
 			' JOIN users u ON eu.user_id = u.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -295,7 +295,7 @@ class Page extends EventPageBase
 		$count = 0;
 		while ($row = $query->next())
 		{
-			list($id, $name, $email, $user_flags, $user_nickname, $event_reg_flags, $tournament_id, $tournament_reg_flags, $club_id, $club_name, $club_flags, $user_club_id, $club_reg_flags, $city) = $row;
+			list($id, $name, $email, $user_icon, $user_nickname, $event_reg_flags, $event_reg_icon, $tournament_id, $tournament_reg_icon, $club_id, $club_name, $club_flags, $club_icon, $user_club_id, $club_reg_icon, $city) = $row;
 			++$count;
 
 			echo '<tr>';
@@ -304,17 +304,17 @@ class Page extends EventPageBase
 				// The actions of the row under "≡" - see card_row_menu().
 				echo '<td class="tb-btns">' . card_row_menu(array(
 					array('mr.editEventAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change permissions')),
-					array('mr.eventUserPhoto(' . $id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
+					array('mr.changeIcon(\'' . USER_EVENT_PIC_CODE . '\', ' . $id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
 					array('mr.removeEventReg(' . $id . ', ' . $this->id . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
 			}
 
 			echo '<td class="rk"><span class="medal">' . ($count) . '</span></td>';
 			$event_reg_pic->
-				set($id, $user_nickname, $event_reg_flags, 'e' . $this->id)->
-				set($id, $name, $tournament_reg_flags, 't' . $tournament_id)->
-				set($id, $name, $club_reg_flags, 'c' . $user_club_id)->
-				set($id, $name, $user_flags);
+				set($id, $user_nickname, 0, $event_reg_icon, 'e' . $this->id)->
+				set($id, $name, 0, $tournament_reg_icon, 't' . $tournament_id)->
+				set($id, $name, 0, $club_reg_icon, 'c' . $user_club_id)->
+				set($id, $name, 0, $user_icon);
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($event_reg_pic, $id, $name, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city;
 			if ($event_reg_flags & USER_FLAG_EXHIBITION_PLAYER)
@@ -328,7 +328,7 @@ class Page extends EventPageBase
 				echo $email;
 			}
 			echo '</td>';
-			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 
 			echo '<td class="num perms">';
 			foreach (array(USER_PERM_PLAYER => 'player.png', USER_PERM_REFEREE => 'referee.png', USER_PERM_MANAGER => 'manager.png') as $perm => $icon)
@@ -500,8 +500,8 @@ class Page extends EventPageBase
 	private function summaryLogo()
 	{
 		$pic = new Picture(EVENT_PICTURE, new Picture(ADDRESS_PICTURE));
-		$pic->set($this->id, $this->name, $this->flags)->set($this->address_id, $this->address, $this->address_flags);
-		return PageBase::capture(function() use ($pic) { $pic->show(TNAILS_DIR, false); });
+		$pic->set($this->id, $this->name, $this->flags, $this->icon)->set($this->address_id, $this->address, $this->address_flags, $this->address_icon);
+		return card_picture($pic, $this->name, TNAILS_DIR);
 	}
 
 	// Beside the card: where the event stands - when and where, how many play, how many are coming.

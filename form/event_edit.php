@@ -23,9 +23,9 @@ try
 	}
 	$event_id = (int)$_REQUEST['event_id'];
 	
-	list($club_id, $name_id, $name, $start_time, $duration, $address_id, $fee, $currency_id, $rules_code, $scoring_id, $scoring_version, $scoring_options, $langs, $notes, $flags, $timezone, $tour_id, $tour_name, $tour_flags, $round_num) = 
+	list($club_id, $name_id, $name, $start_time, $duration, $address_id, $fee, $currency_id, $rules_code, $scoring_id, $scoring_version, $scoring_options, $langs, $notes, $flags, $icon, $timezone, $tour_id, $tour_name, $tour_flags, $round_num) = 
 		Db::record(get_label('event'), 
-			'SELECT e.club_id, e.name_id, ne.name, e.start_time, e.duration, e.address_id, e.fee, e.currency_id, e.rules, e.scoring_id, e.scoring_version, e.scoring_options, e.languages, e.notes, e.flags, c.timezone, t.id, nt.name, t.flags, e.round ' .
+			'SELECT e.club_id, e.name_id, ne.name, e.start_time, e.duration, e.address_id, e.fee, e.currency_id, e.rules, e.scoring_id, e.scoring_version, e.scoring_options, e.languages, e.notes, e.flags, e.icon, c.timezone, t.id, nt.name, t.flags, e.round ' .
 			'FROM events e ' . 
 			'JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 ' . 
 			'JOIN addresses a ON a.id = e.address_id ' . 
@@ -65,11 +65,11 @@ try
 
 	// The logo is a row like the rest: the picture is the button that changes it.
 	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
-	start_upload_logo_button($event_id);
+	start_change_icon_button(EVENT_PIC_CODE, $event_id);
 	$event_pic = new Picture(EVENT_PICTURE);
-	$event_pic->set($event_id, $name, $flags);
-	$event_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(EVENT_PIC_CODE, $event_id);
+	$event_pic->set($event_id, $name, $flags, $icon);
+	echo card_picture($event_pic, $name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 	
 	$query = new DbQuery('SELECT t.id, n.name FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.club_id = ? AND t.start_time <= ? AND t.start_time + t.duration >= ? ORDER BY n.name', $club_id, $start_time, $start_time);
@@ -336,18 +336,6 @@ try
 	function checkDuration()
 	{
 		$("#dlg-ok").button("option", "disabled", strToTimespan($("#form-duration").val()) <= 0);
-	}
-	
-	function uploadLogo(eventId, onSuccess)
-	{
-		json.upload('api/ops/event.php', 
-		{
-			op: "change",
-			event_id: eventId,
-			logo: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
 	}
 	</script>
 <?php

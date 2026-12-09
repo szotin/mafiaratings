@@ -38,10 +38,10 @@ try
 	}
 	echo '</select></p>';
 	echo '<table class="bordered dark" width="100%">';
-	$query = new DbQuery('SELECT c.id, nc.name, c.flags, u.flags FROM club_regs u JOIN clubs c ON c.id = u.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE u.user_id = ? ORDER BY nc.name', $user_id);
+	$query = new DbQuery('SELECT c.id, nc.name, c.flags, c.icon, u.flags FROM club_regs u JOIN clubs c ON c.id = u.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE u.user_id = ? ORDER BY nc.name', $user_id);
 	while ($row = $query->next())
 	{
-		list ($c_id, $c_name, $c_flags, $uc_flags) = $row;
+		list ($c_id, $c_name, $c_flags, $c_icon, $uc_flags) = $row;
 		$loses_rights = (!$keeps_rights && $c_id == $club_id) ? 1 : 0;
 		echo '<tr><td class="darker" width="60">';
 		echo '<button class="icon" onclick="quitClub(' . $c_id . ', ' . $loses_rights . ')" title="' . get_label('Quit club [0]', $c_name) . '"><img src="images/delete.png" border="0"></button>';
@@ -55,7 +55,7 @@ try
 		}
 		echo '><img src="images/email.png"></button>';
 		echo '</td><td><table class="transp" width="100%"><tr><td width="48">';
-		$club_pic->set($c_id, $c_name, $c_flags);
+		$club_pic->set($c_id, $c_name, $c_flags, $c_icon);
 		$club_pic->show(ICONS_DIR, false, 36);
 		echo '</td><td>' . $c_name . '</td><td align="right">';
 		if ($uc_flags & USER_PERM_MANAGER)

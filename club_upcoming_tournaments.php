@@ -31,7 +31,7 @@ class Page extends ClubPageBase
 		
 		show_pages_navigation($page_size, $count);
 		
-		$query = new DbQuery('SELECT t.id, nt.name, t.start_time, t.duration, t.flags, t.num_players, nct.name, ct.timezone, a.address, na.name FROM tournaments t');
+		$query = new DbQuery('SELECT t.id, nt.name, t.start_time, t.duration, t.flags, t.icon, t.num_players, nct.name, ct.timezone, a.address, na.name FROM tournaments t');
 		$query->add(
 			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 			' JOIN addresses a ON t.address_id = a.id' .
@@ -45,7 +45,7 @@ class Page extends ClubPageBase
 		while ($row = $query->next())
 		{
 			$tournament = new stdClass();
-			list ($tournament->id, $tournament->name, $tournament->time, $tournament->duration, $tournament->flags, $tournament->num_players, $tournament->city, $tournament->timezone, $addr, $addr_name) = $row;
+			list ($tournament->id, $tournament->name, $tournament->time, $tournament->duration, $tournament->flags, $tournament->icon, $tournament->num_players, $tournament->city, $tournament->timezone, $addr, $addr_name) = $row;
 			if ($tournament->name == $addr_name)
 			{
 				$tournament->name = $addr;
@@ -53,6 +53,7 @@ class Page extends ClubPageBase
 			$tournament->club_id = $this->id;
 			$tournament->club_name = $this->name;
 			$tournament->club_flags = $this->flags;
+			$tournament->club_icon = $this->icon;
 			$tournament->games_count = 0;
 			$tournament->videos_count = 0;
 			$tournaments[] = $tournament;

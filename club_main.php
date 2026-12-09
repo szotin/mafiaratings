@@ -132,7 +132,7 @@ class Page extends ClubPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, s.max_stars,' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, s.max_stars,' .
 				' (SELECT count(*) FROM series_tournaments _ts JOIN tournaments _t ON _t.id = _ts.tournament_id WHERE _ts.series_id = s.id AND (_t.flags & ' . TOURNAMENT_FLAG_CANCELED . ') = 0)' .
 				' FROM series s' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -142,11 +142,12 @@ class Page extends ClubPageBase
 		$owner = new SeriesOwner(0, $this->id);
 		$owner->name = $this->name;
 		$owner->flags = $this->flags;
+		$owner->icon = $this->icon;
 		$list = array();
 		while ($row = $query->next())
 		{
 			$series = new stdClass();
-			list ($series->id, $series->name, $series->flags, $series->start_time, $series->duration, $series->max_stars, $series->tournaments) = $row;
+			list ($series->id, $series->name, $series->flags, $series->icon, $series->start_time, $series->duration, $series->max_stars, $series->tournaments) = $row;
 			$series->owner = $owner;
 			$list[] = $series;
 		}
@@ -219,7 +220,7 @@ class Page extends ClubPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, c.flags'.
+			'SELECT u.id, nu.name, u.icon, c.icon'.
 			' FROM club_regs c'.
 			' JOIN users u ON u.id = c.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -238,8 +239,8 @@ class Page extends ClubPageBase
 		echo '<section class="people-sec" aria-labelledby="h-managers"><div class="sec-hd"><h2 id="h-managers">' . get_label('Managers') . '</h2><span class="dim">' . count($rows) . '</span></div><div class="people">';
 		foreach ($rows as $row)
 		{
-			list ($user_id, $user_name, $user_flags, $club_reg_flags) = $row;
-			$pic->set($user_id, $user_name, $club_reg_flags, 'c' . $this->id)->set($user_id, $user_name, $user_flags);
+			list ($user_id, $user_name, $user_icon, $club_reg_icon) = $row;
+			$pic->set($user_id, $user_name, 0, $club_reg_icon, 'c' . $this->id)->set($user_id, $user_name, 0, $user_icon);
 			echo '<a class="person" href="user_info.php?bck=1&id=' . $user_id . '">';
 			echo '<span class="person-pic">' . PageBase::capture(function() use ($pic) { $pic->show(ICONS_DIR, false, 64, 64); }) . '</span>';
 			echo '<span class="person-name"><b>' . $user_name . '</b></span></a>';
@@ -253,7 +254,7 @@ class Page extends ClubPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT c.id, n.name, c.flags, ni.name,' .
+			'SELECT c.id, n.name, c.flags, c.icon, ni.name,' .
 				' (SELECT count(*) FROM games g WHERE g.club_id = c.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0)' .
 				' FROM clubs c' .
 				' JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0' .
@@ -265,7 +266,7 @@ class Page extends ClubPageBase
 		while ($row = $query->next())
 		{
 			$club = new stdClass();
-			list ($club->id, $club->name, $club->flags, $club->city, $club->games) = $row;
+			list ($club->id, $club->name, $club->flags, $club->icon, $club->city, $club->games) = $row;
 			$clubs[] = $club;
 		}
 		if (count($clubs) == 0)
@@ -283,7 +284,7 @@ class Page extends ClubPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, ni.name, u.rating, u.flags, cu.flags' .
+			'SELECT u.id, nu.name, ni.name, u.rating, u.icon, cu.icon' .
 				' FROM users u' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON i.id = u.city_id' .
@@ -304,9 +305,9 @@ class Page extends ClubPageBase
 		$number = 0;
 		do
 		{
-			list ($id, $name, $city_name, $rating, $flags, $club_reg_flags) = $row;
+			list ($id, $name, $city_name, $rating, $icon, $club_reg_icon) = $row;
 			++$number;
-			$pic->set($id, $name, $club_reg_flags, 'c' . $this->id)->set($id, $name, $flags);
+			$pic->set($id, $name, 0, $club_reg_icon, 'c' . $this->id)->set($id, $name, 0, $icon);
 			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar_of($pic, $id, $name);
 			echo '<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city_name . '</span></span></a>';
 			echo '<span class="v">' . number_format(USER_INITIAL_RATING + $rating) . '</span></li>';

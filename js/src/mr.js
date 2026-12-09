@@ -1318,19 +1318,18 @@ var mr = new function()
 		dlg.form("form/user_access.php?user_id=" + userId + "&event_id=" + eventId, refr, 400);
 	}
 	
-	this.eventUserPhoto = function(userId, eventId)
+	// The dialog that changes the set of pictures of an object - up to 16 of them, one of which it
+	// wears. The kind is named by the letter the pictures of that kind carry on the page - their
+	// PIC_CODE; the secondary id is the competition a photo of a player is for, and nothing at all
+	// for every other kind.
+	this.changeIcon = function(type, id, secondaryId)
 	{
-		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&event_id=" + eventId, 560);
-	}
-	
-	this.tournamentUserPhoto = function(userId, tournamentId)
-	{
-		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&tournament_id=" + tournamentId, 560);
-	}
-	
-	this.clubUserPhoto = function(userId, clubId)
-	{
-		dlg.infoForm("form/user_custom_photo.php?user_id=" + userId + "&club_id=" + clubId, 560);
+		let url = "form/icon.php?type=" + type + "&id=" + id;
+		if (secondaryId)
+		{
+			url += "&secondary_id=" + secondaryId;
+		}
+		dlg.infoForm(url, 560);
 	}
 	
 	this.editUser = function(userId)

@@ -16,13 +16,14 @@ define('RACE_TOP', 20);
 define('RACE_RATING_FRAMES', 150); // the moments the race of a rating is played back in
 
 // The logo of a player's club beside their name in a race, or nothing for a player of no club.
-function race_club($pic, $id, $name, $flags)
+// $icon is the slot of the logo, NULL for a club with none.
+function race_club($pic, $id, $name, $icon)
 {
 	if ($id == NULL || $id <= 0)
 	{
 		return '';
 	}
-	$pic->set($id, $name, $flags);
+	$pic->set($id, $name, 0, $icon);
 	$title = htmlspecialchars(strip_tags($name), ENT_QUOTES, 'UTF-8');
 	if ($pic->has_image())
 	{
@@ -152,19 +153,19 @@ function race_rating_players($condition)
 	$pic = new Picture(USER_PICTURE);
 	$club_pic = new Picture(CLUB_PICTURE);
 	$query = new DbQuery(
-		'SELECT u.id, nu.name, u.flags, c.id, nc.name, c.flags FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
+		'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.icon FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
 		' LEFT OUTER JOIN clubs c ON c.id = u.club_id LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0' .
 		' WHERE u.id IN (' . implode(',', array_keys($in_race)) . ')');
 	while ($row = $query->next())
 	{
-		list($id, $name, $flags, $club_id, $club_name, $club_flags) = $row;
+		list($id, $name, $icon, $club_id, $club_name, $club_icon) = $row;
 		$id = (int)$id;
 		if (!isset($history[$id]))
 		{
 			continue;
 		}
-		$race[] = race_player($id, $name, card_avatar($pic, $id, $name, $flags, ''), 'user_info.php?bck=1&id=' . $id, $history[$id],
-			race_club($club_pic, $club_id, $club_name, $club_flags));
+		$race[] = race_player($id, $name, card_avatar($pic, $id, $name, $icon, ''), 'user_info.php?bck=1&id=' . $id, $history[$id],
+			race_club($club_pic, $club_id, $club_name, $club_icon));
 	}
 	return $race;
 }

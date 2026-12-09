@@ -19,8 +19,8 @@ try
 		new Picture(USER_CLUB_PICTURE,
 		new Picture(USER_PICTURE)));
 	
-	list ($tournament_id, $tournament_name, $tournament_flags, $club_id, $club_name, $club_flags) = 
-		Db::record(get_label('tournament'), 'SELECT t.id, nt.name, t.flags, c.id, nc.name, c.flags FROM tournaments t JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 JOIN clubs c ON c.id = t.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE t.id = ?', $_REQUEST['id']);
+	list ($tournament_id, $tournament_name, $tournament_flags, $tournament_icon, $club_id, $club_name, $club_flags, $club_icon) = 
+		Db::record(get_label('tournament'), 'SELECT t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon FROM tournaments t JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 JOIN clubs c ON c.id = t.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE t.id = ?', $_REQUEST['id']);
 	
 	$is_manager = is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
 	$rows = 0;
@@ -134,8 +134,8 @@ try
 					echo '</td><td align="right">';
 					$icon = (abs($logo_height - ICON_HEIGHT) < abs($logo_height - TNAIL_HEIGHT));
 					$tournament_pic->
-						set($tournament_id, $tournament_name, $tournament_flags)->
-						set($club_id, $club_name, $club_flags);
+						set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon)->
+						set($club_id, $club_name, $club_flags, $club_icon);
 					$tournament_pic->show($icon ? ICONS_DIR : TNAILS_DIR, false, 0, $logo_height);
 				}
 				echo '</td></tr></table>';
@@ -170,7 +170,7 @@ try
 				$page_size = $rows * $cols;
 			
 				$query = new DbQuery(
-					'SELECT u.id, nu.name, '.USER_INITIAL_RATING.' + u.rating, u.games, u.games_won, u.flags, c.id, nc.name, c.flags, tu.flags, cu.flags' . 
+					'SELECT u.id, nu.name, '.USER_INITIAL_RATING.' + u.rating, u.games, u.games_won, u.icon, c.id, nc.name, c.flags, c.icon, tu.icon, cu.icon' . 
 						' FROM tournament_regs tu' . 
 						' JOIN users u ON tu.user_id = u.id' .
 						' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -187,7 +187,7 @@ try
 				if (count($players) == 0)
 				{
 					$query = new DbQuery(
-						'SELECT u.id, nu.name, '.USER_INITIAL_RATING.' + u.rating, u.games, u.games_won, u.flags, c.id, nc.name, c.flags, NULL, cu.flags' . 
+						'SELECT u.id, nu.name, '.USER_INITIAL_RATING.' + u.rating, u.games, u.games_won, u.icon, c.id, nc.name, c.flags, c.icon, NULL, cu.icon' . 
 						' FROM users u' . 
 						' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 						' LEFT OUTER JOIN clubs c ON u.club_id = c.id' .
@@ -212,7 +212,7 @@ try
 						{
 							break;
 						}
-						list ($id, $name, $points, $games_played, $games_won, $flags, $user_club_id, $user_club_name, $club_reg_flags, $tournament_reg_flags, $club_reg_flags) = $players[$number++];
+						list ($id, $name, $points, $games_played, $games_won, $user_icon, $user_club_id, $user_club_name, $user_club_flags, $user_club_icon, $tournament_reg_icon, $club_reg_icon) = $players[$number++];
 						
 						if ($j == 0)
 						{
@@ -230,13 +230,13 @@ try
 						echo '<td align="center" class="dark">' . $number . '</td>';
 						echo '<td width="50">';
 						$tournament_reg_pic->
-							set($id, $name, $tournament_reg_flags, 't' . $tournament_id)->
-							set($id, $name, $club_reg_flags, 'c' . $club_id)->
-							set($id, $name, $flags);
+							set($id, $name, 0, $tournament_reg_icon, 't' . $tournament_id)->
+							set($id, $name, 0, $club_reg_icon, 'c' . $club_id)->
+							set($id, $name, 0, $user_icon);
 						$tournament_reg_pic->show(ICONS_DIR, false, 50);
 						echo '</td><td>' . $name . '</td>';
 						echo '<td width="50" align="center">';
-						$club_pic->set($user_club_id, $user_club_name, $club_reg_flags);
+						$club_pic->set($user_club_id, $user_club_name, $user_club_flags, $user_club_icon);
 						$club_pic->show(ICONS_DIR, false, 40);
 						echo '</td>';
 						echo '<td align="center" class="lighter">';
@@ -286,15 +286,15 @@ try
 						echo '<td align="center" class="dark">' . $number . '</td>';
 						echo '<td width="50">';
 						$tournament_reg_pic->
-							set($player->id, $player->name, $player->tournament_reg_flags, 't' . $tournament_id)->
-							set($player->id, $player->name, $player->club_reg_flags, 'c' . $club_id)->
-							set($player->id, $player->name, $player->flags);
+							set($player->id, $player->name, 0, $player->tournament_reg_icon, 't' . $tournament_id)->
+							set($player->id, $player->name, 0, $player->club_reg_icon, 'c' . $club_id)->
+							set($player->id, $player->name, 0, $player->icon);
 						$tournament_reg_pic->show(ICONS_DIR, false, 50);
 						echo '</td><td>' . $player->name . '</td>';
 						echo '<td width="50" align="center">';
 						if (!is_null($player->club_id) && $player->club_id > 0)
 						{
-							$club_pic->set($player->club_id, $player->club_name, $player->club_flags);
+							$club_pic->set($player->club_id, $player->club_name, $player->club_flags, $player->club_icon);
 							$club_pic->show(ICONS_DIR, false, 40);
 						}
 						echo '</td>';

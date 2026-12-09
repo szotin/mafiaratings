@@ -34,10 +34,10 @@ class Page extends EventPageBase
 			function($p) use ($pic, $id, $tournament_id, $club_id)
 			{
 				$pic->
-					set($p->id, $p->nickname, $p->event_reg_flags, 'e' . $id)->
-					set($p->id, $p->name, $p->tournament_reg_flags, 't' . $tournament_id)->
-					set($p->id, $p->name, $p->club_reg_flags, 'c' . $club_id)->
-					set($p->id, $p->name, $p->flags);
+					set($p->id, $p->nickname, 0, $p->event_reg_icon, 'e' . $id)->
+					set($p->id, $p->name, 0, $p->tournament_reg_icon, 't' . $tournament_id)->
+					set($p->id, $p->name, 0, $p->club_reg_icon, 'c' . $club_id)->
+					set($p->id, $p->name, 0, $p->icon);
 				return card_avatar_of($pic, $p->id, $p->name, '');
 			},
 			function($p) use ($params)

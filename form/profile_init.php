@@ -31,12 +31,12 @@ try
 	echo '</td>';
 	
 	echo '<td width="' . ICON_WIDTH . '" align="center" valign="top" rowspan="7">';
-	start_upload_logo_button($_profile->user_id);
+	start_change_icon_button(USER_PIC_CODE, $_profile->user_id);
 	echo get_label('Change picture') . '<br>';
 	$user_pic = new Picture(USER_PICTURE);
-	$user_pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
-	$user_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(USER_PIC_CODE, $_profile->user_id);
+	$user_pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags, $_profile->user_icon);
+	echo card_picture($user_pic, $_profile->user_name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 
 	$club_id = $_profile->user_club_id;
@@ -118,17 +118,6 @@ try
 	$("#ru" ).change(updateClub);
 	$("#en" ).change(updateClub);
 	updateClub();
-	
-	function uploadLogo(userId, onSuccess)
-	{
-		json.upload('api/ops/user.php', 
-		{
-			op: "edit",
-			picture: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
-	}
 	</script>
 <?php
 	echo '<ok>';

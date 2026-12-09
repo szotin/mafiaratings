@@ -8,8 +8,8 @@ require_once __DIR__ . '/cards.php';
 // tournaments of the site - of a club, a league, a series, an address, a player.
 //
 // A page reads its tournaments with its own query into objects with these fields:
-//   id, name, flags, time, duration, timezone,
-//   club_id, club_name, club_flags, city,
+//   id, name, flags, icon, time, duration, timezone,
+//   club_id, club_name, club_flags, club_icon, city,
 //   num_players, games_count, videos_count
 // and optionally buttons - the html of the buttons of a manager, drawn on the cover - and extra,
 // the html of a line of the card under its place and club. Then it calls
@@ -54,7 +54,7 @@ function tournament_cards_load($tournaments, $future = false)
 	$cs = implode(',', $ids);
 
 	$query = new DbQuery(
-		'SELECT st.tournament_id, st.stars, s.id, ns.name, s.flags, ' . series_owner_fields() .
+		'SELECT st.tournament_id, st.stars, s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() .
 		' FROM series_tournaments st' .
 		' JOIN series s ON s.id = st.series_id' .
 		' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -62,7 +62,7 @@ function tournament_cards_load($tournaments, $future = false)
 		' WHERE st.tournament_id IN (' . $cs . ') ORDER BY s.id DESC');
 	while ($row = $query->next())
 	{
-		list ($tournament_id, $stars, $series_id, $series_name, $series_flags, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
+		list ($tournament_id, $stars, $series_id, $series_name, $series_flags, $series_icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
 		if (isset($by_id[$tournament_id]))
 		{
 			$series = new stdClass();
@@ -70,7 +70,8 @@ function tournament_cards_load($tournaments, $future = false)
 			$series->id = $series_id;
 			$series->name = $series_name;
 			$series->flags = $series_flags;
-			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			$series->icon = $series_icon;
+			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$by_id[$tournament_id]->series[] = $series;
 		}
 	}
@@ -185,8 +186,8 @@ function tournament_cards_show($tournaments, $future, $empty)
 		$canceled = ($tournament->flags & TOURNAMENT_FLAG_CANCELED) != 0;
 		$url = 'tournament.php?bck=1&id=' . $tournament->id;
 
-		$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags);
-		$club_pic->set($tournament->club_id, $tournament->club_name, $tournament->club_flags);
+		$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags, $tournament->icon);
+		$club_pic->set($tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon);
 		echo '<article class="pcard' . ($canceled ? ' is-off' : '') . '"><div class="pc-cover">' . card_cover($tournament_pic, $club_pic, $tournament->name);
 		echo '<span class="pc-date">' . card_short_period($tournament->time, $tournament->duration, $tournament->timezone) . '</span>';
 

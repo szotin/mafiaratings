@@ -99,7 +99,7 @@ class Page extends EventPageBase
 			echo '<thead><tr><th scope="col">' . get_label('Sent to') . '</th><th class="num" scope="col">' . get_label('Send time') . '</th></tr></thead><tbody>';
 			
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, e.send_time'.
+				'SELECT u.id, nu.name, u.icon, e.send_time'.
 				' FROM emails e'.
 				' JOIN users u ON e.user_id = u.id'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -109,8 +109,8 @@ class Page extends EventPageBase
 				$this->mailing_id);
 			while ($row = $query->next())
 			{
-				list($user_id, $user_name, $user_flags, $send_time) = $row;
-				echo '<tr><td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags, '') .
+				list($user_id, $user_name, $user_icon, $send_time) = $row;
+				echo '<tr><td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar($this->user_pic, $user_id, $user_name, $user_icon, '') .
 					'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
 				echo '<td class="num dim">' . format_date($send_time, $timezone, true) . '</td></tr>';
 			}

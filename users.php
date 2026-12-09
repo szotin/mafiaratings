@@ -101,7 +101,7 @@ class Page extends GeneralPageBase
 		$club_pic = new Picture(CLUB_PICTURE);
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.flags, c.id, nc.name, c.flags, ni.name' .
+			'SELECT u.id, nu.name, u.email, u.icon, c.id, nc.name, c.flags, c.icon, ni.name' .
 			', SUM(IF((uc.flags & ' . (USER_PERM_PLAYER | USER_PERM_REFEREE | USER_PERM_MANAGER) . ') = ' . USER_PERM_PLAYER . ', 1, 0))' . 
 			', SUM(IF((uc.flags & ' . (USER_PERM_REFEREE | USER_PERM_MANAGER) . ') = ' . USER_PERM_REFEREE . ', 1, 0))' . 
 			', SUM(IF((uc.flags & ' . USER_PERM_MANAGER . ') <> 0, 1, 0))' . 
@@ -115,7 +115,7 @@ class Page extends GeneralPageBase
 		$query->add(' GROUP BY u.id ORDER BY nu.name LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
 		while ($row = $query->next())
 		{
-			list($id, $name, $email, $flags, $club_id, $club_name, $club_flags, $city, $clubs_player, $clubs_moder, $clubs_manager) = $row;
+			list($id, $name, $email, $icon, $club_id, $club_name, $club_flags, $club_icon, $city, $clubs_player, $clubs_moder, $clubs_manager) = $row;
 		
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			echo '<td class="tb-btns">';
@@ -124,10 +124,10 @@ class Page extends GeneralPageBase
 			echo '<button class="icon" onclick="resetPassword(' . $id . ')" title="' . get_label('Reset [0] password.', $name) . '"><img src="images/password.png" width="24" border="0"></button>';
 			echo '</td>';
 
-			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($this->user_pic, $id, $name, $flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($this->user_pic, $id, $name, $icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a></td>';
 			echo '<td class="p2 dim">' . $email . '</td>';
-			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 
 			echo '<td class="num">';
 			$image_title = '';

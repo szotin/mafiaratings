@@ -203,7 +203,7 @@ class Page extends TournamentPageBase
 		}
 
 		$sel =
-			'SELECT tr.user_id, nu.name, u.email, u.flags, tr.flags, cr.flags, ni.name, u.club_id, nc.name, c.flags FROM tournament_regs tr' .
+			'SELECT tr.user_id, nu.name, u.email, u.icon, tr.flags, tr.icon, cr.icon, ni.name, u.club_id, nc.name, c.flags, c.icon FROM tournament_regs tr' .
 			' JOIN users u ON u.id = tr.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
 			' JOIN cities i ON i.id = u.city_id' .
@@ -229,7 +229,7 @@ class Page extends TournamentPageBase
 		if ($this->team_size > 1)
 		{
 			$sel_team =
-				'SELECT tr.user_id, nu.name, u.email, u.flags, tr.flags, cr.flags, ni.name, u.club_id, nc.name, c.flags, tr.team_id, t.name FROM tournament_regs tr' .
+				'SELECT tr.user_id, nu.name, u.email, u.icon, tr.flags, tr.icon, cr.icon, ni.name, u.club_id, nc.name, c.flags, c.icon, tr.team_id, t.name FROM tournament_regs tr' .
 				' JOIN users u ON u.id = tr.user_id' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
 				' JOIN cities i ON i.id = u.city_id' .
@@ -281,14 +281,14 @@ class Page extends TournamentPageBase
 			echo '</tr></thead><tbody>';
 			foreach ($unconfirmed as $i => $row)
 			{
-				list($user_id, $name, $email, $user_flags, $tr_flags, $club_reg_flags, $city, $club_id, $club_name, $club_flags) = $row;
+				list($user_id, $name, $email, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				echo '<tr>';
 				echo '<td class="tb-btns">';
 				echo '<button onclick="mr.acceptTournamentReg(' . $this->id . ',' . $user_id . ')">' . get_label('Accept application') . '</button>';
 				echo '</td>';
 				echo $this->numberCell($i + 1);
-				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
-				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
+				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
+				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, $club_icon) . '</td>';
 				echo '<td class="p2 dim">' . $email . '</td>';
 				echo '</tr>';
 			}
@@ -298,13 +298,13 @@ class Page extends TournamentPageBase
 
 	// A player in a row of the v3 tables (see ratings.php): the round picture, the name, the city
 	// under it, and the mark of an exhibition player after the city.
-	private function personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city)
+	private function personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city)
 	{
 		// The tournament's own photo of the player first, then the club's, then the account one
 		// - the same order as everywhere else the player is drawn, and as the photo dialog.
-		$pic->set($user_id, $name, $tr_flags, 't' . $this->id)->
-			set($user_id, $name, $club_reg_flags, 'c' . $this->club_id)->
-			set($user_id, $name, $user_flags);
+		$pic->set($user_id, $name, 0, $tr_icon, 't' . $this->id)->
+			set($user_id, $name, 0, $club_reg_icon, 'c' . $this->club_id)->
+			set($user_id, $name, 0, $user_icon);
 		return '<a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar_of($pic, $user_id, $name, '') .
 			'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . $this->exhibitionBadge($tr_flags) . '</span></span></a>';
 	}
@@ -318,13 +318,13 @@ class Page extends TournamentPageBase
 		return ' <span title="' . get_label('Excluded from tournament standings and series scoring.') . '" style="margin-left:6px;background:#a06060;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">' . get_label('exhibition player') . '</span>';
 	}
 
-	private function clubCell($club_id, $club_name, $club_flags)
+	private function clubCell($club_id, $club_name, $club_icon)
 	{
 		if ($club_id <= 0)
 		{
 			return '';
 		}
-		return card_club($this->club_pic, $club_id, $club_name, $club_flags);
+		return card_club($this->club_pic, $club_id, $club_name, $club_icon);
 	}
 
 	// A place nobody has taken yet: an empty circle where the picture would be.
@@ -372,12 +372,12 @@ class Page extends TournamentPageBase
 			echo '<tr' . ($overflow ? ' class="darker"' : '') . '>';
 			if ($i < $reg_count)
 			{
-				list($user_id, $name, $email, $user_flags, $tr_flags, $club_reg_flags, $city, $club_id, $club_name, $club_flags) = $regs[$i];
+				list($user_id, $name, $email, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city, $club_id, $club_name, $club_flags, $club_icon) = $regs[$i];
 				// The actions of the row under "≡" - see card_row_menu().
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
 				$items = array(
 					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
-					array('mr.tournamentUserPhoto(' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')));
+					array('mr.changeIcon(\'' . USER_TOURNAMENT_PIC_CODE . '\', ' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')));
 				if ($with_rollback)
 				{
 					$items[] = array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed'));
@@ -385,8 +385,8 @@ class Page extends TournamentPageBase
 				$items[] = array('removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'));
 				echo '<td class="tb-btns">' . card_row_menu($items, $name) . '</td>';
 				echo $this->numberCell($i + 1);
-				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
-				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
+				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
+				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, $club_icon) . '</td>';
 				echo '<td class="p2 dim">' . $email . '</td>';
 				$up_style = ($i == 0) ? ' style="visibility:hidden"' : '';
 				echo '<td class="tb-btns"><button class="icon"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button></td>';
@@ -418,11 +418,11 @@ class Page extends TournamentPageBase
 		$group_keys = array();
 		foreach ($regs as $row)
 		{
-			$team_id = $row[10];
+			$team_id = $row[12];
 			$key = ($team_id !== null && (int)$team_id > 0) ? 'team_' . (int)$team_id : 'solo_' . $row[0];
 			if (!array_key_exists($key, $groups))
 			{
-				$groups[$key] = array('team_id' => ($team_id !== null ? (int)$team_id : null), 'team_name' => $row[11], 'players' => array());
+				$groups[$key] = array('team_id' => ($team_id !== null ? (int)$team_id : null), 'team_name' => $row[13], 'players' => array());
 				$group_keys[] = $key;
 			}
 			$groups[$key]['players'][] = $row;
@@ -454,7 +454,7 @@ class Page extends TournamentPageBase
 			for ($j = 0; $j < $group_size; ++$j)
 			{
 				$row = $group['players'][$j];
-				list($user_id, $name, $email, $user_flags, $tr_flags, $club_reg_flags, $city, $club_id, $club_name, $club_flags) = $row;
+				list($user_id, $name, $email, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city, $club_id, $club_name, $club_flags, $club_icon) = $row;
 
 				$overflow = ($scheme_count > 0 && $row_num >= $scheme_count);
 				echo '<tr' . ($overflow ? ' class="darker"' : '') . '>';
@@ -463,7 +463,7 @@ class Page extends TournamentPageBase
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
 				echo '<td class="tb-btns">' . card_row_menu(array(
 					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
-					array('mr.tournamentUserPhoto(' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
+					array('mr.changeIcon(\'' . USER_TOURNAMENT_PIC_CODE . '\', ' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
 					array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed')),
 					array('removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
@@ -482,8 +482,8 @@ class Page extends TournamentPageBase
 					}
 				}
 
-				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_flags, $tr_flags, $club_reg_flags, $city) . '</td>';
-				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, (int)$club_flags) . '</td>';
+				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
+				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, $club_icon) . '</td>';
 				echo '<td class="p2 dim">' . $email . '</td>';
 
 				if ($j == 0)
@@ -802,16 +802,16 @@ class Page extends TournamentPageBase
 			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
 
 			$user_pic->
-				set($pair->user1_id, $pair->user1_name, $pair->user1_tournament_flags, 't' . $this->id)->
-				set($pair->user1_id, $pair->user1_name, $pair->user1_club_flags, 'c' . $this->club_id)->
-				set($pair->user1_id, $pair->user1_name, $pair->user1_flags);
+				set($pair->user1_id, $pair->user1_name, 0, $pair->user1_tournament_icon, 't' . $this->id)->
+				set($pair->user1_id, $pair->user1_name, 0, $pair->user1_club_icon, 'c' . $this->club_id)->
+				set($pair->user1_id, $pair->user1_name, 0, $pair->user1_icon);
 			echo '<td><a class="who" href="user_info.php?id=' . $pair->user1_id . '&bck=1">' . card_avatar_of($user_pic, $pair->user1_id, $pair->user1_name, '') .
 				'<span class="who-txt"><span class="who-name">' . $pair->user1_name . '</span></span></a></td>';
 
 			$user_pic->
-				set($pair->user2_id, $pair->user2_name, $pair->user2_tournament_flags, 't' . $this->id)->
-				set($pair->user2_id, $pair->user2_name, $pair->user2_club_flags, 'c' . $this->club_id)->
-				set($pair->user2_id, $pair->user2_name, $pair->user2_flags);
+				set($pair->user2_id, $pair->user2_name, 0, $pair->user2_tournament_icon, 't' . $this->id)->
+				set($pair->user2_id, $pair->user2_name, 0, $pair->user2_club_icon, 'c' . $this->club_id)->
+				set($pair->user2_id, $pair->user2_name, 0, $pair->user2_icon);
 			echo '<td><a class="who" href="user_info.php?id=' . $pair->user2_id . '&bck=1">' . card_avatar_of($user_pic, $pair->user2_id, $pair->user2_name, '') .
 				'<span class="who-txt"><span class="who-name">' . $pair->user2_name . '</span></span></a></td>';
 
@@ -902,8 +902,8 @@ class Page extends TournamentPageBase
 	private function summaryLogo()
 	{
 		$pic = new Picture(TOURNAMENT_PICTURE);
-		$pic->set($this->id, $this->name, $this->flags);
-		return PageBase::capture(function() use ($pic) { $pic->show(TNAILS_DIR, false); });
+		$pic->set($this->id, $this->name, $this->flags, $this->icon);
+		return card_picture($pic, $this->name, TNAILS_DIR, true);
 	}
 
 	// Beside the card: what the tournament is - its name, when and where, its series, its rounds and
@@ -916,7 +916,7 @@ class Page extends TournamentPageBase
 		$series_pic = new SeriesPicture();
 		foreach ($this->series as $s)
 		{
-			$series[] = array('', wizard_entity($series_pic->set($s->series_id, $s->series_name, $s->series_flags, $s->owner), $s->series_name,
+			$series[] = array('', wizard_entity($series_pic->set($s->series_id, $s->series_name, $s->series_flags, $s->series_icon, $s->owner), $s->series_name,
 				$s->stars > 0 ? tournament_stars_str($s->stars, false) : ''));
 		}
 

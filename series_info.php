@@ -23,7 +23,7 @@ class Page extends SeriesPageBase
 
 		list ($count) = Db::record(get_label('tournament'), 'SELECT count(*) FROM series_tournaments WHERE series_id = ?', $this->id);
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, t.num_players, st.stars, nct.name, ct.timezone, a.address, na.name, c.id, nc.name, c.flags,' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, t.num_players, st.stars, nct.name, ct.timezone, a.address, na.name, c.id, nc.name, c.flags, c.icon,' .
 			' (SELECT nu.name FROM tournament_places p JOIN users u ON u.id = p.user_id JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 				' WHERE p.tournament_id = t.id AND p.place = 1 LIMIT 1)' .
 			' FROM series_tournaments st' .
@@ -57,13 +57,13 @@ class Page extends SeriesPageBase
 		echo '<div class="posters">';
 		do
 		{
-			list ($id, $name, $flags, $start_time, $duration, $num_players, $stars, $city, $timezone, $addr, $addr_name, $club_id, $club_name, $club_flags, $winner) = $row;
+			list ($id, $name, $flags, $icon, $start_time, $duration, $num_players, $stars, $city, $timezone, $addr, $addr_name, $club_id, $club_name, $club_flags, $club_icon, $winner) = $row;
 			if ($name == $addr_name)
 			{
 				$name = $addr;
 			}
-			$tournament_pic->set($id, $name, $flags);
-			$this->club_pic->set($club_id, $club_name, $club_flags);
+			$tournament_pic->set($id, $name, $flags, $icon);
+			$this->club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			$canceled = ($flags & TOURNAMENT_FLAG_CANCELED) != 0;
 			echo '<article class="pcard' . ($canceled ? ' is-off' : '') . '"><div class="pc-cover">' . card_cover($tournament_pic, $this->club_pic, $name);
 			echo '<span class="pc-date">' . card_short_period($start_time, $duration, $timezone) . '</span>';
@@ -101,7 +101,7 @@ class Page extends SeriesPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, p.place, p.score, nc.name FROM series_places p' .
+			'SELECT u.id, nu.name, u.icon, p.place, p.score, nc.name FROM series_places p' .
 			' JOIN users u ON u.id = p.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
@@ -117,8 +117,8 @@ class Page extends SeriesPageBase
 		echo '<a class="more" href="series_standings.php?bck=1&id=' . $this->id . '">' . get_label('Full standings') . '</a></div><ol class="rank-list">';
 		do
 		{
-			list ($user_id, $user_name, $user_flags, $place, $score, $club_name) = $row;
-			echo '<li><span class="n">' . ($place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
+			list ($user_id, $user_name, $user_icon, $place, $score, $club_name) = $row;
+			echo '<li><span class="n">' . ($place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_icon);
 			echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $club_name . '</span></span></a>';
 			echo '<span class="v">' . format_gain($score) . '</span></li>';
 		} while ($row = $query->next());

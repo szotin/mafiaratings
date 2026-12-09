@@ -1,6 +1,7 @@
 <?php
 
 require_once '../include/session.php';
+require_once '../include/cards.php';
 require_once '../include/languages.php';
 require_once '../include/url.php';
 require_once '../include/email.php';
@@ -28,7 +29,7 @@ try
 	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
 	echo '<input type="file" id="form-logo" accept="image/*" style="display:none" onchange="logoChosen()">';
 	echo '<button type="button" class="upload" onclick="$(\'#form-logo\').trigger(\'click\');">';
-	echo '<img id="form-logo-img" src="images/' . ICONS_DIR . 'league.png" width="56" height="56"></button>';
+	echo card_new_picture('form-logo') . '</button>';
 	echo '</td></tr>';
 	echo '<tr><td>'.get_label('Web site').':</td><td><input class="longest" id="form-url"> </td></tr>';
 				
@@ -82,11 +83,12 @@ try
 				onSuccess(obj);
 				return;
 			}
-			json.upload('api/ops/league.php',
+			json.upload('api/ops/icon.php',
 			{
-				op: "change"
-				, league_id: obj.league_id
-				, logo: logo
+				op: "upload"
+				, type: "<?php echo LEAGUE_PIC_CODE; ?>"
+				, id: obj.league_id
+				, picture: logo
 			},
 			<?php echo UPLOAD_LOGO_MAX_SIZE; ?>,
 			function() { onSuccess(obj); },
@@ -99,10 +101,9 @@ try
 		var file = document.getElementById('form-logo').files[0];
 		if (file && window.URL)
 		{
-			var url = URL.createObjectURL(file);
-			$('#form-logo-img').attr('src', url);
-			// The summary beside the form shows it too, where there is one - see create.php.
-			$('#wz-sum-logo-img').attr('src', url);
+			// The picture chosen takes the place of the initials, in the row of the form and
+			// in the summary beside it - see wizardLogo() in include/details_tab.php.
+			wizardLogo(URL.createObjectURL(file));
 		}
 	}
 	</script>

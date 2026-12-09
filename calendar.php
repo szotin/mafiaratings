@@ -30,7 +30,7 @@ class Page extends GeneralPageBase
 		$time = time() + 604800 * $this->week;
 		$end_time = $time + 604800;
 
-		$query = new DbQuery('SELECT e.id, ne.name, e.start_time, e.duration, e.flags, t.id, nt.name, t.flags, c.id, nc.name, c.flags, ni.name, no.name, i.timezone, a.address, a.map_url');
+		$query = new DbQuery('SELECT e.id, ne.name, e.start_time, e.duration, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon, ni.name, no.name, i.timezone, a.address, a.map_url');
 		if ($_profile != null)
 		{
 			$query->add(', eu.coming_odds, eu.people_with_me, eu.late FROM events e LEFT OUTER JOIN event_regs eu ON eu.event_id = e.id AND eu.user_id = ?', $_profile->user_id);
@@ -94,7 +94,7 @@ class Page extends GeneralPageBase
 		$day_counter = 0;
 		while ($row = $query->next())
 		{
-			list ($id, $name, $start_time, $duration, $flags, $tournament_id, $tournament_name, $tournament_flags, $club_id, $club_name, $club_flags, $city_name, $country_name, $event_timezone, $addr, $addr_url, $come_odds, $bringing, $late) = $row;
+			list ($id, $name, $start_time, $duration, $flags, $icon, $tournament_id, $tournament_name, $tournament_flags, $tournament_icon, $club_id, $club_name, $club_flags, $club_icon, $city_name, $country_name, $event_timezone, $addr, $addr_url, $come_odds, $bringing, $late) = $row;
 			
 			$_date_str = format_date($start_time, $event_timezone);
 			if ($date_str != $_date_str)
@@ -128,9 +128,9 @@ class Page extends GeneralPageBase
 			
 			echo '<tr><td align="center"><a href="event.php?bck=1&id=' . $id . '">' . $club_name . '<br>';
 			$event_pic->
-				set($id, $name, $flags)->
-				set($tournament_id, $tournament_name, $tournament_flags)->
-				set($club_id, $club_name, $club_flags);
+				set($id, $name, $flags, $icon)->
+				set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon)->
+				set($club_id, $club_name, $club_flags, $club_icon);
 			$event_pic->show(ICONS_DIR, false);
 			echo '</a><br><b>' . format_date($start_time + $duration, $event_timezone, true) . '</b><br>';
 			

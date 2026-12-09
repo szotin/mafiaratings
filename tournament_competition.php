@@ -44,9 +44,9 @@ class Page extends TournamentPageBase
 			function($p) use ($pic, $id, $club_id)
 			{
 				$pic->
-					set($p->id, $p->name, $p->tournament_reg_flags, 't' . $id)->
-					set($p->id, $p->name, $p->club_reg_flags, 'c' . $club_id)->
-					set($p->id, $p->name, $p->flags);
+					set($p->id, $p->name, 0, $p->tournament_reg_icon, 't' . $id)->
+					set($p->id, $p->name, 0, $p->club_reg_icon, 'c' . $club_id)->
+					set($p->id, $p->name, 0, $p->icon);
 				return card_avatar_of($pic, $p->id, $p->name, '');
 			},
 			function($p) use ($params)

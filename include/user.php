@@ -149,6 +149,7 @@ class UserPageBase extends PageBase
 	protected $name;
 	protected $email;
 	protected $flags;
+	protected $icon;
 	protected $games_moderated;
 	protected $reg_date;
 	protected $langs;
@@ -158,6 +159,7 @@ class UserPageBase extends PageBase
 	protected $club_id;
 	protected $club;
 	protected $club_flags;
+	protected $club_icon;
 	protected $mwt_id;
 	protected $imafia_id;
 	protected $emo_id;
@@ -172,9 +174,9 @@ class UserPageBase extends PageBase
 		}
 		$this->id = $_REQUEST['id'];
 
-		list ($this->name, $this->email, $this->flags, $this->games_moderated, $this->reg_date, $this->langs, $this->city, $this->country, $this->club_id, $this->club, $this->club_flags, $this->mwt_id, $this->imafia_id, $this->emo_id) = 
+		list ($this->name, $this->email, $this->flags, $this->icon, $this->games_moderated, $this->reg_date, $this->langs, $this->city, $this->country, $this->club_id, $this->club, $this->club_flags, $this->club_icon, $this->mwt_id, $this->imafia_id, $this->emo_id) = 
 			Db::record(get_label('user'),
-				'SELECT nu.name, u.email, u.flags, u.games_moderated, u.reg_time, u.languages, ni.name, no.name, c.id, nc.name, c.flags, u.mwt_id, u.imafia_id, u.emo_id FROM users u' .
+				'SELECT nu.name, u.email, u.flags, u.icon, u.games_moderated, u.reg_time, u.languages, ni.name, no.name, c.id, nc.name, c.flags, c.icon, u.mwt_id, u.imafia_id, u.emo_id FROM users u' .
 					' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 					' JOIN cities i ON i.id = u.city_id' .
 					' JOIN countries o ON o.id = i.country_id' .
@@ -236,8 +238,8 @@ class UserPageBase extends PageBase
 		$h->round = true;
 
 		$user_pic = new Picture(USER_PICTURE);
-		$user_pic->set($this->id, $this->name, $this->flags);
-		$h->art = PageBase::capture(function() use ($user_pic) { $user_pic->show(TNAILS_DIR, false); });
+		$user_pic->set($this->id, $this->name, $this->flags, $this->icon);
+		$h->art = card_art($user_pic, $this->name);
 		if (is_permitted(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $this->id, $this->club_id))
 		{
 			$h->actions = '<button class="icon" onclick="mr.editUser(' . $this->id . ')" title="' . get_label('Account settings') . '"><img src="images/edit.png" border="0"></button>';
@@ -259,7 +261,7 @@ class UserPageBase extends PageBase
 		$h->fact('pin', $this->city . ', ' . $this->country);
 		if ($this->club != NULL)
 		{
-			$this->club_pic->set($this->club_id, $this->club, $this->club_flags);
+			$this->club_pic->set($this->club_id, $this->club, $this->club_flags, $this->club_icon);
 			$h->fact('users', PageBase::entity_link($this->club_pic, $this->club));
 		}
 		$h->fact('cal', get_label('Member since [0]', format_date($this->reg_date, get_timezone())));

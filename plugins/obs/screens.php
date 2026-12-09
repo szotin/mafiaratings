@@ -102,11 +102,11 @@ function obs_next_game_num($event_id, $table_num, $state)
 // wears it; one that has none wears its club's, which is what the stream is run by anyway.
 // Nothing at all when neither has a picture - the name then stands where the two of them
 // would, rather than beside an empty tile.
-function obs_logo($pic, $id, $name, $flags, $club_id)
+function obs_logo($pic, $id, $name, $icon, $club_id)
 {
 	global $_lang;
 
-	$pic->set($id, $name, $flags);
+	$pic->set($id, $name, 0, $icon);
 	if ($pic->has_image())
 	{
 		return $pic->url(ICONS_DIR);
@@ -114,9 +114,9 @@ function obs_logo($pic, $id, $name, $flags, $club_id)
 
 	if ($club_id > 0)
 	{
-		list ($club_name, $club_flags) = Db::record(get_label('club'), 'SELECT n.name, c.flags FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', $club_id);
+		list ($club_name, $club_flags, $club_icon) = Db::record(get_label('club'), 'SELECT n.name, c.flags, c.icon FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', $club_id);
 		$club = new Picture(CLUB_PICTURE);
-		$club->set((int)$club_id, $club_name, (int)$club_flags);
+		$club->set((int)$club_id, $club_name, (int)$club_flags, is_null($club_icon) ? NULL : (int)$club_icon);
 		if ($club->has_image())
 		{
 			return $club->url(ICONS_DIR);
@@ -148,10 +148,10 @@ function obs_event_context($event_id, $table_num)
 	$c->normalizer_id = 0;
 	$c->normalizer_version = 0;
 
-	list ($name, $event_flags, $c->club_id, $c->scoring_id, $c->scoring_version, $c->scoring_options, $misc) = Db::record(get_label('event'),
-		'SELECT n.name, e.flags, e.club_id, e.scoring_id, e.scoring_version, e.scoring_options, e.misc FROM events e JOIN names n ON n.id = e.name_id AND (n.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
+	list ($name, $event_icon, $c->club_id, $c->scoring_id, $c->scoring_version, $c->scoring_options, $misc) = Db::record(get_label('event'),
+		'SELECT n.name, e.icon, e.club_id, e.scoring_id, e.scoring_version, e.scoring_options, e.misc FROM events e JOIN names n ON n.id = e.name_id AND (n.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
 
-	$c->logo = obs_logo(new Picture(EVENT_PICTURE), $event_id, $name, (int)$event_flags, $c->club_id);
+	$c->logo = obs_logo(new Picture(EVENT_PICTURE), $event_id, $name, $event_icon, $c->club_id);
 
 	// The event is what the screens head themselves with, and there is no round under it to
 	// name a second time.
@@ -203,12 +203,12 @@ function obs_context()
 	$c->is_tournament = true;
 	$c->table_num = $table_num;
 	$c->tournament_id = $tournament_id;
-	list ($c->tournament_name, $c->tournament_flags, $c->club_id, $c->scoring_id, $c->scoring_version,
+	list ($c->tournament_name, $c->tournament_flags, $c->tournament_icon, $c->club_id, $c->scoring_id, $c->scoring_version,
 		$c->normalizer_id, $c->normalizer_version, $c->scoring_options) = Db::record(get_label('tournament'),
-		'SELECT n.name, t.flags, t.club_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options'.
+		'SELECT n.name, t.flags, t.icon, t.club_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options'.
 		' FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
 	$c->tournament_flags = (int)$c->tournament_flags;
-	$c->logo = obs_logo(new Picture(TOURNAMENT_PICTURE), $tournament_id, $c->tournament_name, $c->tournament_flags, $c->club_id);
+	$c->logo = obs_logo(new Picture(TOURNAMENT_PICTURE), $tournament_id, $c->tournament_name, $c->tournament_icon, $c->club_id);
 
 	// The rounds in the order they are played. events.round is a stage number rather than a
 	// sequence, so the clock is what puts them in order.
@@ -358,7 +358,7 @@ function obs_players($user_ids, $event_id, $tournament_id, $club_id)
 
 	$players = array();
 	$query = new DbQuery(
-		'SELECT u.id, nu.name, u.flags, eu.flags, tu.flags, cu.flags, uc.id, nuc.name, uc.flags, o.code, nn.name'.
+		'SELECT u.id, nu.name, u.icon, eu.icon, tu.icon, cu.icon, uc.id, nuc.name, uc.flags, uc.icon, o.code, nn.name'.
 		' FROM users u'.
 		' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 		' LEFT OUTER JOIN clubs uc ON uc.id = u.club_id'.
@@ -374,8 +374,8 @@ function obs_players($user_ids, $event_id, $tournament_id, $club_id)
 	while ($row = $query->next())
 	{
 		$p = new stdClass();
-		list ($p->id, $p->name, $user_flags, $event_flags, $tournament_flags, $club_flags,
-			$p->club_id, $p->club_name, $club_pic_flags, $country_code, $p->country) = $row;
+		list ($p->id, $p->name, $user_icon, $event_icon, $tournament_icon, $club_reg_icon,
+			$p->club_id, $p->club_name, $club_pic_flags, $club_pic_icon, $country_code, $p->country) = $row;
 		$p->id = (int)$p->id;
 
 		// The flag of the country stands in the corner of the card instead of its name. A code
@@ -384,10 +384,10 @@ function obs_players($user_ids, $event_id, $tournament_id, $club_id)
 		$p->flag = country_flag_url($country_code);
 
 		$pic->
-			set($p->id, $p->name, (int)$event_flags, 'e' . $event_id)->
-			set($p->id, $p->name, (int)$tournament_flags, 't' . $tournament_id)->
-			set($p->id, $p->name, (int)$club_flags, 'c' . $club_id)->
-			set($p->id, $p->name, (int)$user_flags);
+			set($p->id, $p->name, 0, $event_icon, 'e' . $event_id)->
+			set($p->id, $p->name, 0, $tournament_icon, 't' . $tournament_id)->
+			set($p->id, $p->name, 0, $club_reg_icon, 'c' . $club_id)->
+			set($p->id, $p->name, 0, $user_icon);
 		// A player with a photo of their own gets it whole, to be cropped square by the card.
 		// One without gets nothing: the stand-in figure the site puts in its place says no more
 		// than the empty card does, and ten of them in a row say it ten times over.

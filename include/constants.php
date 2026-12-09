@@ -37,16 +37,12 @@ define('USER_LEAGUE_PERM_MASK', 0x8000); // USER_LEAGUE_PERM_MANAGER
 // 04 - 0x0008 -      8 - reserved (not to interfere with user perm flag admin)
 // 05 - 0x0010 -     16 - subscribed
 // 06 - 0x0020 -     32 - available
-// 07 - 0x0040 -     64 - icon mask
-// 08 - 0x0080 -    128 - icon mask
-// 09 - 0x0100 -    256 - icon mask
+// 07 - 0x0040 -     64 - available
+// 08 - 0x0080 -    128 - available
+// 09 - 0x0100 -    256 - available
 // 16 - 0x8000 -  32768 - reserved (not to interfere with user-league perm flag manager)
 define('USER_CLUB_FLAG_SUBSCRIBED', 0x10);
 define('USER_CLUB_NEW_PLAYER_FLAGS', 0x10); // USER_CLUB_FLAG_SUBSCRIBED
-
-define('USER_CLUB_ICON_MASK', 0x1c0);
-define('USER_CLUB_ICON_MASK_OFFSET', 6);
-define('USER_CLUB_ICON_MAX_VERSION', 7);
 
 // Shared across event_regs, tournament_regs, and series_regs. Bit 0x400 is reserved in all three
 // flag sets so the same constant can be used regardless of registration type.
@@ -69,25 +65,21 @@ define('USER_FLAG_SUBSTITUTE', 0x4000);
 // 02 - 0x0002 -      2 - perm mod
 // 03 - 0x0004 -      4 - perm manager
 // 04 - 0x0008 -      8 - reserved (not to interfere with user perm flag admin)
-// 05 - 0x0010 -     16 - icon mask
-// 06 - 0x0020 -     32 - icon mask
-// 07 - 0x0040 -     64 - icon mask
+// 05 - 0x0010 -     16 - available
+// 06 - 0x0020 -     32 - available
+// 07 - 0x0040 -     64 - available
 // 11 - 0x0400 -   1024 - USER_FLAG_EXHIBITION_PLAYER (excluded from standings)
 // 15 - 0x4000 -  16384 - USER_FLAG_SUBSTITUTE (shown in the event, not counted in its tournament)
 define('USER_EVENT_NEW_PLAYER_FLAGS', 0);
-
-define('USER_EVENT_ICON_MASK', 0x70);
-define('USER_EVENT_ICON_MASK_OFFSET', 4);
-define('USER_EVENT_ICON_MAX_VERSION', 7);
 
 // user-tournament flags
 // 01 - 0x0001 -      1 - perm player
 // 02 - 0x0002 -      2 - perm mod
 // 03 - 0x0004 -      4 - perm manager
 // 04 - 0x0008 -      8 - reserved (not to interfere with user perm flag admin)
-// 05 - 0x0010 -     16 - icon mask
-// 06 - 0x0020 -     32 - icon mask
-// 07 - 0x0040 -     64 - icon mask
+// 05 - 0x0010 -     16 - available
+// 06 - 0x0020 -     32 - available
+// 07 - 0x0040 -     64 - available
 // 08 - 0x0080 -    128 - user applied by themself. They is not accepted for the tournament yet.
 // 09 - 0x0100 -    256 - tournament management is notified about this registration. It is checked only when USER_TOURNAMENT_FLAG_NOT_ACCEPTED is set.
 // 11 - 0x0400 -   1024 - USER_FLAG_EXHIBITION_PLAYER (excluded from standings and series scoring)
@@ -96,25 +88,17 @@ define('USER_TOURNAMENT_FLAG_NOT_ACCEPTED', 0x80);
 define('USER_TOURNAMENT_MANAGER_NOTIFIED', 0x100);
 define('USER_TOURNAMENT_NEW_PLAYER_FLAGS', 0x0); // permissions are set in the request parameters
 
-define('USER_TOURNAMENT_ICON_MASK', 0x70);
-define('USER_TOURNAMENT_ICON_MASK_OFFSET', 4);
-define('USER_TOURNAMENT_ICON_MAX_VERSION', 7);
-
 // user-series flags
 // 01 - 0x0001 -      1 - perm player
 // 02 - 0x0002 -      2 - perm mod
 // 03 - 0x0004 -      4 - perm manager
 // 04 - 0x0008 -      8 - reserved (not to interfere with user perm flag admin)
-// 05 - 0x0800 -     16 - icon mask
-// 06 - 0x1000 -     32 - icon mask
-// 07 - 0x2000 -     64 - icon mask
+// 05 - 0x0010 -     16 - available
+// 06 - 0x0020 -     32 - available
+// 07 - 0x0040 -     64 - available
 // 11 - 0x0400 -   1024 - USER_FLAG_EXHIBITION_PLAYER (excluded from series standings)
 // 15 - 0x4000 -  16384 - USER_FLAG_SUBSTITUTE (reserved; set on event and tournament registrations)
 define('USER_SERIES_NEW_PLAYER_FLAGS', 0x1); // USER_PERM_PLAYER
-
-define('USER_SERIES_ICON_MASK', 0x70);
-define('USER_SERIES_ICON_MASK_OFFSET', 4);
-define('USER_SERIES_ICON_MAX_VERSION', 7);
 
 // user flags
 // 01 - 0x00001 -      1 - reserved (not to interfere with user-club perm flag player)
@@ -128,9 +112,9 @@ define('USER_SERIES_ICON_MAX_VERSION', 7);
 // 09 - 0x00100 -    256 - notify on comments
 // 10 - 0x00200 -    512 - notify on changes in managed objects
 // 11 - 0x00400 -   1024 - immunity
-// 12 - 0x00800 -   2048 - icon mask
-// 13 - 0x01000 -   4096 - icon mask
-// 14 - 0x02000 -   8192 - icon mask
+// 12 - 0x00800 -   2048 - available
+// 13 - 0x01000 -   4096 - available
+// 14 - 0x02000 -   8192 - available
 // 15 - 0x04000 -  16384 - name was changed during registration
 // 16 - 0x08000 -  32768 - reserved (not to interfere with user-league perm flag manager)
 // 17 - 0x10000 -  65536 - user was imported from another system (for example MWT)
@@ -148,10 +132,6 @@ define('USER_FLAG_RESET_BLACK_RATING', 0x40000);
 define('USER_FLAG_RESET_TMP_RATING', 0x80000);
 
 define('USER_INITIAL_RATING', 1000);
-
-define('USER_ICON_MASK', 0x3800);
-define('USER_ICON_MASK_OFFSET', 11);
-define('USER_ICON_MAX_VERSION', 7);
 
 define('NEW_USER_FLAGS', 0x320); // USER_FLAG_NOTIFY | USER_FLAG_ADMIN_NOTIFY | USER_FLAG_NO_PASSWORD
 
@@ -211,6 +191,11 @@ define('TNAIL_WIDTH', 280);
 define('TNAIL_HEIGHT', 160);
 define('ICON_WIDTH', 70);
 define('ICON_HEIGHT', 70);
+
+// How many pictures one object may keep. The slots are numbered 0 to ICON_COUNT - 1; slot 0 is the
+// file <id>.png and slot n is <id>-<n>.png. The object's icon column says which of them is the
+// current one, or NULL when the object has no picture at all - see include/picture.php.
+define('ICON_COUNT', 16);
 
 define('POINTS_ALL', 0);
 define('POINTS_RED', 1);
@@ -295,9 +280,9 @@ define('STREAM_FLAG_HIDE_SPEAKER', 0x10000);
 //  4  - 0x0008 -      8 - everyone can referee
 //  5  - 0x0010 -     16 - event is finished - all scoring is complete
 //  6  - 0x0020 -     32 - not used any more: was "event is for fun, most of the games are non-rating", and never did anything. Whether a game is a rating one comes from its players now (GAME_FLAG_RATING). Saving an event clears it.
-//  7  - 0x0040 -     64 - icon mask
-//  8  - 0x0080 -    128 - icon mask
-//  9  - 0x0100 -    256 - icon mask
+//  7  - 0x0040 -     64 - available
+//  8  - 0x0080 -    128 - available
+//  9  - 0x0100 -    256 - available
 //  10 - 0x0200 -    512 - event is pinned to the front page of the site (only site admins can do it)
 //  11 - 0x0400 -   1024 - event games are streamed to youtube/twitch
 define('EVENT_FLAG_HIDDEN_BEFORE', 0x1);
@@ -325,10 +310,6 @@ define('EVENT_MASK_HIDDEN', 0x3); // EVENT_FLAG_HIDDEN_BEFORE | EVENT_FLAG_HIDDE
 define('EVENT_ADMIN_EDITABLE_MASK', 0x200); // EVENT_FLAG_PINNED
 define('EVENT_EDITABLE_MASK', 0x7fe28); // EVENT_FLAG_ALL_CAN_REFEREE | EVENT_FLAG_FUN | EVENT_FLAG_PINNED | EVENT_FLAG_STREAMING | EVENT_FLAG_AWARD_MVP | EVENT_FLAG_AWARD_RED | EVENT_FLAG_AWARD_SHERIFF | EVENT_FLAG_AWARD_BLACK | EVENT_FLAG_AWARD_DON | EVENT_FLAG_AWARD_NO_SHERIFF_IN_RED | EVENT_FLAG_AWARD_NO_DON_IN_BLACK | EVENT_FLAG_HIDE_ROLES
 
-define('EVENT_ICON_MASK', 0x1c0);
-define('EVENT_ICON_MASK_OFFSET', 6);
-define('EVENT_ICON_MAX_VERSION', 7);
-
 define('EVENT_ALIVE_TIME', 28800); // event can be extended during this time after being finished (8 hours)
 define('EVENT_NOT_DONE_TIME', 1209600); // event is considered "recent" during this time after being finished (2 weeks)
 
@@ -344,9 +325,9 @@ define('EVENT_MAX_DURATION_DAYS', 3);
 define('EVENT_MAX_DURATION', EVENT_MAX_DURATION_DAYS * 86400);
 
 // tournament flags
-//  1 - 0x00000001 -         1 - icon mask
-//  2 - 0x00000002 -         2 - icon mask
-//  3 - 0x00000004 -         4 - icon mask
+//  1 - 0x00000001 -         1 - available
+//  2 - 0x00000002 -         2 - available
+//  3 - 0x00000004 -         4 - available
 //  4 - 0x00000008 -         8 - canceled
 //  5 - 0x00000010 -        16 - long term tournament. Like a seasonal club championship.
 //  6 - 0x00000020 -        32 - single games from non-tournament events can be assigned to the tournament.
@@ -400,10 +381,6 @@ define('TOURNAMENT_FLAG_HIDE_ROLES', 0x20000000);
 define('TOURNAMENT_ADMIN_EDITABLE_MASK', 0x40); // TOURNAMENT_FLAG_PINNED
 define('TOURNAMENT_EDITABLE_MASK', 0x3dff7f70); // LONG_TERM | SINGLE_GAME | PINNED | MANUAL_SCORE | AWARD_* | HIDE_MASK_* | FORCE_NUM_PLAYERS | REGISTRATION_CLOSED | STREAMING | AWARD_NO_SHERIFF_IN_RED | AWARD_NO_DON_IN_BLACK | HIDE_FROM_MAIN_PAGE | HIDE_ROLES
 
-define('TOURNAMENT_ICON_MASK', 0x7);
-define('TOURNAMENT_ICON_MASK_OFFSET', 0);
-define('TOURNAMENT_ICON_MAX_VERSION', 7);
-
 define('TOURNAMENT_AWARD_MASK', 0x7c00); // AWARD_MVP | AWARD_RED | AWARD_SHERIFF | AWARD_BLACK | AWARD_DON
 
 define('TOURNAMENT_HIDE_TABLE_MASK', 0x70000);
@@ -439,9 +416,9 @@ define('COMPETITION_BEST_DON', 0x20);
 define('COMPETITION_BEST_BLACK', 0x40);
 
 // series flags
-//  1 - 0x0001 -      1 - icon mask
-//  2 - 0x0002 -      2 - icon mask
-//  3 - 0x0004 -      4 - icon mask
+//  1 - 0x0001 -      1 - available
+//  2 - 0x0002 -      2 - available
+//  3 - 0x0004 -      4 - available
 //  4 - 0x0008 -      8 - canceled
 //  5 - 0x0010 -     16 - dirty flag - something is changed in series scoring. Tables must be rebuilt.
 //  6 - 0x0020 -     32 - series is finished - all scoring is complete
@@ -463,10 +440,6 @@ define('NEW_SERIES_FLAGS', 0);
 define('SERIES_ADMIN_EDITABLE_MASK', 0x40); // SERIES_FLAG_PINNED
 define('SERIES_EDITABLE_MASK', 0x7c0); // SERIES_FLAG_PINNED | SERIES_FLAG_ELITE | SERIES_FLAG_PRIVATE | SERIES_FLAGS_PLAYS_MASK
 
-define('SERIES_ICON_MASK', 0x7);
-define('SERIES_ICON_MASK_OFFSET', 0);
-define('SERIES_ICON_MAX_VERSION', 7);
-
 // series tournament flags
 //  1 - 0x0001 -      1 - not payed - shown in the series list as not payed, the results don't count in the series.
 define('SERIES_TOURNAMENT_FLAG_NOT_PAYED', 0x1);
@@ -478,15 +451,11 @@ define('SERIES_SERIES_FLAG_NOT_PAYED', 0x1);
 // address flags
 // 1 - 0x0001 -      1 - not used
 // 2 - 0x0002 -      2 - generated
-// 3 - 0x0004 -      4 - icon mask
-// 4 - 0x0008 -      8 - icon mask
-// 5 - 0x0010 -     16 - icon mask
+// 3 - 0x0004 -      4 - available
+// 4 - 0x0008 -      8 - available
+// 5 - 0x0010 -     16 - available
 define('ADDRESS_FLAG_NOT_USED', 0x1);
 define('ADDRESS_FLAG_GENERATED', 0x2);
-
-define('ADDRESS_ICON_MASK', 0x1c);
-define('ADDRESS_ICON_MASK_OFFSET', 2);
-define('ADDRESS_ICON_MAX_VERSION', 7);
 
 define('MAILING_WAITING', 0);
 define('MAILING_SENDING', 1);
@@ -506,30 +475,22 @@ define('EVENT_EMAIL_COUNT', 5);
 
 // club flags
 // 1 - 0x0001 -      1 - closed
-// 2 - 0x0002 -      2 - icon mask
-// 3 - 0x0004 -      4 - icon mask
-// 4 - 0x0008 -      8 - icon mask
+// 2 - 0x0002 -      2 - available
+// 3 - 0x0004 -      4 - available
+// 4 - 0x0008 -      8 - available
 define('CLUB_FLAG_CLOSED', 1);
 define('NEW_CLUB_FLAGS', 0);
 
-define('CLUB_ICON_MASK', 0xe);
-define('CLUB_ICON_MASK_OFFSET', 1);
-define('CLUB_ICON_MAX_VERSION', 7);
-
 // league flags
 // 1 - 0x0001 -      1 - closed
-// 2 - 0x0002 -      2 - icon mask
-// 3 - 0x0004 -      4 - icon mask
-// 4 - 0x0008 -      8 - icon mask
+// 2 - 0x0002 -      2 - available
+// 3 - 0x0004 -      4 - available
+// 4 - 0x0008 -      8 - available
 // 5 - 0x0010 -     16 - global league (it used to be called elite). Only admin can create global leagues or assign/remove the global status to/from the leagues. The default rules of a global league are offered to every club, not only to its own - see get_available_rules(). A global league can also have elite series.
 define('LEAGUE_FLAG_CLOSED', 0x1);
 define('LEAGUE_FLAG_GLOBAL', 0x10);
 define('NEW_LEAGUE_FLAGS', 0);
 define('LEAGUE_EDITABLE_MASK', 0x10); // LEAGUE_FLAG_GLOBAL
-
-define('LEAGUE_ICON_MASK', 0xe);
-define('LEAGUE_ICON_MASK_OFFSET', 1);
-define('LEAGUE_ICON_MAX_VERSION', 7);
 
 define('CITY_FLAG_NOT_CONFIRMED', 1);
 define('COUNTRY_FLAG_NOT_CONFIRMED', 1);
@@ -541,12 +502,9 @@ define('LEAGUE_CLUB_FLAGS_CLUB_APROVEMENT_NEEDED', 0x0001);
 define('LEAGUE_CLUB_FLAGS_LEAGUE_APROVEMENT_NEEDED', 0x0002);
 
 // album flags
-// 1 - 0x0001 -      1 - icon mask
-// 2 - 0x0002 -      2 - icon mask
-// 3 - 0x0004 -      4 - icon mask
-define('ALBUM_ICON_MASK', 7);
-define('ALBUM_ICON_MASK_OFFSET', 0);
-define('ALBUM_ICON_MAX_VERSION', 7);
+// 1 - 0x0001 -      1 - available
+// 2 - 0x0002 -      2 - available
+// 3 - 0x0004 -      4 - available
 
 // Club/City/Country filter constants
 define('CCCF_CLUB', 'L');

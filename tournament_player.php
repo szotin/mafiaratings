@@ -119,9 +119,9 @@ class Page extends TournamentPageBase
 				$this->player->id = $this->user_id;
 				$this->player->games = array();
 				init_unscored_player($this->player, $this->scoring);
-				list ($this->player->name, $this->player->flags, $this->player->tournament_reg_flags, $this->player->club_reg_flags) = 
+				list ($this->player->name, $this->player->icon, $this->player->tournament_reg_icon, $this->player->club_reg_icon) = 
 					Db::record(get_label('user'), 
-						'SELECT nu.name, u.flags, tu.flags, cu.flags'.
+						'SELECT nu.name, u.icon, tu.icon, cu.icon'.
 						' FROM users u'.
 						' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 						' LEFT OUTER JOIN tournament_regs tu ON tu.user_id = u.id AND tu.tournament_id = ?' .
@@ -136,7 +136,7 @@ class Page extends TournamentPageBase
 			$this->player->games = array();
 			init_unscored_player($this->player, $this->scoring);
 			$this->player->name = '';
-			$this->player->flags = $this->player->tournament_reg_flags = $this->player->club_reg_flags = 0;
+			$this->player->icon = $this->player->tournament_reg_icon = $this->player->club_reg_icon = NULL;
 		}
 		
 		$this->player_pic =
@@ -144,9 +144,9 @@ class Page extends TournamentPageBase
 			new Picture(USER_CLUB_PICTURE,
 			new Picture(USER_PICTURE)));
 		$this->player_pic->
-			set($this->player->id, $this->player->name, $this->player->tournament_reg_flags, 't' . $this->id)->
-			set($this->player->id, $this->player->name, $this->player->club_reg_flags, 'c' . $this->club_id)->
-			set($this->player->id, $this->player->name, $this->player->flags);
+			set($this->player->id, $this->player->name, 0, $this->player->tournament_reg_icon, 't' . $this->id)->
+			set($this->player->id, $this->player->name, 0, $this->player->club_reg_icon, 'c' . $this->club_id)->
+			set($this->player->id, $this->player->name, 0, $this->player->icon);
 	}
 	
 	protected function show_body()

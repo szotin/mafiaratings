@@ -28,7 +28,7 @@ class Page extends ClubPageBase
 		$addr_count = 0;
 		$address_pics = new Picture(ADDRESS_PICTURE);
 		$query = new DbQuery(
-			'SELECT a.id, na.name, a.address, a.map_url, a.flags, nct.name, ncr.name' .
+			'SELECT a.id, na.name, a.address, a.map_url, a.flags, a.icon, nct.name, ncr.name' .
 				', (SELECT count(*) FROM events e WHERE e.address_id = a.id) cnt FROM addresses a' . 
 				' JOIN names na ON na.id = a.name_id AND (na.langs & '.$_lang.') <> 0' .
 				' JOIN cities ct ON a.city_id = ct.id' .
@@ -40,7 +40,7 @@ class Page extends ClubPageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list ($addr_id, $addr_name, $addr, $addr_url, $addr_flags, $addr_city, $addr_country, $use_count) = $row;
+			list ($addr_id, $addr_name, $addr, $addr_url, $addr_flags, $addr_icon, $addr_city, $addr_country, $use_count) = $row;
 			if (($addr_flags & ADDRESS_FLAG_NOT_USED) != 0 && $use_count <= 0 && !$can_edit)
 			{
 				continue;
@@ -75,7 +75,7 @@ class Page extends ClubPageBase
 			
 			echo '<tr><td align="center"><a href="address_info.php?bck=1&id=' . $addr_id . '">';
 			echo '<b>' . $addr_name . '</b><br>';
-			$address_pics->set($addr_id, $addr_name, $addr_flags);
+			$address_pics->set($addr_id, $addr_name, $addr_flags, $addr_icon);
 			$address_pics->show(ICONS_DIR, false);
 			echo '<br></a>' . addr_label($addr, $addr_city, $addr_country) . '<br>';
 			

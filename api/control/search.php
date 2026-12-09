@@ -41,7 +41,7 @@ class ApiPage extends ControlApiPageBase
 
 		$pic = new Picture(USER_PICTURE);
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, ni.name, nc.name, ' . $this->match_sql() . ' AS mtch' .
+			'SELECT u.id, nu.name, u.icon, ni.name, nc.name, ' . $this->match_sql() . ' AS mtch' .
 			' FROM names n' .
 			' JOIN users u ON u.name_id = n.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
@@ -50,13 +50,13 @@ class ApiPage extends ControlApiPageBase
 			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
 			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 			' WHERE n.name LIKE ?' .
-			' GROUP BY u.id, nu.name, u.flags, ni.name, nc.name, u.games, u.rating' .
+			' GROUP BY u.id, nu.name, u.icon, ni.name, nc.name, u.games, u.rating' .
 			' ORDER BY mtch, u.games = 0, u.rating DESC, nu.name LIMIT ' . $this->num,
 			$this->term, $this->prefix, $this->wildcard);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $city, $club) = $row;
-			$pic->set($id, $name, $flags);
+			list ($id, $name, $icon, $city, $club) = $row;
+			$pic->set($id, $name, 0, $icon);
 			$this->add('player', $id, $name, empty($club) ? $city : $city . ' · ' . $club, 'user_info.php?bck=1&id=' . $id, $pic);
 		}
 	}
@@ -67,20 +67,20 @@ class ApiPage extends ControlApiPageBase
 
 		$pic = new Picture(CLUB_PICTURE);
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, ni.name, ' . $this->match_sql() . ' AS mtch' .
+			'SELECT c.id, nc.name, c.flags, c.icon, ni.name, ' . $this->match_sql() . ' AS mtch' .
 			' FROM names n' .
 			' JOIN clubs c ON c.name_id = n.id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 			' JOIN cities i ON i.id = c.city_id' .
 			' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
 			' WHERE n.name LIKE ?' .
-			' GROUP BY c.id, nc.name, c.flags, ni.name' .
+			' GROUP BY c.id, nc.name, c.flags, c.icon, ni.name' .
 			' ORDER BY (c.flags & ' . CLUB_FLAG_CLOSED . ') <> 0, mtch, nc.name LIMIT ' . $this->num,
 			$this->term, $this->prefix, $this->wildcard);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $city) = $row;
-			$pic->set($id, $name, $flags);
+			list ($id, $name, $flags, $icon, $city) = $row;
+			$pic->set($id, $name, $flags, $icon);
 			$this->add('club', $id, $name, $city, 'club_main.php?bck=1&id=' . $id, $pic);
 		}
 	}
@@ -91,7 +91,7 @@ class ApiPage extends ControlApiPageBase
 
 		$pic = new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE));
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, i.timezone, ni.name, c.id, nc.name, c.flags, ' . $this->match_sql() . ' AS mtch' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, i.timezone, ni.name, c.id, nc.name, c.flags, c.icon, ' . $this->match_sql() . ' AS mtch' .
 			' FROM names n' .
 			' JOIN tournaments t ON t.name_id = n.id' .
 			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
@@ -101,13 +101,13 @@ class ApiPage extends ControlApiPageBase
 			' JOIN clubs c ON c.id = t.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 			' WHERE n.name LIKE ? AND (t.flags & ' . TOURNAMENT_FLAG_CANCELED . ') = 0' .
-			' GROUP BY t.id, nt.name, t.flags, t.start_time, t.duration, i.timezone, ni.name, c.id, nc.name, c.flags' .
+			' GROUP BY t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, i.timezone, ni.name, c.id, nc.name, c.flags, c.icon' .
 			' ORDER BY mtch, t.start_time DESC LIMIT ' . $this->num,
 			$this->term, $this->prefix, $this->wildcard);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $start, $duration, $timezone, $city, $club_id, $club_name, $club_flags) = $row;
-			$pic->set($id, $name, $flags)->set($club_id, $club_name, $club_flags);
+			list ($id, $name, $flags, $icon, $start, $duration, $timezone, $city, $club_id, $club_name, $club_flags, $club_icon) = $row;
+			$pic->set($id, $name, $flags, $icon)->set($club_id, $club_name, $club_flags, $club_icon);
 			$this->add('tournament', $id, $name, format_date_period($start, $duration, $timezone) . ' · ' . $city, 'tournament.php?bck=1&id=' . $id, $pic);
 		}
 	}
@@ -118,18 +118,18 @@ class ApiPage extends ControlApiPageBase
 
 		$pic = new Picture(LEAGUE_PICTURE);
 		$query = new DbQuery(
-			'SELECT l.id, nl.name, l.flags, ' . $this->match_sql() . ' AS mtch' .
+			'SELECT l.id, nl.name, l.flags, l.icon, ' . $this->match_sql() . ' AS mtch' .
 			' FROM names n' .
 			' JOIN leagues l ON l.name_id = n.id' .
 			' JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0' .
 			' WHERE n.name LIKE ?' .
-			' GROUP BY l.id, nl.name, l.flags' .
+			' GROUP BY l.id, nl.name, l.flags, l.icon' .
 			' ORDER BY (l.flags & ' . LEAGUE_FLAG_CLOSED . ') <> 0, mtch, nl.name LIMIT ' . $this->num,
 			$this->term, $this->prefix, $this->wildcard);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags) = $row;
-			$pic->set($id, $name, $flags);
+			list ($id, $name, $flags, $icon) = $row;
+			$pic->set($id, $name, $flags, $icon);
 			$this->add('league', $id, $name, get_label('League'), 'league_main.php?bck=1&id=' . $id, $pic);
 		}
 	}
@@ -141,20 +141,20 @@ class ApiPage extends ControlApiPageBase
 		$pics = new SeriesPicture();
 		$timezone = get_timezone();
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, ' . series_owner_fields() . ', ' . $this->match_sql() . ' AS mtch' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, ' . series_owner_fields() . ', ' . $this->match_sql() . ' AS mtch' .
 			' FROM names n' .
 			' JOIN series s ON s.name_id = n.id' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
 			series_owner_join() .
 			' WHERE n.name LIKE ? AND (s.flags & ' . SERIES_FLAG_CANCELED . ') = 0' .
-			' GROUP BY s.id, ns.name, s.flags, s.start_time, s.duration, sol.id, nsol.name, sol.flags, soc.id, nsoc.name, soc.flags' .
+			' GROUP BY s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, sol.id, nsol.name, sol.flags, sol.icon, soc.id, nsoc.name, soc.flags, soc.icon' .
 			' ORDER BY mtch, s.start_time DESC LIMIT ' . $this->num,
 			$this->term, $this->prefix, $this->wildcard);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $start, $duration, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
-			$owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
-			$this->add('series', $id, $name, $owner->name . ' · ' . series_period($start, $duration, $timezone), 'series_standings.php?bck=1&id=' . $id, $pics->set($id, $name, $flags, $owner));
+			list ($id, $name, $flags, $icon, $start, $duration, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
+			$owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
+			$this->add('series', $id, $name, $owner->name . ' · ' . series_period($start, $duration, $timezone), 'series_standings.php?bck=1&id=' . $id, $pics->set($id, $name, $flags, $icon, $owner));
 		}
 	}
 

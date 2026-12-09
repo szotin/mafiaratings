@@ -104,7 +104,7 @@ class ApiPage extends GetApiPageBase
 		if ($lod >= 1)
 		{
 			$query = new DbQuery(
-				'SELECT l.id, nl.name, l.flags, l.langs, l.web_site, l.email, l.phone, l.rules, l.scoring_id, l.normalizer_id, l.gaining_id FROM leagues l' .
+				'SELECT l.id, nl.name, l.icon, l.langs, l.web_site, l.email, l.phone, l.rules, l.scoring_id, l.normalizer_id, l.gaining_id FROM leagues l' .
 				' JOIN names nl ON nl.id = l.name_id AND (nl.langs & ?) <> 0', $lang, $condition);
 			$query->add(' ORDER BY nl.name');
 			if ($page_size > 0)
@@ -115,7 +115,7 @@ class ApiPage extends GetApiPageBase
 			$this->show_query($query);
 			while ($row = $query->next())
 			{
-				list ($id, $name, $flags, $langs, $web, $email, $phone, $rules, $scoring_id, $normalizer_id, $gaining_id) = $row;
+				list ($id, $name, $league_icon, $langs, $web, $email, $phone, $rules, $scoring_id, $normalizer_id, $gaining_id) = $row;
 				$rules_filter = json_decode($rules);
 				if (!empty($rules_code) && !are_rules_allowed($rules_code, $rules_filter))
 				{
@@ -144,7 +144,7 @@ class ApiPage extends GetApiPageBase
 				}
 				
 				$league_pic = new Picture(LEAGUE_PICTURE);
-				$league_pic->set($league->id, $league->name, $flags);
+				$league_pic->set($league->id, $league->name, 0, $league_icon);
 				$league->icon = $league_pic->url(ICONS_DIR);
 				$league->picture = $league_pic->url(TNAILS_DIR);
 				$leagues[] = $league;

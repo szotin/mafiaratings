@@ -43,16 +43,16 @@ class Page extends GeneralPageBase
 			echo '<div class="sheet"><table class="tbl">';
 			echo '<thead><tr><th scope="col">' . get_label('Players with the same email') . '</th><th class="num" scope="col">' . get_label('Rating') . '</th><th class="num" scope="col">' . get_label('Games played') . '</th></tr></thead><tbody>';
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.rating, u.games, u.flags'.
+				'SELECT u.id, nu.name, u.rating, u.games, u.icon'.
 				' FROM users u'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' WHERE u.email = ?'.
 				' ORDER BY u.games DESC, u.rating DESC, nu.name LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE, $this->email);
 			while ($row = $query->next())
 			{
-				list ($id, $name, $rating, $games, $flags) = $row;
+				list ($id, $name, $rating, $games, $icon) = $row;
 				echo '<tr>';
-				echo '<td><a class="who" href="merge_user.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $flags, '') .
+				echo '<td><a class="who" href="merge_user.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $icon, '') .
 					'<span class="who-txt"><span class="who-name">' . cut_long_name($name, 80) . '</span></span></a></td>';
 				echo '<td class="num strong">' . format_rating(USER_INITIAL_RATING + $rating) . '</td>';
 				echo '<td class="num">' . $games . '</td></tr>';

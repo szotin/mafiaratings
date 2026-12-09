@@ -3,6 +3,7 @@
 require_once '../../include/session.php';
 require_once '../../include/api.php';
 require_once '../../include/scoring.php';
+require_once '../../include/picture.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -339,7 +340,7 @@ class ApiPage extends GetApiPageBase
 			}
 			
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, u.languages,' .
+				'SELECT u.id, nu.name, u.icon, u.languages,' .
 				' (SELECT count(*) FROM users u1 WHERE u1.rating >= u.rating) as pos, SUM(p.rating_earned) as rating, count(*) as games,' .
 				' SUM(p.won) as won, c.id, nc.name' .
 				' FROM users u' . 
@@ -355,7 +356,7 @@ class ApiPage extends GetApiPageBase
 		{
 		case POINTS_RED:
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, u.languages,'.
+				'SELECT u.id, nu.name, u.icon, u.languages,'.
 				' (SELECT count(*) FROM users u1 WHERE u1.red_rating >= u.red_rating) as pos,'.
 				' u.red_rating as rating, u.games as games, u.games_won as won, c.id, nc.name'.
 				' FROM users u' . 
@@ -369,7 +370,7 @@ class ApiPage extends GetApiPageBase
 			break;
 		case POINTS_BLACK:
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, u.languages,'.
+				'SELECT u.id, nu.name, u.icon, u.languages,'.
 				' (SELECT count(*) FROM users u1 WHERE u1.black_rating >= u.black_rating) as pos,'.
 				' u.black_rating as rating, u.games as games, u.games_won as won, c.id, nc.name'.
 				' FROM users u' . 
@@ -383,7 +384,7 @@ class ApiPage extends GetApiPageBase
 			break;
 		default:
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, u.languages,'.
+				'SELECT u.id, nu.name, u.icon, u.languages,'.
 				' (SELECT count(*) FROM users u1 WHERE u1.rating >= u.rating) as pos,'.
 				' u.rating as rating, u.games as games, u.games_won as won, c.id, nc.name'.
 				' FROM users u' . 
@@ -415,7 +416,7 @@ class ApiPage extends GetApiPageBase
 			{
 				++$num;
 				$rating = new stdClass();
-				list($rating->id, $rating->name, $user_flags, $rating->languages, $rating->pos, $rating->rating, $rating->num_games, $rating->games_won, $rating->club_id, $rating->club_name) = $row;
+				list($rating->id, $rating->name, $user_icon, $rating->languages, $rating->pos, $rating->rating, $rating->num_games, $rating->games_won, $rating->club_id, $rating->club_name) = $row;
 				$rating->num = (int)$num;
 				$rating->pos = (int)$rating->pos;
 				$rating->id = (int)$rating->id;
@@ -424,10 +425,10 @@ class ApiPage extends GetApiPageBase
 				$rating->num_games = (int)$rating->num_games;
 				$rating->games_won = (int)$rating->games_won;
 				$rating->club_id = (int)$rating->club_id;
-				if (($user_flags & USER_ICON_MASK) != 0)
+				if (!is_null($user_icon))
 				{
-					$rating->image = USER_PICS_DIR . TNAILS_DIR . $rating->id . '.png?' . (($user_flags & USER_ICON_MASK) >> USER_ICON_MASK_OFFSET);
-					$rating->icon = USER_PICS_DIR . ICONS_DIR . $rating->id . '.png?' . (($user_flags & USER_ICON_MASK) >> USER_ICON_MASK_OFFSET);
+					$rating->image = USER_PICS_DIR . TNAILS_DIR . icon_filename($rating->id, $user_icon);
+					$rating->icon = USER_PICS_DIR . ICONS_DIR . icon_filename($rating->id, $user_icon);
 				}
 				$ratings[] = $rating;
 			}

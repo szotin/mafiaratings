@@ -141,7 +141,7 @@ class CmpPlayer
 {
 	public $id;
 	public $name;
-	public $flags;
+	public $icon;
 	public $city;
 	public $role;
 
@@ -153,8 +153,8 @@ class CmpPlayer
 		$this->role = $role;
 		if ($id > 0)
 		{
-			list ($this->name, $this->flags, $this->city) = Db::record(get_label('user'),
-				'SELECT nu.name, u.flags, ni.name FROM users u' .
+			list ($this->name, $this->icon, $this->city) = Db::record(get_label('user'),
+				'SELECT nu.name, u.icon, ni.name FROM users u' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON i.id = u.city_id' .
 				' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
@@ -193,10 +193,10 @@ class CmpScope
 			list ($table, $pic_type) = $type;
 			$this->param = $param;
 			$this->id = (int)$_REQUEST[$param];
-			list ($this->name, $flags) = Db::record(get_label('game'),
-				'SELECT n.name, x.flags FROM ' . $table . ' x JOIN names n ON n.id = x.name_id AND (n.langs & '.$_lang.') <> 0 WHERE x.id = ?', $this->id);
+			list ($this->name, $flags, $icon) = Db::record(get_label('game'),
+				'SELECT n.name, x.flags, x.icon FROM ' . $table . ' x JOIN names n ON n.id = x.name_id AND (n.langs & '.$_lang.') <> 0 WHERE x.id = ?', $this->id);
 			$this->pic = new Picture($pic_type);
-			$this->pic->set($this->id, $this->name, $flags);
+			$this->pic->set($this->id, $this->name, $flags, $icon);
 			switch ($param)
 			{
 				case 'event_id':
@@ -315,7 +315,7 @@ class Page extends PageBase
 		if ($p->id > 0)
 		{
 			$pic = new Picture(USER_PICTURE);
-			$pic->set($p->id, $p->name, $p->flags);
+			$pic->set($p->id, $p->name, 0, $p->icon);
 			echo '<a class="cmp-ava" href="user_info.php?bck=1&id=' . $p->id . '"><img src="' . $pic->url(TNAILS_DIR) . '" alt=""></a>';
 			echo '<div class="cmp-who"><h2><a href="user_info.php?bck=1&id=' . $p->id . '">' . $p->name . '</a></h2>';
 			echo '<div class="cmp-city">' . $p->city . '</div>';
@@ -435,7 +435,7 @@ class Page extends PageBase
 		if ($p->id > 0)
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, count(*) AS cnt FROM players p1' .
+				'SELECT u.id, nu.name, u.icon, count(*) AS cnt FROM players p1' .
 				' JOIN players p2 ON p2.game_id = p1.game_id AND p2.user_id <> p1.user_id' .
 				' JOIN games g ON g.id = p1.game_id' .
 				' JOIN users u ON u.id = p2.user_id' .
@@ -450,7 +450,7 @@ class Page extends PageBase
 		{
 			// Neither is chosen: the ones who played here most, to start with.
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, count(*) AS cnt FROM players p' .
+				'SELECT u.id, nu.name, u.icon, count(*) AS cnt FROM players p' .
 				' JOIN games g ON g.id = p.game_id' .
 				' JOIN users u ON u.id = p.user_id' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
@@ -470,8 +470,8 @@ class Page extends PageBase
 		$html = '';
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $count) = $row;
-			$pic->set($id, $name, $flags);
+			list ($id, $name, $icon, $count) = $row;
+			$pic->set($id, $name, 0, $icon);
 			$html .= '<a class="cmp-sugg-item" href="' . $this->url(array($key => $id)) . '"><img src="' . $pic->url(TNAILS_DIR) . '" alt=""><span><b>' . $name . '</b><small>' . ($together ? get_label('[0] games together', $count) : get_label('[0] games played', $count)) . '</small></span></a>';
 		}
 		if ($html == '')
@@ -578,7 +578,7 @@ class Page extends PageBase
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT g.id, c.id, nc.name, c.flags, ct.timezone, g.start_time, g.result, g.flags, g.video_id, e.id, ne.name, e.flags, t.id, nt.name, t.flags, g.table_num, g.game_num,' .
+			'SELECT g.id, c.id, nc.name, c.flags, c.icon, ct.timezone, g.start_time, g.result, g.flags, g.video_id, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, g.table_num, g.game_num,' .
 			' p1.role, p1.won, p2.role, p2.won' . $from .
 			' JOIN clubs c ON c.id = g.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -592,8 +592,8 @@ class Page extends PageBase
 		while ($row = $query->next())
 		{
 			$g = new stdClass();
-			list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->timezone, $g->start, $g->result, $g->flags, $g->video_id,
-				$g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->table_num, $g->game_num,
+			list ($g->id, $g->club_id, $g->club_name, $g->club_flags, $g->club_icon, $g->timezone, $g->start, $g->result, $g->flags, $g->video_id,
+				$g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->table_num, $g->game_num,
 				$role1, $won1, $role2, $won2) = $row;
 			$tie = ($g->result == GAME_RESULT_TIE);
 			echo '<tr>';

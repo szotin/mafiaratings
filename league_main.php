@@ -29,7 +29,7 @@ class Page extends LeaguePageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration,' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration,' .
 			' (SELECT COUNT(*) FROM series_places sp WHERE sp.series_id = s.id AND sp.cut_stages = 0) FROM series s' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
 			' WHERE s.league_id = ? AND s.start_time + s.duration > UNIX_TIMESTAMP() AND (s.flags & ' . SERIES_FLAG_CANCELED . ') = 0' .
@@ -39,7 +39,7 @@ class Page extends LeaguePageBase
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list($s->id, $s->name, $s->flags, $s->start_time, $s->duration, $s->players) = $row;
+			list($s->id, $s->name, $s->flags, $s->icon, $s->start_time, $s->duration, $s->players) = $row;
 			$series[] = $s;
 		}
 		if (count($series) == 0)
@@ -66,7 +66,7 @@ class Page extends LeaguePageBase
 			echo '</p></div>';
 
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, nc.name, p.place, p.score FROM series_places p' .
+				'SELECT u.id, nu.name, u.icon, nc.name, p.place, p.score FROM series_places p' .
 				' JOIN users u ON u.id = p.user_id' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 				' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
@@ -75,12 +75,12 @@ class Page extends LeaguePageBase
 			$number = 0;
 			while ($row = $query->next())
 			{
-				list($user_id, $user_name, $user_flags, $user_club, $place, $score) = $row;
+				list($user_id, $user_name, $user_icon, $user_club, $place, $score) = $row;
 				if ($number++ == 0)
 				{
 					echo '<ol class="rank-list">';
 				}
-				echo '<li><span class="n">' . ($place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
+				echo '<li><span class="n">' . ($place) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_icon);
 				echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $user_club . '</span></span></a>';
 				echo '<span class="v">' . format_score($score, false) . '</span></li>';
 			}
@@ -106,7 +106,7 @@ class Page extends LeaguePageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, t.num_players, MAX(st.stars), nct.name, ct.timezone, a.address, na.name, c.id, nc.name, c.flags,' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, t.num_players, MAX(st.stars), nct.name, ct.timezone, a.address, na.name, c.id, nc.name, c.flags, c.icon,' .
 			' (SELECT nu.name FROM tournament_places p JOIN users u ON u.id = p.user_id JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 				' WHERE p.tournament_id = t.id AND p.place = 1 LIMIT 1)' .
 			' FROM series_tournaments st' .
@@ -135,7 +135,7 @@ class Page extends LeaguePageBase
 		while ($row = $query->next())
 		{
 			$t = new stdClass();
-			list ($t->id, $t->name, $t->flags, $t->start_time, $t->duration, $t->num_players, $t->stars, $t->city, $t->timezone, $addr, $addr_name, $t->club_id, $t->club_name, $t->club_flags, $t->winner) = $row;
+			list ($t->id, $t->name, $t->flags, $t->icon, $t->start_time, $t->duration, $t->num_players, $t->stars, $t->city, $t->timezone, $addr, $addr_name, $t->club_id, $t->club_name, $t->club_flags, $t->club_icon, $t->winner) = $row;
 			if ($t->name == $addr_name)
 			{
 				$t->name = $addr;
@@ -189,8 +189,8 @@ class Page extends LeaguePageBase
 		echo '<div class="posters">';
 		foreach ($list as $t)
 		{
-			$this->tournament_pic->set($t->id, $t->name, $t->flags);
-			$this->club_pic->set($t->club_id, $t->club_name, $t->club_flags);
+			$this->tournament_pic->set($t->id, $t->name, $t->flags, $t->icon);
+			$this->club_pic->set($t->club_id, $t->club_name, $t->club_flags, $t->club_icon);
 			echo '<article class="pcard"><div class="pc-cover">' . card_cover($this->tournament_pic, $this->club_pic, $t->name);
 			echo '<span class="pc-date">' . card_short_period($t->start_time, $t->duration, $t->timezone) . '</span>';
 			if ($t->stars > 0)
@@ -219,7 +219,7 @@ class Page extends LeaguePageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, nc.name' .
+			'SELECT u.id, nu.name, u.icon, nc.name' .
 			' FROM league_managers m' .
 			' JOIN users u ON m.user_id = u.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -239,9 +239,9 @@ class Page extends LeaguePageBase
 		echo '<section class="people-sec" aria-labelledby="h-managers"><div class="sec-hd"><h2 id="h-managers">' . get_label('Managers') . '</h2><span class="dim">' . count($rows) . '</span></div><div class="people">';
 		foreach ($rows as $row)
 		{
-			list ($user_id, $user_name, $user_flags, $club_name) = $row;
+			list ($user_id, $user_name, $user_icon, $club_name) = $row;
 			$pic = $this->user_pic;
-			$pic->set($user_id, $user_name, $user_flags);
+			$pic->set($user_id, $user_name, 0, $user_icon);
 			echo '<a class="person" href="user_info.php?bck=1&id=' . $user_id . '">';
 			echo '<span class="person-pic">' . PageBase::capture(function() use ($pic) { $pic->show(ICONS_DIR, false, 64, 64); }) . '</span>';
 			echo '<span class="person-name"><b>' . $user_name . '</b></span>';
@@ -261,7 +261,7 @@ class Page extends LeaguePageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, COUNT(DISTINCT g.tournament_id) as _t, COUNT(DISTINCT p.user_id) as _p FROM players p' .
+			'SELECT c.id, nc.name, c.flags, c.icon, COUNT(DISTINCT g.tournament_id) as _t, COUNT(DISTINCT p.user_id) as _p FROM players p' .
 			' JOIN games g ON g.id = p.game_id' .
 			' JOIN series_tournaments st ON st.tournament_id = g.tournament_id' .
 			' JOIN series s ON s.id = st.series_id' .
@@ -279,9 +279,9 @@ class Page extends LeaguePageBase
 		$number = 0;
 		do
 		{
-			list ($club_id, $club_name, $club_flags, $tournaments, $players) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $tournaments, $players) = $row;
 			++$number;
-			$this->club_pic->set($club_id, $club_name, $club_flags);
+			$this->club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="club_main.php?bck=1&id=' . $club_id . '">';
 			echo '<span class="av logo"><img src="' . $this->club_pic->url(ICONS_DIR) . '" alt="" loading="lazy"></span>';
 			echo '<span class="who-txt"><span class="who-name">' . $club_name . '</span><span class="who-sub">' . get_label('Players') . ': ' . $players . '</span></span></a>';

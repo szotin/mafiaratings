@@ -41,7 +41,7 @@ class Page extends SeriesPageBase
 		$timezone = get_timezone();
 		
 		$query = new DbQuery(
-			'SELECT p.id, u.id, nu.name, u.flags, p.reason, p.details, p.points, p.time, p.stage' . 
+			'SELECT p.id, u.id, nu.name, u.icon, p.reason, p.details, p.points, p.time, p.stage' . 
 				' FROM series_extra_points p' . 
 				' JOIN users u ON u.id = p.user_id' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -49,14 +49,14 @@ class Page extends SeriesPageBase
 				' ORDER BY p.time DESC, p.id', $this->id);
 		while ($row = $query->next())
 		{
-			list($points_id, $user_id, $user_name, $user_flags, $reason, $details, $points, $time, $stage) = $row;
+			list($points_id, $user_id, $user_name, $user_icon, $reason, $details, $points, $time, $stage) = $row;
 			
 			echo '<tr>';
 			echo '<td class="tb-btns">';
 			echo '<button class="icon" onclick="deletePoints(' . $points_id . ')"><img src="images/delete.png" border="0"></button>';
 			echo '<button class="icon" onclick="editPoints(' . $points_id . ')"><img src="images/edit.png" border="0"></button>';
 			echo '</td>';
-			echo '<td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar($this->user_pic, $user_id, $user_name, $user_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
 			// The reason, with the day the points were given under it.
 			echo '<td><span class="who-name">' . $reason . '</span><span class="who-sub">' . format_date($time, $timezone) . '</span></td>';

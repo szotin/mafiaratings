@@ -2,6 +2,8 @@
 
 require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/pages.php';
+require_once __DIR__ . '/picture.php';
+require_once __DIR__ . '/cards.php';
 
 define('TNAIL_OPTION_SCALE', 0);
 define('TNAIL_OPTION_CUT', 1);
@@ -289,16 +291,80 @@ function upload_photo($input_name, $dir, $id, $t_option = TNAIL_OPTION_FIT)
 	imagedestroy($img);
 }
 
-function build_pic_tnail($dir, $id, $t_option = TNAIL_OPTION_FIT, $img = NULL, $secondary_id = NULL)
+// Which slots of the set exist, in order. The database keeps only the current one, so the set
+// itself is read off the disk.
+function icon_slots($dir, $id)
 {
-	if (is_null($secondary_id))
+	$slots = array();
+	for ($i = 0; $i < ICON_COUNT; ++$i)
 	{
-		$filename = $id . '.png';
+		if (file_exists($dir . icon_filename($id, $i)))
+		{
+			$slots[] = $i;
+		}
 	}
-	else
+	return $slots;
+}
+
+// The lowest slot of the set with no picture in it, or -1 when all ICON_COUNT of them are taken.
+function free_icon_slot($dir, $id)
+{
+	for ($i = 0; $i < ICON_COUNT; ++$i)
 	{
-		$filename = $id . '-' . $secondary_id . '.png';
+		if (!file_exists($dir . icon_filename($id, $i)))
+		{
+			return $i;
+		}
 	}
+	return -1;
+}
+
+// Takes a picture out of the set: the file itself and the thumbnail and the icon built from it.
+function delete_icon($dir, $id, $icon)
+{
+	$filename = icon_filename($id, $icon);
+	foreach (array(SOURCE_DIR, TNAILS_DIR, ICONS_DIR) as $sub_dir)
+	{
+		$file = $dir . $sub_dir . $filename;
+		if (file_exists($file))
+		{
+			unlink($file);
+		}
+	}
+}
+
+// Moves the pictures of one set into the free slots of another, and answers which slot each of
+// them is in now - NULL for a picture that had to go because the other set was full. What pointed
+// at the old slots is the caller's to repoint.
+function move_icon_set($dir, $src_id, $dst_id)
+{
+	$map = array();
+	foreach (icon_slots($dir, $src_id) as $slot)
+	{
+		$free = free_icon_slot($dir, $dst_id);
+		if ($free < 0)
+		{
+			delete_icon($dir, $src_id, $slot);
+			$map[$slot] = NULL;
+			continue;
+		}
+		$from = icon_filename($src_id, $slot);
+		$to = icon_filename($dst_id, $free);
+		foreach (array(SOURCE_DIR, TNAILS_DIR, ICONS_DIR) as $sub_dir)
+		{
+			if (file_exists($dir . $sub_dir . $from))
+			{
+				rename($dir . $sub_dir . $from, $dir . $sub_dir . $to);
+			}
+		}
+		$map[$slot] = $free;
+	}
+	return $map;
+}
+
+function build_pic_tnail($dir, $id, $icon, $t_option = TNAIL_OPTION_FIT, $img = NULL)
+{
+	$filename = icon_filename($id, $icon);
 	$kill_image = false;
 	if ($img == NULL)
 	{
@@ -339,22 +405,28 @@ function build_pic_tnail($dir, $id, $t_option = TNAIL_OPTION_FIT, $img = NULL, $
 	}
 }
 
-function upload_logo($input_name, $dir, $id, $t_option = TNAIL_OPTION_FIT, $secondary_id = NULL)
+// Puts an uploaded picture into a slot of the object's set and builds the thumbnail and the icon
+// from it. $icon is the slot to write; NULL - the usual case - means the lowest free one, so that
+// the picture is added to the set and gets a name the browser has never seen. Returns the slot,
+// which is what goes into the object's icon column to make the picture the current one.
+function upload_logo($input_name, $dir, $id, $icon = NULL, $t_option = TNAIL_OPTION_FIT)
 {
 	if (!is_dir($dir))
 	{
 		mkdir($dir, 0777, true);
 	}
-	if (is_null($secondary_id))
+	if (is_null($icon))
 	{
-		$img = upload_image($input_name, $dir . $id . '.png');
+		$icon = free_icon_slot($dir, $id);
+		if ($icon < 0)
+		{
+			throw new Exc(get_label('No more than [0] pictures can be kept. Delete one of them to upload another.', ICON_COUNT));
+		}
 	}
-	else
-	{
-		$img = upload_image($input_name, $dir . $id . '-' . $secondary_id . '.png');
-	}
-	build_pic_tnail($dir, $id, $t_option, $img, $secondary_id);
+	$img = upload_image($input_name, $dir . icon_filename($id, $icon));
+	build_pic_tnail($dir, $id, $icon, $t_option, $img);
 	imagedestroy($img);
+	return $icon;
 }
 
 function show_photo_thumbnails($page, $condition)
@@ -398,29 +470,17 @@ function show_photo_thumbnails($page, $condition)
 	echo '</table>';
 }
 
-function start_upload_logo_button($id)
+// The picture of an object is the button that changes it: it opens the dialog of the whole set of
+// its pictures - form/icon.php, through mr.changeIcon. $pic_code says what kind of picture it is
+// and $secondary_id, for a photo of a player, which competition it is the photo for.
+function start_change_icon_button($pic_code, $id, $secondary_id = NULL)
 {
-	echo '<input type="file" id="upload" style="display:none" onchange="uploadLogo(' . $id . ', onLogoUploadSuccess)">';
-	echo '<button class="upload" onclick="$(\'#upload\').trigger(\'click\');">';
+	echo '<button type="button" class="upload" onclick="mr.changeIcon(\'' . $pic_code . '\', ' . $id . (is_null($secondary_id) ? '' : ', ' . $secondary_id) . ')">';
 }
 
-function end_upload_logo_button($pic_code, $id, $secondary_id = NULL)
+function end_change_icon_button()
 {
 	echo '</button>';
-	$code = $pic_code . $id . (is_null($secondary_id) ? '' : $secondary_id);
-?>
-	<script>
-	function onLogoUploadSuccess()
-	{
-		var d = (new Date()).getTime();
-		$("img[code=<?php echo $code; ?>]").each(function()
-		{
-			$(this).attr('src', $(this).attr('origin') + '?' + d);
-		});
-	}
-	</script>
-<?php
-	return $code;
 }
 
 ?>

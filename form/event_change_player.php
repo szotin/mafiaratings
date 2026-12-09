@@ -22,12 +22,12 @@ try
 	}
 	$user_id = (int)$_REQUEST['user_id'];
 	
-	list ($event_name, $event_flags, $tour_id, $tour_name, $tour_flags, $club_id, $club_name, $club_flags) = 
-		Db::record(get_label('event'), 'SELECT ne.name, e.flags, t.id, nt.name, t.flags, c.id, nc.name, c.flags FROM events e JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 JOIN clubs c ON c.id = e.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
+	list ($event_name, $event_flags, $event_icon, $tour_id, $tour_name, $tour_flags, $tour_icon, $club_id, $club_name, $club_flags, $club_icon) = 
+		Db::record(get_label('event'), 'SELECT ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon FROM events e JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 JOIN clubs c ON c.id = e.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
 	if ($user_id > 0)
 	{
-		list ($user_name, $user_flags) = Db::record(get_label('user'), 
-			'SELECT nu.name, u.flags'.
+		list ($user_name, $user_icon) = Db::record(get_label('user'), 
+			'SELECT nu.name, u.icon'.
 			' FROM users u'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' WHERE u.id = ?', $user_id);
@@ -51,9 +51,9 @@ try
 	echo '<tr><td width="240">' . get_label('Event') . ':</td><td><table class="transp" width="100%"><tr><td width="60">';
 	$event_pic = new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE)));
 	$event_pic->
-		set($event_id, $event_name, $event_flags)->
-		set($tour_id, $tour_name, $tour_flags)->
-		set($club_id, $club_name, $club_flags);
+		set($event_id, $event_name, $event_flags, $event_icon)->
+		set($tour_id, $tour_name, $tour_flags, $tour_icon)->
+		set($club_id, $club_name, $club_flags, $club_icon);
 	$event_pic->show(ICONS_DIR, false, 50);
 	echo '</td><td>' . $event_name . '</td></tr></table></td></tr>';
 	

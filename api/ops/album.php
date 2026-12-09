@@ -74,54 +74,6 @@ class ApiPage extends OpsApiPageBase
 	// }
 
 	//-------------------------------------------------------------------------------------------------------
-	// change
-	//-------------------------------------------------------------------------------------------------------
-	function change_op()
-	{
-		global $_profile;
-		
-		$album_id = (int)get_required_param('album_id');
-		list ($club_id, $user_id, $old_flags) = Db::record(get_label('photo album'), 'SELECT club_id, user_id, flags FROM photo_albums WHERE id = ?', $album_id);
-		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $user_id, $club_id);
-		
-		// Only upload is implemented yet.
-		if (isset($_FILES['logo']))
-		{
-			upload_logo('logo', '../../' . ALBUM_PICS_DIR, $album_id);
-			
-			$flags = $old_flags;
-			$icon_version = (($flags & ALBUM_ICON_MASK) >> ALBUM_ICON_MASK_OFFSET) + 1;
-			if ($icon_version > ALBUM_ICON_MAX_VERSION)
-			{
-				$icon_version = 1;
-			}
-			$flags = ($flags & ~ALBUM_ICON_MASK) + ($icon_version << ALBUM_ICON_MASK_OFFSET);
-		}
-		
-		Db::begin();
-		Db::exec(get_label('photo album'), 'UPDATE photo_albums SET flags = ? WHERE id = ?', $flags, $album_id);
-		if (Db::affected_rows() > 0)
-		{
-			$log_details = new stdClass();
-			if ($flags != $old_flags)
-			{
-				$log_details->flags = $flags;
-				$log_details->logo_uploaded = true;
-			}
-			db_log(LOG_OBJECT_PHOTO_ALBUM, 'changed', $log_details, $album_id, $club_id);
-		}
-		Db::commit();
-	}
-	
-	function change_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_CLUB_MANAGER, 'Change photo album.');
-		$help->request_param('album_id', 'Album id.');
-		$help->request_param('logo', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
-		return $help;
-	}
-
-	//-------------------------------------------------------------------------------------------------------
 	// delete
 	//-------------------------------------------------------------------------------------------------------
 	function delete_op()

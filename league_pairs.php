@@ -19,8 +19,8 @@ class Page extends LeaguePageBase
 		$pairs_map = array();
 
 		$query = new DbQuery(
-			'SELECT u1.id, nu1.name, u1.flags,' .
-			' u2.id, nu2.name, u2.flags, p.policy' .
+			'SELECT u1.id, nu1.name, u1.icon,' .
+			' u2.id, nu2.name, u2.icon, p.policy' .
 			' FROM pairs p' .
 			' JOIN users u1 ON u1.id = p.user1_id' .
 			' JOIN users u2 ON u2.id = p.user2_id' .
@@ -28,23 +28,23 @@ class Page extends LeaguePageBase
 			' JOIN names nu2 ON nu2.id = u2.name_id AND (nu2.langs & ' . $_lang . ') <> 0');
 		while ($row = $query->next())
 		{
-			list ($user1_id, $user1_name, $user1_flags,
-			      $user2_id, $user2_name, $user2_flags, $policy) = $row;
+			list ($user1_id, $user1_name, $user1_icon,
+			      $user2_id, $user2_name, $user2_icon, $policy) = $row;
 			$pair = new stdClass();
 			$pair->user1_id   = (int)$user1_id;
 			$pair->user1_name = $user1_name;
-			$pair->user1_flags = (int)$user1_flags;
+			$pair->user1_icon = is_null($user1_icon) ? NULL : (int)$user1_icon;
 			$pair->user2_id   = (int)$user2_id;
 			$pair->user2_name = $user2_name;
-			$pair->user2_flags = (int)$user2_flags;
+			$pair->user2_icon = is_null($user2_icon) ? NULL : (int)$user2_icon;
 			$pair->policy     = (int)$policy;
 			$pair->source     = get_label('Global');
 			$pairs_map[$user1_id . '_' . $user2_id] = $pair;
 		}
 
 		$query = new DbQuery(
-			'SELECT u1.id, nu1.name, u1.flags,' .
-			' u2.id, nu2.name, u2.flags, p.policy' .
+			'SELECT u1.id, nu1.name, u1.icon,' .
+			' u2.id, nu2.name, u2.icon, p.policy' .
 			' FROM league_pairs p' .
 			' JOIN users u1 ON u1.id = p.user1_id' .
 			' JOIN users u2 ON u2.id = p.user2_id' .
@@ -54,8 +54,8 @@ class Page extends LeaguePageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list ($user1_id, $user1_name, $user1_flags,
-			      $user2_id, $user2_name, $user2_flags, $policy) = $row;
+			list ($user1_id, $user1_name, $user1_icon,
+			      $user2_id, $user2_name, $user2_icon, $policy) = $row;
 			$key = $user1_id . '_' . $user2_id;
 			if (isset($pairs_map[$key]))
 			{
@@ -67,10 +67,10 @@ class Page extends LeaguePageBase
 				$pair = new stdClass();
 				$pair->user1_id   = (int)$user1_id;
 				$pair->user1_name = $user1_name;
-				$pair->user1_flags = (int)$user1_flags;
+				$pair->user1_icon = is_null($user1_icon) ? NULL : (int)$user1_icon;
 				$pair->user2_id   = (int)$user2_id;
 				$pair->user2_name = $user2_name;
-				$pair->user2_flags = (int)$user2_flags;
+				$pair->user2_icon = is_null($user2_icon) ? NULL : (int)$user2_icon;
 				$pair->policy     = (int)$policy;
 				$pair->source     = get_label('In this league');
 				$pairs_map[$key]  = $pair;
@@ -96,9 +96,9 @@ class Page extends LeaguePageBase
 		{
 			echo '<tr>';
 			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
-			echo '<td><a class="who" href="user_info.php?id=' . $pair->user1_id . '&bck=1">' . card_avatar($user_pic, $pair->user1_id, $pair->user1_name, $pair->user1_flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $pair->user1_id . '&bck=1">' . card_avatar($user_pic, $pair->user1_id, $pair->user1_name, $pair->user1_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $pair->user1_name . '</span></span></a></td>';
-			echo '<td><a class="who" href="user_info.php?id=' . $pair->user2_id . '&bck=1">' . card_avatar($user_pic, $pair->user2_id, $pair->user2_name, $pair->user2_flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $pair->user2_id . '&bck=1">' . card_avatar($user_pic, $pair->user2_id, $pair->user2_name, $pair->user2_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $pair->user2_name . '</span></span></a></td>';
 			echo '<td class="dim">' . get_pair_policy_name($pair->policy) . '</td>';
 			echo '<td class="p2 dim">' . $pair->source . '</td>';

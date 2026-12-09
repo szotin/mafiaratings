@@ -55,6 +55,7 @@ class LeaguePageBase extends PageBase
 	protected $id;
 	protected $name;
 	protected $flags;
+	protected $icon;
 	protected $langs;
 	protected $url;
 	protected $email;
@@ -75,10 +76,10 @@ class LeaguePageBase extends PageBase
 
 		$this->is_manager = $_profile != NULL ? $_profile->is_league_manager($this->id) : false;
 		
-		list ($this->name, $this->flags, $this->url, $this->langs, $this->email, $this->phone, $this->scoring_id, $rules) = 
+		list ($this->name, $this->flags, $this->icon, $this->url, $this->langs, $this->email, $this->phone, $this->scoring_id, $rules) = 
 			Db::record(
 				get_label('league'),
-				'SELECT nl.name, l.flags, l.web_site, l.langs, l.email, l.phone, l.scoring_id, l.rules FROM leagues l' .
+				'SELECT nl.name, l.flags, l.icon, l.web_site, l.langs, l.email, l.phone, l.scoring_id, l.rules FROM leagues l' .
 				' JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0' .
 				' WHERE l.id = ?', $this->id);
 		$this->rules_filter = json_decode($rules);
@@ -132,8 +133,8 @@ class LeaguePageBase extends PageBase
 		}
 
 		$league_pic = new Picture(LEAGUE_PICTURE);
-		$league_pic->set($this->id, $this->name, $this->flags);
-		$h->art = PageBase::capture(function() use ($league_pic) { $league_pic->show(TNAILS_DIR, false); });
+		$league_pic->set($this->id, $this->name, $this->flags, $this->icon);
+		$h->art = card_art($league_pic, $this->name);
 		$h->actions = PageBase::capture(function() { show_league_buttons($this->id, $this->name, $this->flags); });
 
 		if ($this->url != '')

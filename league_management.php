@@ -68,7 +68,7 @@ class Page extends LeaguePageBase
 
 		$clubs = array();
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, l.flags, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM league_clubs l' .
+			'SELECT c.id, nc.name, c.flags, c.icon, l.flags, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM league_clubs l' .
 				' JOIN clubs c ON l.club_id = c.id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON c.city_id = i.id' .
@@ -78,11 +78,12 @@ class Page extends LeaguePageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $league_flags, $city_name, $games) = $row;
+			list ($id, $name, $flags, $icon, $league_flags, $city_name, $games) = $row;
 			$club = new stdClass();
 			$club->id = $id;
 			$club->name = $name;
 			$club->flags = $flags;
+			$club->icon = $icon;
 			$club->city = $city_name;
 			$club->games = $games;
 
@@ -121,7 +122,7 @@ class Page extends LeaguePageBase
 	private function summary()
 	{
 		$pic = new Picture(LEAGUE_PICTURE);
-		$pic->set($this->id, $this->name, $this->flags);
+		$pic->set($this->id, $this->name, $this->flags, $this->icon);
 		$logo = PageBase::capture(function() use ($pic) { $pic->show(TNAILS_DIR, false); });
 		return wizard_summary(get_label('League'), array(details_tab_name() => array(
 			array(get_label('Name'), $this->name))), $logo);

@@ -603,20 +603,6 @@ class ApiPage extends OpsApiPageBase
 			}
 		}
 		
-		$logo_uploaded = false;
-		if (isset($_FILES['logo']))
-		{
-			upload_logo('logo', '../../' . TOURNAMENT_PICS_DIR, $tournament_id);
-			
-			$icon_version = (($flags & TOURNAMENT_ICON_MASK) >> TOURNAMENT_ICON_MASK_OFFSET) + 1;
-			if ($icon_version > TOURNAMENT_ICON_MAX_VERSION)
-			{
-				$icon_version = 1;
-			}
-			$flags = ($flags & ~TOURNAMENT_ICON_MASK) + ($icon_version << TOURNAMENT_ICON_MASK_OFFSET);
-			$logo_uploaded = true;
-		}
-
 		// Delete caches
 		Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id IN (SELECT id FROM events WHERE tournament_id = ?)', $tournament_id);
 		Db::exec(get_label('score'), 'DELETE FROM tournament_scores_cache WHERE tournament_id = ?', $tournament_id);
@@ -903,10 +889,6 @@ class ApiPage extends OpsApiPageBase
 			if ($old_emo_id != $emo_id)
 			{
 				$log_details->emo_id = $emo_id;
-			}
-			if ($logo_uploaded)
-			{
-				$log_details->logo_uploaded = true;
 			}
 			if ($parent_series_changed)
 			{

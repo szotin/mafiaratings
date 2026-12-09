@@ -124,7 +124,7 @@ class Page extends AddressPageBase
 			$order_by = ' ORDER BY t.start_time DESC, t.id DESC';
 		}
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, t.num_players, nct.name, c.id, nc.name, c.flags,' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, t.num_players, nct.name, c.id, nc.name, c.flags, c.icon,' .
 			' (SELECT count(*) FROM games _g JOIN events _e ON _e.id = _g.event_id WHERE _e.tournament_id = t.id AND (_g.flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 			' (SELECT count(*) FROM videos WHERE tournament_id = t.id) as videos',
 			$condition);
@@ -136,8 +136,8 @@ class Page extends AddressPageBase
 		{
 			$tournament = new stdClass();
 			list (
-				$tournament->id, $tournament->name, $tournament->flags, $tournament->time, $tournament->duration, $tournament->timezone, 
-				$tournament->num_players, $tournament->city, $tournament->club_id, $tournament->club_name, $tournament->club_flags,
+				$tournament->id, $tournament->name, $tournament->flags, $tournament->icon, $tournament->time, $tournament->duration, $tournament->timezone, 
+				$tournament->num_players, $tournament->city, $tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon,
 				$tournament->games_count, $tournament->videos_count) = $row;
 			$tournaments[] = $tournament;
 		}

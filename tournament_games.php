@@ -204,8 +204,8 @@ class Page extends TournamentPageBase
 		}
 		echo '</tr></thead><tbody>';
 		$query = new DbQuery(
-			'SELECT g.id, g.user_id, ct.timezone, m.id, nm.name, m.flags, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags,' . 
-			' e.id, ne.name, e.flags, tu.flags, cu.flags, g.table_num, g.game_num' . 
+			'SELECT g.id, g.user_id, ct.timezone, m.id, nm.name, m.icon, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags,' . 
+			' e.id, ne.name, e.flags, e.icon, tu.icon, cu.icon, g.table_num, g.game_num' . 
 				' FROM games g' .
 				' JOIN clubs c ON c.id = g.club_id' .
 				' JOIN events e ON e.id = g.event_id' .
@@ -222,8 +222,8 @@ class Page extends TournamentPageBase
 		{
 			$g = new stdClass();
 			list (
-				$g->id, $game_user_id, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_flags, $g->start, $duration, $g->result, $g->video_id, $g->flags, 
-				$g->event_id, $g->event_name, $g->event_flags, $tournament_moder_flags, $club_moder_flags,
+				$g->id, $game_user_id, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, 
+				$g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $tournament_moder_icon, $club_moder_icon,
 				$g->table_num, $g->game_num) = $row;
 			
 			// The game opens among the games of this tournament - of this round and table when the
@@ -251,9 +251,9 @@ class Page extends TournamentPageBase
 			else
 			{
 				$moder_pic->
-					set($g->moder_id, $g->moder_name, $tournament_moder_flags, 't' . $this->id)->
-					set($g->moder_id, $g->moder_name, $club_moder_flags, 'c' . $this->club_id)->
-					set($g->moder_id, $g->moder_name, $g->moder_flags);
+					set($g->moder_id, $g->moder_name, 0, $tournament_moder_icon, 't' . $this->id)->
+					set($g->moder_id, $g->moder_name, 0, $club_moder_icon, 'c' . $this->club_id)->
+					set($g->moder_id, $g->moder_name, 0, $g->moder_icon);
 				echo '<a class="who" href="user_info.php?bck=1&id=' . $g->moder_id . '">' . card_avatar_of($moder_pic, $g->moder_id, $g->moder_name, '') . '<span class="who-txt"><span class="who-name">' . $g->moder_name . '</span></span></a>';
 			}
 			echo '</td>';

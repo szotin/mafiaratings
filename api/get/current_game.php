@@ -33,7 +33,7 @@ class ApiPage extends GetApiPageBase
 		// "town" for them would both be a lie and give the remaining black cards away.
 		$roles_distributed = isset($g->time) && $g->time->time != GAMETIME_START;
 
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		$game->club = new stdClass();
 		$game->club->name = $this->club_name;
 		$game->club->photoUrl = $this->club_pic->url(SOURCE_DIR);
@@ -46,7 +46,7 @@ class ApiPage extends GetApiPageBase
 		
 		if (!is_null($this->tournament_id))
 		{
-			$this->tournament_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags);
+			$this->tournament_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon);
 			$game->tournament = new stdClass();
 			$game->tournament->name = $this->tournament_name;
 			$game->tournament->photoUrl = $this->tournament_pic->url(SOURCE_DIR);
@@ -121,8 +121,8 @@ class ApiPage extends GetApiPageBase
 			
 			if (isset($player->id) && $player->id > 0)
 			{
-				list($event_reg_flags, $tournament_reg_flags, $club_reg_flags, $user_flags, $user_club_id, $user_club_name, $user_club_flags, $player->city, $player->country) = Db::record(get_label('user'), 
-					'SELECT eu.flags, tu.flags, cu.flags, u.flags, c.id, nc.name, c.flags, ni.name, no.name FROM users u' .
+				list($event_reg_icon, $tournament_reg_icon, $club_reg_icon, $user_icon, $user_club_id, $user_club_name, $user_club_flags, $user_club_icon, $player->city, $player->country) = Db::record(get_label('user'), 
+					'SELECT eu.icon, tu.icon, cu.icon, u.icon, c.id, nc.name, c.flags, c.icon, ni.name, no.name FROM users u' .
 					' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
 					' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 					' JOIN cities i ON i.id = u.city_id' .
@@ -136,7 +136,7 @@ class ApiPage extends GetApiPageBase
 					$this->event_id, $this->tournament_id, $this->club_id, $player->id);
 				if (!is_null($user_club_id))
 				{
-					$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags);
+					$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags, $user_club_icon);
 					$player->club = new stdClass();
 					$player->club->name = $user_club_name;
 					$player->club->photoUrl = $this->club_pic->url(SOURCE_DIR);
@@ -147,13 +147,13 @@ class ApiPage extends GetApiPageBase
 			}
 			else
 			{
-				$event_reg_flags = $tournament_reg_flags = $club_reg_flags = $user_flags = 0;
+				$event_reg_icon = $tournament_reg_icon = $club_reg_icon = $user_icon = NULL;
 			}
 			$this->user_pic->
-				set($player->id, $player->name, $event_reg_flags, 'e' . $this->event_id)->
-				set($player->id, $player->name, $tournament_reg_flags, 't' . $this->tournament_id)->
-				set($player->id, $player->name, $club_reg_flags, 'c' . $this->club_id)->
-				set($player->id, $player->name, $user_flags);
+				set($player->id, $player->name, 0, $event_reg_icon, 'e' . $this->event_id)->
+				set($player->id, $player->name, 0, $tournament_reg_icon, 't' . $this->tournament_id)->
+				set($player->id, $player->name, 0, $club_reg_icon, 'c' . $this->club_id)->
+				set($player->id, $player->name, 0, $user_icon);
 			$player->photoUrl = $this->user_pic->url(SOURCE_DIR);
 			$player->tnailUrl = $this->user_pic->url(TNAILS_DIR);
 			$player->iconUrl = $this->user_pic->url(ICONS_DIR);
@@ -306,8 +306,8 @@ class ApiPage extends GetApiPageBase
 			$game->moderator->id = (int)$g->moderator->id;
 			if ($game->moderator->id > 0)
 			{
-				list($game->moderator->name, $event_reg_flags, $tournament_reg_flags, $club_reg_flags, $user_name, $user_flags, $user_club_id, $user_club_name, $user_club_flags, $game->moderator->city, $game->moderator->country) = Db::record(get_label('user'), 
-					'SELECT eu.nickname, eu.flags, tu.flags, cu.flags, nu.name, u.flags, c.id, nc.name, c.flags, ni.name, no.name' .
+				list($game->moderator->name, $event_reg_icon, $tournament_reg_icon, $club_reg_icon, $user_name, $user_icon, $user_club_id, $user_club_name, $user_club_flags, $user_club_icon, $game->moderator->city, $game->moderator->country) = Db::record(get_label('user'), 
+					'SELECT eu.nickname, eu.icon, tu.icon, cu.icon, nu.name, u.icon, c.id, nc.name, c.flags, c.icon, ni.name, no.name' .
 					' FROM users u' .
 					' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
 					' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -329,18 +329,18 @@ class ApiPage extends GetApiPageBase
 			else
 			{
 				$game->moderator->name = '';
-				$event_reg_flags = $tournament_reg_flags = $club_reg_flags = $user_flags = 0;
+				$event_reg_icon = $tournament_reg_icon = $club_reg_icon = $user_icon = NULL;
 				// The club is asked after this, and when there is no judge there is nobody to
 				// have read one for. Left unset it was read anyway: a warning in the log for
 				// every poll of this answer, and the overlay polls it every few seconds all
 				// through a game. No club reads the same as a judge who belongs to none.
-				$user_club_id = $user_club_name = $user_club_flags = NULL;
+				$user_club_id = $user_club_name = $user_club_flags = $user_club_icon = NULL;
 			}
 			$this->user_pic->
-				set($game->moderator->id, $game->moderator->name, $event_reg_flags, 'e' . $this->event_id)->
-				set($game->moderator->id, $game->moderator->name, $tournament_reg_flags, 't' . $this->tournament_id)->
-				set($game->moderator->id, $game->moderator->name, $club_reg_flags, 'c' . $this->club_id)->
-				set($game->moderator->id, $game->moderator->name, $user_flags);
+				set($game->moderator->id, $game->moderator->name, 0, $event_reg_icon, 'e' . $this->event_id)->
+				set($game->moderator->id, $game->moderator->name, 0, $tournament_reg_icon, 't' . $this->tournament_id)->
+				set($game->moderator->id, $game->moderator->name, 0, $club_reg_icon, 'c' . $this->club_id)->
+				set($game->moderator->id, $game->moderator->name, 0, $user_icon);
 			$game->moderator->photoUrl = $this->user_pic->url(SOURCE_DIR);
 			$game->moderator->tnailUrl = $this->user_pic->url(TNAILS_DIR);
 			$game->moderator->iconUrl =  $this->user_pic->url(ICONS_DIR);
@@ -348,7 +348,7 @@ class ApiPage extends GetApiPageBase
 			
 			if (!is_null($user_club_id))
 			{
-				$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags);
+				$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags, $user_club_icon);
 				$game->moderator->club = new stdClass();
 				$game->moderator->club->name = $user_club_name;
 				$game->moderator->club->photoUrl = $this->club_pic->url(SOURCE_DIR);
@@ -623,7 +623,7 @@ class ApiPage extends GetApiPageBase
 		}
 
 		$query = new DbQuery(
-			'SELECT g.game, e.id, ne.name, e.flags, t.id, nt.name, t.flags, e.round, c.id, nc.name, c.flags, ni.name, no.name, e.misc, g.start_time, e.start_time'.
+			'SELECT g.game, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, e.round, c.id, nc.name, c.flags, c.icon, ni.name, no.name, e.misc, g.start_time, e.start_time'.
 			' FROM current_games g'.
 			' JOIN events e ON e.id = g.event_id'.
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0'.
@@ -676,7 +676,7 @@ class ApiPage extends GetApiPageBase
 		while ($row = $query->next())
 		{
 			$g = json_decode($row[0]);
-			$time = stream_game_time($g, $row[14], $row[15]);
+			$time = stream_game_time($g, $row[17], $row[18]);
 			if ($time <= $oldest)
 			{
 				continue;
@@ -692,7 +692,7 @@ class ApiPage extends GetApiPageBase
 
 		if (!is_null($best_row))
 		{
-			list($game, $this->event_id, $this->event_name, $this->event_flags, $this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->stage, $this->club_id, $this->club_name, $this->club_flags, $this->city, $this->country, $this->misc) = $best_row;
+			list($game, $this->event_id, $this->event_name, $this->event_flags, $this->event_icon, $this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon, $this->stage, $this->club_id, $this->club_name, $this->club_flags, $this->club_icon, $this->city, $this->country, $this->misc) = $best_row;
 			$this->game = new Game($game);
 			$this->response['game'] = $this->new_game();
 		}

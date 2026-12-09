@@ -166,10 +166,10 @@ class Page extends EventPageBase
 			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : ($place == 10 ? ' t10' : '')) . '">' . ($place) . '</span></td>';
 			
 			$event_reg_pic->
-				set($player->id, $player->nickname, $player->event_reg_flags, 'e' . $this->id)->
-				set($player->id, $player->name, $player->tournament_reg_flags, 't' . $this->tournament_id)->
-				set($player->id, $player->name, $player->club_reg_flags, 'c' . $this->club_id)->
-				set($player->id, $player->name, $player->flags);
+				set($player->id, $player->nickname, 0, $player->event_reg_icon, 'e' . $this->id)->
+				set($player->id, $player->name, 0, $player->tournament_reg_icon, 't' . $this->tournament_id)->
+				set($player->id, $player->name, 0, $player->club_reg_icon, 'c' . $this->club_id)->
+				set($player->id, $player->name, 0, $player->icon);
 			$awards = '';
 			if (isset($player->nom_flags) && $player->nom_flags)
 			{
@@ -196,7 +196,7 @@ class Page extends EventPageBase
 			}
 			echo '<td><a class="who" href="event_player.php?user_id=' . $player->id . $this->event_player_params . $this->show_all . '">' . card_avatar_of($event_reg_pic, $player->id, $player->name, '') .
 				'<span class="who-txt"><span class="who-name">' . $player->name . '</span></span>' . ($awards == '' ? '' : '<span class="awards">' . $awards . '</span>') . '</a></td>';
-			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_icon) . '</td>';
 			echo '<td class="num strong">' . format_score($player->points) . '</td>';
 			echo '<td class="num p3">' . format_score($player->main_points) . '</td>';
 			echo '<td class="num p4 dim">' . format_score($player->legacy_points, false) . '</td>';

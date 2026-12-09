@@ -106,7 +106,7 @@ class Page extends LeaguePageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, s.max_stars,' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, s.max_stars,' .
 			' (SELECT count(*) FROM series_tournaments _ts JOIN tournaments _t ON _t.id = _ts.tournament_id WHERE _ts.series_id = s.id AND (_t.flags & ' . TOURNAMENT_FLAG_CANCELED . ') = 0) as tournaments',
 			$condition);
 		if ($future)
@@ -122,11 +122,12 @@ class Page extends LeaguePageBase
 		$owner = new SeriesOwner($this->id, 0);
 		$owner->name = $this->name;
 		$owner->flags = $this->flags;
+		$owner->icon = $this->icon;
 		$list = array();
 		while ($row = $query->next())
 		{
 			$series = new stdClass();
-			list ($series->id, $series->name, $series->flags, $series->start_time, $series->duration, $series->max_stars, $series->tournaments) = $row;
+			list ($series->id, $series->name, $series->flags, $series->icon, $series->start_time, $series->duration, $series->max_stars, $series->tournaments) = $row;
 			$series->owner = $owner;
 			$list[] = $series;
 		}

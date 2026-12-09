@@ -1433,7 +1433,7 @@ function show_broadcast_tile($tile)
 	if (isset($tile->club_id) && $tile->club_id > 0)
 	{
 		$club_pic = new Picture(CLUB_PICTURE);
-		echo '<div class="pc-meta">' . card_club($club_pic, $tile->club_id, $tile->club_name, $tile->club_flags) . '</div>';
+		echo '<div class="pc-meta">' . card_club($club_pic, $tile->club_id, $tile->club_name, $tile->club_icon) . '</div>';
 	}
 	// A light at a table something could be happening at right now - see
 	// show_broadcast_lights_script(). A card for a broadcast that is over, or one that has not
@@ -1470,7 +1470,7 @@ function show_broadcast_group($title, $tiles)
 // Puts the club on a square, where the page is one that shows it. A square whose club nothing
 // says - which should not happen, since every event has one - is simply left without a badge
 // rather than given a broken picture.
-function broadcast_tile_club($tile, $club_id, $club_name, $club_flags)
+function broadcast_tile_club($tile, $club_id, $club_name, $club_icon)
 {
 	if ((int)$club_id <= 0)
 	{
@@ -1478,7 +1478,7 @@ function broadcast_tile_club($tile, $club_id, $club_name, $club_flags)
 	}
 	$tile->club_id = (int)$club_id;
 	$tile->club_name = $club_name;
-	$tile->club_flags = (int)$club_flags;
+	$tile->club_icon = is_null($club_icon) ? NULL : (int)$club_icon;
 }
 
 // The squares of the recordings in scope: either the ones that are over, a page of them at a
@@ -1491,7 +1491,7 @@ function broadcast_video_tiles($scope, $past, $now)
 	$past_expr = broadcast_past_expr($now);
 	$query = new DbQuery(
 		'SELECT b.event_id, ne.name, e.tournament_id, nt.name, b.day_num, b.table_num, b.part_num, b.url, ' .
-			broadcast_started_expr($now) . ', c.id, nc.name, c.flags' .
+			broadcast_started_expr($now) . ', c.id, nc.name, c.icon' .
 		' FROM event_broadcasts b JOIN events e ON e.id = b.event_id' .
 		' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 		' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id' .
@@ -1555,7 +1555,7 @@ function broadcast_video_tiles($scope, $past, $now)
 	foreach ($rows as $row)
 	{
 		list ($event_id, $event_name, $tournament_id, $tournament_name, $day, $table, $part, $url, $started,
-			$club_id, $club_name, $club_flags) = $row;
+			$club_id, $club_name, $club_icon) = $row;
 		$event_id = (int)$event_id;
 		$tournament_id = is_null($tournament_id) ? 0 : (int)$tournament_id;
 		$day = (int)$day;
@@ -1577,7 +1577,7 @@ function broadcast_video_tiles($scope, $past, $now)
 
 		if ($scope->show_club)
 		{
-			broadcast_tile_club($tile, $club_id, $club_name, $club_flags);
+			broadcast_tile_club($tile, $club_id, $club_name, $club_icon);
 		}
 
 		// What is being played first, then the table it is being played at: on a page of several
@@ -1617,7 +1617,7 @@ function broadcast_video_tiles($scope, $past, $now)
 // One competition that can be followed in words, as the stream owner its tables hang under and
 // the name it is to be called on a page that has more than one of them.
 function broadcast_competition($owner, $param, $name, $tournament_id, $event_id,
-	$club_id = 0, $club_name = '', $club_flags = 0)
+	$club_id = 0, $club_name = '', $club_icon = NULL)
 {
 	$competition = new stdClass();
 	$competition->owner = $owner;          // what its tables hang under - see stream_owner()
@@ -1627,7 +1627,7 @@ function broadcast_competition($owner, $param, $name, $tournament_id, $event_id,
 	$competition->event_id = (int)$event_id;
 	$competition->club_id = (int)$club_id;
 	$competition->club_name = $club_name;
-	$competition->club_flags = (int)$club_flags;
+	$competition->club_icon = is_null($club_icon) ? NULL : (int)$club_icon;
 	return $competition;
 }
 
@@ -1673,7 +1673,7 @@ function broadcast_live_competitions($scope)
 	// begun, and nobody has marked it over or called it off.
 	$now = time();
 	$query = new DbQuery(
-		'SELECT DISTINCT t.id, nt.name, t.start_time, c.id, nc.name, c.flags' .
+		'SELECT DISTINCT t.id, nt.name, t.start_time, c.id, nc.name, c.icon' .
 		' FROM events e JOIN tournaments t ON t.id = e.tournament_id' .
 		' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 		' LEFT OUTER JOIN clubs c ON c.id = t.club_id' .
@@ -1683,13 +1683,13 @@ function broadcast_live_competitions($scope)
 	$query->add(' ORDER BY t.start_time, t.id');
 	while ($row = $query->next())
 	{
-		list ($id, $name, $start_time, $club_id, $club_name, $club_flags) = $row;
+		list ($id, $name, $start_time, $club_id, $club_name, $club_icon) = $row;
 		$live[] = broadcast_competition(stream_tournament($id), 'tournament_id=' . (int)$id, $name, (int)$id, 0,
-			$club_id, $club_name, $club_flags);
+			$club_id, $club_name, $club_icon);
 	}
 
 	$query = new DbQuery(
-		'SELECT e.id, ne.name, e.start_time, c.id, nc.name, c.flags FROM events e' .
+		'SELECT e.id, ne.name, e.start_time, c.id, nc.name, c.icon FROM events e' .
 		' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 		' LEFT OUTER JOIN clubs c ON c.id = e.club_id' .
 		' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -1699,9 +1699,9 @@ function broadcast_live_competitions($scope)
 	$query->add(' ORDER BY e.start_time, e.id');
 	while ($row = $query->next())
 	{
-		list ($id, $name, $start_time, $club_id, $club_name, $club_flags) = $row;
+		list ($id, $name, $start_time, $club_id, $club_name, $club_icon) = $row;
 		$live[] = broadcast_competition(stream_event($id), 'event_id=' . (int)$id, $name, 0, (int)$id,
-			$club_id, $club_name, $club_flags);
+			$club_id, $club_name, $club_icon);
 	}
 	return $live;
 }
@@ -1724,7 +1724,7 @@ function broadcast_text_tiles($scope)
 			$tile->url = 'text_broadcast.php?' . $competition->param . '&table_num=' . $table_num;
 			if ($scope->show_club)
 			{
-				broadcast_tile_club($tile, $competition->club_id, $competition->club_name, $competition->club_flags);
+				broadcast_tile_club($tile, $competition->club_id, $competition->club_name, $competition->club_icon);
 			}
 			// What is being played first and the table afterwards, as on the squares of a
 			// recording - see broadcast_video_tiles().

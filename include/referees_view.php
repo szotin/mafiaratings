@@ -290,8 +290,8 @@ trait RefereesPage
 			$user_pic = $this->user_pic;
 			$player = array('', new SQL(), function($row, $extra) use ($user_pic)
 			{
-				list($id, $name, $flags) = $row;
-				return card_avatar($user_pic, $id, $name, $flags, '');
+				list($id, $name, $icon) = $row;
+				return card_avatar($user_pic, $id, $name, $icon, '');
 			});
 		}
 		list($columns, $joins, $draw) = $player;
@@ -299,9 +299,9 @@ trait RefereesPage
 		// the referees of the page
 		$referees = array();
 		$query = $list_query(
-			'SELECT u.id, nu.name, u.flags, COUNT(*), COUNT(DISTINCT g.tournament_id),' .
+			'SELECT u.id, nu.name, u.icon, COUNT(*), COUNT(DISTINCT g.tournament_id),' .
 				' SUM(IF(g.result = ' . GAME_RESULT_TOWN . ', 1, 0)), SUM(IF(g.result = ' . GAME_RESULT_MAFIA . ', 1, 0)), SUM(IF(g.result = ' . GAME_RESULT_TIE . ', 1, 0)),' .
-				' c.id, nc.name, c.flags' . $columns,
+				' c.id, nc.name, c.icon' . $columns,
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
 				' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
 				' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0',
@@ -310,7 +310,7 @@ trait RefereesPage
 		{
 			$r = new stdClass();
 			$r->row = $row;
-			list($r->id, $r->name, $r->flags, $r->games, $r->tournaments, $r->town, $r->mafia, $r->ties, $r->club_id, $r->club_name, $r->club_flags) = $row;
+			list($r->id, $r->name, $r->icon, $r->games, $r->tournaments, $r->town, $r->mafia, $r->ties, $r->club_id, $r->club_name, $r->club_icon) = $row;
 			$r->extra = array_slice($row, 11);
 			$r->warnings = $r->warning_games = $r->kick_offs = $r->team_kick_offs = $r->death_games = $r->worst_moves = $r->bonus = 0;
 			$referees[$r->id] = $r;
@@ -395,7 +395,7 @@ trait RefereesPage
 			// the medals are for the most games; in another order the place is only a place
 			echo '<td class="rk"><span class="medal' . ($sort == 0 && $number <= 3 ? ' m' . $number : '') . '">' . $number . '</span></td>';
 			echo '<td><a class="who" href="user_games.php?id=' . $r->id . '&moder=1&bck=1">' . $draw($r->row, $r->extra) . '<span class="who-txt"><span class="who-name">' . $r->name . '</span></span></a></td>';
-			echo '<td class="p2">' . card_club($club_pic, $r->club_id, $r->club_name, $r->club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $r->club_id, $r->club_name, $r->club_icon) . '</td>';
 			if ($tab > 0)
 			{
 				echo '<td class="num strong p3">' . number_format($r->games) . '</td>';

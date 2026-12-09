@@ -51,8 +51,8 @@ function get_pair_policy_name($policy)
 // applying priority rules: tournament_pairs > club_pairs > league_pairs > pairs.
 // For conflicts between multiple leagues, the one with smaller abs(policy) wins.
 // Each returned object has:
-//   user1_id, user1_name, user1_flags, user1_tournament_flags, user1_club_flags
-//   user2_id, user2_name, user2_flags, user2_tournament_flags, user2_club_flags
+//   user1_id, user1_name, user1_icon, user1_tournament_icon, user1_club_icon
+//   user2_id, user2_name, user2_icon, user2_tournament_icon, user2_club_icon
 //   policy, source (display string)
 // The pairs a tournament must keep apart, as [user1_id, user2_id] with user1_id < user2_id.
 //
@@ -153,8 +153,8 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 
 	$add_pair = function($row, $priority, $source) use (&$pairs_map)
 	{
-		list ($user1_id, $user1_name, $user1_flags, $user1_tournament_flags, $user1_club_flags,
-		      $user2_id, $user2_name, $user2_flags, $user2_tournament_flags, $user2_club_flags,
+		list ($user1_id, $user1_name, $user1_icon, $user1_tournament_icon, $user1_club_icon,
+		      $user2_id, $user2_name, $user2_icon, $user2_tournament_icon, $user2_club_icon,
 		      $policy) = $row;
 		$key = $user1_id . '_' . $user2_id;
 		if (isset($pairs_map[$key]))
@@ -178,14 +178,14 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 			$pair = new stdClass();
 			$pair->user1_id = (int)$user1_id;
 			$pair->user1_name = $user1_name;
-			$pair->user1_flags = (int)$user1_flags;
-			$pair->user1_tournament_flags = isset($user1_tournament_flags) ? (int)$user1_tournament_flags : 0;
-			$pair->user1_club_flags = isset($user1_club_flags) ? (int)$user1_club_flags : 0;
+			$pair->user1_icon = is_null($user1_icon) ? NULL : (int)$user1_icon;
+			$pair->user1_tournament_icon = is_null($user1_tournament_icon) ? NULL : (int)$user1_tournament_icon;
+			$pair->user1_club_icon = is_null($user1_club_icon) ? NULL : (int)$user1_club_icon;
 			$pair->user2_id = (int)$user2_id;
 			$pair->user2_name = $user2_name;
-			$pair->user2_flags = (int)$user2_flags;
-			$pair->user2_tournament_flags = isset($user2_tournament_flags) ? (int)$user2_tournament_flags : 0;
-			$pair->user2_club_flags = isset($user2_club_flags) ? (int)$user2_club_flags : 0;
+			$pair->user2_icon = is_null($user2_icon) ? NULL : (int)$user2_icon;
+			$pair->user2_tournament_icon = is_null($user2_tournament_icon) ? NULL : (int)$user2_tournament_icon;
+			$pair->user2_club_icon = is_null($user2_club_icon) ? NULL : (int)$user2_club_icon;
 			$pair->policy = (int)$policy;
 			$pair->priority = $priority;
 			$pair->source = $source;
@@ -195,8 +195,8 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 
 	// Priority 0: global pairs
 	$query = new DbQuery(
-		'SELECT u1.id, nu1.name, u1.flags, tu1.flags, cu1.flags,' .
-		' u2.id, nu2.name, u2.flags, tu2.flags, cu2.flags, p.policy' .
+		'SELECT u1.id, nu1.name, u1.icon, tu1.icon, cu1.icon,' .
+		' u2.id, nu2.name, u2.icon, tu2.icon, cu2.icon, p.policy' .
 		' FROM pairs p' .
 		' JOIN users u1 ON u1.id = p.user1_id' .
 		' JOIN users u2 ON u2.id = p.user2_id' .
@@ -215,8 +215,8 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 
 	// Priority 1: league pairs (multiple leagues possible; conflict resolved by min abs(policy))
 	$query = new DbQuery(
-		'SELECT u1.id, nu1.name, u1.flags, tu1.flags, cu1.flags,' .
-		' u2.id, nu2.name, u2.flags, tu2.flags, cu2.flags, p.policy, nl.name' .
+		'SELECT u1.id, nu1.name, u1.icon, tu1.icon, cu1.icon,' .
+		' u2.id, nu2.name, u2.icon, tu2.icon, cu2.icon, p.policy, nl.name' .
 		' FROM league_pairs p' .
 		' JOIN leagues l ON l.id = p.league_id' .
 		' JOIN names nl ON nl.id = l.name_id AND (nl.langs & ' . $lang . ') <> 0' .
@@ -238,8 +238,8 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 
 	// Priority 2: club pairs
 	$query = new DbQuery(
-		'SELECT u1.id, nu1.name, u1.flags, tu1.flags, cu1.flags,' .
-		' u2.id, nu2.name, u2.flags, tu2.flags, cu2.flags, p.policy, nc.name' .
+		'SELECT u1.id, nu1.name, u1.icon, tu1.icon, cu1.icon,' .
+		' u2.id, nu2.name, u2.icon, tu2.icon, cu2.icon, p.policy, nc.name' .
 		' FROM club_pairs p' .
 		' JOIN clubs c ON c.id = p.club_id' .
 		' JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $lang . ') <> 0' .
@@ -261,8 +261,8 @@ function get_tournament_pairs($tournament_id, $club_id, $lang, $accepted_only = 
 
 	// Priority 3: tournament pairs (highest priority)
 	$query = new DbQuery(
-		'SELECT u1.id, nu1.name, u1.flags, tu1.flags, cu1.flags,' .
-		' u2.id, nu2.name, u2.flags, tu2.flags, cu2.flags, p.policy' .
+		'SELECT u1.id, nu1.name, u1.icon, tu1.icon, cu1.icon,' .
+		' u2.id, nu2.name, u2.icon, tu2.icon, cu2.icon, p.policy' .
 		' FROM tournament_pairs p' .
 		' JOIN users u1 ON u1.id = p.user1_id' .
 		' JOIN users u2 ON u2.id = p.user2_id' .

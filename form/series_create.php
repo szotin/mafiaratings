@@ -1,6 +1,7 @@
 <?php
 
 require_once '../include/session.php';
+require_once '../include/cards.php';
 require_once '../include/city.php';
 require_once '../include/country.php';
 require_once '../include/timespan.php';
@@ -27,7 +28,6 @@ try
 	{
 		check_permissions(PERMISSION_CLUB_MANAGER, $club_id);
 		list($owner_name, $owner_flags, $owner_langs, $default_gaining_id) = Db::record(get_label('club'), 'SELECT n.name, c.flags, c.langs, c.gaining_id FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', $club_id);
-		$owner_pic = new Picture(CLUB_PICTURE);
 		$owner_id = $club_id;
 		$owner_is_elite = false;
 	}
@@ -35,7 +35,6 @@ try
 	{
 		check_permissions(PERMISSION_LEAGUE_MANAGER, $league_id);
 		list($owner_name, $owner_flags, $owner_langs, $default_gaining_id) = Db::record(get_label('league'), 'SELECT n.name, l.flags, l.langs, l.gaining_id FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & '.$_lang.') <> 0 WHERE l.id = ?', $league_id);
-		$owner_pic = new Picture(LEAGUE_PICTURE);
 		$owner_id = $league_id;
 		$owner_is_elite = ($owner_flags & LEAGUE_FLAG_GLOBAL) != 0;
 	}
@@ -44,15 +43,21 @@ try
 		throw new Exc(get_label('Unknown [0]', get_label('league')));
 	}
 
+	// Whose the series is to be is not said here: the page that holds this form says it, above the
+	// form and in a list to choose from - see create.php.
 	echo '<table class="dialog_form" width="100%">';
 
-	echo '<tr><td colspan="2"><table class="transp" width="100%"><tr><td width="' . ICON_WIDTH . '">';
-	$owner_pic->set($owner_id, $owner_name, $owner_flags);
-	$owner_pic->show(ICONS_DIR, false);
-	echo '</td><td align="center"><b>' . $owner_name . '</b></td></tr></table></td></tr>';
-	
 	echo '<tr><td width="240" valign="top">' . get_label('Series name') . ':</td><td>';
 	Names::show_control(new Names(0, get_label('Series name'), NULL, 0, NULL, 'name', false));
+	echo '</td></tr>';
+
+	// The logo, as in form/tournament_create.php: there is no series to give it to yet, so it is
+	// only chosen here - and shown - and is uploaded by commit() once the series is made. The
+	// picture is the button that chooses it.
+	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
+	echo '<input type="file" id="form-logo" accept="image/*" style="display:none" onchange="logoChosen()">';
+	echo '<button type="button" class="upload" onclick="$(\'#form-logo\').trigger(\'click\');">';
+	echo card_new_picture('form-logo') . '</button>';
 	echo '</td></tr>';
 
 	// The type is not a property of a series: it follows from the three rows below. Picking one
@@ -159,6 +164,17 @@ try
 		}
 	}
 	
+	function logoChosen()
+	{
+		var file = document.getElementById('form-logo').files[0];
+		if (file && window.URL)
+		{
+			// The picture chosen takes the place of the initials, in the row of the form and
+			// in the summary beside it - see wizardLogo() in include/details_tab.php.
+			wizardLogo(URL.createObjectURL(file));
+		}
+	}
+
 	function isInfinite()
 	{
 		return $('#form-infinite').prop('checked');
@@ -380,7 +396,27 @@ try
 		}
 
 		nameControl.fillRequest(params);
-		json.post("api/ops/series.php", params, onSuccess);
+		json.post("api/ops/series.php", params, function(obj)
+		{
+			// The series is made whatever happens to its logo: a logo that fails to upload is
+			// said, and can be changed on the first tab of its preparation.
+			var logo = document.getElementById('form-logo').files[0];
+			if (!logo)
+			{
+				onSuccess(obj);
+				return;
+			}
+			json.upload('api/ops/icon.php',
+			{
+				op: "upload"
+				, type: "<?php echo SERIES_PIC_CODE; ?>"
+				, id: obj.series_id
+				, picture: logo
+			},
+			<?php echo UPLOAD_LOGO_MAX_SIZE; ?>,
+			function() { onSuccess(obj); },
+			function(message) { dlg.error(message, null, null, function() { onSuccess(obj); }); return true; });
+		});
 	}
 	
 	</script>

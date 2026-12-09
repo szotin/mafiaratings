@@ -138,7 +138,7 @@ class Page extends SeriesPageBase
 		}
 
 		$query = new DbQuery(
-			'SELECT DISTINCT s.id, ns.name, s.flags, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
+			'SELECT DISTINCT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
 			' (SELECT count(*) FROM series_tournaments WHERE series_id = s.id) as tournaments,' .
 			' (SELECT count(*) FROM series_places WHERE series_id = s.id AND cut_stages = 0) as players',
 			$condition);
@@ -152,8 +152,8 @@ class Page extends SeriesPageBase
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list ($s->id, $s->name, $s->flags, $s->time, $s->duration, $s->max_stars, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $s->tournaments_count, $s->players_count) = $row;
-			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			list ($s->id, $s->name, $s->flags, $s->icon, $s->time, $s->duration, $s->max_stars, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon, $s->tournaments_count, $s->players_count) = $row;
+			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$s->parents = array();
 			$s->series_series_flags = 0;
 			$subseries[] = $s;
@@ -171,7 +171,7 @@ class Page extends SeriesPageBase
 				$by_id[$s->id] = $s;
 			}
 			$query = new DbQuery(
-				'SELECT ss.child_id, ss.stars, ss.flags, s.max_stars, s.id, ns.name, s.flags, ' . series_owner_fields() .
+				'SELECT ss.child_id, ss.stars, ss.flags, s.max_stars, s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() .
 				' FROM series_series ss' .
 				' JOIN series s ON s.id = ss.parent_id' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -179,7 +179,7 @@ class Page extends SeriesPageBase
 				' WHERE ss.child_id IN (' . $cs_subseries . ') ORDER BY s.start_time, s.id');
 			while ($row = $query->next())
 			{
-				list ($child_id, $p_stars, $ss_flags, $p_max_stars, $p_id, $p_name, $p_flags, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
+				list ($child_id, $p_stars, $ss_flags, $p_max_stars, $p_id, $p_name, $p_flags, $p_icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				$s = $by_id[$child_id];
 				// Stars only from a series that grades what is in it.
 				$p_stars = series_membership_stars($p_max_stars, $p_stars);
@@ -195,7 +195,8 @@ class Page extends SeriesPageBase
 					$p->id = $p_id;
 					$p->name = $p_name;
 					$p->flags = $p_flags;
-					$p->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+					$p->icon = $p_icon;
+					$p->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 					$s->parents[] = $p;
 				}
 			}
@@ -229,7 +230,7 @@ class Page extends SeriesPageBase
 			}
 			foreach ($s->parents as $p)
 			{
-				$pic = PageBase::capture(function() use ($parent_pic, $p) { $parent_pic->set($p->id, $p->name, $p->flags, $p->owner)->show(ICONS_DIR, false, 20); });
+				$pic = PageBase::capture(function() use ($parent_pic, $p) { $parent_pic->set($p->id, $p->name, $p->flags, $p->icon, $p->owner)->show(ICONS_DIR, false, 20); });
 				$extra .= '<a class="ss-parent" href="series_standings.php?bck=1&id=' . $p->id . '" title="' . htmlspecialchars(strip_tags($p->name), ENT_QUOTES, 'UTF-8') . '">' . $pic .
 					($p->stars > 0 ? '<span class="stars">' . tournament_stars_str($p->stars, false) . '</span>' : '') . '</a>';
 			}

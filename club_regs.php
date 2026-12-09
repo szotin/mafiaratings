@@ -100,7 +100,7 @@ class Page extends ClubPageBase
 		echo '<th class="num" scope="col">' . get_label('Permissions') . '</th></tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.flags, uc.flags, c.id, nc.name, c.flags, ni.name' .
+			'SELECT u.id, nu.name, u.email, u.icon, uc.flags, uc.icon, c.id, nc.name, c.flags, c.icon, ni.name' .
 			' FROM club_regs uc' .
 			' JOIN users u ON uc.user_id = u.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -113,7 +113,7 @@ class Page extends ClubPageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list($id, $name, $email, $flags, $club_reg_flags, $club_id, $club_name, $club_flags, $city) = $row;
+			list($id, $name, $email, $icon, $club_reg_flags, $club_reg_icon, $club_id, $club_name, $club_flags, $club_icon, $city) = $row;
 		
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			if ($this->is_manager)
@@ -121,7 +121,7 @@ class Page extends ClubPageBase
 				echo '<td class="tb-btns">';
 				echo '<button class="icon" onclick="removeMember(' . $id . ', \'' . $name . '\')" title="' . get_label('Remove [0] from club members.', $name) . '"><img src="images/delete.png" border="0"></button>';
 				echo '<button class="icon" onclick="mr.editClubAccess(' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.clubUserPhoto(' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] photo for [1].', $name, $this->name) . '"><img src="images/photo.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.changeIcon(\'' . USER_CLUB_PIC_CODE . '\', ' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] photo for [1].', $name, $this->name) . '"><img src="images/photo.png" border="0"></button>';
 				if ($club_id == $this->id)
 				{
 					echo '<button class="icon" onclick="mr.editUser(' . $id . ')" title="' . get_label('Edit [0] profile.', $name) . '"><img src="images/edit.png" border="0"></button>';
@@ -129,7 +129,7 @@ class Page extends ClubPageBase
 				echo '</td>';
 			}
 			
-			$club_reg_pic->set($id, $name, $club_reg_flags, 'c' . $this->id)->set($id, $name, $flags);
+			$club_reg_pic->set($id, $name, 0, $club_reg_icon, 'c' . $this->id)->set($id, $name, 0, $icon);
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($club_reg_pic, $id, $name, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a></td>';
 			if ($this->is_manager)
@@ -141,7 +141,7 @@ class Page extends ClubPageBase
 				}
 				echo '</td>';
 			}
-			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 			
 			echo '<td class="num perms">';
 			if ($club_reg_flags & USER_CLUB_FLAG_SUBSCRIBED)

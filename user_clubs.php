@@ -68,7 +68,7 @@ class Page extends UserPageBase
 		// their wins and rating under the city, and their games in the frame on the right.
 		$clubs = array();
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, ni.name, u.flags, p.role, SUM(p.rating_earned), COUNT(p.game_id), SUM(p.won) FROM clubs c' .
+			'SELECT c.id, nc.name, c.flags, c.icon, ni.name, u.flags, p.role, SUM(p.rating_earned), COUNT(p.game_id), SUM(p.won) FROM clubs c' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON i.id = c.city_id' .
 				' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
@@ -79,13 +79,14 @@ class Page extends UserPageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list ($club_id, $club_name, $club_flags, $city_name, $user_flags, $role, $rating, $games, $won) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $city_name, $user_flags, $role, $rating, $games, $won) = $row;
 			if (!isset($clubs[$club_id]))
 			{
 				$club = new stdClass();
 				$club->id = $club_id;
 				$club->name = $club_name;
 				$club->flags = $club_flags;
+				$club->icon = $club_icon;
 				$club->city = $city_name;
 				$club->member = !is_null($user_flags);
 				$club->user_flags = (int)$user_flags;
@@ -109,7 +110,7 @@ class Page extends UserPageBase
 		
 		// The clubs the player is a member of but never played in.
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, ni.name, u.flags FROM clubs c' .
+			'SELECT c.id, nc.name, c.flags, c.icon, ni.name, u.flags FROM clubs c' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 			' JOIN cities i ON i.id = c.city_id' .
 			' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
@@ -117,11 +118,12 @@ class Page extends UserPageBase
 			' WHERE u.user_id = ? AND u.club_id NOT IN (SELECT g.club_id FROM players p, games g WHERE p.game_id = g.id AND p.user_id = u.user_id)', $this->id);
 		while ($row = $query->next())
 		{
-			list ($club_id, $club_name, $club_flags, $city_name, $user_flags) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $city_name, $user_flags) = $row;
 			$club = new stdClass();
 			$club->id = $club_id;
 			$club->name = $club_name;
 			$club->flags = $club_flags;
+				$club->icon = $club_icon;
 			$club->city = $city_name;
 			$club->member = true;
 			$club->user_flags = (int)$user_flags;

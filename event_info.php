@@ -16,12 +16,12 @@ class Page extends EventPageBase
 	// The card of one player who said whether they come.
 	private function show_person($a, $coming)
 	{
-		list($user_id, $name, $nickname, $odds, $bringing, $user_flags, $late, $event_reg_flags, $tournament_id, $tournament_reg_flags, $club_id, $club_reg_flags) = $a;
+		list($user_id, $name, $nickname, $odds, $bringing, $user_icon, $late, $event_reg_icon, $tournament_id, $tournament_reg_icon, $club_id, $club_reg_icon) = $a;
 		$this->reg_pic->
-			set($user_id, $nickname, $event_reg_flags, 'e' . $this->id)->
-			set($user_id, $name, $tournament_reg_flags, 't' . $tournament_id)->
-			set($user_id, $name, $club_reg_flags, 'c' . $club_id)->
-			set($user_id, $name, $user_flags);
+			set($user_id, $nickname, 0, $event_reg_icon, 'e' . $this->id)->
+			set($user_id, $name, 0, $tournament_reg_icon, 't' . $tournament_id)->
+			set($user_id, $name, 0, $club_reg_icon, 'c' . $club_id)->
+			set($user_id, $name, 0, $user_icon);
 		$pic = $this->reg_pic;
 		$shown = empty($nickname) ? $name : $nickname;
 
@@ -66,7 +66,7 @@ class Page extends EventPageBase
 		$max_coming = 0;
 		$declined = 0;
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, eu.nickname, eu.coming_odds, eu.people_with_me, u.flags, eu.late, eu.flags, e.tournament_id, tu.flags, e.club_id, cu.flags' .
+			'SELECT u.id, nu.name, eu.nickname, eu.coming_odds, eu.people_with_me, u.icon, eu.late, eu.icon, e.tournament_id, tu.icon, e.club_id, cu.icon' .
 			' FROM event_regs eu' .
 			' JOIN events e ON e.id = eu.event_id ' .
 			' JOIN users u ON eu.user_id = u.id' .
@@ -177,10 +177,10 @@ class Page extends EventPageBase
 		{
 			$player = $players[$i];
 			$pic->
-				set($player->id, $player->nickname, $player->event_reg_flags, 'e' . $this->id)->
-				set($player->id, $player->name, $player->tournament_reg_flags, 't' . $this->tournament_id)->
-				set($player->id, $player->name, $player->club_reg_flags, 'c' . $this->club_id)->
-				set($player->id, $player->name, $player->flags);
+				set($player->id, $player->nickname, 0, $player->event_reg_icon, 'e' . $this->id)->
+				set($player->id, $player->name, 0, $player->tournament_reg_icon, 't' . $this->tournament_id)->
+				set($player->id, $player->name, 0, $player->club_reg_icon, 'c' . $this->club_id)->
+				set($player->id, $player->name, 0, $player->icon);
 			echo '<li><span class="n">' . ($i + 1) . '</span><a class="who" href="event_player.php?bck=1&user_id=' . $player->id . '&id=' . $this->id . $this->show_all . '">' . card_avatar_of($pic, $player->id, $player->name);
 			echo '<span class="who-txt"><span class="who-name">' . $player->name . '</span><span class="who-sub">' . $player->club_name . '</span></span></a>';
 			echo '<span class="v">' . format_score($player->points) . '</span></li>';

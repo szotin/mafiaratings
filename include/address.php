@@ -17,9 +17,9 @@ function addr_label($addr, $addr_city, $addr_country)
 
 function load_map_info($addr_id, $picture_dir = NULL)
 {
-	list($address, $club_id, $old_flags, $old_map_url, $old_lat, $old_lon, $city_id, $city_name, $country_name, $city_lat, $city_lon) = Db::record(
-		get_label('address'), 
-		'SELECT a.address, a.club_id, a.flags, a.map_url, a.lat, a.lon, a.city_id, ni.name, no.name, i.lat, i.lon FROM addresses a' . 
+	list($address, $club_id, $old_flags, $old_icon, $old_map_url, $old_lat, $old_lon, $city_id, $city_name, $country_name, $city_lat, $city_lon) = Db::record(
+		get_label('address'),
+		'SELECT a.address, a.club_id, a.flags, a.icon, a.map_url, a.lat, a.lon, a.city_id, ni.name, no.name, i.lat, i.lon FROM addresses a' .
 		' JOIN cities i ON i.id = a.city_id' .
 		' JOIN countries o ON o.id = i.country_id' . 
 		' JOIN names ni ON ni.id = i.name_id AND (ni.langs & ' . LANG_ENGLISH . ') <> 0 ' .
@@ -55,6 +55,7 @@ function load_map_info($addr_id, $picture_dir = NULL)
 	$map_url = get_address_url($address, $coord);
 	
 	$flags = $old_flags;
+	$icon = is_null($old_icon) ? NULL : (int)$old_icon;
 	// A picture asked for and refused is told in words of our own rather than as a warning of PHP in
 	// the middle of the response.
 	if (!is_null($picture_dir) && !$no_key)
@@ -65,26 +66,36 @@ function load_map_info($addr_id, $picture_dir = NULL)
 		{
 			return get_label('Failed to get map image from google maps');
 		}
-			
+
+		// The map goes into a free slot of the address's set rather than over the picture that is
+		// there, so that the browser is given a name it has not seen and shows the new map at once.
+		// The map that was there is thrown away afterwards - a picture somebody uploaded is not,
+		// which is the whole of what ADDRESS_FLAG_GENERATED is for. With all the slots taken the map
+		// has nowhere to go but over the one that is current.
 		//	'../../'
 		// $dir = $root_dir . ADDRESS_PICS_DIR; // this function is called from api/ops only. Make it a param if it is not so.
-		if (file_put_contents($picture_dir . $addr_id . '.png', $image) === false)
+		$old_map = (($old_flags & ADDRESS_FLAG_GENERATED) != 0) ? $icon : NULL;
+		$icon = free_icon_slot($picture_dir, $addr_id);
+		if ($icon < 0)
+		{
+			$icon = is_null($old_icon) ? 0 : (int)$old_icon;
+			$old_map = NULL;
+		}
+		if (file_put_contents($picture_dir . icon_filename($addr_id, $icon), $image) === false)
 		{
 			return get_label('Failed to get map image from google maps');
 		}
-			
-		build_pic_tnail($picture_dir, $addr_id);
-			
-		$icon_version = (($flags & ADDRESS_ICON_MASK) >> ADDRESS_ICON_MASK_OFFSET) + 1;
-		if ($icon_version > ADDRESS_ICON_MAX_VERSION)
+
+		build_pic_tnail($picture_dir, $addr_id, $icon);
+		if (!is_null($old_map) && $old_map != $icon)
 		{
-			$icon_version = 1;
+			delete_icon($picture_dir, $addr_id, $old_map);
 		}
-		$flags = ($flags & ~ADDRESS_ICON_MASK) + ($icon_version << ADDRESS_ICON_MASK_OFFSET);
+
 		$flags |= ADDRESS_FLAG_GENERATED;
 	}
-			
-	Db::exec(get_label('address'), 'UPDATE addresses SET map_url = ?, flags = ?, lat = ?, lon = ? WHERE id = ?', $map_url, $flags, $coord->lat, $coord->lng, $addr_id);
+
+	Db::exec(get_label('address'), 'UPDATE addresses SET map_url = ?, flags = ?, icon = ?, lat = ?, lon = ? WHERE id = ?', $map_url, $flags, $icon, $coord->lat, $coord->lng, $addr_id);
 	if (Db::affected_rows() > 0)
 	{
 		$log_details = new stdClass();
@@ -95,6 +106,10 @@ function load_map_info($addr_id, $picture_dir = NULL)
 		if ($flags != $old_flags)
 		{
 			$log_details->flags = $flags;
+		}
+		if ($icon !== (is_null($old_icon) ? NULL : (int)$old_icon))
+		{
+			$log_details->icon = $icon;
 		}
 		if (abs($old_lat - $coord->lat) > 0.001)
 		{
@@ -189,10 +204,10 @@ class AddressPageBase extends PageBase
 		}
 		$this->id = $_REQUEST['id'];
 
-		list ($this->name, $this->address, $this->url, $this->flags, $this->club_id, $this->club_name, $this->club_langs, $this->scoring_id, $this->club_flags, $this->city_id, $this->city_name, $this->timezone, $this->country_id, $this->country_name) = 
+		list ($this->name, $this->address, $this->url, $this->flags, $this->icon, $this->club_id, $this->club_name, $this->club_langs, $this->scoring_id, $this->club_flags, $this->club_icon, $this->city_id, $this->city_name, $this->timezone, $this->country_id, $this->country_name) = 
 			Db::record(
 				get_label('address'),
-				'SELECT na.name, a.address, a.map_url, a.flags, a.club_id, nc.name, c.langs, c.scoring_id, c.flags, a.city_id, nct.name, ct.timezone, ct.country_id, ncr.name FROM addresses a' .
+				'SELECT na.name, a.address, a.map_url, a.flags, a.icon, a.club_id, nc.name, c.langs, c.scoring_id, c.flags, c.icon, a.city_id, nct.name, ct.timezone, ct.country_id, ncr.name FROM addresses a' .
 				' JOIN names na ON na.id = a.name_id AND (na.langs & '.$_lang.') <> 0' .
 				' JOIN clubs c ON c.id = a.club_id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
@@ -240,8 +255,8 @@ class AddressPageBase extends PageBase
 		}
 
 		$address_pic = new Picture(ADDRESS_PICTURE);
-		$address_pic->set($this->id, $this->name, $this->flags);
-		$h->art = PageBase::capture(function() use ($address_pic) { $address_pic->show(TNAILS_DIR, false); });
+		$address_pic->set($this->id, $this->name, $this->flags, $this->icon);
+		$h->art = card_art($address_pic, $this->name);
 		if ($this->is_manager)
 		{
 			$h->actions = PageBase::capture(function() { show_address_buttons($this->id, $this->name, $this->flags, $this->club_id); });
@@ -253,7 +268,7 @@ class AddressPageBase extends PageBase
 			$where = '<a href="' . $this->url . '" target="_blank">' . $where . '</a>';
 		}
 		$h->fact('pin', $where);
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		$h->fact('users', PageBase::entity_link($this->club_pic, $this->club_name));
 
 		$this->show_entity_header($h, $menu);

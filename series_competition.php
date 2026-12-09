@@ -76,14 +76,14 @@ class Page extends SeriesPageBase
 			$pic = new Picture(USER_PICTURE);
 			$club_pic = new Picture(CLUB_PICTURE);
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, c.id, nc.name, c.flags FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
+				'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.flags, c.icon FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
 				' LEFT OUTER JOIN clubs c ON c.id = u.club_id LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0' .
 				' WHERE u.id IN (' . implode(',', array_keys($history)) . ')');
 			while ($row = $query->next())
 			{
-				list($id, $name, $flags, $club_id, $club_name, $club_flags) = $row;
+				list($id, $name, $icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				$id = (int)$id;
-				$this->race[] = race_player($id, $name, card_avatar($pic, $id, $name, $flags, ''),
+				$this->race[] = race_player($id, $name, card_avatar($pic, $id, $name, $icon, ''),
 					'series_player.php?bck=1&id=' . $this->id . '&user_id=' . $id, $history[$id],
 					race_club($club_pic, $club_id, $club_name, $club_flags));
 			}

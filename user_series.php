@@ -33,7 +33,7 @@ class Page extends UserPageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 		
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
 			' (SELECT count(*) FROM series_tournaments WHERE series_id = s.id) as tournaments,' .
 			' sp.place, sp.score, sp.tournaments, sp.games, sp.wins',
 			$condition);
@@ -46,10 +46,10 @@ class Page extends UserPageBase
 		while ($row = $query->next())
 		{
 			$series = new stdClass();
-			list ($series->id, $series->name, $series->flags, $series->start_time, $series->duration, $series->max_stars,
-				$league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $series->tournaments,
+			list ($series->id, $series->name, $series->flags, $series->icon, $series->start_time, $series->duration, $series->max_stars,
+				$league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon, $series->tournaments,
 				$place, $score, $tournaments_count, $games_count, $wins_count) = $row;
-			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			
 			$res = '';
 			if (!is_null($place) && $place > 0)

@@ -76,14 +76,6 @@ function access_flags($flags, $exhibition_bit = 0, $substitute_bit = 0)
 	return $flags;
 }
 
-function delete_file($path)
-{
-	if (file_exists($path))
-	{
-		unlink($path);
-	}
-}
-
 class ApiPage extends OpsApiPageBase
 {
 	function merge_users($src_id, $dst_id, $nickname = NULL)
@@ -99,12 +91,36 @@ class ApiPage extends OpsApiPageBase
 			$game->update();
 		}
 		
-		list($src_name, $src_games_moderated, $src_games, $src_rating, $src_reg_time, $src_city_id, $src_club_id, $src_flags) = 
+		list($src_name, $src_games_moderated, $src_games, $src_rating, $src_reg_time, $src_city_id, $src_club_id, $src_flags, $src_icon) = 
 			Db::record(get_label('user'), 
-				'SELECT nu.name, u.games_moderated, u.games, u.rating, u.reg_time, u.city_id, u.club_id, u.flags'.
+				'SELECT nu.name, u.games_moderated, u.games, u.rating, u.reg_time, u.city_id, u.club_id, u.flags, u.icon'.
 				' FROM users u'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' WHERE u.id = ?', $src_id);
+		
+		// The pictures of the player being merged go into the free slots of the set of the one who
+		// stays, and everything that wore them is repointed. It happens before the registrations
+		// move: afterwards there is no telling whose slot an icon of theirs used to be.
+		$pic_dir = '../../' . USER_PICS_DIR;
+		$icon_map = move_icon_set($pic_dir, $src_id, $dst_id);
+		if (count($icon_map) > 0)
+		{
+			$icon_case = 'CASE icon';
+			foreach ($icon_map as $from => $to)
+			{
+				$icon_case .= ' WHEN ' . $from . ' THEN ' . (is_null($to) ? 'NULL' : $to);
+			}
+			$icon_case .= ' ELSE NULL END';
+			Db::exec(get_label('club'), 'UPDATE club_regs SET icon = ' . $icon_case . ' WHERE user_id = ?', $src_id);
+			Db::exec(get_label('event'), 'UPDATE event_regs SET icon = ' . $icon_case . ' WHERE user_id = ?', $src_id);
+			Db::exec(get_label('tournament'), 'UPDATE tournament_regs SET icon = ' . $icon_case . ' WHERE user_id = ?', $src_id);
+			
+			// Their own picture becomes the picture of the one who stays only when that one has none.
+			if (!is_null($src_icon) && array_key_exists((int)$src_icon, $icon_map) && !is_null($icon_map[(int)$src_icon]))
+			{
+				Db::exec(get_label('user'), 'UPDATE users SET icon = ? WHERE id = ? AND icon IS NULL', $icon_map[(int)$src_icon], $dst_id);
+			}
+		}
 		
 		Db::exec(get_label('game'), 'UPDATE games SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('email'), 'UPDATE emails SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
@@ -159,52 +175,6 @@ class ApiPage extends OpsApiPageBase
 		{
 			$log_details->games_played = (int)$src_games;
 			$log_details->rating = USER_INITIAL_RATING + (float)$src_rating;
-		}
-		
-		// rename pictures
-		$pic_base = '../../' . USER_PICS_DIR;
-		$src_pic = $pic_base . $src_id . '.png';
-		$dst_pic = $pic_base . $dst_id . '.png';
-		if (file_exists($src_pic))
-		{
-			if (file_exists($dst_pic))
-			{
-				unlink($src_pic);
-				unlink($pic_base . TNAILS_DIR . $src_id . '.png');
-				unlink($pic_base . ICONS_DIR  . $src_id . '.png');
-			}
-			else
-			{
-				rename($src_pic, $dst_pic);
-				rename($pic_base . TNAILS_DIR . $src_id . '.png', $pic_base . TNAILS_DIR . $dst_id . '.png');
-				rename($pic_base . ICONS_DIR  . $src_id . '.png', $pic_base . ICONS_DIR  . $dst_id . '.png');
-				
-				// set flags
-				list($flags) = Db::record(get_label('user'), 'SELECT flags FROM users WHERE id = ?', $dst_id);
-				$icon_version = (($flags & USER_ICON_MASK) >> USER_ICON_MASK_OFFSET) + 1;
-				if ($icon_version > USER_ICON_MAX_VERSION)
-				{
-					$icon_version = 1;
-				}
-				$flags = ($flags & ~USER_ICON_MASK) + ($icon_version << USER_ICON_MASK_OFFSET);
-				Db::exec(get_label('user'), 'UPDATE users SET flags = ? WHERE id = ?', $flags, $dst_id);
-			}
-		}
-		
-		$wildcard = $pic_base . $src_id;
-		$pos = strlen($wildcard);
-		$wildcard .= '-*.png';
-		$pictures = glob($wildcard);
-		foreach ($pictures as $pic)
-		{
-			$path_rest = substr($pic, $pos);
-			$dst_pic = $pic_base . $dst_id . $path_rest;
-			if (!file_exists($dst_pic))
-			{
-				rename($pic, $dst_pic);
-				rename($pic_base . TNAILS_DIR . $src_id . $path_rest, $pic_base . TNAILS_DIR . $dst_id . $path_rest);
-				rename($pic_base . ICONS_DIR  . $src_id . $path_rest, $pic_base . ICONS_DIR  . $dst_id . $path_rest);
-			}
 		}
 		
 		$log_details->reg_time = (int)$src_reg_time;
@@ -776,20 +746,6 @@ class ApiPage extends OpsApiPageBase
 			}
 		}
 
-		$picture_uploaded = false;
-		if (isset($_FILES['picture']))
-		{
-			upload_logo('picture', '../../' . USER_PICS_DIR, $user_id);
-			
-			$icon_version = (($flags & USER_ICON_MASK) >> USER_ICON_MASK_OFFSET) + 1;
-			if ($icon_version > USER_ICON_MAX_VERSION)
-			{
-				$icon_version = 1;
-			}
-			$flags = ($flags & ~USER_ICON_MASK) + ($icon_version << USER_ICON_MASK_OFFSET);
-			$picture_uploaded = true;
-		}
-		
 		Db::begin();
 		$names = new Names(0, get_label('user name'), 'users', $user_id, new SQL(' AND o.city_id = ?', $city_id));
 		$name_id = $names->get_id();
@@ -798,6 +754,16 @@ class ApiPage extends OpsApiPageBase
 			$name_id = $old_name_id;
 		}
 		$name = $names->to_string($def_lang);
+		// A request that says nothing about the name - the questions a new account is asked in
+		// form/profile_init.php say nothing about it - leaves the name alone, and $name comes out
+		// empty. The rest of the op says the player by it, so it is read instead: an empty one
+		// signed the activation email with nobody, and wiped the name out of the profile in the
+		// session below, which left the header drawing the initials of nothing - card_avatar_of().
+		if ($name == '')
+		{
+			list($name) = Db::record(get_label('user'),
+				'SELECT name FROM names WHERE id = ? ORDER BY (langs & ?) <> 0 DESC, langs DESC LIMIT 1', $name_id, $def_lang);
+		}
 		
 		if (!is_null($mwt_id) && $mwt_id != $old_mwt_id)
 		{
@@ -886,10 +852,6 @@ class ApiPage extends OpsApiPageBase
 				$log_details->flags = $flags;
 			}
 			
-			if ($picture_uploaded)
-			{
-				$log_details->picture_uploaded = true;
-			}
 			
 			if ($old_name_id != $name_id)
 			{
@@ -955,203 +917,9 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('pwd2', 'Password confirmation. Must be the same as <q>pwd1</q>. Must be set when <q>pwd1</q> is set. Ignored when <q>pwd1</q> is not set.', '-');
 		$help->request_param('notify', '1 to notify user when someone replies to their message, 0 to turn notificetions off.', 'remains the same');
 		$help->request_param('admin_notify', '1 to notify about administrative changes in the objects that this user is managing, 0 to turn notificetions off.', 'remains the same');
-		$help->request_param('picture', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
 		$help->request_param('mwt_id', 'Id of this user on the MWT site. It can be either integer or MWT site URL for user profile (for example: <a href="https://mafiaworldtour.com/user/9715/show">https://mafiaworldtour.com/user/9715/show</a>).', "remains the same");
 
 		$help->response_param('message', 'Localized user message when there is something to tell user.');
-		return $help;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
-	// custom_photo
-	//-------------------------------------------------------------------------------------------------------
-	function custom_photo_op()
-	{
-		global $_profile, $_lang;
-		$user_id = get_required_param('user_id');
-		$event_id = get_optional_param('event_id', 0);
-		$club_id = get_optional_param('club_id', 0);
-		$tournament_id = get_optional_param('tournament_id', 0);
-		$upload = isset($_FILES['picture']);
-		
-		if ($event_id > 0)
-		{
-			$query = new DbQuery('SELECT e.club_id, e.tournament_id, eu.flags FROM event_regs eu JOIN events e ON e.id = eu.event_id WHERE eu.user_id = ? AND eu.event_id = ?', $user_id, $event_id);
-			if ($row = $query->next())
-			{
-				list($club_id, $tour_id, $flags) = $row;
-			}
-			else
-			{
-				list($user_name) = Db::record(get_label('user'), 'SELECT nu.name FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0 WHERE u.id = ?', $user_id);
-				list($event_name) = Db::record(get_label('event'), 'SELECT n.name FROM events e JOIN names n ON n.id = e.name_id AND (n.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
-				throw new Exc(get_label('[0] is not registered for [1]', $user_name, $event_name));
-			}
-			check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $event_id, $tour_id);
-
-			if ($upload)
-			{
-				upload_logo('picture', '../../' . USER_PICS_DIR, $user_id, TNAIL_OPTION_FIT, 'e' . $event_id);
-			
-				$icon_version = (($flags & USER_EVENT_ICON_MASK) >> USER_EVENT_ICON_MASK_OFFSET) + 1;
-				if ($icon_version > USER_EVENT_ICON_MAX_VERSION)
-				{
-					$icon_version = 1;
-				}
-				$flags = ($flags & ~USER_EVENT_ICON_MASK) + ($icon_version << USER_EVENT_ICON_MASK_OFFSET);
-			}
-			else
-			{
-				$filename = $user_id . '-e' . $event_id . '.png';
-				delete_file('../../' . USER_PICS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . TNAILS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . ICONS_DIR . $filename);
-				$flags = ($flags & ~USER_EVENT_ICON_MASK);
-			}
-			
-			Db::begin();
-			Db::exec(get_label('user'), 'UPDATE event_regs SET flags = ? WHERE user_id = ? AND event_id = ?', $flags, $user_id, $event_id);
-			if (Db::affected_rows() > 0)
-			{
-				$log_details = new stdClass();
-				$log_details->event_id = $event_id;
-				db_log(LOG_OBJECT_USER, $upload ? 'event picture uploaded' : 'event picture reset', $log_details, $user_id);
-			}
-			Db::commit();
-		}
-		else if ($tournament_id > 0)
-		{
-			$query = new DbQuery('SELECT e.club_id, eu.flags FROM tournament_regs eu JOIN tournaments e ON e.id = eu.tournament_id WHERE eu.user_id = ? AND eu.tournament_id = ?', $user_id, $tournament_id);
-			if ($row = $query->next())
-			{
-				list($club_id, $flags) = $row;
-			}
-			else
-			{
-				list($user_name) = Db::record(get_label('user'), 'SELECT nu.name FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0 WHERE u.id = ?', $user_id);
-				list($tournament_name) = Db::record(get_label('tournament'), 'SELECT n.name FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
-				throw new Exc(get_label('[0] is not registered for [1]', $user_name, $tournament_name));
-			}
-			check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
-
-			if ($upload)
-			{
-				upload_logo('picture', '../../' . USER_PICS_DIR, $user_id, TNAIL_OPTION_FIT, 't' . $tournament_id);
-				
-				$icon_version = (($flags & USER_TOURNAMENT_ICON_MASK) >> USER_TOURNAMENT_ICON_MASK_OFFSET) + 1;
-				if ($icon_version > USER_TOURNAMENT_ICON_MAX_VERSION)
-				{
-					$icon_version = 1;
-				}
-				$flags = ($flags & ~USER_TOURNAMENT_ICON_MASK) + ($icon_version << USER_TOURNAMENT_ICON_MASK_OFFSET);
-			}
-			else
-			{
-				$filename = $user_id . '-t' . $tournament_id . '.png';
-				delete_file('../../' . USER_PICS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . TNAILS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . ICONS_DIR . $filename);
-				$flags = ($flags & ~USER_EVENT_ICON_MASK);
-			}
-			
-			Db::begin();
-			Db::exec(get_label('user'), 'UPDATE tournament_regs SET flags = ? WHERE user_id = ? AND tournament_id = ?', $flags, $user_id, $tournament_id);
-			if (Db::affected_rows() > 0)
-			{
-				$log_details = new stdClass();
-				$log_details->tournament_id = $tournament_id;
-				db_log(LOG_OBJECT_USER, $upload ? 'tournament picture uploaded' : 'tournament picture reset', $log_details, $user_id);
-			}
-			Db::commit();
-		}
-		else if ($club_id > 0)
-		{
-			check_permissions(PERMISSION_CLUB_MANAGER, $club_id);
-			$query = new DbQuery('SELECT flags FROM club_regs WHERE user_id = ? AND club_id = ?', $user_id, $club_id);
-			if ($row = $query->next())
-			{
-				list($flags) = $row;
-			}
-			else
-			{
-				list($user_name) = Db::record(get_label('user'), 'SELECT nu.name FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0 WHERE u.id = ?', $user_id);
-				list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', $club_id);
-				throw new Exc(get_label('[0] is not a member of [1]', $user_name, $club_name));
-			}
-
-			if ($upload)
-			{
-				upload_logo('picture', '../../' . USER_PICS_DIR, $user_id, TNAIL_OPTION_FIT, 'c' . $club_id);
-				
-				$icon_version = (($flags & USER_CLUB_ICON_MASK) >> USER_CLUB_ICON_MASK_OFFSET) + 1;
-				if ($icon_version > USER_CLUB_ICON_MAX_VERSION)
-				{
-					$icon_version = 1;
-				}
-				$flags = ($flags & ~USER_CLUB_ICON_MASK) + ($icon_version << USER_CLUB_ICON_MASK_OFFSET);
-			}
-			else
-			{
-				$filename = $user_id . '-c' . $club_id . '.png';
-				delete_file('../../' . USER_PICS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . TNAILS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . ICONS_DIR . $filename);
-				$flags = ($flags & ~USER_CLUB_ICON_MASK);
-			}
-			
-			Db::begin();
-			Db::exec(get_label('user'), 'UPDATE club_regs SET flags = ? WHERE user_id = ? AND club_id = ?', $flags, $user_id, $club_id);
-			if (Db::affected_rows() > 0)
-			{
-				$log_details = new stdClass();
-				$log_details->club_id = $club_id;
-				db_log(LOG_OBJECT_USER, $upload ? 'club picture uploaded' : 'club picture reset', $log_details, $user_id);
-			}
-			Db::commit();		
-		}
-		else
-		{
-			check_permissions(PERMISSION_ADMIN);
-			list ($flags) = Db::record(get_label('user'), 'SELECT flags FROM users WHERE user_id = ?', $user_id);
-			
-			if ($upload)
-			{
-				upload_logo('picture', '../../' . USER_PICS_DIR, $user_id, TNAIL_OPTION_FIT);
-				
-				$icon_version = (($flags & USER_ICON_MASK) >> USER_ICON_MASK_OFFSET) + 1;
-				if ($icon_version > USER_ICON_MAX_VERSION)
-				{
-					$icon_version = 1;
-				}
-				$flags = ($flags & ~USER_ICON_MASK) + ($icon_version << USER_ICON_MASK_OFFSET);
-			}
-			else
-			{
-				$filename = $user_id . '.png';
-				delete_file('../../' . USER_PICS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . TNAILS_DIR . $filename);
-				delete_file('../../' . USER_PICS_DIR . ICONS_DIR . $filename);
-				$flags = ($flags & ~USER_ICON_MASK);
-			}
-			
-			Db::begin();
-			Db::exec(get_label('user'), 'UPDATE users SET flags = ? WHERE id = ?', $flags, $user_id);
-			if (Db::affected_rows() > 0)
-			{
-				db_log(LOG_OBJECT_USER, $upload ? 'picture uploaded' : 'picture reset', $log_details, $user_id);
-			}
-			Db::commit();		
-		}
-	}
-	
-	function custom_photo_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_USER, 'Upload custom user photo for a specific activity - event, tournament, or club.');
-		$help->request_param('user_id', 'User id');
-		$help->request_param('event_id', 'Event id. User must be registered for this event.', 'root user picture is uploaded.');
-		$help->request_param('tournament_id', 'Tournament id. User must be registered for this tournament.', 'root user picture is uploaded.');
-		$help->request_param('club_id', 'Club id. User must be a member of this club.', 'root user picture is uploaded.');
-		$help->request_param('picture', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', 'the picture is reset to a default value');
 		return $help;
 	}
 	

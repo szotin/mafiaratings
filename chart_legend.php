@@ -53,7 +53,7 @@ try
 		if (isset($_REQUEST['event_id']))
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, e.id, eu.nickname, eu.flags, e.tournament_id, tu.flags, e.club_id, cu.flags' . 
+				'SELECT u.id, nu.name, u.icon, e.id, eu.nickname, eu.icon, e.tournament_id, tu.icon, e.club_id, cu.icon' . 
 				' FROM users u' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN events e ON e.id = ?' .
@@ -65,7 +65,7 @@ try
 		else if (isset($_REQUEST['tournament_id']))
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, NULL, NULL, NULL, t.id, tu.flags, t.club_id, cu.flags' . 
+				'SELECT u.id, nu.name, u.icon, NULL, NULL, NULL, t.id, tu.icon, t.club_id, cu.icon' . 
 				' FROM users u' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN tournaments t ON t.id = ?' .
@@ -76,7 +76,7 @@ try
 		else if (isset($_REQUEST['club_id']))
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, NULL, NULL, NULL, NULL, NULL, cu.club_id, cu.flags' . 
+				'SELECT u.id, nu.name, u.icon, NULL, NULL, NULL, NULL, NULL, cu.club_id, cu.icon' . 
 				' FROM users u' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' LEFT OUTER JOIN club_regs cu ON cu.user_id = u.id AND cu.club_id = ?' .
@@ -86,7 +86,7 @@ try
 		else
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, NULL, NULL, NULL, NULL, NULL, NULL, NULL' . 
+				'SELECT u.id, nu.name, u.icon, NULL, NULL, NULL, NULL, NULL, NULL, NULL' . 
 				' FROM users u' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' WHERE u.id IN(' . $player_list . ') ORDER BY FIELD(u.id, ' . $player_list . ')');
@@ -119,7 +119,7 @@ try
 		$player = $players[$i];
 		if ($player != NULL)
 		{
-			list($user_id, $user_name, $user_flags, $event_id, $event_reg_nickname, $event_reg_flags, $tournament_id, $tournament_reg_flags, $club_id, $club_reg_flags) = $player;
+			list($user_id, $user_name, $user_icon, $event_id, $event_reg_nickname, $event_reg_icon, $tournament_id, $tournament_reg_icon, $club_id, $club_reg_icon) = $player;
 			
 			if ($user_id != $main_player)
 			{
@@ -142,10 +142,10 @@ try
 			// I started doing it, but have no time at the moment. Check the $link variable.
 			// echo '<a href="' . $link . $user_id . '">';
 			$user_pic->
-				set($user_id, $event_reg_nickname, $event_reg_flags, 'e' . $event_id)->
-				set($user_id, $user_name, $tournament_reg_flags, 't' . $tournament_id)->
-				set($user_id, $user_name, $club_reg_flags, 'c' . $club_id)->
-				set($user_id, $user_name, $user_flags);
+				set($user_id, $event_reg_nickname, 0, $event_reg_icon, 'e' . $event_id)->
+				set($user_id, $user_name, 0, $tournament_reg_icon, 't' . $tournament_id)->
+				set($user_id, $user_name, 0, $club_reg_icon, 'c' . $club_id)->
+				set($user_id, $user_name, 0, $user_icon);
 			$user_pic->show(ICONS_DIR, false, 42);
 //			echo '</a></td>';
 			echo '</td>';

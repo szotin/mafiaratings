@@ -19,10 +19,10 @@ try
 	}
 	$id = $_REQUEST['id'];
 	
-	list ($name_id, $name, $address, $map_url, $flags, $city, $country, $club_id) = 
+	list ($name_id, $name, $address, $map_url, $flags, $icon, $city, $country, $club_id) = 
 		Db::record(
 			get_label('address'), 
-			'SELECT a.name_id, na.name, a.address, a.map_url, a.flags, ni.name, no.name, a.club_id FROM addresses a' .
+			'SELECT a.name_id, na.name, a.address, a.map_url, a.flags, a.icon, ni.name, no.name, a.club_id FROM addresses a' .
 				' JOIN names na ON na.id = a.name_id AND (na.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON i.id = a.city_id' .
 				' JOIN countries o ON o.id = i.country_id' .
@@ -39,11 +39,11 @@ try
 
 	// The logo is a row like the rest: the picture is the button that changes it.
 	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
-	start_upload_logo_button($id);
+	start_change_icon_button(ADDRESS_PIC_CODE, $id);
 	$address_pic = new Picture(ADDRESS_PICTURE);
-	$address_pic->set($id, $name, $flags);
-	$address_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(ADDRESS_PIC_CODE, $id);
+	$address_pic->set($id, $name, $flags, $icon);
+	echo card_picture($address_pic, $name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 	
 	echo '<tr><td>' . get_label('Country') . ':</td><td>';
@@ -72,18 +72,6 @@ try
 		};
 		nameControl.fillRequest(params);
 		json.post("api/ops/address.php", params, onSuccess);
-	}
-	
-	function uploadLogo(addressId, onSuccess)
-	{
-		json.upload('api/ops/address.php', 
-		{
-			op: "change",
-			address_id: addressId,
-			logo: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
 	}
 	</script>
 <?php	

@@ -218,6 +218,14 @@ require_once '../../include/api.php';
 </tr>
 
 <tr>
+	<td>Picture Operations</td>
+	<td><a href="icon.php?help"><?php echo PRODUCT_URL; ?>/api/ops/icon.php</a></td>
+	<td>
+		<p>The pictures of a club, a league, a tournament, a series, an event, an address, a photo album or a player: adding one to the set the object keeps, picking the one it wears, and taking one out of the set.</p>
+	</td>
+</tr>
+
+<tr>
 	<td>Photo Album Operations</td>
 	<td><a href="album.php?help"><?php echo PRODUCT_URL; ?>/api/ops/album.php</a></td>
 	<td>

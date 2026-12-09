@@ -4,6 +4,8 @@ require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/user.php';
 require_once __DIR__ . '/picture.php';
+// card_art() builds the picture of an entity on its band - see show_entity_header().
+require_once __DIR__ . '/cards.php';
 require_once __DIR__ . '/oauth.php';
 
 define('PROMPT_TYPE_NONE', 0);
@@ -367,8 +369,12 @@ class PageBase
 		{
 			echo '<div class="nav-more hd-user">';
 			echo '<button type="button" class="hd-avatar" aria-expanded="false" title="' . $_profile->user_name . '">';
-			$this->user_pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
-			$this->user_pic->show(ICONS_DIR, false, 36);
+			// A player with no picture of their own wears their initials here as they do everywhere
+			// else - card_avatar_of() draws whichever it is. The drawing of a man in a hat that used
+			// to stand here says nothing about whose account it is, and it was the only place left
+			// on the site that still showed it.
+			$this->user_pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags, $_profile->user_icon);
+			echo card_avatar_of($this->user_pic, $_profile->user_id, $_profile->user_name, '');
 			echo '</button>';
 			echo '<div class="menu menu-right" hidden>';
 			echo '<div class="menu-who">' . $_profile->user_name . '</div>';
@@ -395,7 +401,7 @@ class PageBase
 					$clubs_shown = true;
 				}
 				echo '<a class="menu-club" href="club_main.php?id=' . $c->id . '">';
-				$this->club_pic->set($c->id, $c->name, $c->club_flags);
+				$this->club_pic->set($c->id, $c->name, $c->club_flags, $c->club_icon);
 				$this->club_pic->show(ICONS_DIR, false, 22);
 				echo '<span>' . $c->name . '</span></a>';
 			}

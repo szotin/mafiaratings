@@ -46,7 +46,7 @@ class Page extends TournamentPageBase
 		echo '</tr></thead><tbody>';
 		
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, c.id, nc.name, c.flags, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.flags, cu.flags FROM tournament_places p' .
+			'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.flags, c.icon, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.icon, cu.icon FROM tournament_places p' .
 			' JOIN users u ON u.id = p.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
@@ -56,7 +56,7 @@ class Page extends TournamentPageBase
 			' WHERE p.tournament_id = ? ORDER BY p.place', $this->club_id, $this->id);
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_flags, $club_id, $club_name, $club_flags, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_flags, $club_reg_flags) = $row;
+			list($user_id, $user_name, $user_icon, $club_id, $club_name, $club_flags, $club_icon, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_icon, $club_reg_icon) = $row;
 			$sum = $main_points;
 			if (!is_null($bonus_points))
 			{
@@ -76,12 +76,12 @@ class Page extends TournamentPageBase
 			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . ($place) . '</span></td>';
 			
 			$tournament_reg_pic->
-				set($user_id, $user_name, $tournament_reg_flags, 't' . $this->id)->
-				set($user_id, $user_name, $club_reg_flags, 'c' . $this->club_id)->
-				set($user_id, $user_name, $user_flags);
+				set($user_id, $user_name, 0, $tournament_reg_icon, 't' . $this->id)->
+				set($user_id, $user_name, 0, $club_reg_icon, 'c' . $this->club_id)->
+				set($user_id, $user_name, 0, $user_icon);
 			echo '<td><a class="who" href="tournament_player.php?user_id=' . $user_id . '&id=' . $this->id . '&bck=1">' . card_avatar_of($tournament_reg_pic, $user_id, $user_name, '') .
 				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
-			echo '<td class="p2">' . card_club($club_pic, $club_id > 0 ? $club_id : NULL, $club_name, $club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $club_id > 0 ? $club_id : NULL, $club_name, $club_icon) . '</td>';
 			echo '<td class="num strong">' . format_score($sum) . '</td>';
 			echo '<td class="num p3">' . format_score($main_points) . '</td>';
 			echo '<td class="num p4 dim">' . (is_null($bonus_points) ? '' : format_score($bonus_points)) . '</td>';

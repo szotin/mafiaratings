@@ -430,20 +430,6 @@ class ApiPage extends OpsApiPageBase
 			}
 		}
 
-		$logo_uploaded = false;
-		if (isset($_FILES['logo']))
-		{
-			upload_logo('logo', '../../' . SERIES_PICS_DIR, $series_id);
-			
-			$icon_version = (($flags & SERIES_ICON_MASK) >> SERIES_ICON_MASK_OFFSET) + 1;
-			if ($icon_version > SERIES_ICON_MAX_VERSION)
-			{
-				$icon_version = 1;
-			}
-			$flags = ($flags & ~SERIES_ICON_MASK) + ($icon_version << SERIES_ICON_MASK_OFFSET);
-			$logo_uploaded = true;
-		}
-		
 		// update parent series records
 		$parent_series = json_decode(get_optional_param('parent_series', NULL));
 
@@ -640,10 +626,6 @@ class ApiPage extends OpsApiPageBase
 			else if ($gaining_version != $old_gaining_version)
 			{
 				$log_details->gaining_version = $gaining_version;
-			}
-			if ($logo_uploaded)
-			{
-				$log_details->logo_uploaded = true;
 			}
 			if ($parent_series_changed)
 			{

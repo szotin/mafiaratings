@@ -98,6 +98,7 @@ class ClubPageBase extends PageBase
 	protected $id;
 	protected $name;
 	protected $flags;
+	protected $icon;
 	protected $langs;
 	protected $rules_code;
 	protected $url;
@@ -116,7 +117,8 @@ class ClubPageBase extends PageBase
 	protected $parent_id;
 	protected $parent_name;
 	protected $parent_flags;
-	
+	protected $parent_icon;
+
 	protected $event_pic;
 	protected $league_pic;
 	
@@ -140,10 +142,10 @@ class ClubPageBase extends PageBase
 			$this->is_referee = $_profile->is_club_referee($this->id);
 		}
 		
-		list ($this->name, $this->flags, $this->url, $this->langs, $this->rules_code, $this->email, $this->phone, $this->fee, $this->currency_id, $this->currency_pattern, $this->country, $this->city, $this->memb_flags, $this->scoring_id, $this->timezone, $this->parent_id, $this->parent_name, $this->parent_flags) = 
+		list ($this->name, $this->flags, $this->icon, $this->url, $this->langs, $this->rules_code, $this->email, $this->phone, $this->fee, $this->currency_id, $this->currency_pattern, $this->country, $this->city, $this->memb_flags, $this->scoring_id, $this->timezone, $this->parent_id, $this->parent_name, $this->parent_flags, $this->parent_icon) =
 			Db::record(
 				get_label('club'),
-				'SELECT nc.name, c.flags, c.web_site, c.langs, c.rules, c.email, c.phone, c.fee, c.currency_id, cu.pattern, ncr.name, nct.name, u.flags, c.scoring_id, ct.timezone, p.id, np.name, p.flags FROM clubs c ' .
+				'SELECT nc.name, c.flags, c.icon, c.web_site, c.langs, c.rules, c.email, c.phone, c.fee, c.currency_id, cu.pattern, ncr.name, nct.name, u.flags, c.scoring_id, ct.timezone, p.id, np.name, p.flags, p.icon FROM clubs c ' .
 					'JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 ' .
 					'JOIN cities ct ON ct.id = c.city_id ' .
 					'JOIN countries cr ON cr.id = ct.country_id ' .
@@ -206,8 +208,8 @@ class ClubPageBase extends PageBase
 			$h->prep = new MenuItem('club_management.php?id=' . $this->id, get_label('Management'), get_label('Manage [0].', $this->name));
 		}
 
-		$this->club_pic->set($this->id, $this->name, $this->flags);
-		$h->art = PageBase::capture(function() { $this->club_pic->show(TNAILS_DIR, false); });
+		$this->club_pic->set($this->id, $this->name, $this->flags, $this->icon);
+		$h->art = card_art($this->club_pic, $this->name);
 		$h->actions = PageBase::capture(function() { show_club_buttons($this->id, $this->name, $this->flags, $this->memb_flags); });
 		if ($h->off)
 		{
@@ -222,15 +224,15 @@ class ClubPageBase extends PageBase
 		if ($this->parent_id != NULL)
 		{
 			$parent_pic = new Picture(CLUB_PICTURE);
-			$parent_pic->set($this->parent_id, $this->parent_name, $this->parent_flags);
+			$parent_pic->set($this->parent_id, $this->parent_name, $this->parent_flags, $this->parent_icon);
 			$h->fact('users', PageBase::entity_link($parent_pic, $this->parent_name));
 		}
 		$leagues = '';
-		$query = new DbQuery('SELECT l.id, nl.name, l.flags FROM league_clubs c JOIN leagues l ON l.id = c.league_id JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0 WHERE c.flags = 0 AND c.club_id = ? ORDER BY nl.name', $this->id);
+		$query = new DbQuery('SELECT l.id, nl.name, l.flags, l.icon FROM league_clubs c JOIN leagues l ON l.id = c.league_id JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0 WHERE c.flags = 0 AND c.club_id = ? ORDER BY nl.name', $this->id);
 		while ($row = $query->next())
 		{
-			list($league_id, $league_name, $league_flags) = $row;
-			$this->league_pic->set($league_id, $league_name, $league_flags);
+			list($league_id, $league_name, $league_flags, $league_icon) = $row;
+			$this->league_pic->set($league_id, $league_name, $league_flags, $league_icon);
 			$leagues .= PageBase::entity_link($this->league_pic, $league_name);
 		}
 		$h->fact('trophy', $leagues);

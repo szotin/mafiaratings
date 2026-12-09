@@ -104,8 +104,8 @@ class Page extends SeriesPageBase
 		$series_id = $this->id;
 		$player = array('', new SQL(), function($row, $extra) use ($user_pic, $series_id)
 		{
-			list($id, $name, $flags) = $row;
-			$user_pic->set($id, $name, $flags);
+			list($id, $name, $icon) = $row;
+			$user_pic->set($id, $name, 0, $icon);
 			return '<a class="who" href="series_player.php?id=' . $series_id . '&user_id=' . $id . '&bck=1">' . card_avatar_of($user_pic, $id, $name, '') . '<span class="who-txt"><span class="who-name">' . $name . '</span></span></a>';
 		});
 		

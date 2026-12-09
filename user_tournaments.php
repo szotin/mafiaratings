@@ -95,7 +95,7 @@ class Page extends UserPageBase
 		
 		$order_by = ' ORDER BY t.start_time DESC, t.id DESC';
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, t.langs, a.id, a.address, a.flags, tp.place, SUM(p.rating_earned), COUNT(DISTINCT p.game_id), SUM(p.won), nct.name, t.num_players, ' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, t.langs, a.id, a.address, a.flags, tp.place, SUM(p.rating_earned), COUNT(DISTINCT p.game_id), SUM(p.won), nct.name, t.num_players, ' .
 			' (SELECT count(*) FROM videos WHERE tournament_id = t.id) as videos',
 			$condition);
 		$query->add(' GROUP BY t.id ' . $order_by . ' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
@@ -105,8 +105,8 @@ class Page extends UserPageBase
 		{
 			$tournament = new stdClass();
 			list (
-				$tournament->id, $tournament->name, $tournament->flags, $tournament->time, $tournament->duration, $tournament->timezone, 
-				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->languages, 
+				$tournament->id, $tournament->name, $tournament->flags, $tournament->icon, $tournament->time, $tournament->duration, $tournament->timezone, 
+				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon, $tournament->languages, 
 				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->place,
 				$tournament->rating, $tournament->games_played, $tournament->games_won, $tournament->city, $tournament->num_players, $tournament->videos_count) = $row;
 			// The games on the card are this player's, not all the games of the tournament.

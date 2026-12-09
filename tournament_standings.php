@@ -219,19 +219,19 @@ class Page extends TournamentPageBase
 	}
 
 	// The picture of a player in this tournament: their photo for it, or for its club, or their own.
-	private function avatar($pic, $id, $name, $tournament_reg_flags, $club_reg_flags, $flags)
+	private function avatar($pic, $id, $name, $tournament_reg_icon, $club_reg_icon, $icon)
 	{
 		$pic->
-			set($id, $name, $tournament_reg_flags, 't' . $this->id)->
-			set($id, $name, $club_reg_flags, 'c' . $this->club_id)->
-			set($id, $name, $flags);
+			set($id, $name, 0, $tournament_reg_icon, 't' . $this->id)->
+			set($id, $name, 0, $club_reg_icon, 'c' . $this->club_id)->
+			set($id, $name, 0, $icon);
 		return card_avatar_of($pic, $id, $name, '');
 	}
 
 	// A player: the picture and the name, the awards after it.
 	private function player_cell($pic, $player, $url, $awards = '')
 	{
-		return '<td><a class="who" href="' . $url . '">' . $this->avatar($pic, $player->id, $player->name, $player->tournament_reg_flags, $player->club_reg_flags, $player->flags) .
+		return '<td><a class="who" href="' . $url . '">' . $this->avatar($pic, $player->id, $player->name, $player->tournament_reg_icon, $player->club_reg_icon, $player->icon) .
 			'<span class="who-txt"><span class="who-name">' . $player->name . '</span></span>' . ($awards == '' ? '' : '<span class="awards">' . $awards . '</span>') . '</a></td>';
 	}
 
@@ -313,7 +313,7 @@ class Page extends TournamentPageBase
 
 		$series = array();
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, ' . series_owner_fields() . ', st.stars, g.gaining, s.start_time, s.max_stars'.
+			'SELECT s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() . ', st.stars, g.gaining, s.start_time, s.max_stars'.
 			' FROM series_tournaments st'.
 			' JOIN series s ON s.id = st.series_id'.
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0'.
@@ -323,8 +323,8 @@ class Page extends TournamentPageBase
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list($s->id, $s->name, $s->flags, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $s->stars, $gaining, $start_time, $max_stars) = $row;
-			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			list($s->id, $s->name, $s->flags, $s->icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon, $s->stars, $gaining, $start_time, $max_stars) = $row;
+			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$s->gaining = set_gaining_series_type(json_decode($gaining), series_type($start_time, $max_stars));
 			$series[] = $s;
 		}
@@ -338,7 +338,7 @@ class Page extends TournamentPageBase
 		foreach ($series as $s)
 		{
 			echo '<th class="num p4 th-pic" scope="col" title="' . strip_tags($s->name) . '">';
-			$series_pic->set($s->id, $s->name, $s->flags, $s->owner)->show(ICONS_DIR, true, 24);
+			$series_pic->set($s->id, $s->name, $s->flags, $s->icon, $s->owner)->show(ICONS_DIR, true, 24);
 			echo '</th>';
 		}
 	}
@@ -382,7 +382,7 @@ class Page extends TournamentPageBase
 			foreach ($team->players as $player)
 			{
 				echo '<a href="tournament_player.php?user_id=' . $player->id . $this->tournament_player_params . $this->show_all . '" title="' . strip_tags($player->name) . '">' .
-					$this->avatar($tournament_reg_pic, $player->id, $player->name, $player->tournament_reg_flags, $player->club_reg_flags, $player->flags) . '</a>';
+					$this->avatar($tournament_reg_pic, $player->id, $player->name, $player->tournament_reg_icon, $player->club_reg_icon, $player->icon) . '</a>';
 			}
 			echo '</span><span class="who-name">' . $team->name . '</span></div></td>';
 
@@ -451,7 +451,7 @@ class Page extends TournamentPageBase
 			$player = $players[$number];
 			echo '<tr' . ($player->id == $this->user_id ? ' class="me"' : '') . '>' . $this->rank_cell($number + 1);
 			echo $this->player_cell($tournament_reg_pic, $player, 'tournament_player.php?user_id=' . $player->id . $this->tournament_player_params . $this->show_all, $this->awards($player));
-			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_icon) . '</td>';
 			$this->score_cells($player, $player->normalization);
 			echo '<td class="num p3">' . $player->games_count . '</td>';
 			echo '<td class="num p3">' . $player->wins . '</td>';
@@ -521,7 +521,7 @@ class Page extends TournamentPageBase
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, c.id, nc.name, c.flags, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.flags, cu.flags FROM tournament_places p' .
+			'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.flags, c.icon, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.icon, cu.icon FROM tournament_places p' .
 			' JOIN users u ON u.id = p.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
@@ -532,7 +532,7 @@ class Page extends TournamentPageBase
 			' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE, $this->club_id, $this->id);
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_flags, $club_id, $club_name, $club_flags, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_flags, $club_reg_flags) = $row;
+			list($user_id, $user_name, $user_icon, $club_id, $club_name, $club_flags, $club_icon, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_icon, $club_reg_icon) = $row;
 			$sum = $main_points;
 			if (!is_null($bonus_points))
 			{
@@ -544,9 +544,9 @@ class Page extends TournamentPageBase
 			}
 			
 			echo '<tr' . ($user_id == $this->user_id ? ' class="me"' : '') . '>' . $this->rank_cell($place);
-			echo '<td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . $this->avatar($tournament_reg_pic, $user_id, $user_name, $tournament_reg_flags, $club_reg_flags, $user_flags) .
+			echo '<td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . $this->avatar($tournament_reg_pic, $user_id, $user_name, $tournament_reg_icon, $club_reg_icon, $user_icon) .
 				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
-			echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 			echo '<td class="num strong">' . format_score($sum) . '</td>';
 			echo '<td class="num p3">' . format_score($main_points) . '</td>';
 			echo '<td class="num p4 dim">' . (is_null($bonus_points) ? '' : format_score($bonus_points, false)) . '</td>';
@@ -642,7 +642,7 @@ class Page extends TournamentPageBase
 			$player = $players[$number];
 			echo '<tr' . ($player->id == $this->user_id ? ' class="me"' : '') . '>' . $this->rank_cell($number + 1);
 			echo $this->player_cell($tournament_reg_pic, $player, 'tournament_player.php?user_id=' . $player->id . $this->tournament_player_params . $this->show_all, $this->awards($player));
-			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_icon) . '</td>';
 			foreach ($noms as $nom)
 			{
 				list($sort, $label) = $nom;

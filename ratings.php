@@ -175,7 +175,7 @@ class Page extends GeneralPageBase
 		
 		$condition = $this->common_condition();
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.rating as rating, u.red_rating, u.black_rating, u.games as games, u.games_won as won, u.flags, c.id, nc.name, c.flags, ni.name FROM users u' .
+			'SELECT u.id, nu.name, u.rating as rating, u.red_rating, u.black_rating, u.games as games, u.games_won as won, u.icon, c.id, nc.name, c.flags, c.icon, ni.name FROM users u' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' JOIN cities i ON i.id = u.city_id'.
 			' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0'.
@@ -268,13 +268,13 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			++$number;
-			list ($id, $name, $rating, $red_rating, $black_rating, $games_played, $games_won, $flags, $club_id, $club_name, $club_flags, $city_name) = $row;
+			list ($id, $name, $rating, $red_rating, $black_rating, $games_played, $games_won, $icon, $club_id, $club_name, $club_flags, $club_icon, $city_name) = $row;
 			
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : ($number == 10 ? ' t10' : '')) . '">' . ($number) . '</span></td>';
-			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $flags, '') .
+			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city_name . '</span></span></a></td>';
-			echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+			echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 			echo '<td class="num' . ($this->sort == SORT_BY_RATING ? ' strong' : '') . '">' . format_rating($rating + USER_INITIAL_RATING) . '</td>';
 			echo '<td class="num p3">' . number_format($games_played) . '</td>';
 			echo '<td class="num p2">' . ($games_played != 0 ? number_format(($games_won * 100.0) / $games_played, 1) . '%' : '') . '</td>';

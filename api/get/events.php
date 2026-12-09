@@ -186,7 +186,7 @@ class ApiPage extends GetApiPageBase
 		if ($lod >= 1)
 		{
 			$query = new DbQuery(
-				'SELECT e.id, ne.name, e.flags, e.languages, a.id, na.name, a.flags, c.id, nc.name, c.flags, e.start_time, e.duration, e.notes, e.fee, e.currency_id, e.rules, e.scoring_id, e.scoring_version, e.scoring_options, t.id, nt.name, t.flags, ct.timezone FROM events e' .
+				'SELECT e.id, ne.name, e.flags, e.icon, e.languages, a.id, na.name, a.flags, a.icon, c.id, nc.name, c.flags, c.icon, e.start_time, e.duration, e.notes, e.fee, e.currency_id, e.rules, e.scoring_id, e.scoring_version, e.scoring_options, t.id, nt.name, t.flags, t.icon, ct.timezone FROM events e' .
 				' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 				' JOIN addresses a ON a.id = e.address_id' .
 				' JOIN names na ON na.id = a.name_id AND (na.langs & '.$_lang.') <> 0' .
@@ -205,7 +205,7 @@ class ApiPage extends GetApiPageBase
 			while ($row = $query->next())
 			{
 				$event = new stdClass();
-				list ($event->id, $event->name, $event_flags, $event->langs, $event->address_id, $event->address_name, $address_flags, $event->club_id, $event->club_name, $club_flags, $event->timestamp, $event->duration, $event->notes, $fee, $currency_id, $rules_code, $event->scoring_id, $event->scoring_version, $event->scoring_options, $tournament_id, $tournament_name, $tournament_flags, $event_timezone) = $row;
+				list ($event->id, $event->name, $event_flags, $event_icon, $event->langs, $event->address_id, $event->address_name, $address_flags, $address_icon, $event->club_id, $event->club_name, $club_flags, $club_icon, $event->timestamp, $event->duration, $event->notes, $fee, $currency_id, $rules_code, $event->scoring_id, $event->scoring_version, $event->scoring_options, $tournament_id, $tournament_name, $tournament_flags, $tournament_icon, $event_timezone) = $row;
 				$event->id = (int)$event->id;
 				$event->langs = (int)$event->langs;
 				$event->address_id = (int)$event->address_id;
@@ -226,12 +226,12 @@ class ApiPage extends GetApiPageBase
 				$event->end = timestamp_to_string($event->timestamp + $event->duration, $event_timezone);
 				
 				$address_pic = new Picture(ADDRESS_PICTURE);
-				$address_pic->set($event->address_id, $event->address_name, $address_flags);
+				$address_pic->set($event->address_id, $event->address_name, $address_flags, $address_icon);
 				$event->address_icon = $address_pic->url(ICONS_DIR);
 				$event->address_picture = $address_pic->url(TNAILS_DIR);
 				
 				$club_pic = new Picture(CLUB_PICTURE);
-				$club_pic->set($event->club_id, $event->club_name, $club_flags);
+				$club_pic->set($event->club_id, $event->club_name, $club_flags, $club_icon);
 				$event->club_icon = $club_pic->url(ICONS_DIR);
 				$event->club_picture = $club_pic->url(TNAILS_DIR);
 				
@@ -241,7 +241,7 @@ class ApiPage extends GetApiPageBase
 					$event->tournament_name = $tournament_name;
 					
 					$tournament_pic = new Picture(TOURNAMENT_PICTURE, $club_pic);
-					$tournament_pic->set($tournament_id, $tournament_name, $tournament_flags);
+					$tournament_pic->set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon);
 					$event->tournament_icon = $club_pic->url(ICONS_DIR);
 					$event->tournament_picture = $club_pic->url(TNAILS_DIR);
 					
@@ -252,7 +252,7 @@ class ApiPage extends GetApiPageBase
 					$event_pic = new Picture(EVENT_PICTURE, $club_pic);
 				}
 				
-				$event_pic->set($event->id, $event->name, $event_flags);
+				$event_pic->set($event->id, $event->name, $event_flags, $event_icon);
 				$event->icon = $club_pic->url(ICONS_DIR);
 				$event->picture = $club_pic->url(TNAILS_DIR);
 				

@@ -87,11 +87,11 @@ class Page extends ClubPageBase
 		
 		$club_reg_pic = new Picture(USER_CLUB_PICTURE, $this->user_pic);
 		$club_id = $this->id;
-		$player = array(', cu.flags', new SQL(' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = u.id', $this->id), function($row, $extra) use ($club_reg_pic, $club_id)
+		$player = array(', cu.icon', new SQL(' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = u.id', $this->id), function($row, $extra) use ($club_reg_pic, $club_id)
 		{
-			list($id, $name, $flags) = $row;
-			list($club_reg_flags) = $extra;
-			$club_reg_pic->set($id, $name, $club_reg_flags, 'c' . $club_id)->set($id, $name, $flags);
+			list($id, $name, $icon) = $row;
+			list($club_reg_icon) = $extra;
+			$club_reg_pic->set($id, $name, 0, $club_reg_icon, 'c' . $club_id)->set($id, $name, 0, $icon);
 			return '<a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($club_reg_pic, $id, $name, '') . '<span class="who-txt"><span class="who-name">' . $name . '</span></span></a>';
 		});
 		

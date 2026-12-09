@@ -1805,11 +1805,11 @@ function _event_scores($event_id, $players_list, $lod_flags, $scoring, $options,
 	// Create players array
 	$players = array();
 	$query = new DbQuery(
-		'SELECT u.id, nu.name, u.flags, u.languages, c.id, nc.name, c.flags, COUNT(g.id)' .
+		'SELECT u.id, nu.name, u.flags, u.icon, u.languages, c.id, nc.name, c.flags, c.icon, COUNT(g.id)' .
 		', SUM(IF(p.kill_round = 1 AND p.kill_type = ' . KILL_TYPE_NIGHT . ' AND p.role < 2, 1, 0))' .
 		', SUM(p.won)' .
 		', SUM(IF(p.won > 0 AND (p.role = 1 OR p.role = 3), 1, 0))' .
-		', eu.nickname, eu.flags, tu.flags, cu.flags' .
+		', eu.nickname, eu.icon, tu.icon, cu.icon' .
 			' FROM players p' .
 			' JOIN games g ON g.id = p.game_id' .
 			' JOIN users u ON u.id = p.user_id' .
@@ -1829,18 +1829,20 @@ function _event_scores($event_id, $players_list, $lod_flags, $scoring, $options,
 		$player->id = (int)$row[0];
 		$player->name = $row[1];
 		$player->flags = (int)$row[2];
-		$player->langs = (int)$row[3];
-		$player->club_id = (int)$row[4];
-		$player->club_name = $row[5];
-		$player->club_flags = (int)$row[6];
-		$player->games_count = (int)$row[7];
-		$player->killed_first_count = (int)$row[8];
-		$player->wins = (int)$row[9];
-		$player->special_role_wins = (int)$row[10];
-		$player->nickname = $row[11];
-		$player->event_reg_flags = (int)$row[12];
-		$player->tournament_reg_flags = (int)$row[13];
-		$player->club_reg_flags = (int)$row[14];
+		$player->icon = is_null($row[3]) ? NULL : (int)$row[3];
+		$player->langs = (int)$row[4];
+		$player->club_id = (int)$row[5];
+		$player->club_name = $row[6];
+		$player->club_flags = (int)$row[7];
+		$player->club_icon = is_null($row[8]) ? NULL : (int)$row[8];
+		$player->games_count = (int)$row[9];
+		$player->killed_first_count = (int)$row[10];
+		$player->wins = (int)$row[11];
+		$player->special_role_wins = (int)$row[12];
+		$player->nickname = $row[13];
+		$player->event_reg_icon = is_null($row[14]) ? NULL : (int)$row[14];
+		$player->tournament_reg_icon = is_null($row[15]) ? NULL : (int)$row[15];
+		$player->club_reg_icon = is_null($row[16]) ? NULL : (int)$row[16];
 
         init_player_score($player, $scoring, $lod_flags);
         $players[$player->id] = $player;
@@ -2013,12 +2015,13 @@ function scores_read_names($scores)
 	// written in the language being asked for.
 	$lang = isset($_lang) ? (int)$_lang : LANG_DEFAULT;
 	$names = array();
+	$icons = array();
 	$clubs = array();
 	// The club of a player is read the same way, for the same two reasons: somebody moved to another
 	// club is shown in it at once - the cache is not cleared when a player changes clubs - and the
 	// club is called by its name in the language of the page.
 	$query = new DbQuery(
-		'SELECT u.id, n.name, u.club_id, nc.name, c.flags FROM users u'.
+		'SELECT u.id, n.name, u.icon, u.club_id, nc.name, c.flags, c.icon FROM users u'.
 		' JOIN names n ON n.id = u.name_id AND (n.langs & '.$lang.') <> 0'.
 		' LEFT OUTER JOIN clubs c ON c.id = u.club_id'.
 		' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$lang.') <> 0'.
@@ -2026,7 +2029,9 @@ function scores_read_names($scores)
 	while ($row = $query->next())
 	{
 		$names[(int)$row[0]] = $row[1];
-		$clubs[(int)$row[0]] = array((int)$row[2], $row[3], (int)$row[4]);
+		// The picture of a player can change too, and the cache is not cleared for it either.
+		$icons[(int)$row[0]] = is_null($row[2]) ? NULL : (int)$row[2];
+		$clubs[(int)$row[0]] = array((int)$row[3], $row[4], (int)$row[5], is_null($row[6]) ? NULL : (int)$row[6]);
 	}
 
 	foreach ($rows as $row)
@@ -2040,9 +2045,13 @@ function scores_read_names($scores)
 		{
 			$row->name = ''; // a player the users table no longer has
 		}
+		if (array_key_exists($id, $icons) && property_exists($row, 'icon'))
+		{
+			$row->icon = $icons[$id];
+		}
 		if (isset($clubs[$id]) && property_exists($row, 'club_id'))
 		{
-			list($row->club_id, $row->club_name, $row->club_flags) = $clubs[$id];
+			list($row->club_id, $row->club_name, $row->club_flags, $row->club_icon) = $clubs[$id];
 		}
 	}
 }
@@ -2385,11 +2394,11 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 	
     $players = array();
 	$query = new DbQuery(
-		'SELECT u.id, nu.name, u.flags, u.languages, c.id, nc.name, c.flags,' .
+		'SELECT u.id, nu.name, u.flags, u.icon, u.languages, c.id, nc.name, c.flags, c.icon,' .
 		' COUNT(g.id), COUNT(DISTINCT g.event_id),' .
 		' SUM(IF(p.kill_round = 1 AND p.kill_type = ' . KILL_TYPE_NIGHT . ' AND p.role < 2, 1, 0)),' .
 		' SUM(p.won), SUM(IF(p.won > 0 AND (p.role = 1 OR p.role = 3), 1, 0)),' .
-		' tu.flags, cu.flags, ct.id, ct.lat, ct.lon, ct1.id, ct1.lat, ct1.lon' .
+		' tu.icon, cu.icon, ct.id, ct.lat, ct.lon, ct1.id, ct1.lat, ct1.lon' .
 			' FROM players p' .
 			' JOIN games g ON g.id = p.game_id' .
 			' JOIN events e ON e.id = g.event_id' .
@@ -2410,22 +2419,24 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 	{
 		$player = new stdClass();
 		list (
-			$player->id, $player->name, $player->flags, $player->langs, $player->club_id, $player->club_name, $player->club_flags,
+			$player->id, $player->name, $player->flags, $player->icon, $player->langs, $player->club_id, $player->club_name, $player->club_flags, $player->club_icon,
 			$player->games_count, $player->events_count, $player->killed_first_count, $player->wins, $player->special_role_wins, 
-			$player->tournament_reg_flags, $player->club_reg_flags, $city1_id, $lat1, $lon1, $city_id, $lat, $lon) = $row;
+			$player->tournament_reg_icon, $player->club_reg_icon, $city1_id, $lat1, $lon1, $city_id, $lat, $lon) = $row;
 		$player->id = (int)$player->id;
 		$player->flags = (int)$player->flags;
+		$player->icon = is_null($player->icon) ? NULL : (int)$player->icon;
 		$player->langs = (int)$player->langs;
 		$player->club_id = (int)$player->club_id;
 		$player->club_flags = (int)$player->club_flags;
+		$player->club_icon = is_null($player->club_icon) ? NULL : (int)$player->club_icon;
 		$player->games_count = (int)$player->games_count;
 		$player->events_count = (int)$player->events_count;
 		$player->killed_first_count = (int)$player->killed_first_count;
 		$player->wins = (int)$player->wins;
 		$player->special_role_wins = (int)$player->special_role_wins;
 		$player->normalizer = $normalizer;
-		$player->tournament_reg_flags = (int)$player->tournament_reg_flags;
-		$player->club_reg_flags = (int)$player->club_reg_flags;
+		$player->tournament_reg_icon = is_null($player->tournament_reg_icon) ? NULL : (int)$player->tournament_reg_icon;
+		$player->club_reg_icon = is_null($player->club_reg_icon) ? NULL : (int)$player->club_reg_icon;
 		if (is_null($city_id))
 		{
 			$player->city_id = $city1_id;

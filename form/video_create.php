@@ -15,7 +15,7 @@ try
 	if (isset($_REQUEST['event_id']))
 	{
 		$event_id = (int)$_REQUEST['event_id'];
-		list($club_id, $event_name, $event_flags, $timestamp, $tournament_id, $tournament_name, $tournament_flags) = Db::record(get_label('event'), 'SELECT e.club_id, ne.name, e.flags, e.start_time, t.id, nt.name, t.flags FROM events e JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
+		list($club_id, $event_name, $event_flags, $event_icon, $timestamp, $tournament_id, $tournament_name, $tournament_flags, $tournament_icon) = Db::record(get_label('event'), 'SELECT e.club_id, ne.name, e.flags, e.icon, e.start_time, t.id, nt.name, t.flags, t.icon FROM events e JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0 LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 WHERE e.id = ?', $event_id);
 		if (is_null($tournament_name))
 		{
 			$title = $event_name;
@@ -30,7 +30,7 @@ try
 	{
 		$tournament_id = (int)$_REQUEST['tournament_id'];
 		$event_id = NULL;
-		list($club_id, $timestamp, $tournament_name, $tournament_flags) = Db::record(get_label('tournament'), 'SELECT t.club_id, t.start_time, nt.name, t.flags FROM tournaments t JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
+		list($club_id, $timestamp, $tournament_name, $tournament_flags, $tournament_icon) = Db::record(get_label('tournament'), 'SELECT t.club_id, t.start_time, nt.name, t.flags, t.icon FROM tournaments t JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
 		$title = $tournament_name;
 		check_permissions(PERMISSION_CLUB_MEMBER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_TOURNAMENT_REFEREE, $club_id, $tournament_id);
 	}
@@ -53,7 +53,7 @@ try
 	else
 	{
 		$club = new stdClass();
-		list($club->name, $club->langs, $club->club_flags, $club->timezone) = Db::record(get_label('club'), 'SELECT nc.name, c.langs, c.flags, ct.timezone FROM clubs c JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 JOIN cities ct ON ct.id = c.city_id WHERE c.id = ?', $club_id);
+		list($club->name, $club->langs, $club->club_flags, $club->club_icon, $club->timezone) = Db::record(get_label('club'), 'SELECT nc.name, c.langs, c.flags, c.icon, ct.timezone FROM clubs c JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 JOIN cities ct ON ct.id = c.city_id WHERE c.id = ?', $club_id);
 	}
 	
 	if (!isset($title))
@@ -85,14 +85,14 @@ try
 	
 	echo '<td width="40">';
 	$pic = new Picture(CLUB_PICTURE);
-	$pic->set($club_id, $club->name, $club->club_flags);
+	$pic->set($club_id, $club->name, $club->club_flags, $club->club_icon);
 	$pic->show(ICONS_DIR, false, 40);
 	echo '</td>';
 	if ($tournament_id != NULL)
 	{
 		echo '<td width="40">';
 		$pic = new Picture(TOURNAMENT_PICTURE);
-		$pic->set($tournament_id, $tournament_name, $tournament_flags);
+		$pic->set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon);
 		$pic->show(ICONS_DIR, false, 40);
 		echo '</td>';
 	}
@@ -100,7 +100,7 @@ try
 	{
 		echo '<td width="40">';
 		$pic = new Picture(EVENT_PICTURE);
-		$pic->set($event_id, $event_name, $event_flags);
+		$pic->set($event_id, $event_name, $event_flags, $event_icon);
 		$pic->show(ICONS_DIR, false, 40);
 		echo '</td>';
 	}

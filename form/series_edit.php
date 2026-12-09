@@ -22,9 +22,9 @@ try
 	$series_id = (int)$_REQUEST['id'];
 	$timezone = get_timezone();	
 	
-	list ($league_id, $club_id, $name_id, $name, $start_time, $duration, $max_stars, $stages, $langs, $notes, $flags, $owner_langs, $owner_flags, $gaining_id, $gaining_version, $fee, $currency_id) =
+	list ($league_id, $club_id, $name_id, $name, $start_time, $duration, $max_stars, $stages, $langs, $notes, $flags, $icon, $owner_langs, $owner_flags, $gaining_id, $gaining_version, $fee, $currency_id) =
 		Db::record(get_label('sеriеs'),
-			'SELECT s.league_id, s.club_id, s.name_id, ns.name, s.start_time, s.duration, s.max_stars, s.stages, s.langs, s.notes, s.flags,' .
+			'SELECT s.league_id, s.club_id, s.name_id, ns.name, s.start_time, s.duration, s.max_stars, s.stages, s.langs, s.notes, s.flags, s.icon,' .
 			' COALESCE(sol.langs, soc.langs), COALESCE(sol.flags, soc.flags),' .
 			' s.gaining_id, s.gaining_version, s.fee, s.currency_id FROM series s' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -62,15 +62,15 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	echo '<tr><td width="240" valign="top">' . get_label('Series name') . ':</td><td>';
 	Names::show_control(new Names($name_id, get_label('Series name')));
-	echo '</td>';
-	
-	echo '<td align="center" valign="top" rowspan="14" width="120">';
-	start_upload_logo_button($series_id);
-	echo get_label('Change logo') . '<br>';
+	echo '</td></tr>';
+
+	// The logo is a row like the rest: the picture is the button that changes it.
+	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
+	start_change_icon_button(SERIES_PIC_CODE, $series_id);
 	$series_pic = new Picture(SERIES_PICTURE);
-	$series_pic->set($series_id, $name, $flags);
-	$series_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(SERIES_PIC_CODE, $series_id);
+	$series_pic->set($series_id, $name, $flags, $icon);
+	echo card_picture($series_pic, $name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 	
 	// The type is not a property of a series: it follows from the three rows below. Picking one
@@ -456,18 +456,6 @@ try
 
 		nameControl.fillRequest(params);
 		json.post("api/ops/series.php", params, onSuccess);
-	}
-	
-	function uploadLogo(seriesId, onSuccess)
-	{
-		json.upload('api/ops/series.php', 
-		{
-			op: "change"
-			, series_id: seriesId
-			, logo: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
 	}
 	</script>
 <?php

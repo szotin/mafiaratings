@@ -81,9 +81,9 @@ class Page extends EventPageBase
 				$this->player->id = $this->user_id;
 				$this->player->games = array();
 				init_unscored_player($this->player, $this->scoring);
-				list ($this->player->name, $this->player->flags, $this->player->nickname, $this->player->event_reg_flags, $this->player->tournament_reg_flags, $this->player->club_reg_flags) = 
+				list ($this->player->name, $this->player->icon, $this->player->nickname, $this->player->event_reg_icon, $this->player->tournament_reg_icon, $this->player->club_reg_icon) = 
 					Db::record(get_label('user'), 
-						'SELECT nu.name, u.flags, eu.nickname, eu.flags, tu.flags, cu.flags FROM users u' .
+						'SELECT nu.name, u.icon, eu.nickname, eu.icon, tu.icon, cu.icon FROM users u' .
 						' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 						' LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = ?' .
 						' LEFT OUTER JOIN tournament_regs tu ON tu.user_id = u.id AND tu.tournament_id = ?' .
@@ -98,7 +98,7 @@ class Page extends EventPageBase
 			$this->player->games = array();
 			init_unscored_player($this->player, $this->scoring);
 			$this->player->nickname = $this->player->name = '';
-			$this->player->flags = $this->player->event_reg_flags = $this->player->tournament_reg_flags = $this->player->club_reg_flags = 0;
+			$this->player->icon = $this->player->event_reg_icon = $this->player->tournament_reg_icon = $this->player->club_reg_icon = NULL;
 		}
 		
 		
@@ -108,10 +108,10 @@ class Page extends EventPageBase
 			new Picture(USER_CLUB_PICTURE,
 			new Picture(USER_PICTURE))));
 		$this->player_pic->
-			set($this->player->id, $this->player->nickname, $this->player->event_reg_flags, 'e' . $this->id)->
-			set($this->player->id, $this->player->name, $this->player->tournament_reg_flags, 't' . $this->tournament_id)->
-			set($this->player->id, $this->player->name, $this->player->club_reg_flags, 'c' . $this->club_id)->
-			set($this->player->id, $this->player->name, $this->player->flags);
+			set($this->player->id, $this->player->nickname, 0, $this->player->event_reg_icon, 'e' . $this->id)->
+			set($this->player->id, $this->player->name, 0, $this->player->tournament_reg_icon, 't' . $this->tournament_id)->
+			set($this->player->id, $this->player->name, 0, $this->player->club_reg_icon, 'c' . $this->club_id)->
+			set($this->player->id, $this->player->name, 0, $this->player->icon);
 	}
 	
 	protected function show_body()

@@ -82,7 +82,7 @@ class Page extends ClubPageBase
 		
 		$condition = new SQL(' WHERE u.club_id = ? AND u.games > 0', $this->id);
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.rating as rating, u.red_rating, u.black_rating, u.games as games, u.games_won as won, u.flags, c.id, nc.name, c.flags, cu.flags' .
+			'SELECT u.id, nu.name, u.rating as rating, u.red_rating, u.black_rating, u.games as games, u.games_won as won, u.icon, c.id, nc.name, c.flags, c.icon, cu.icon' .
 				' FROM users u' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN clubs c ON u.club_id = c.id' .
@@ -170,11 +170,11 @@ class Page extends ClubPageBase
 		while ($row = $query->next())
 		{
 			++$number;
-			list ($id, $name, $rating, $red_rating, $black_rating, $games_played, $games_won, $flags, $club_id, $club_name, $club_flags, $club_reg_flags) = $row;
+			list ($id, $name, $rating, $red_rating, $black_rating, $games_played, $games_won, $icon, $club_id, $club_name, $club_flags, $club_icon, $club_reg_icon) = $row;
 
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			echo '<td class="rk"><span class="medal' . ($number <= 3 ? ' m' . $number : ($number == 10 ? ' t10' : '')) . '">' . ($number) . '</span></td>';
-			$club_reg_pic->set($id, $name, $club_reg_flags, 'c' . $this->id)->set($id, $name, $flags);
+			$club_reg_pic->set($id, $name, 0, $club_reg_icon, 'c' . $this->id)->set($id, $name, 0, $icon);
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($club_reg_pic, $id, $name, '') .
 				'<span class="who-txt"><span class="who-name">' . cut_long_name($name, 45) . '</span></span></a></td>';
 			echo '<td class="num' . ($this->sort == SORT_BY_RATING ? ' strong' : '') . '">' . format_rating($rating + USER_INITIAL_RATING) . '</td>';

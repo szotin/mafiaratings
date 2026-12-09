@@ -177,7 +177,7 @@ class ApiPage extends GetApiPageBase
 		if ($lod >= 1)
 		{
 			$query = new DbQuery(
-				'SELECT s.id, ns.name, s.flags, s.langs, s.start_time, s.duration, s.max_stars, s.stages, s.notes, s.rules, ' . series_owner_fields() . ' FROM series s' .
+				'SELECT s.id, ns.name, s.flags, s.icon, s.langs, s.start_time, s.duration, s.max_stars, s.stages, s.notes, s.rules, ' . series_owner_fields() . ' FROM series s' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
 				series_owner_join(), $condition);
 			$query->add(' ORDER BY s.start_time DESC, s.id DESC');
@@ -191,7 +191,7 @@ class ApiPage extends GetApiPageBase
 			while ($row = $query->next())
 			{
 				$s = new stdClass();
-				list ($s->id, $s->name, $s->flags, $s->langs, $s->timestamp, $s->duration, $s->max_stars, $s->stages, $s->notes, $rules, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
+				list ($s->id, $s->name, $s->flags, $series_icon, $s->langs, $s->timestamp, $s->duration, $s->max_stars, $s->stages, $s->notes, $rules, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				$s->id = (int)$s->id;
 				$s->langs = (int)$s->langs;
 				$s->flags = (int)$s->flags;
@@ -218,7 +218,7 @@ class ApiPage extends GetApiPageBase
 
 				// The owner is either a league or a club. The owner_* fields always describe
 				// whichever it is; league_* stays for the callers that already read it.
-				$owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+				$owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 				$s->is_manager = is_series_manager($owner, $s->id);
 				$s->owner_type = $owner->is_league() ? 'league' : 'club';
 				$s->owner_id = $owner->id;
@@ -241,7 +241,7 @@ class ApiPage extends GetApiPageBase
 				$s->league_icon = $s->owner_icon;
 				$s->league_picture = $s->owner_picture;
 
-				$series_pic->set($s->id, $s->name, $s->flags);
+				$series_pic->set($s->id, $s->name, $s->flags, $series_icon);
 				$s->has_picture = $series_pic->has_image(true);
 				$s->icon = $series_pic->url(ICONS_DIR);
 				$s->picture = $series_pic->url(TNAILS_DIR);
@@ -253,7 +253,7 @@ class ApiPage extends GetApiPageBase
 		else
 		{
 			$query = new DbQuery(
-				'SELECT s.id, ns.name, s.flags, s.langs, s.start_time, s.duration, s.max_stars, s.stages, s.notes, s.league_id, s.club_id FROM series s' .
+				'SELECT s.id, ns.name, s.flags, s.icon, s.langs, s.start_time, s.duration, s.max_stars, s.stages, s.notes, s.league_id, s.club_id FROM series s' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0', $condition);
 			$query->add(' ORDER BY s.start_time DESC, s.id DESC');
 			if ($page_size > 0)
@@ -265,7 +265,7 @@ class ApiPage extends GetApiPageBase
 			while ($row = $query->next())
 			{
 				$s = new stdClass();
-				list ($s->id, $s->name, $s->flags, $s->langs, $s->timestamp, $s->duration, $s->max_stars, $s->stages, $s->notes, $league_id, $club_id) = $row;
+				list ($s->id, $s->name, $s->flags, $series_icon, $s->langs, $s->timestamp, $s->duration, $s->max_stars, $s->stages, $s->notes, $league_id, $club_id) = $row;
 				$s->id = (int)$s->id;
 				$s->langs = (int)$s->langs;
 				$owner = new SeriesOwner($league_id, $club_id);
@@ -281,7 +281,7 @@ class ApiPage extends GetApiPageBase
 				$s->stage_names = series_stage_names($s->type, $s->stages);
 				$s->is_manager = is_series_manager($owner, $s->id);
 
-				$series_pic->set($s->id, $s->name, $s->flags);
+				$series_pic->set($s->id, $s->name, $s->flags, $series_icon);
 				$s->has_picture = $series_pic->has_image(true);
 				$s->icon = $series_pic->url(ICONS_DIR);
 				$s->picture = $series_pic->url(TNAILS_DIR);

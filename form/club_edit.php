@@ -28,8 +28,8 @@ try
 	
 	$club = $_profile->clubs[$id];
 
-	list ($name_id, $url, $email, $phone, $fee, $currency_id, $flags, $system_league_id) =
-		Db::record(get_label('club'), 'SELECT name_id, web_site, email, phone, fee, currency_id, flags, system_league_id FROM clubs WHERE id = ?', $id);
+	list ($name_id, $url, $email, $phone, $fee, $currency_id, $flags, $icon, $system_league_id) =
+		Db::record(get_label('club'), 'SELECT name_id, web_site, email, phone, fee, currency_id, flags, icon, system_league_id FROM clubs WHERE id = ?', $id);
 	if (is_null($currency_id))
 	{
 		list($currency_id) = Db::record(get_label('country'), 'SELECT co.currency_id FROM clubs c JOIN cities ci ON ci.id = c.city_id JOIN countries co ON co.id = ci.country_id WHERE c.id = ?', $id);
@@ -43,11 +43,11 @@ try
 
 	// The logo is a row like the rest: the picture is the button that changes it.
 	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
-	start_upload_logo_button($id);
+	start_change_icon_button(CLUB_PIC_CODE, $id);
 	$club_pic = new Picture(CLUB_PICTURE);
-	$club_pic->set($id, $club->name, $flags);
-	$club_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(CLUB_PIC_CODE, $id);
+	$club_pic->set($id, $club->name, $flags, $icon);
+	echo card_picture($club_pic, $club->name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 	
 	echo '<tr><td>' . get_label('Country') . ':</td><td>';
@@ -130,18 +130,6 @@ try
 		};
 		nameControl.fillRequest(request);
 		json.post("api/ops/club.php", request, onSuccess);
-	}
-	
-	function uploadLogo(clubId, onSuccess)
-	{
-		json.upload('api/ops/club.php', 
-		{
-			op: "change",
-			club_id: clubId,
-			logo: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
 	}
 	</script>
 <?php	

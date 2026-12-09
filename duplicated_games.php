@@ -10,7 +10,7 @@ class Page extends GeneralPageBase
 	
 		check_permissions(PERMISSION_ADMIN);
 		$query = new DbQuery(
-			'SELECT g1.id, g2.id, g1.table_num, g1.game_num, g2.table_num, g2.game_num, g1.start_time, g1.end_time - g1.start_time, c.id, nc.name, c.flags, i.timezone, ne.name, nt.name FROM games g1' .
+			'SELECT g1.id, g2.id, g1.table_num, g1.game_num, g2.table_num, g2.game_num, g1.start_time, g1.end_time - g1.start_time, c.id, nc.name, c.flags, c.icon, i.timezone, ne.name, nt.name FROM games g1' .
 			' JOIN games g2 ON g1.start_time = g2.start_time AND g1.end_time = g2.end_time AND g1.club_id = g2.club_id' .
 			' JOIN events e ON g1.event_id = e.id' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
@@ -44,11 +44,11 @@ class Page extends GeneralPageBase
 		echo '<tr class="th darker"><td width="48">'.get_label('Club').'</td><td>' . get_label('Tournament') . ' / ' . get_label('Event') . '</td><td colspan="2"></td><td>' . get_label('Start') . '</td><td width="120">' . get_label('Duration') . '</td></tr>';
 		while ($row = $query->next())
 		{
-			list ($game1_id, $game2_id, $t1, $g1, $t2, $g2, $start, $duration, $club_id, $club_name, $club_flags, $timezone, $event_name, $tournament_name) = $row;
+			list ($game1_id, $game2_id, $t1, $g1, $t2, $g2, $start, $duration, $club_id, $club_name, $club_flags, $club_icon, $timezone, $event_name, $tournament_name) = $row;
 
 			echo '<tr>';
 			echo '<td>';
-			$this->club_pic->set($club_id, $club_name, $club_flags);
+			$this->club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			$this->club_pic->show(ICONS_DIR, true, 48);
 			echo '</td>';
 			echo '<td>';

@@ -194,9 +194,9 @@ for ($col = 0; $col < $columns && $shown < count($players); ++$col)
 	{
 		$player = $players[$shown++];
 		$pic->
-			set($player->id, $player->name, $player->tournament_reg_flags, 't' . $c->tournament_id)->
-			set($player->id, $player->name, $player->club_reg_flags, 'c' . $c->club_id)->
-			set($player->id, $player->name, $player->flags);
+			set($player->id, $player->name, 0, $player->tournament_reg_icon, 't' . $c->tournament_id)->
+			set($player->id, $player->name, 0, $player->club_reg_icon, 'c' . $c->club_id)->
+			set($player->id, $player->name, 0, $player->icon);
 
 		$games = (int)$player->games_count;
 		echo '<div class="str">';

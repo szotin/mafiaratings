@@ -24,17 +24,17 @@ class Page extends TournamentPageBase
 			$this->user_pic));
 		$tournament_id = $this->id;
 		$club_id = $this->club_id;
-		$player = array(', tu.flags, cu.flags', new SQL(
+		$player = array(', tu.icon, cu.icon', new SQL(
 				' LEFT OUTER JOIN tournament_regs tu ON tu.tournament_id = ? AND tu.user_id = u.id' .
 				' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = u.id', $this->id, $this->club_id),
 			function($row, $extra) use ($tournament_reg_pic, $tournament_id, $club_id)
 		{
-			list($id, $name, $flags) = $row;
-			list($tournament_reg_flags, $club_reg_flags) = $extra;
+			list($id, $name, $icon) = $row;
+			list($tournament_reg_icon, $club_reg_icon) = $extra;
 			$tournament_reg_pic->
-				set($id, $name, $tournament_reg_flags, 't' . $tournament_id)->
-				set($id, $name, $club_reg_flags, 'c' . $club_id)->
-				set($id, $name, $flags);
+				set($id, $name, 0, $tournament_reg_icon, 't' . $tournament_id)->
+				set($id, $name, 0, $club_reg_icon, 'c' . $club_id)->
+				set($id, $name, 0, $icon);
 			return card_avatar_of($tournament_reg_pic, $id, $name, '');
 		});
 		$this->show_referees($condition, NULL, array('rating', 'canceled'), false, $player);

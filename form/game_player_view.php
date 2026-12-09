@@ -137,8 +137,8 @@ try
 	$player_flags = 0; 
 	if (isset($player->id) && $player->id > 0)
 	{
-		list($player_id, $pname, $player_flags, $event_player_nickname, $event_player_flags, $tournament_player_flags, $club_player_flags) = Db::record(get_label('user'), 
-			'SELECT u.id, nu.name, u.flags, eu.nickname, eu.flags, tu.flags, cu.flags' . 
+		list($player_id, $pname, $player_icon, $event_player_nickname, $event_player_icon, $tournament_player_icon, $club_player_icon) = Db::record(get_label('user'), 
+			'SELECT u.id, nu.name, u.icon, eu.nickname, eu.icon, tu.icon, cu.icon' . 
 				' FROM users u' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN events e ON e.id = ?' . 
@@ -187,10 +187,10 @@ try
 			new Picture(USER_CLUB_PICTURE,
 			new Picture(USER_PICTURE))));
 		$user_pic->
-			set($player_id, $event_player_nickname, $event_player_flags, 'e' . $game->data->eventId)->
-			set($player_id, $full_player_name, $tournament_player_flags, 't' . (isset($game->data->tournamentId) ? $game->data->tournamentId : ''))->
-			set($player_id, $full_player_name, $club_player_flags, 'c' . $game->data->clubId)->
-			set($player_id, $full_player_name, $player_flags);
+			set($player_id, $event_player_nickname, 0, $event_player_icon, 'e' . $game->data->eventId)->
+			set($player_id, $full_player_name, 0, $tournament_player_icon, 't' . (isset($game->data->tournamentId) ? $game->data->tournamentId : ''))->
+			set($player_id, $full_player_name, 0, $club_player_icon, 'c' . $game->data->clubId)->
+			set($player_id, $full_player_name, 0, $player_icon);
 		echo '<a href="user_info.php?bck=1&id=' . $player_id . '">';
 		$user_pic->show(TNAILS_DIR, false);
 		echo '</a>';

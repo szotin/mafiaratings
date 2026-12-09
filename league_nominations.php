@@ -103,8 +103,8 @@ class Page extends LeaguePageBase
 		$user_pic = $this->user_pic;
 		$player = array('', new SQL(), function($row, $extra) use ($user_pic)
 		{
-			list($id, $name, $flags) = $row;
-			$user_pic->set($id, $name, $flags);
+			list($id, $name, $icon) = $row;
+			$user_pic->set($id, $name, 0, $icon);
 			return '<a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($user_pic, $id, $name, '') . '<span class="who-txt"><span class="who-name">' . $name . '</span></span></a>';
 		});
 		

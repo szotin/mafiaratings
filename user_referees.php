@@ -100,7 +100,7 @@ class Page extends UserPageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 		
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, count(g.id) as gcount, SUM(p.rating_earned) as rating, SUM(p.won) as gwon FROM players p' .
+			'SELECT u.id, nu.name, u.icon, count(g.id) as gcount, SUM(p.rating_earned) as rating, SUM(p.won) as gwon FROM players p' .
 			' JOIN games g ON p.game_id = g.id' .
 			' JOIN users u ON g.moderator_id = u.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -132,10 +132,10 @@ class Page extends UserPageBase
 		while ($row = $query->next())
 		{
 			++$number;
-			list ($id, $name, $flags, $games_played, $rating, $games_won) = $row;
+			list ($id, $name, $icon, $games_played, $rating, $games_won) = $row;
 
 			echo '<tr><td class="rk"><span class="medal' . ($sort == 0 && $number <= 3 ? ' m' . $number : '') . '">' . ($number) . '</span></td>';
-			echo '<td><a class="who" href="user_games.php?id=' . $id . '&moder=1&bck=1">' . card_avatar($this->user_pic, $id, $name, $flags, '') .
+			echo '<td><a class="who" href="user_games.php?id=' . $id . '&moder=1&bck=1">' . card_avatar($this->user_pic, $id, $name, $icon, '') .
 				'<span class="who-txt"><span class="who-name">' . cut_long_name($name, 88) . '</span></span></a></td>';
 			echo '<td class="num strong">' . number_format($rating, 2) . '</td>';
 			echo '<td class="num p3">' . $games_played . '</td>';

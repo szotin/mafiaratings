@@ -30,7 +30,7 @@ class Page extends PageBase
 		// echo '<td>' . get_label('Reason') . '</td>';
 		
 		$query = new DbQuery(
-			'SELECT o.id, o.timestamp, o.objection_id, u.id, nu.name, u.flags, o.message'.
+			'SELECT o.id, o.timestamp, o.objection_id, u.id, nu.name, u.icon, o.message'.
 			' FROM objections o'.
 			' JOIN users u ON u.id = o.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -38,7 +38,7 @@ class Page extends PageBase
 			' ORDER BY o.timestamp', $game_id);
 		while ($row = $query->next())
 		{
-			list ($objection_id, $timestamp, $parent_id, $user_id, $user_name, $user_flags, $message) = $row;
+			list ($objection_id, $timestamp, $parent_id, $user_id, $user_name, $user_icon, $message) = $row;
 			echo '<tr';
 			if (is_null($parent_id))
 			{
@@ -67,7 +67,7 @@ class Page extends PageBase
 			}
 			
 			echo '<td width="80" align="center" valign="top">';
-			$this->user_pic->set($user_id, $user_name, $user_flags);
+			$this->user_pic->set($user_id, $user_name, 0, $user_icon);
 			$this->user_pic->show(ICONS_DIR, true, 48);
 			echo '<br>' . $user_name . '</td>';
 			

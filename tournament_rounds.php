@@ -73,7 +73,7 @@ class Page extends TournamentPageBase
 
 		$user_id = is_null($_profile) ? NULL : $_profile->user_id;
 		$query = new DbQuery(
-			'SELECT eu.flags, e.id, ne.name, e.flags, e.start_time, e.duration, e.scoring_options, e.scoring_id, ns.name, e.scoring_version, ct.timezone, a.id, na.name, a.flags, a.address,' .
+			'SELECT eu.flags, e.id, ne.name, e.flags, e.icon, e.start_time, e.duration, e.scoring_options, e.scoring_id, ns.name, e.scoring_version, ct.timezone, a.id, na.name, a.flags, a.address,' .
 				' (SELECT count(*) FROM games WHERE event_id = e.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 				' (SELECT count(distinct p.user_id) FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = e.id) as users,' .
 				' (SELECT count(*) FROM videos WHERE event_id = e.id) as videos' .
@@ -112,12 +112,12 @@ class Page extends TournamentPageBase
 		// The cover of a round is its own picture; without one, its initials with the tournament's
 		// logo in the corner, the way a tournament without a picture shows its club.
 		$tournament_pic = new Picture(TOURNAMENT_PICTURE);
-		$tournament_pic->set($this->id, $this->name, $this->flags);
+		$tournament_pic->set($this->id, $this->name, $this->flags, $this->icon);
 		$event_pic = new Picture(EVENT_PICTURE);
 		$now = time();
 		foreach ($rounds as $row)
 		{
-			list($user_event_flags, $event_id, $event_name, $event_flags, $event_time, $event_duration, $scoring_options, $scoring_id, $scoring_name, $scoring_version, $timezone, $address_id, $address_name, $address_flags, $address, $games_count, $users_count, $videos_count) = $row;
+			list($user_event_flags, $event_id, $event_name, $event_flags, $event_icon, $event_time, $event_duration, $scoring_options, $scoring_id, $scoring_name, $scoring_version, $timezone, $address_id, $address_name, $address_flags, $address, $games_count, $users_count, $videos_count) = $row;
 			$scoring_options = json_decode($scoring_options);
 			$scoring_weight = isset($scoring_options->weight) ? $scoring_options->weight : 1;
 			$scoring_flags = isset($scoring_options->flags) ? $scoring_options->flags : 0;
@@ -129,7 +129,7 @@ class Page extends TournamentPageBase
 
 			$canceled = ($event_flags & EVENT_FLAG_CANCELED) != 0;
 			$playing = !$canceled && $now >= $event_time && $now < $event_time + $event_duration;
-			$event_pic->set($event_id, $event_name, $event_flags);
+			$event_pic->set($event_id, $event_name, $event_flags, $event_icon);
 			echo '<article class="pcard' . ($canceled ? ' is-off' : '') . '"><div class="pc-cover">' . card_cover($event_pic, $tournament_pic, $event_name);
 			echo '<span class="pc-date">' . card_short_period($event_time, $event_duration, $timezone) . '</span>';
 

@@ -25,10 +25,13 @@ function card_initials($name, $upper = true)
 }
 
 // The round picture of a player, or their initials on a colour of their own. $pic is a
-// Picture(USER_PICTURE) to reuse. $size: 'sm' for the small one of a list, '' for the one of a table.
-function card_avatar($pic, $id, $name, $flags, $size = 'sm')
+// Picture(USER_PICTURE) to reuse; $icon is the player's icon column - the slot of the picture they
+// wear, NULL for a player with none. The flags of a player say nothing about their picture, so
+// they are not asked for.
+// $size: 'sm' for the small one of a list, '' for the one of a table.
+function card_avatar($pic, $id, $name, $icon, $size = 'sm')
 {
-	$pic->set($id, $name, $flags);
+	$pic->set($id, $name, 0, $icon);
 	return card_avatar_of($pic, $id, $name, $size);
 }
 
@@ -37,24 +40,30 @@ function card_avatar($pic, $id, $name, $flags, $size = 'sm')
 function card_avatar_of($pic, $id, $name, $size = 'sm')
 {
 	$cls = 'av' . ($size == '' ? '' : ' ' . $size);
+	// The code is what the dialog that changes the picture finds it by - see Picture::code(). It is
+	// on the initials too: there is no image to repoint when the player has no picture at all, so
+	// the dialog puts one inside them.
+	$code = $pic->code();
 	if ($pic->has_image())
 	{
-		return '<span class="' . $cls . '"><img src="' . $pic->url(ICONS_DIR) . '" alt="" loading="lazy" decoding="async"></span>';
+		return '<span class="' . $cls . '"><img code="' . $code . '" src="' . $pic->url(ICONS_DIR) . '" alt="" loading="lazy" decoding="async"></span>';
 	}
-	return '<span class="' . $cls . ' t' . (($id % 6) + 1) . '" aria-hidden="true">' . card_initials($name, false) . '</span>';
+	return '<span class="' . $cls . ' t' . (($id % 6) + 1) . '" code="' . $code . '" aria-hidden="true">' . card_initials($name, false) . '</span>';
 }
 
-// A club in a row of a table: its small logo and its name.
-function card_club($pic, $id, $name, $flags)
+// A club in a row of a table: its small logo and its name. $icon is the club's icon column - the
+// slot of its logo, NULL for a club with none. The closed sign is not drawn in a row, so the flags
+// of the club are not asked for.
+function card_club($pic, $id, $name, $icon)
 {
 	if ($id == NULL)
 	{
 		return '';
 	}
-	$pic->set($id, $name, $flags);
+	$pic->set($id, $name, 0, $icon);
 	$logo = $pic->has_image() ?
-		'<img src="' . $pic->url(ICONS_DIR) . '" alt="" loading="lazy" decoding="async">' :
-		'<span class="club-ini" aria-hidden="true">' . card_initials($name) . '</span>';
+		'<img code="' . $pic->code() . '" src="' . $pic->url(ICONS_DIR) . '" alt="" loading="lazy" decoding="async">' :
+		'<span class="club-ini" code="' . $pic->code() . '" aria-hidden="true">' . card_initials($name) . '</span>';
 	return '<a class="club" href="club_main.php?bck=1&id=' . $id . '" title="' . strip_tags($name) . '">' . $logo . '<span>' . $name . '</span></a>';
 }
 
@@ -123,17 +132,87 @@ function card_short_period($start, $duration, $timezone)
 	return $sm . ' ' . $sd . ' – ' . $em . ' ' . $ed . $year;
 }
 
+// The picture of an entity on the band of its page. An entity with nothing to show - no picture of
+// its own and none to fall back to - wears the initials of its name on a colour of its own, as it
+// does in a list. The drawing that stands for its kind is not used there: it is a small thing in a
+// large frame and reads as a mistake rather than as an empty place. The code is what the dialog
+// that changes the picture finds it by - see Picture::code().
+function card_art($pic, $name)
+{
+	return card_picture($pic, $name, TNAILS_DIR);
+}
+
+// The picture of an entity and the initials it wears when it has none, both in the markup with one
+// of them turned off, so that the dialog that changes the picture can turn the place over without
+// knowing how to build either of them - see showIcon() in form/icon.php. The picture is still drawn
+// by Picture::show(), because the closed and canceled signs are drawn with it and they stay on
+// whichever half is up. Which size of the picture the place shows is written on the markup: the
+// dialog answers with a url for each size and has to pick the one this place has room for.
+function card_picture($pic, $name, $dir, $own_only = false)
+{
+	$own = $pic->has_image($own_only);
+	// Whether the place follows the whole chain or the picture of the object alone is written on the
+	// markup too: the dialog answers both, and the button that changes a picture must not show the
+	// one it cannot change - a tournament with no logo of its own was wearing the logo of its club
+	// there, while its band, which goes by its own picture, wore its initials.
+	$fallback = $own_only ? '' : ' data-fallback="1"';
+	$attributes = 'class="art-pic' . ($own ? '' : ' pic-off') . '"' . ($dir == TNAILS_DIR ? ' data-tnail="1"' : '') . $fallback;
+	ob_start();
+	$pic->show($dir, false, 0, 0, $attributes);
+	$img = ob_get_clean();
+	// Picture::show() wraps the picture in a span of its own, for the closed and canceled signs that
+	// go over it. When the picture is off and no sign is drawn, that span is empty, and an empty span
+	// is still an element: where the halves stand one under the other it takes a gap of its own. So
+	// it goes off together with the picture. A sign with no picture under it keeps the span up, and
+	// the sign is drawn over the initials instead.
+	$open = '<span style="position:relative;">';
+	if (!$own && substr_count($img, '<img') < 2 && strncmp($img, $open, strlen($open)) == 0)
+	{
+		$img = '<span class="pic-off" style="position:relative;">' . substr($img, strlen($open));
+	}
+	return $img . '<span class="art-ini t' . ((((int)$pic->object_id()) % 6) + 1) . ($own ? ' pic-off' : '') .
+		'" code="' . $pic->code() . '" title="' . $pic->title() . '"' . $fallback . ' aria-hidden="true">' . card_initials($name) . '</span>';
+}
+
+// The picture of a thing that is not made yet - the logo row of a creation form and the logo of the
+// summary beside it. There is nothing to show: no object, so no picture and no colour of its own,
+// and the name is still being typed. So the frame stands empty, in the grey of the colours a card
+// uses, and takes the initials of the name as it is written - see detailsLogo() in
+// include/details_tab.php; the picture waits beside them, turned off until one is chosen. The
+// drawing that stands for the kind is not used here either, for the reason card_art() gives.
+// $id is the name of the place: the two halves are $id-img and $id-ini.
+function card_new_picture($id)
+{
+	return '<img id="' . $id . '-img" class="pic-off" alt="">' .
+		'<span id="' . $id . '-ini" class="art-ini t5" aria-hidden="true"></span>';
+}
+
 // The picture of a tournament filling a card: its logo over a blurred copy of itself; or, when it
 // has none, its initials with the logo of the club in the corner. Both pictures are set already.
-function card_cover($tournament_pic, $club_pic, $name)
+// $pic is the picture of whatever the cover is of - a tournament, an event, a club, an album -
+// and $club_pic the logo that goes in the corner of the initials, or NULL for no logo there.
+//
+// $own_only: whether the cover is drawn from the picture of the object alone. A tournament wears
+// its own picture or its initials and nothing else, while the cover of a photo album falls back
+// down the chain like the rest of the site - to the picture of the game day, the tournament, the
+// club it is from. The markup says which, because the dialog that changes the picture has to
+// answer the same question when it turns the cover over.
+//
+// Both halves are always in the markup and one of them is turned off, so that the dialog that
+// changes the picture can turn the cover over without knowing how to build it: giving an object
+// its first picture or taking its last one away changes the shape of the cover, not just an url.
+// The blurred copy carries the code and the other two are found beside it - see showIcon() in
+// form/icon.php, and Picture::code() for what the code is.
+function card_cover($pic, $club_pic, $name, $own_only = true)
 {
-	if ($tournament_pic->has_image(true))
-	{
-		$url = $tournament_pic->url(TNAILS_DIR);
-		return '<span class="cv-blur" style="background-image: url(\'' . $url . '\');"></span><img class="cv-logo" src="' . $url . '" alt="" loading="lazy" decoding="async">';
-	}
-	$html = '<span class="pc-fallback"><span class="pc-mono">' . card_initials($name) . '</span>';
-	if ($club_pic->has_image())
+	$own = $own_only ? $pic->has_image(true) : $pic->has_image();
+	$off = $own ? '' : ' pic-off';
+	$url = $own ? $pic->url(TNAILS_DIR) : '';
+	$html = '<span class="cv-blur' . $off . '" code="' . $pic->code() . '"' . ($own_only ? '' : ' data-fallback="1"') .
+		($own ? ' style="background-image: url(\'' . $url . '\');"' : '') . '></span>';
+	$html .= '<img class="cv-logo' . $off . '"' . ($own ? ' src="' . $url . '"' : '') . ' alt="" loading="lazy" decoding="async">';
+	$html .= '<span class="pc-fallback' . ($own ? ' pic-off' : '') . '"><span class="pc-mono">' . card_initials($name) . '</span>';
+	if (!is_null($club_pic) && $club_pic->has_image())
 	{
 		$html .= '<img class="pc-club" src="' . $club_pic->url(ICONS_DIR) . '" alt="">';
 	}

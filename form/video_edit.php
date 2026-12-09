@@ -37,7 +37,7 @@ try
 	else
 	{
 		$club = new stdClass();
-		list($club->name, $club->langs, $club->club_flags, $club->timezone) = Db::record(get_label('club'), 'SELECT nc.name, c.langs, c.flags, ct.timezone FROM clubs c JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 JOIN cities ct ON ct.id = c.city_id WHERE c.id = ?', $club_id);
+		list($club->name, $club->langs, $club->club_flags, $club->club_icon, $club->timezone) = Db::record(get_label('club'), 'SELECT nc.name, c.langs, c.flags, c.icon, ct.timezone FROM clubs c JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 JOIN cities ct ON ct.id = c.city_id WHERE c.id = ?', $club_id);
 	}
 	
 	if ($game_id != NULL)
@@ -51,7 +51,7 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	echo '<tr><td colspan="2"><table class="transp" width="100%"><tr><td width="40">';
 	$club_pic = new Picture(CLUB_PICTURE);
-	$club_pic->set($club_id, $club->name, $club->club_flags);
+	$club_pic->set($club_id, $club->name, $club->club_flags, $club->club_icon);
 	$club_pic->show(ICONS_DIR, false, 40);
 	echo '</td><td align="center"><b>' . $club->name;
 	echo '</b></td></tr></table></td></tr>';

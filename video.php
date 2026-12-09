@@ -45,10 +45,10 @@ class Page extends PageBase
 		
 		$this->video_id = (int)$_REQUEST['id'];
 		list(
-			$this->video, $this->title, $this->post_time, $this->video_time, $this->club_id, $this->club_name, $this->club_flags, 
-			$this->event_id, $this->event_name, $this->event_flags, $this->tour_id, $this->tour_name, $this->tour_flags, $this->game_id, $this->lang, $this->user_id, $this->vtime) = 
+			$this->video, $this->title, $this->post_time, $this->video_time, $this->club_id, $this->club_name, $this->club_flags, $this->club_icon, 
+			$this->event_id, $this->event_name, $this->event_flags, $this->event_icon, $this->tour_id, $this->tour_name, $this->tour_flags, $this->tour_icon, $this->game_id, $this->lang, $this->user_id, $this->vtime) = 
 			Db::record(get_label('video'), 
-				'SELECT v.video, v.name, v.post_time, v.video_time, c.id, nc.name, c.flags, e.id, ne.name, e.flags, t.id, nt.name, t.flags, g.id, v.lang, v.user_id, v.vtime FROM videos v ' .
+				'SELECT v.video, v.name, v.post_time, v.video_time, c.id, nc.name, c.flags, c.icon, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, g.id, v.lang, v.user_id, v.vtime FROM videos v ' .
 				' JOIN clubs c ON c.id = v.club_id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' LEFT OUTER JOIN events e ON e.id = v.event_id' .
@@ -169,17 +169,17 @@ class Page extends PageBase
 		
 		echo '<table class="bordered light" width="100%"><tr><td>';
 		echo '<table class="transp" width="100%"><tr height="80"><td align="center">';
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		if ($this->tour_id != NULL)
 		{
 			$tour_pic = new Picture(TOURNAMENT_PICTURE, $this->club_pic);
-			$tour_pic->set($this->tour_id, $this->tour_name, $this->tour_flags);
+			$tour_pic->set($this->tour_id, $this->tour_name, $this->tour_flags, $this->tour_icon);
 			$tour_pic->show(ICONS_DIR, true, 64);
 		}
 		else if ($this->event_id != NULL)
 		{
 			$event_pic = new Picture(EVENT_PICTURE);
-			$event_pic->set($this->event_id, $this->event_name, $this->event_flags);
+			$event_pic->set($this->event_id, $this->event_name, $this->event_flags, $this->event_icon);
 			$event_pic->show(ICONS_DIR, true, 64);
 		}
 		else

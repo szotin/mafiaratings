@@ -44,7 +44,8 @@ CREATE TABLE `addresses` (
   `flags` int(11) NOT NULL,
   `city_id` int(11) NOT NULL,
   `lat` double NOT NULL DEFAULT '0',
-  `lon` double NOT NULL DEFAULT '0'
+  `lon` double NOT NULL DEFAULT '0',
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `bug_reports`;
@@ -97,7 +98,8 @@ CREATE TABLE `clubs` (
   `fee` int(11) DEFAULT NULL,
   `currency_id` int(11) DEFAULT NULL,
   `gaining_id` int(11) NOT NULL,
-  `system_league_id` int(11) DEFAULT NULL
+  `system_league_id` int(11) DEFAULT NULL,
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `club_info`;
@@ -121,7 +123,8 @@ DROP TABLE IF EXISTS `club_regs`;
 CREATE TABLE `club_regs` (
   `user_id` int(11) NOT NULL,
   `club_id` int(11) NOT NULL,
-  `flags` int(11) NOT NULL
+  `flags` int(11) NOT NULL,
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `rules`;
@@ -207,7 +210,8 @@ CREATE TABLE `events` (
   `misc` text,
   `players` int(11) DEFAULT NULL,
   `tables` int(11) DEFAULT NULL,
-  `games` int(11) DEFAULT NULL
+  `games` int(11) DEFAULT NULL,
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `event_broadcasts`;
@@ -287,7 +291,8 @@ CREATE TABLE `event_regs` (
   `people_with_me` tinyint(2) DEFAULT NULL,
   `late` int(11) DEFAULT NULL,
   `nickname` varchar(128) DEFAULT NULL,
-  `flags` int(11) NOT NULL DEFAULT '1'
+  `flags` int(11) NOT NULL DEFAULT '1',
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `event_scores_cache`;
@@ -389,7 +394,8 @@ CREATE TABLE `leagues` (
   `flags` int(11) NOT NULL,
   `rules` text NOT NULL,
   `normalizer_id` int(11) DEFAULT NULL,
-  `gaining_id` int(11) NOT NULL
+  `gaining_id` int(11) NOT NULL,
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `league_clubs`;
@@ -584,7 +590,8 @@ CREATE TABLE `photo_albums` (
   `flags` int(11) NOT NULL,
   `viewers` tinyint(2) NOT NULL,
   `adders` tinyint(2) NOT NULL,
-  `tournament_id` int(11) DEFAULT NULL
+  `tournament_id` int(11) DEFAULT NULL,
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `photo_comments`;
@@ -730,7 +737,8 @@ CREATE TABLE `series` (
   `rating_sum` double NOT NULL DEFAULT '0',
   `rating_sum_20` double NOT NULL DEFAULT '0',
   `traveling_distance` double NOT NULL DEFAULT '0',
-  `guest_coeff` double NOT NULL DEFAULT '0'
+  `guest_coeff` double NOT NULL DEFAULT '0',
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `series_clubs`;
@@ -853,7 +861,8 @@ CREATE TABLE `tournaments` (
   `preparation_stage` int(11) NOT NULL DEFAULT '0',
   `team_size` int(11) NOT NULL DEFAULT '1',
   `hide_table_tour` int(11) NOT NULL DEFAULT '0',
-  `hide_bonus_tour` int(11) NOT NULL DEFAULT '0'
+  `hide_bonus_tour` int(11) NOT NULL DEFAULT '0',
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `tournament_approves`;
@@ -911,7 +920,8 @@ CREATE TABLE `tournament_regs` (
   `team_id` int(11) DEFAULT NULL,
   `city_id` int(11) NOT NULL,
   `rating` double NOT NULL,
-  `reg_order` int(11) NOT NULL DEFAULT '0'
+  `reg_order` int(11) NOT NULL DEFAULT '0',
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `tournament_scores_cache`;
@@ -1004,7 +1014,8 @@ CREATE TABLE `users` (
   `imafia_name` varchar(128) NOT NULL DEFAULT '',
   `emo_id` int(11) DEFAULT NULL,
   `emo_name` varchar(128) NOT NULL DEFAULT '',
-  `rating_since` int(11) DEFAULT NULL
+  `rating_since` int(11) DEFAULT NULL,
+  `icon` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `user_photos`;

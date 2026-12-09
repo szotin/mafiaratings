@@ -205,7 +205,7 @@ class Page extends GeneralPageBase
 		// held somewhere other than where the tournament is registered - the tournament's date
 		// would be the same for every row and wrong for most of them.
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, c.id, nc.name, c.flags, e.id, e.round, e.start_time, ct.timezone'.
+			'SELECT t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon, e.id, e.round, e.start_time, ct.timezone'.
 			' FROM events e'.
 			' JOIN tournaments t ON t.id = e.tournament_id'.
 			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0'.
@@ -242,20 +242,20 @@ class Page extends GeneralPageBase
 		echo '</tr>';
 		foreach ($rows as $row)
 		{
-			list($tournament_id, $tournament_name, $tournament_flags,
-				$club_id, $club_name, $club_flags,
+			list($tournament_id, $tournament_name, $tournament_flags, $tournament_icon,
+				$club_id, $club_name, $club_flags, $club_icon,
 				$event_id, $round, $start_time, $timezone) = $row;
 			$url = 'tournament_seating.php?bck=1&id=' . $tournament_id . '&round_id=' . $event_id;
 			echo '<tr>';
 			echo '<td>' . format_date((int)$start_time, $timezone) . '</td>';
 			echo '<td width="50" align="center" valign="center">';
-			$tournament_pic->set($tournament_id, $tournament_name, $tournament_flags);
+			$tournament_pic->set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon);
 			echo '<a href="' . $url . '">';
 			$tournament_pic->show(ICONS_DIR, false, 40);
 			echo '</a></td>';
 			echo '<td><a href="' . $url . '">' . htmlspecialchars($tournament_name) . '</a></td>';
 			echo '<td align="center" valign="center">';
-			$club_pic->set($club_id, $club_name, $club_flags);
+			$club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			echo '<a href="club_main.php?bck=1&id=' . $club_id . '">';
 			$club_pic->show(ICONS_DIR, false, 40);
 			echo '</a></td>';

@@ -147,7 +147,7 @@ class Page extends TournamentPageBase
 				echo '<td class="tb-btns"><button class="big_icon" onclick="mapPlayer('.$player->imafia_id.')"><img src="images/right.png" width="32"></button></td>';
 				if (isset($player->id))
 				{
-					echo '<td><a class="who" href="user_info.php?id='.$player->id.'&bck=1">' . card_avatar($user_pic, $player->id, $player->name, $player->flags, '') .
+					echo '<td><a class="who" href="user_info.php?id='.$player->id.'&bck=1">' . card_avatar($user_pic, $player->id, $player->name, $player->icon, '') .
 						'<span class="who-txt"><span class="who-name">' . $player->name . '</span></span></a></td>';
 				}
 				else

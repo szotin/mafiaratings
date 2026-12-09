@@ -17,13 +17,17 @@ class PhotoAlbum
 	public $event_id;
 	public $event_name;
 	public $event_flags;
+	public $event_icon;
 	public $tour_id;
 	public $tour_name;
 	public $tour_flags;
+	public $tour_icon;
 	public $club_id;
 	public $club_name;
 	public $club_flags;
+	public $club_icon;
 	public $flags;
+	public $icon;
 	public $user_id;
 	public $user_name;
 	public $viewers;
@@ -48,7 +52,7 @@ class PhotoAlbum
 		if ($id > 0)
 		{
 			$query = new DbQuery(
-				'SELECT a.name, a.viewers, a.adders, a.flags, e.id, ne.name, e.flags, t.id, nt.name, t.flags, c.id, nc.name, c.flags, u.id, nu.name FROM photo_albums a' .
+				'SELECT a.name, a.viewers, a.adders, a.flags, a.icon, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon, u.id, nu.name FROM photo_albums a' .
 				' LEFT OUTER JOIN events e ON a.event_id = e.id' .
 				' LEFT OUTER JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 				' LEFT OUTER JOIN tournaments t ON e.tournament_id = t.id' .
@@ -63,10 +67,10 @@ class PhotoAlbum
 			{
 				$this->id = $id;
 				list(
-					$this->name, $this->viewers, $this->adders, $this->flags,
-					$this->event_id, $this->event_name, $this->event_flags,
-					$this->tour_id, $this->tour_name, $this->tour_flags,
-					$this->club_id, $this->club_name, $this->club_flags,
+					$this->name, $this->viewers, $this->adders, $this->flags, $this->icon,
+					$this->event_id, $this->event_name, $this->event_flags, $this->event_icon,
+					$this->tour_id, $this->tour_name, $this->tour_flags, $this->tour_icon,
+					$this->club_id, $this->club_name, $this->club_flags, $this->club_icon,
 					$this->user_id, $this->user_name) = $row;
 			}
 		}
@@ -340,7 +344,7 @@ class PhotoAlbum
 		show_pages_navigation($page_size, $count);
 		
 		$album_pic = new Picture(ALBUM_PICTURE, new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE))));
-		$query = new DbQuery('SELECT a.id, a.name, a.flags, a.viewers, u.id, nu.name, e.id, ne.name, e.flags, t.id, nt.name, t.flags, c.id, nc.name, c.flags,' .
+		$query = new DbQuery('SELECT a.id, a.name, a.flags, a.icon, a.viewers, u.id, nu.name, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon,' .
 			' (SELECT count(*) FROM photos p WHERE p.album_id = a.id) FROM photo_albums a' .
 			' JOIN users u ON u.id = a.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -359,22 +363,17 @@ class PhotoAlbum
 		$html = '';
 		while ($row = $query->next())
 		{
-			list($album_id, $album_name, $album_flags, $album_viewers, $owner_id, $owner_name, $e_id, $e_name, $e_flags, $t_id, $t_name, $t_flags, $c_id, $c_name, $c_flags, $photos_count) = $row;
+			list($album_id, $album_name, $album_flags, $album_icon, $album_viewers, $owner_id, $owner_name, $e_id, $e_name, $e_flags, $e_icon, $t_id, $t_name, $t_flags, $t_icon, $c_id, $c_name, $c_flags, $c_icon, $photos_count) = $row;
 			$url = 'album_photos.php?bck=1&id=' . $album_id;
 			$album_pic->
-				set($album_id, $album_name, $album_flags)->
-				set($e_id, $e_name, $e_flags)->
-				set($t_id, $t_name, $t_flags)->
-				set($c_id, $c_name, $c_flags);
-			if ($album_pic->has_image())
-			{
-				$pic_url = $album_pic->url(TNAILS_DIR);
-				$cover = '<span class="cv-blur" style="background-image: url(\'' . $pic_url . '\');"></span><img class="cv-logo" src="' . $pic_url . '" alt="" loading="lazy" decoding="async">';
-			}
-			else
-			{
-				$cover = '<span class="pc-fallback"><span class="pc-mono">' . card_initials($album_name) . '</span></span>';
-			}
+				set($album_id, $album_name, $album_flags, $album_icon)->
+				set($e_id, $e_name, $e_flags, $e_icon)->
+				set($t_id, $t_name, $t_flags, $t_icon)->
+				set($c_id, $c_name, $c_flags, $c_icon);
+			// The cover of an album falls back to the picture of the game day, the tournament or the
+			// club it is from, so it is not drawn from the picture of the album alone. Nothing goes
+			// in the corner of the initials here - what would have gone there is in the chain.
+			$cover = card_cover($album_pic, NULL, $album_name, false);
 			
 			$html .= '<article class="pcard"><div class="pc-cover">' . $cover;
 			if (PhotoAlbum::can_delete($album_id, $album_viewers, $owner_id, $c_id))
@@ -548,10 +547,10 @@ class AlbumPageBase extends PageBase
 		echo '<td valign="top" width="1">';
 		$album_pic = new Picture(ALBUM_PICTURE, new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE))));
 		$album_pic->
-			set($this->album->id, $this->album->name, $this->album->flags)->
-			set($this->album->event_id, $this->album->event_name, $this->album->event_flags)->
-			set($this->album->tour_id, $this->album->tour_name, $this->album->tour_flags)->
-			set($this->album->club_id, $this->album->club_name, $this->album->club_flags);
+			set($this->album->id, $this->album->name, $this->album->flags, $this->album->icon)->
+			set($this->album->event_id, $this->album->event_name, $this->album->event_flags, $this->album->event_icon)->
+			set($this->album->tour_id, $this->album->tour_name, $this->album->tour_flags, $this->album->tour_icon)->
+			set($this->album->club_id, $this->album->club_name, $this->album->club_flags, $this->album->club_icon);
 		$album_pic->show(ICONS_DIR, false);
 		echo '</td>';
 		

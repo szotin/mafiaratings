@@ -108,7 +108,7 @@ class Page extends SeriesPageBase
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, p.place, p.score, c.id, nc.name, c.flags' .
+			'SELECT u.id, nu.name, u.icon, p.place, p.score, c.id, nc.name, c.flags, c.icon' .
 			' FROM series_places p' .
 			' JOIN users u ON u.id = p.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
@@ -122,7 +122,7 @@ class Page extends SeriesPageBase
 		$club_pic = new Picture(CLUB_PICTURE);
 		while ($row = $query->next())
 		{
-			list ($player_id, $player_name, $player_flags, $place, $points, $club_id, $club_name, $club_flags) = $row;
+			list ($player_id, $player_name, $player_icon, $place, $points, $club_id, $club_name, $club_flags, $club_icon) = $row;
 			$player_id = (int)$player_id;
 
 			$played = 0;
@@ -142,7 +142,7 @@ class Page extends SeriesPageBase
 				}
 			}
 
-			echo $this->player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_flags, $club_id, $club_name, $club_flags);
+			echo $this->player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_icon, $club_id, $club_name, $club_icon);
 			echo '<td class="num strong">' . format_gain($points) . '</td>';
 			echo '<td class="num p3">' . $played . '</td>';
 			echo '<td class="num p3">' . ($best > 0 ? $best : '') . '</td>';
@@ -173,13 +173,13 @@ class Page extends SeriesPageBase
 	}
 
 	// The start of a row: the place (the first three in red), the player, the club.
-	private function player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_flags, $club_id, $club_name, $club_flags)
+	private function player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_icon, $club_id, $club_name, $club_icon)
 	{
 		$html = '<tr' . ($player_id == $this->user_id ? ' class="me"' : '') . '>';
 		$html .= '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : ($place == 10 ? ' t10' : '')) . '">' . ($place) . '</span></td>';
-		$html .= '<td><a class="who" href="series_player.php?id=' . $this->id . '&user_id=' . $player_id . '&bck=1">' . card_avatar($player_pic, $player_id, $player_name, $player_flags, '') .
+		$html .= '<td><a class="who" href="series_player.php?id=' . $this->id . '&user_id=' . $player_id . '&bck=1">' . card_avatar($player_pic, $player_id, $player_name, $player_icon, '') .
 			'<span class="who-txt"><span class="who-name">' . $player_name . '</span></span></a></td>';
-		$html .= '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_flags) . '</td>';
+		$html .= '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 		return $html;
 	}
 
@@ -240,7 +240,7 @@ class Page extends SeriesPageBase
 
 		$parent_series = array();
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, ' . series_owner_fields() . ', ss.stars, g.gaining, s.start_time, s.max_stars'.
+			'SELECT s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() . ', ss.stars, g.gaining, s.start_time, s.max_stars'.
 			' FROM series_series ss'.
 			' JOIN series s ON s.id = ss.parent_id'.
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0'.
@@ -250,8 +250,8 @@ class Page extends SeriesPageBase
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list($s->id, $s->name, $s->flags, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $s->stars, $gaining, $start_time, $max_stars) = $row;
-			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			list($s->id, $s->name, $s->flags, $s->icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon, $s->stars, $gaining, $start_time, $max_stars) = $row;
+			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$s->gaining = set_gaining_series_type(json_decode($gaining), series_type($start_time, $max_stars));
 			$parent_series[] = $s;
 		}
@@ -295,13 +295,13 @@ class Page extends SeriesPageBase
 		foreach ($parent_series as $s)
 		{
 			echo '<th class="num p4 th-pic" scope="col" title="' . strip_tags($s->name) . '">';
-			$parent_series_pic->set($s->id, $s->name, $s->flags, $s->owner)->show(ICONS_DIR, true, 24);
+			$parent_series_pic->set($s->id, $s->name, $s->flags, $s->icon, $s->owner)->show(ICONS_DIR, true, 24);
 			echo '</th>';
 		}
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, p.place, p.score, p.tournaments, p.games, p.wins, p.total_cut_off, p.cut_off, p.stage, c.id, nc.name, c.flags'.
+			'SELECT u.id, nu.name, u.icon, p.place, p.score, p.tournaments, p.games, p.wins, p.total_cut_off, p.cut_off, p.stage, c.id, nc.name, c.flags, c.icon'.
 			' FROM series_places p'.
 			' JOIN users u ON u.id = p.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -315,8 +315,8 @@ class Page extends SeriesPageBase
 		$club_pic = new Picture(CLUB_PICTURE);
 		while ($row = $query->next())
 		{
-			list ($player_id, $player_name, $player_flags, $place, $points, $tournaments, $games, $wins, $total_cut_off, $cut_off, $stage, $club_id, $club_name, $club_flags) = $row;
-			echo $this->player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_flags, $club_id, $club_name, $club_flags);
+			list ($player_id, $player_name, $player_icon, $place, $points, $tournaments, $games, $wins, $total_cut_off, $cut_off, $stage, $club_id, $club_name, $club_flags, $club_icon) = $row;
+			echo $this->player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_icon, $club_id, $club_name, $club_icon);
 
 			if ($this->stages > 1)
 			{

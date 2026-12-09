@@ -113,7 +113,7 @@ class Page extends UserPageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 		
 		$query = new DbQuery(
-			'SELECT e.id, ne.name, e.flags, e.start_time, e.duration, ct.timezone, t.id, nt.name, t.flags, c.id, nc.name, c.flags, nct.name, ep.place, SUM(p.rating_earned), COUNT(g.id), SUM(p.won),' .
+			'SELECT e.id, ne.name, e.flags, e.icon, e.start_time, e.duration, ct.timezone, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon, nct.name, ep.place, SUM(p.rating_earned), COUNT(g.id), SUM(p.won),' .
 			' (SELECT count(*) FROM games WHERE event_id = e.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 			' (SELECT count(distinct _p.user_id) FROM players _p JOIN games _g ON _g.id = _p.game_id WHERE _g.event_id = e.id) as users,' .
 			' (SELECT count(*) FROM videos WHERE event_id = e.id) as videos',
@@ -124,7 +124,7 @@ class Page extends UserPageBase
 		while ($row = $query->next())
 		{
 			$event = new stdClass();
-			list ($event->id, $event->name, $event->flags, $event->time, $event->duration, $event->timezone, $event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->club_id, $event->club_name, $event->club_flags, $event->city, $event->place, $event->rating, $event->games_played, $event->games_won, $event->games_count, $event->users_count, $event->videos_count) = $row;
+			list ($event->id, $event->name, $event->flags, $event->icon, $event->time, $event->duration, $event->timezone, $event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->tournament_icon, $event->club_id, $event->club_name, $event->club_flags, $event->club_icon, $event->city, $event->place, $event->rating, $event->games_played, $event->games_won, $event->games_count, $event->users_count, $event->videos_count) = $row;
 			$event->extra = $this->result_html($event);
 			$events[] = $event;
 		}

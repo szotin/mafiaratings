@@ -19,8 +19,8 @@ class Page extends ClubPageBase
 		$pairs_map = array();
 
 		$query = new DbQuery(
-			'SELECT u1.id, nu1.name, u1.flags, cu1.flags,' .
-			' u2.id, nu2.name, u2.flags, cu2.flags, p.policy' .
+			'SELECT u1.id, nu1.name, u1.icon, cu1.icon,' .
+			' u2.id, nu2.name, u2.icon, cu2.icon, p.policy' .
 			' FROM pairs p' .
 			' JOIN users u1 ON u1.id = p.user1_id' .
 			' JOIN users u2 ON u2.id = p.user2_id' .
@@ -31,25 +31,25 @@ class Page extends ClubPageBase
 			$this->id, $this->id);
 		while ($row = $query->next())
 		{
-			list ($user1_id, $user1_name, $user1_flags, $user1_club_flags,
-			      $user2_id, $user2_name, $user2_flags, $user2_club_flags, $policy) = $row;
+			list ($user1_id, $user1_name, $user1_icon, $user1_club_icon,
+			      $user2_id, $user2_name, $user2_icon, $user2_club_icon, $policy) = $row;
 			$pair = new stdClass();
 			$pair->user1_id         = (int)$user1_id;
 			$pair->user1_name       = $user1_name;
-			$pair->user1_flags      = (int)$user1_flags;
-			$pair->user1_club_flags = (int)$user1_club_flags;
+			$pair->user1_icon       = is_null($user1_icon) ? NULL : (int)$user1_icon;
+			$pair->user1_club_icon  = is_null($user1_club_icon) ? NULL : (int)$user1_club_icon;
 			$pair->user2_id         = (int)$user2_id;
 			$pair->user2_name       = $user2_name;
-			$pair->user2_flags      = (int)$user2_flags;
-			$pair->user2_club_flags = (int)$user2_club_flags;
+			$pair->user2_icon       = is_null($user2_icon) ? NULL : (int)$user2_icon;
+			$pair->user2_club_icon  = is_null($user2_club_icon) ? NULL : (int)$user2_club_icon;
 			$pair->policy           = (int)$policy;
 			$pair->source           = get_label('Global');
 			$pairs_map[$user1_id . '_' . $user2_id] = $pair;
 		}
 
 		$query = new DbQuery(
-			'SELECT u1.id, nu1.name, u1.flags, cu1.flags,' .
-			' u2.id, nu2.name, u2.flags, cu2.flags, p.policy' .
+			'SELECT u1.id, nu1.name, u1.icon, cu1.icon,' .
+			' u2.id, nu2.name, u2.icon, cu2.icon, p.policy' .
 			' FROM club_pairs p' .
 			' JOIN users u1 ON u1.id = p.user1_id' .
 			' JOIN users u2 ON u2.id = p.user2_id' .
@@ -61,8 +61,8 @@ class Page extends ClubPageBase
 			$this->id, $this->id, $this->id);
 		while ($row = $query->next())
 		{
-			list ($user1_id, $user1_name, $user1_flags, $user1_club_flags,
-			      $user2_id, $user2_name, $user2_flags, $user2_club_flags, $policy) = $row;
+			list ($user1_id, $user1_name, $user1_icon, $user1_club_icon,
+			      $user2_id, $user2_name, $user2_icon, $user2_club_icon, $policy) = $row;
 			$key = $user1_id . '_' . $user2_id;
 			if (isset($pairs_map[$key]))
 			{
@@ -74,12 +74,12 @@ class Page extends ClubPageBase
 				$pair = new stdClass();
 				$pair->user1_id         = (int)$user1_id;
 				$pair->user1_name       = $user1_name;
-				$pair->user1_flags      = (int)$user1_flags;
-				$pair->user1_club_flags = (int)$user1_club_flags;
+				$pair->user1_icon       = is_null($user1_icon) ? NULL : (int)$user1_icon;
+				$pair->user1_club_icon  = is_null($user1_club_icon) ? NULL : (int)$user1_club_icon;
 				$pair->user2_id         = (int)$user2_id;
 				$pair->user2_name       = $user2_name;
-				$pair->user2_flags      = (int)$user2_flags;
-				$pair->user2_club_flags = (int)$user2_club_flags;
+				$pair->user2_icon       = is_null($user2_icon) ? NULL : (int)$user2_icon;
+				$pair->user2_club_icon  = is_null($user2_club_icon) ? NULL : (int)$user2_club_icon;
 				$pair->policy           = (int)$policy;
 				$pair->source           = get_label('In this club');
 				$pairs_map[$key]        = $pair;
@@ -110,8 +110,8 @@ class Page extends ClubPageBase
 				$id = $pair->{'user' . $i . '_id'};
 				$name = $pair->{'user' . $i . '_name'};
 				$user_pic->
-					set($id, $name, $pair->{'user' . $i . '_club_flags'}, 'c' . $this->id)->
-					set($id, $name, $pair->{'user' . $i . '_flags'});
+					set($id, $name, 0, $pair->{'user' . $i . '_club_icon'}, 'c' . $this->id)->
+					set($id, $name, 0, $pair->{'user' . $i . '_icon'});
 				echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($user_pic, $id, $name, '') .
 					'<span class="who-txt"><span class="who-name">' . $name . '</span></span></a></td>';
 			}

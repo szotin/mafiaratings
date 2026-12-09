@@ -116,7 +116,7 @@ class ApiPage extends GetApiPageBase
 		{
 			$club_pic = new Picture(CLUB_PICTURE);
 			$query = new DbQuery(
-				'SELECT c.id, nc.name, c.flags, c.langs, c.web_site, c.email, c.phone, c.city_id, ni.name, no.name, c.rules, c.scoring_id, c.normalizer_id, c.gaining_id, c.system_league_id FROM clubs c' .
+				'SELECT c.id, nc.name, c.icon, c.langs, c.web_site, c.email, c.phone, c.city_id, ni.name, no.name, c.rules, c.scoring_id, c.normalizer_id, c.gaining_id, c.system_league_id FROM clubs c' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & ?) <> 0' .
 				' JOIN cities i ON i.id = c.city_id' .
 				' JOIN countries o ON o.id = i.country_id' .
@@ -132,7 +132,7 @@ class ApiPage extends GetApiPageBase
 			while ($row = $query->next())
 			{
 				$club = new stdClass();
-				list ($club->id, $club->name, $flags, $club->langs, $web, $email, $phone, $club->city_id, $club->city, $club->country, $rules_code, $club->scoring_id, $club->normalizer_id, $club->gaining_id, $system_league_id) = $row;
+				list ($club->id, $club->name, $club_icon, $club->langs, $web, $email, $phone, $club->city_id, $club->city, $club->country, $rules_code, $club->scoring_id, $club->normalizer_id, $club->gaining_id, $system_league_id) = $row;
 				$club->id = (int)$club->id;
 				$club->scoring_id = (int)$club->scoring_id;
 				$club->normalizer_id = (int)$club->normalizer_id;
@@ -157,7 +157,7 @@ class ApiPage extends GetApiPageBase
 					$club->phone = $web;
 				}
 				
-				$club_pic->set($club->id, $club->name, $flags);
+				$club_pic->set($club->id, $club->name, 0, $club_icon);
 				$club->icon = $club_pic->url(ICONS_DIR);
 				$club->picture = $club_pic->url(TNAILS_DIR);
 				$clubs[] = $club;

@@ -218,18 +218,6 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('[0] is not a valid email address.', $email));
 		}
 		
-		if (isset($_FILES['logo']))
-		{
-			upload_logo('logo', '../../' . LEAGUE_PICS_DIR, $league_id);
-			
-			$icon_version = (($flags & LEAGUE_ICON_MASK) >> LEAGUE_ICON_MASK_OFFSET) + 1;
-			if ($icon_version > LEAGUE_ICON_MAX_VERSION)
-			{
-				$icon_version = 1;
-			}
-			$flags = ($flags & ~LEAGUE_ICON_MASK) + ($icon_version << LEAGUE_ICON_MASK_OFFSET);
-		}
-		
 		Db::exec(
 			get_label('league'), 
 			'UPDATE leagues SET name_id = ?, web_site = ?, langs = ?, email = ?, phone = ?, scoring_id = ?, normalizer_id = ?, gaining_id = ?, rules = ?, flags = ? WHERE id = ?',
@@ -265,10 +253,6 @@ class ApiPage extends OpsApiPageBase
 			if ($old_flags != $flags)
 			{
 				$log_details->flags = $flags;
-				if (($old_flags & LEAGUE_ICON_MASK) != ($flags & LEAGUE_ICON_MASK))
-				{
-					$log_details->logo_uploaded = true;
-				}
 			}
 			if ($scoring_id != $old_scoring_id)
 			{
@@ -299,7 +283,6 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('phone', 'League phone. Just a text.', 'remains the same.');
 		api_rules_filter_help($help->request_param('rules', 'Game rules filter. Specifies what rules are allowed in the league. Contains json. Example: { "split_on_four": true, "extra_points": ["fiim", "maf-club"] } - linching 2 players on 4 must be allowed; extra points assignment is allowed in ФИИМ or maf-club styles, but no others.'));
 
-		$help->request_param('logo', 'Png, jpeg or webp file to be uploaded for multicast multipart/form-data.', "remains the same");
 		$help->request_param('scoring_id', 'Default tournament scoring system for the league. This scoring system is suggested by default to all new tournaments of the league.', 'remains the same.');
 		$help->request_param('normalizer_id', 'Default tournament scoring normalizer for the league. This scoring normalizer is suggested by default to all new tournaments of the league. As with the scoring system, the league gets a copy of a normalizer of someone else.', 'remains the same.');
 		$help->request_param('gaining_id', 'Default gaining system for the league. It is suggested by default to all new series of the league. As with the scoring system, the league gets a copy of a gaining system of someone else.', 'remains the same.');

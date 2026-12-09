@@ -7,6 +7,8 @@ require_once __DIR__ . '/utilities.php';
 require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/languages.php';
 require_once __DIR__ . '/localization.php';
+// Profile::update_clubs() puts the rules of every club through upgrade_rules_code().
+require_once __DIR__ . '/rules.php';
 
 define('REQUEST_PROFILING', 0); // 0 - no profiling; 1 - profile stats to database; 2 - write every request to log file
 
@@ -48,6 +50,7 @@ class ProfileClub
 	public $name;
 	public $flags;
 	public $club_flags;
+	public $club_icon;
 	public $langs;
 	public $city_id;
 	public $city;
@@ -64,12 +67,26 @@ class ProfileClub
 
 class Profile
 {
+	// What a profile holds. A profile lives in the session, and a session lives for ninety days,
+	// so a change to what a profile holds outlives the release that made it: the profiles already
+	// in a session were written by the site as it was and know nothing of the new field. Raise this
+	// whenever a field is added, and every one of them is read out of the database again instead of
+	// being believed. The picture of a player is what made it necessary - the icon moved out of the
+	// flags into a column of its own, and the header of everybody already signed in drew the
+	// picture of nobody. Raise it for a field that was being written wrongly as well: the sessions
+	// that hold the wrong value are no better off than the ones that hold no value at all. The name
+	// is why it is 2 - the questions a new account is asked wiped it out of the profile, and the
+	// header drew the initials of nothing.
+	const VERSION = 2;
+
+	public $version;
 	public $user_id;
 	public $user_name;
 	public $user_langs;
 	public $user_email;
 	public $user_phone;
 	public $user_flags;
+	public $user_icon;
 	public $user_club_id;
 	public $city_id;
 	public $region_id;
@@ -84,11 +101,11 @@ class Profile
 		global $_lang;
 		list(
 			$this->user_id, $this->user_name, $this->user_langs, $_lang,
-			$this->user_email, $this->user_phone, $this->user_flags, $this->user_club_id,
+			$this->user_email, $this->user_phone, $this->user_flags, $this->user_icon, $this->user_club_id,
 			$this->city_id, $this->region_id, $this->country_id, $this->timezone) = 
 				Db::record(
 					get_label('user'), 
-					'SELECT u.id, nu.name, u.languages, u.def_lang, u.email, u.phone, u.flags, u.club_id, c.id, c.area_id, c.country_id, c.timezone FROM users u' .
+					'SELECT u.id, nu.name, u.languages, u.def_lang, u.email, u.phone, u.flags, u.icon, u.club_id, c.id, c.area_id, c.country_id, c.timezone FROM users u' .
 						' JOIN cities c ON u.city_id = c.id' .
 						' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 						' WHERE u.id = ?', $user_id);
@@ -96,6 +113,10 @@ class Profile
 		$this->user_langs = (int)$this->user_langs;
 		$_lang = (int)$_lang;
 		$this->user_flags = (int)$this->user_flags;
+		if (!is_null($this->user_icon))
+		{
+			$this->user_icon = (int)$this->user_icon;
+		}
 		if (!is_null($this->user_club_id))
 		{
 			$this->user_club_id = (int)$this->user_club_id;
@@ -110,6 +131,7 @@ class Profile
 		list($this->user_accounts_count) = Db::record(get_label('user'), 'SELECT count(*) FROM users WHERE email = ?', $this->user_email);
 		$this->user_accounts_count = (int)$this->user_accounts_count;
 		
+		$this->version = self::VERSION;
 		$this->update_clubs();
 		$this->user_last_active = time();
 		$this->new_event = NULL;
@@ -120,11 +142,11 @@ class Profile
 		global $_lang;
 		list(
 			$this->user_id, $this->user_name, $this->user_langs, $_lang,
-			$this->user_email, $this->user_phone, $this->user_flags, $this->user_club_id,
+			$this->user_email, $this->user_phone, $this->user_flags, $this->user_icon, $this->user_club_id,
 			$this->city_id, $this->country_id, $this->timezone) = 
 				Db::record(
 					get_label('user'), 
-					'SELECT u.id, nu.name, u.languages, u.def_lang, u.email, u.phone, u.flags, u.club_id, c.id, c.country_id, c.timezone FROM users u' .
+					'SELECT u.id, nu.name, u.languages, u.def_lang, u.email, u.phone, u.flags, u.icon, u.club_id, c.id, c.country_id, c.timezone FROM users u' .
 						' JOIN cities c ON u.city_id = c.id' .
 						' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 						' WHERE u.id = ?',
@@ -133,6 +155,10 @@ class Profile
 		$this->user_langs = (int)$this->user_langs;
 		$_lang = (int)$_lang;
 		$this->user_flags = (int)$this->user_flags;
+		if (!is_null($this->user_icon))
+		{
+			$this->user_icon = (int)$this->user_icon;
+		}
 		if (!is_null($this->user_club_id))
 		{
 			$this->user_club_id = (int)$this->user_club_id;
@@ -140,6 +166,7 @@ class Profile
 		$this->city_id = (int)$this->city_id;
 		$this->country_id = (int)$this->country_id;
 			
+		$this->version = self::VERSION;
 		$this->update_clubs();
 		$this->user_last_active = time();
 		$this->new_event = NULL;
@@ -154,7 +181,7 @@ class Profile
 		if ($this->is_admin())
 		{
 			$query = new DbQuery(
-				'SELECT c.id, nc.name, ' . (USER_PERM_PLAYER | USER_PERM_REFEREE | USER_PERM_MANAGER) . ', c.flags, c.langs, i.id, ni.name, i.country_id, no.name, i.timezone, c.rules, c.scoring_id, c.normalizer_id, c.fee, c.currency_id, c.parent_id FROM clubs c' .
+				'SELECT c.id, nc.name, ' . (USER_PERM_PLAYER | USER_PERM_REFEREE | USER_PERM_MANAGER) . ', c.flags, c.icon, c.langs, i.id, ni.name, i.country_id, no.name, i.timezone, c.rules, c.scoring_id, c.normalizer_id, c.fee, c.currency_id, c.parent_id FROM clubs c' .
 					' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 					' JOIN cities i ON c.city_id = i.id ' .
 					' JOIN names ni ON i.name_id = ni.id AND (ni.langs & '.$_lang.') <> 0' .
@@ -165,7 +192,7 @@ class Profile
 		else
 		{
 			$query = new DbQuery(
-				'SELECT c.id, nc.name, uc.flags, c.flags, c.langs, i.id, ni.name, i.country_id, no.name, i.timezone, c.rules, c.scoring_id, c.normalizer_id, c.fee, c.currency_id, c.parent_id FROM club_regs uc' .
+				'SELECT c.id, nc.name, uc.flags, c.flags, c.icon, c.langs, i.id, ni.name, i.country_id, no.name, i.timezone, c.rules, c.scoring_id, c.normalizer_id, c.fee, c.currency_id, c.parent_id FROM club_regs uc' .
 					' JOIN clubs c ON c.id = uc.club_id' .
 					' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 					' JOIN cities i ON i.id = c.city_id' .
@@ -180,7 +207,7 @@ class Profile
 			while ($row = $query->next())
 			{
 				$pc = new ProfileClub();
-				list($pc->id, $pc->name, $pc->flags, $pc->club_flags, $pc->langs, $pc->city_id, $pc->city, $pc->country_id, $pc->country, $pc->timezone, $pc->rules_code, $pc->scoring_id, $pc->normalizer_id, $pc->fee, $pc->currency_id, $pc->parent_id) = $row;
+				list($pc->id, $pc->name, $pc->flags, $pc->club_flags, $pc->club_icon, $pc->langs, $pc->city_id, $pc->city, $pc->country_id, $pc->country, $pc->timezone, $pc->rules_code, $pc->scoring_id, $pc->normalizer_id, $pc->fee, $pc->currency_id, $pc->parent_id) = $row;
 				$pc->id = (int)$pc->id;
 				$pc->flags = (int)$pc->flags;
 				$pc->club_flags = (int)$pc->club_flags;
@@ -721,6 +748,18 @@ function initiate_session($lang_code = NULL)
 	if (isset($_SESSION['profile']))
 	{
 		$_profile = $_SESSION['profile'];
+		// A profile written by the site as it was before the last change to what a profile holds is
+		// read out of the database again rather than believed - see Profile::VERSION.
+		if (!isset($_profile->version) || $_profile->version !== Profile::VERSION)
+		{
+			// The refresh reads the player's own language out of the database, and names the clubs in
+			// it. The language of this request has already been decided and stays as it is.
+			$lang = $_lang;
+			$_profile->update();
+			$_lang = $lang;
+			$_profile->update_clubs();
+			$_SESSION['profile'] = $_profile;
+		}
 	}
 
 	if (isset($_REQUEST['bck']))

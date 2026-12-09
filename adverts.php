@@ -64,16 +64,16 @@ class Page extends GeneralPageBase
 		list ($count) = Db::record(get_label('advert'), 'SELECT count(*)', $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
 		
-		$query = new DbQuery('SELECT c.id, nc.name, c.flags, ct.timezone, n.id, n.timestamp, n.message', $condition);
+		$query = new DbQuery('SELECT c.id, nc.name, c.flags, c.icon, ct.timezone, n.id, n.timestamp, n.message', $condition);
 		$query->add(' ORDER BY n.timestamp DESC LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
 		
 		echo '<table class="bordered light" width="100%">';
 		while ($row = $query->next())
 		{
-			list ($club_id, $club_name, $club_flags, $timezone, $id, $timestamp, $message) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $timezone, $id, $timestamp, $message) = $row;
 			echo '<tr>';
 			echo '<td width="100" align="center" valign="top" class="dark"><a href="club_main.php?id=' . $club_id . '&bck=1"><p>' . $club_name . '</p>';
-			$this->club_pic->set($club_id, $club_name, $club_flags);
+			$this->club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			$this->club_pic->show(ICONS_DIR, false);
 			echo '</a></td><td valign="top"><b>' . format_date($timestamp, $timezone) . ':</b><br>' . $message . '</td></tr>';
 		}

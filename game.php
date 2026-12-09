@@ -74,8 +74,8 @@ class Page extends PageBase
 		{
 			// The game day and its tournament said in full, every one of them a link: whoever is
 			// about to referee wants to look at them now and then.
-			list ($event_name, $event_flags, $start_time, $duration, $tournament_id, $tournament_name, $tournament_flags, $club_id, $club_name, $club_flags, $address_id, $address_name, $timezone) = Db::record(get_label('event'),
-				'SELECT ne.name, e.flags, e.start_time, e.duration, t.id, nt.name, t.flags, c.id, nc.name, c.flags, a.id, na.name, ct.timezone FROM events e' .
+			list ($event_name, $event_flags, $event_icon, $start_time, $duration, $tournament_id, $tournament_name, $tournament_flags, $tournament_icon, $club_id, $club_name, $club_flags, $club_icon, $address_id, $address_name, $timezone) = Db::record(get_label('event'),
+				'SELECT ne.name, e.flags, e.icon, e.start_time, e.duration, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon, a.id, na.name, ct.timezone FROM events e' .
 				' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 				' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id' .
 				' LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
@@ -100,9 +100,9 @@ class Page extends PageBase
 
 			$pic = new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE)));
 			$pic->
-				set($this->event_id, $event_name, $event_flags)->
-				set($tournament_id, $tournament_name, $tournament_flags)->
-				set($club_id, $club_name, $club_flags);
+				set($this->event_id, $event_name, $event_flags, $event_icon)->
+				set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon)->
+				set($club_id, $club_name, $club_flags, $club_icon);
 			$art = '<a class="eh-art" href="' . $event_url . '">' . PageBase::capture(function() use ($pic) { $pic->show(ICONS_DIR, false); }) . '</a>';
 
 			if (!is_null($tournament_id))
@@ -257,7 +257,7 @@ class Page extends PageBase
 
 		$event_pic = new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE)));
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, e.id, ne.name, e.start_time, e.flags, ct.timezone, t.id, nt.name, t.flags, na.name' .
+			'SELECT c.id, nc.name, c.flags, c.icon, e.id, ne.name, e.start_time, e.flags, e.icon, ct.timezone, t.id, nt.name, t.flags, t.icon, na.name' .
 			' FROM events e' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 			' JOIN clubs c ON e.club_id = c.id' .
@@ -272,15 +272,15 @@ class Page extends PageBase
 		$count = 0;
 		while ($row = $query->next())
 		{
-			list ($club_id, $club_name, $club_flags, $event_id, $event_name, $start_time, $event_flags, $timezone, $tour_id, $tour_name, $tour_flags, $addr_name) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $event_id, $event_name, $start_time, $event_flags, $event_icon, $timezone, $tour_id, $tour_name, $tour_flags, $tour_icon, $addr_name) = $row;
 			if ($count++ == 0)
 			{
 				echo '<div class="pick-grid">';
 			}
 			$event_pic->
-				set($event_id, $event_name, $event_flags)->
-				set($tour_id, $tour_name, $tour_flags)->
-				set($club_id, $club_name, $club_flags);
+				set($event_id, $event_name, $event_flags, $event_icon)->
+				set($tour_id, $tour_name, $tour_flags, $tour_icon)->
+				set($club_id, $club_name, $club_flags, $club_icon);
 			echo '<a class="pick" href="game.php?bck=1&event_id=' . $event_id . '">' . card_logo($event_pic, is_null($tour_name) ? $event_name : $tour_name);
 			if (!is_null($tour_name))
 			{
@@ -487,9 +487,9 @@ class Page extends PageBase
 		
 		if ($this->event_id > 0)
 		{
-			list ($event_name, $event_flags, $tournament_id, $tournament_name, $tournament_flags, $club_id, $club_name, $club_flags) = 
+			list ($event_name, $event_flags, $event_icon, $tournament_id, $tournament_name, $tournament_flags, $tournament_icon, $club_id, $club_name, $club_flags, $club_icon) = 
 				Db::record(get_label('event'), 
-				'SELECT ne.name, e.flags, t.id, nt.name, t.flags, c.id, nc.name, c.flags'.
+				'SELECT ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon'.
 				' FROM events e'.
 				' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0'.
 				' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id'.
@@ -508,9 +508,9 @@ class Page extends PageBase
 		{
 			$pic = new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE)));
 			$pic->
-				set($this->event_id, $event_name, $event_flags)->
-				set($tournament_id, $tournament_name, $tournament_flags)->
-				set($club_id, $club_name, $club_flags);
+				set($this->event_id, $event_name, $event_flags, $event_icon)->
+				set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon)->
+				set($club_id, $club_name, $club_flags, $club_icon);
 		}
 		else
 		{
@@ -518,7 +518,7 @@ class Page extends PageBase
 			$pic = new Picture(USER_PICTURE);
 			if ($_profile != NULL)
 			{
-				$pic->set($_profile->user_id, $_profile->user_name, $_profile->user_flags);
+				$pic->set($_profile->user_id, $_profile->user_name, 0, $_profile->user_icon);
 			}
 			
 			echo '<div id="demo">'.get_label('Demo').'</div>';
@@ -669,7 +669,7 @@ class Page extends PageBase
 		$pic = new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE)));
 		$count = 0;
 		$query = new DbQuery(
-			'SELECT e.id, ne.name, e.flags, t.id, nt.name, t.flags, c.id, nc.name, c.flags, g.table_num, g.game_num'.
+			'SELECT e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, c.id, nc.name, c.flags, c.icon, g.table_num, g.game_num'.
 			' FROM current_games g'.
 			' JOIN events e ON e.id = g.event_id'.
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0'.
@@ -682,15 +682,15 @@ class Page extends PageBase
 			$_profile->user_id);
 		while ($row = $query->next())
 		{
-			list ($event_id, $event_name, $event_flags, $tournament_id, $tournament_name, $tournament_flags, $club_id, $club_name, $club_flags, $table_num, $game_num) = $row;
+			list ($event_id, $event_name, $event_flags, $event_icon, $tournament_id, $tournament_name, $tournament_flags, $tournament_icon, $club_id, $club_name, $club_flags, $club_icon, $table_num, $game_num) = $row;
 			if ($count++ == 0)
 			{
 				echo '<div class="pick-grid">';
 			}
 			$pic->
-				set($event_id, $event_name, $event_flags)->
-				set($tournament_id, $tournament_name, $tournament_flags)->
-				set($club_id, $club_name, $club_flags);
+				set($event_id, $event_name, $event_flags, $event_icon)->
+				set($tournament_id, $tournament_name, $tournament_flags, $tournament_icon)->
+				set($club_id, $club_name, $club_flags, $club_icon);
 			echo '<div class="pick-wrap"><a class="pick" href="game.php?bck=1&event_id=' . $event_id . '&table_num=' . $table_num . '&game_num=' . $game_num . '">';
 			echo card_logo($pic, is_null($tournament_name) ? $event_name : $tournament_name);
 			echo '<span class="pick-sub">' . (is_null($tournament_name) ? $club_name : $tournament_name) . '</span>';

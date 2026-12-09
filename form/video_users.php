@@ -50,7 +50,7 @@ try
 	if ($game_id == NULL)
 	{
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, v.tagged_by_id, 0'.
+			'SELECT u.id, nu.name, u.icon, v.tagged_by_id, 0'.
 			' FROM user_videos v'.
 			' JOIN users u ON u.id = v.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -60,13 +60,13 @@ try
 	else
 	{
 		$query = new DbQuery(
-			'(SELECT u.id, nu.name as name, u.flags, NULL, p.number as number'.
+			'(SELECT u.id, nu.name as name, u.icon, NULL, p.number as number'.
 			' FROM players p'.
 			' JOIN users u ON u.id = p.user_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' WHERE p.game_id = ?)'.
 			' UNION ' .
-			'(SELECT u.id, nu.name as name, u.flags, NULL, 0 as number'.
+			'(SELECT u.id, nu.name as name, u.icon, NULL, 0 as number'.
 			' FROM games g'.
 			' JOIN users u ON u.id = g.moderator_id'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -87,7 +87,7 @@ try
 		}
 		--$remaining_columns;
 		
-		list ($user_id, $user_name, $user_flags, $tagged_by, $number) = $row;
+		list ($user_id, $user_name, $user_icon, $tagged_by, $number) = $row;
 		
 		echo '<td width="' . COLUMN_WIDTH . '%" align="center" valign="top">';
 		$can_untag = false;
@@ -115,7 +115,7 @@ try
 		}
 		
 		echo '<p><a href="user_info.php?bck=1&id=' . $user_id . '">';
-		$user_pic->set($user_id, $user_name, $user_flags);
+		$user_pic->set($user_id, $user_name, 0, $user_icon);
 		$user_pic->show(ICONS_DIR, false, 48);
 		echo '<br>' . $user_name;
 		echo '</a>';

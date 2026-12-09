@@ -180,8 +180,8 @@ class Page extends PageBase
 			
 			if ($this->id <= 0)
 			{
-				$sql = 	'SELECT g.user_id, ne.name, e.flags, ct.timezone, e.start_time, t.id, nt.name, t.flags, e.round,'.
-						' c.id, nc.name, c.flags, a.id, na.name, a.flags, g.game, g.game_num'.
+				$sql = 	'SELECT g.user_id, ne.name, e.flags, e.icon, ct.timezone, e.start_time, t.id, nt.name, t.flags, t.icon, e.round,'.
+						' c.id, nc.name, c.flags, c.icon, a.id, na.name, a.flags, a.icon, g.game, g.game_num'.
 						' FROM current_games g'.
 						' JOIN events e ON e.id = g.event_id' .
 						' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
@@ -194,8 +194,8 @@ class Page extends PageBase
 						' JOIN cities ct ON ct.id = a.city_id' .
 						' WHERE g.event_id = ? AND g.table_num = ?';
 				list (
-					$this->user_id, $this->event_name, $this->event_flags, $this->timezone, $this->event_time, $this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->round_num, 
-					$this->club_id, $this->club_name, $this->club_flags, $this->address_id, $this->address, $this->address_flags, $json, $this->game_num) =
+					$this->user_id, $this->event_name, $this->event_flags, $this->event_icon, $this->timezone, $this->event_time, $this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon, $this->round_num, 
+					$this->club_id, $this->club_name, $this->club_flags, $this->club_icon, $this->address_id, $this->address, $this->address_flags, $this->address_icon, $json, $this->game_num) =
 				is_null($this->game_num) ? 
 					Db::record(get_label('game'),  $sql . '  ORDER BY g.game_num DESC LIMIT 1', $this->event_id, $this->table_num) :
 					Db::record(get_label('game'),  $sql . ' AND g.game_num = ?', $this->event_id, $this->table_num, $this->game_num);
@@ -210,15 +210,15 @@ class Page extends PageBase
 		if ($this->id > 0)
 		{
 			list (
-				$this->user_id, $this->event_id, $this->event_name, $this->event_flags, $this->timezone, $this->event_time, $this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->round_num, 
-				$this->club_id, $this->club_name, $this->club_flags, $this->address_id, $this->address, $this->address_flags, 
-				$this->moder_id, $this->moder_name, $this->moder_flags, $this->event_moder_nickname, $this->event_moder_flags, $this->tournament_moder_flags, $this->club_moder_flags,
+				$this->user_id, $this->event_id, $this->event_name, $this->event_flags, $this->event_icon, $this->timezone, $this->event_time, $this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon, $this->round_num, 
+				$this->club_id, $this->club_name, $this->club_flags, $this->club_icon, $this->address_id, $this->address, $this->address_flags, $this->address_icon, 
+				$this->moder_id, $this->moder_name, $this->moder_icon, $this->event_moder_nickname, $this->event_moder_icon, $this->tournament_moder_icon, $this->club_moder_icon,
 				$this->civ_odds, $this->video_id, $this->flags, $json, $this->game_num, $this->table_num, $feature_flags) =
 			Db::record(
 				get_label('game'),
-				'SELECT g.user_id, e.id, ne.name, e.flags, ct.timezone, e.start_time, t.id, nt.name, t.flags, e.round,' .
-				' c.id, nc.name, c.flags, a.id, na.name, a.flags,' .
-				' m.id, nm.name, m.flags, eu.nickname, eu.flags, tu.flags, cu.flags,' .
+				'SELECT g.user_id, e.id, ne.name, e.flags, e.icon, ct.timezone, e.start_time, t.id, nt.name, t.flags, t.icon, e.round,' .
+				' c.id, nc.name, c.flags, c.icon, a.id, na.name, a.flags, a.icon,' .
+				' m.id, nm.name, m.icon, eu.nickname, eu.icon, tu.icon, cu.icon,' .
 				' g.civ_odds, g.video_id, g.flags, g.json, g.game_num, g.table_num, g.feature_flags' .
 					' FROM games g' .
 					' JOIN events e ON e.id = g.event_id' .
@@ -267,8 +267,8 @@ class Page extends PageBase
 		
 		if (!isset($this->moder_id) && isset($this->game->data->moderator->id))
 		{
-			list ($this->moder_id, $this->moder_name, $this->moder_flags, $this->event_moder_nickname, $this->event_moder_flags, $this->tournament_moder_flags, $this->club_moder_flags) = Db::record(get_label('user'), 
-				'SELECT u.id, nu.name, u.flags, eu.nickname, eu.flags, tu.flags, cu.flags'.
+			list ($this->moder_id, $this->moder_name, $this->moder_icon, $this->event_moder_nickname, $this->event_moder_icon, $this->tournament_moder_icon, $this->club_moder_icon) = Db::record(get_label('user'), 
+				'SELECT u.id, nu.name, u.icon, eu.nickname, eu.icon, tu.icon, cu.icon'.
 				' FROM users u'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' LEFT OUTER JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = ?' .
@@ -342,7 +342,7 @@ class Page extends PageBase
 		if (!empty($plist))
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, eu.nickname, eu.flags, tu.flags, cu.flags' . 
+				'SELECT u.id, nu.name, u.icon, eu.nickname, eu.icon, tu.icon, cu.icon' . 
 					' FROM users u' .
 					' JOIN events e ON e.id = ?'.
 					' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -537,17 +537,17 @@ class Page extends PageBase
 		echo '<table class="transp" width="100%"><tr><td width="54"><a href="javascript:viewPlayer(' . $num . ')">';
 		if (isset($player->id) && isset($this->players[$player->id]))
 		{
-			list($player_id, $player_name, $player_flags, $event_player_nickname, $event_player_flags, $tournament_player_flags, $club_player_flags) = $this->players[$player->id];
+			list($player_id, $player_name, $player_icon, $event_player_nickname, $event_player_icon, $tournament_player_icon, $club_player_icon) = $this->players[$player->id];
 			if ($player_name != $player->name)
 			{
 				$player_name = $player->name . ' (' . $player_name . ')';
 			}
 			
 			$this->player_pic->
-				set($player_id, $event_player_nickname, $event_player_flags, 'e' . $this->event_id)->
-				set($player_id, $player_name, $tournament_player_flags, 't' . $this->tournament_id)->
-				set($player_id, $player_name, $club_player_flags, 'c' . $this->club_id)->
-				set($player_id, $player_name, $player_flags);
+				set($player_id, $event_player_nickname, 0, $event_player_icon, 'e' . $this->event_id)->
+				set($player_id, $player_name, 0, $tournament_player_icon, 't' . $this->tournament_id)->
+				set($player_id, $player_name, 0, $club_player_icon, 'c' . $this->club_id)->
+				set($player_id, $player_name, 0, $player_icon);
 			$this->player_pic->show(ICONS_DIR, false, 48);
 			echo '</a>';
 		}
@@ -602,15 +602,15 @@ class Page extends PageBase
 		if (is_null($this->tournament_id))
 		{
 			$h = new EntityHeader($this->short_title(), $this->event_name, 'event.php?bck=1&id=' . $this->event_id);
-			$this->event_pic->set($this->event_id, $this->event_name, $this->event_flags);
+			$this->event_pic->set($this->event_id, $this->event_name, $this->event_flags, $this->event_icon);
 		}
 		else
 		{
 			$h = new EntityHeader($this->short_title(), $this->tournament_name . ': ' . $this->event_name, 'tournament.php?bck=1&id=' . $this->tournament_id);
-			$this->event_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags);
+			$this->event_pic->set($this->tournament_id, $this->tournament_name, $this->tournament_flags, $this->tournament_icon);
 		}
 		$event_pic = $this->event_pic;
-		$h->art = PageBase::capture(function() use ($event_pic) { $event_pic->show(TNAILS_DIR, false); });
+		$h->art = card_art($event_pic, $this->event_name);
 
 		$sub = '';
 		switch ($this->result)
@@ -640,7 +640,7 @@ class Page extends PageBase
 		}
 		$h->sub = $sub;
 
-		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags);
+		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);
 		$h->fact('users', '<a href="club_main.php?bck=1&id=' . $this->club_id . '">' . $this->club_name . '</a>');
 		if (!is_null($this->tournament_id))
 		{
@@ -925,16 +925,16 @@ class Page extends PageBase
 			// The player: the picture of the event, the tournament, the club or their own.
 			if (isset($player->id) && isset($this->players[$player->id]))
 			{
-				list($player_id, $player_name, $player_flags, $event_player_nickname, $event_player_flags, $tournament_player_flags, $club_player_flags) = $this->players[$player->id];
+				list($player_id, $player_name, $player_icon, $event_player_nickname, $event_player_icon, $tournament_player_icon, $club_player_icon) = $this->players[$player->id];
 				if ($player_name != $player->name)
 				{
 					$player_name = $player->name . ' (' . $player_name . ')';
 				}
 				$this->player_pic->
-					set($player_id, $event_player_nickname, $event_player_flags, 'e' . $this->event_id)->
-					set($player_id, $player_name, $tournament_player_flags, 't' . $this->tournament_id)->
-					set($player_id, $player_name, $club_player_flags, 'c' . $this->club_id)->
-					set($player_id, $player_name, $player_flags);
+					set($player_id, $event_player_nickname, 0, $event_player_icon, 'e' . $this->event_id)->
+					set($player_id, $player_name, 0, $tournament_player_icon, 't' . $this->tournament_id)->
+					set($player_id, $player_name, 0, $club_player_icon, 'c' . $this->club_id)->
+					set($player_id, $player_name, 0, $player_icon);
 				$avatar = card_avatar_of($this->player_pic, $player_id, $player_name, '');
 			}
 			else
@@ -1384,11 +1384,11 @@ class Page extends PageBase
 		$player_id = 0;
 		$full_player_name = isset($player->name) ? $player->name : '';
 		$player_name = '<b>' . $full_player_name . '</b>';
-		$player_flags = 0; 
+		$player_icon = NULL;
 		if (isset($player->id) && $player->id > 0)
 		{
-			list($player_id, $pname, $player_flags, $event_player_nickname, $event_player_flags, $tournament_player_flags, $club_player_flags) = Db::record(get_label('user'), 
-				'SELECT u.id, nu.name, u.flags, eu.nickname, eu.flags, tu.flags, cu.flags' . 
+			list($player_id, $pname, $player_icon, $event_player_nickname, $event_player_icon, $tournament_player_icon, $club_player_icon) = Db::record(get_label('user'), 
+				'SELECT u.id, nu.name, u.icon, eu.nickname, eu.icon, tu.icon, cu.icon' . 
 					' FROM users u' .
 					' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 					' JOIN events e ON e.id = ?' . 
@@ -1438,10 +1438,10 @@ class Page extends PageBase
 				new Picture(USER_CLUB_PICTURE,
 				new Picture(USER_PICTURE))));
 			$user_pic->
-				set($player_id, $event_player_nickname, $event_player_flags, 'e' . $this->game->data->eventId)->
-				set($player_id, $full_player_name, $tournament_player_flags, 't' . (isset($this->game->data->tournamentId) ? $this->game->data->tournamentId : ''))->
-				set($player_id, $full_player_name, $club_player_flags, 'c' . $this->game->data->clubId)->
-				set($player_id, $full_player_name, $player_flags);
+				set($player_id, $event_player_nickname, 0, $event_player_icon, 'e' . $this->game->data->eventId)->
+				set($player_id, $full_player_name, 0, $tournament_player_icon, 't' . (isset($this->game->data->tournamentId) ? $this->game->data->tournamentId : ''))->
+				set($player_id, $full_player_name, 0, $club_player_icon, 'c' . $this->game->data->clubId)->
+				set($player_id, $full_player_name, 0, $player_icon);
 			echo '<a href="user_info.php?bck=1&id=' . $player_id . '">';
 			$user_pic->show(TNAILS_DIR, false);
 			echo '</a>';
@@ -1952,17 +1952,17 @@ class Page extends PageBase
 		$player = $this->game->data->players[$i];
 		if (isset($player->id) && isset($this->players[$player->id]))
 		{
-			list($player_id, $player_name, $player_flags, $event_player_nickname, $event_player_flags, $tournament_player_flags, $club_player_flags) = $this->players[$player->id];
+			list($player_id, $player_name, $player_icon, $event_player_nickname, $event_player_icon, $tournament_player_icon, $club_player_icon) = $this->players[$player->id];
 			if ($player_name != $player->name)
 			{
 				$player_name = $player->name . ' (' . $player_name . ')';
 			}
 			
 			$this->player_pic->
-				set($player_id, $event_player_nickname, $event_player_flags, 'e' . $this->event_id)->
-				set($player_id, $player_name, $tournament_player_flags, 't' . $this->tournament_id)->
-				set($player_id, $player_name, $club_player_flags, 'c' . $this->club_id)->
-				set($player_id, $player_name, $player_flags);
+				set($player_id, $event_player_nickname, 0, $event_player_icon, 'e' . $this->event_id)->
+				set($player_id, $player_name, 0, $tournament_player_icon, 't' . $this->tournament_id)->
+				set($player_id, $player_name, 0, $club_player_icon, 'c' . $this->club_id)->
+				set($player_id, $player_name, 0, $player_icon);
 			$this->player_pic->show(ICONS_DIR, false, 48);
 			echo '</a>';
 		}

@@ -182,7 +182,7 @@ class Page extends SeriesPageBase
 		}
 		
 		$query = new DbQuery(
-			'SELECT DISTINCT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, t.langs, t.num_players, st.flags, a.id, a.address, a.flags, ni.name,' .
+			'SELECT DISTINCT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, t.langs, t.num_players, st.flags, a.id, a.address, a.flags, ni.name,' .
 			' (SELECT count(*) FROM games WHERE tournament_id = t.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 			' (SELECT count(*) FROM events WHERE tournament_id = t.id AND (flags & ' . EVENT_FLAG_CANCELED . ') = 0) as events,' .
 			' (SELECT count(*) FROM videos WHERE tournament_id = t.id) as videos',
@@ -195,8 +195,8 @@ class Page extends SeriesPageBase
 		{
 			$tournament = new stdClass();
 			list (
-				$tournament->id, $tournament->name, $tournament->flags, $tournament->time, $tournament->duration, $tournament->timezone, 
-				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->languages, $tournament->num_players, $tournament->series_tournament_flags,
+				$tournament->id, $tournament->name, $tournament->flags, $tournament->icon, $tournament->time, $tournament->duration, $tournament->timezone, 
+				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon, $tournament->languages, $tournament->num_players, $tournament->series_tournament_flags,
 				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->city,
 				$tournament->games_count, $tournament->rounds_count, $tournament->videos_count) = $row;
 			$tournaments[] = $tournament;
@@ -216,7 +216,7 @@ class Page extends SeriesPageBase
 		if (count($by_id) > 0)
 		{
 			$query = new DbQuery(
-				'SELECT st.tournament_id, st.stars, st.stage, s.stages, s.start_time, s.max_stars, s.id, ns.name, s.flags, ' . series_owner_fields() .
+				'SELECT st.tournament_id, st.stars, st.stage, s.stages, s.start_time, s.max_stars, s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() .
 				' FROM series_tournaments st' .
 				' JOIN series s ON s.id = st.series_id' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -224,7 +224,7 @@ class Page extends SeriesPageBase
 				' WHERE st.series_id = ? AND st.tournament_id IN (' . implode(',', array_keys($by_id)) . ')', $this->id);
 			while ($row = $query->next())
 			{
-				list ($tournament_id, $stars, $stage, $series_stages, $series_start, $series_max_stars, $series_id, $series_name, $series_flags, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
+				list ($tournament_id, $stars, $stage, $series_stages, $series_start, $series_max_stars, $series_id, $series_name, $series_flags, $series_icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				// Stars only from a series that grades its tournaments. One that does not - a
 				// recurring tournament - may still hold the single star stored before it stopped.
 				$series_stages = series_stage_count($series_stages);
@@ -249,7 +249,8 @@ class Page extends SeriesPageBase
 					$by_id[$tournament_id]->extra = '<div class="pc-tags">' . $extra . '</div>';
 				}
 				$series->flags = $series_flags;
-				$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+				$series->icon = $series_icon;
+				$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 				$by_id[$tournament_id]->series = array($series);
 			}
 		}

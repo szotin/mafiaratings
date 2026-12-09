@@ -42,9 +42,9 @@ class Page extends AlbumPageBase
 		global $_profile, $_lang;
 	
 		echo '<table class="transp" width="100%"><tr><td align="right" valign="center"></td><td height="52" width="60">';
-		start_upload_logo_button($this->album->id);
+		start_change_icon_button(ALBUM_PIC_CODE, $this->album->id);
 		echo get_label('Change logo') . '<br>';
-		end_upload_logo_button(ALBUM_PIC_CODE, $this->album->id);
+		end_change_icon_button();
 		echo '</td></tr></table>';
 	
 		echo '<form method="post" name="updateForm" action="album_edit.php">';
@@ -125,18 +125,6 @@ class Page extends AlbumPageBase
 			var nameInput = document.createForm.name;
 			var index = enentSelect.selectedIndex;
 			nameInput.value = enentSelect.options[index].text;
-		}
-		
-		function uploadLogo(albumId, onSuccess)
-		{
-			json.upload('api/ops/album.php', 
-			{
-				op: "change",
-				album_id: albumId,
-				logo: document.getElementById("upload").files[0]
-			}, 
-			<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-			onSuccess);
 		}
 <?php
 	}

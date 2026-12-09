@@ -120,7 +120,7 @@ class Page extends ClubPageBase
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT g.id, c.timezone, m.id, nm.name, m.flags, cu.flags, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, e.id, ne.name, e.flags, t.id, nt.name, t.flags, a.id, na.name, a.flags, g.table_num, g.game_num FROM games g' .
+			'SELECT g.id, c.timezone, m.id, nm.name, m.icon, cu.icon, g.start_time, g.end_time - g.start_time, g.result, g.video_id, g.flags, e.id, ne.name, e.flags, e.icon, t.id, nt.name, t.flags, t.icon, a.id, na.name, a.flags, g.table_num, g.game_num FROM games g' .
 				' JOIN events e ON e.id = g.event_id' .
 				' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 				' JOIN addresses a ON a.id = e.address_id' .
@@ -138,7 +138,7 @@ class Page extends ClubPageBase
 		while ($row = $query->next())
 		{
 			$g = new stdClass();
-			list ($g->id, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_flags, $club_referee_flags, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->event_id, $g->event_name, $g->event_flags, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $address_id, $address_name, $address_flags, $g->table_num, $g->game_num) = $row;
+			list ($g->id, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_icon, $club_referee_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $address_id, $address_name, $address_flags, $g->table_num, $g->game_num) = $row;
 
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 			// The game opens in the context of the club, as it did.
@@ -153,7 +153,7 @@ class Page extends ClubPageBase
 			}
 			else
 			{
-				$club_reg_pic->set($g->moder_id, $g->moder_name, $club_referee_flags, 'c' . $this->id)->set($g->moder_id, $g->moder_name, $g->moder_flags);
+				$club_reg_pic->set($g->moder_id, $g->moder_name, 0, $club_referee_icon, 'c' . $this->id)->set($g->moder_id, $g->moder_name, 0, $g->moder_icon);
 				echo '<a class="who" href="user_info.php?bck=1&id=' . $g->moder_id . '">' . card_avatar_of($club_reg_pic, $g->moder_id, $g->moder_name) . '<span class="who-txt"><span class="who-name">' . $g->moder_name . '</span></span></a>';
 			}
 			echo '</td>';

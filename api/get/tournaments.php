@@ -202,7 +202,7 @@ class ApiPage extends GetApiPageBase
 		if ($lod >= 1)
 		{
 			$query = new DbQuery(
-				'SELECT t.id, nt.name, t.flags, t.langs, a.id, na.name, a.flags, c.id, nc.name, c.flags, t.start_time, t.duration, t.notes, t.fee, t.currency_id, t.scoring_id, t.scoring_version, t.rules, ct.timezone FROM tournaments t' .
+				'SELECT t.id, nt.name, t.flags, t.icon, t.langs, a.id, na.name, a.flags, a.icon, c.id, nc.name, c.flags, c.icon, t.start_time, t.duration, t.notes, t.fee, t.currency_id, t.scoring_id, t.scoring_version, t.rules, ct.timezone FROM tournaments t' .
 				' JOIN addresses a ON a.id = t.address_id' .
 				' JOIN names na ON na.id = a.name_id AND (na.langs & '.$lang.') <> 0' .
 				' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$lang.') <> 0' .
@@ -219,7 +219,7 @@ class ApiPage extends GetApiPageBase
 			while ($row = $query->next())
 			{
 				$tournament = new stdClass();
-				list ($tournament->id, $tournament->name, $tournament->flags, $tournament->langs, $tournament->address_id, $tournament->address_name, $address_flags, $tournament->club_id, $tournament->club_name, $club_flags, $tournament->timestamp, $tournament->duration, $tournament->notes, $fee, $currency_id, $tournament_scoring_id, $tournament_scoring_version, $rules_code, $tournament_timezone) = $row;
+				list ($tournament->id, $tournament->name, $tournament->flags, $tournament_icon, $tournament->langs, $tournament->address_id, $tournament->address_name, $address_flags, $address_icon, $tournament->club_id, $tournament->club_name, $club_flags, $club_icon, $tournament->timestamp, $tournament->duration, $tournament->notes, $fee, $currency_id, $tournament_scoring_id, $tournament_scoring_version, $rules_code, $tournament_timezone) = $row;
 				$tournament->id = (int)$tournament->id;
 				$tournament->langs = (int)$tournament->langs;
 				$tournament->address_id = (int)$tournament->address_id;
@@ -237,18 +237,18 @@ class ApiPage extends GetApiPageBase
 				$tournament->end = timestamp_to_string($tournament->timestamp + $tournament->duration, $tournament_timezone);
 				
 				$address_pic = new Picture(ADDRESS_PICTURE);
-				$address_pic->set($tournament->address_id, $tournament->address_name, $address_flags);
+				$address_pic->set($tournament->address_id, $tournament->address_name, $address_flags, $address_icon);
 				$tournament->address_icon = $address_pic->url(ICONS_DIR);
 				$tournament->address_picture = $address_pic->url(TNAILS_DIR);
 				
 				$club_pic = new Picture(CLUB_PICTURE);
-				$club_pic->set($tournament->club_id, $tournament->club_name, $club_flags);
+				$club_pic->set($tournament->club_id, $tournament->club_name, $club_flags, $club_icon);
 				$tournament->club_icon = $club_pic->url(ICONS_DIR);
 				$tournament->club_picture = $club_pic->url(TNAILS_DIR);
 				
 				$tournament_pic = new Picture(TOURNAMENT_PICTURE, $club_pic);
 				
-				$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags);
+				$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags, $tournament_icon);
 				$tournament->icon = $tournament_pic->url(ICONS_DIR);
 				$tournament->picture = $tournament_pic->url(TNAILS_DIR);
 				

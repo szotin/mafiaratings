@@ -117,7 +117,7 @@ class Page extends GeneralPageBase
 
 		$colunm_counter = 0;
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, s.max_stars, ' . series_owner_fields() . ',' .
 			' (SELECT count(*) FROM series_tournaments WHERE series_id = s.id) as tournaments',
 			$condition);
 		if ($this->future)
@@ -134,8 +134,8 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$series = new stdClass();
-			list ($series->id, $series->name, $series->flags, $series->start_time, $series->duration, $series->max_stars, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $series->tournaments) = $row;
-			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			list ($series->id, $series->name, $series->flags, $series->icon, $series->start_time, $series->duration, $series->max_stars, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon, $series->tournaments) = $row;
+			$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$list[] = $series;
 		}
 		// The tiles: see include/series_cards.php, shared by every list of series.

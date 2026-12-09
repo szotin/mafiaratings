@@ -29,7 +29,7 @@ class Page extends TournamentPageBase
 		if ($games_count > 0)
 		{
 			$query = new DbQuery(
-				'SELECT DISTINCT u.id, nu.name, u.flags, c.id, ncl.name, c.flags, tu.flags, cu.flags, nc.name, ct.lat, ct.lon, tu.rating' . 
+				'SELECT DISTINCT u.id, nu.name, u.icon, c.id, ncl.name, c.flags, c.icon, tu.flags, tu.icon, cu.icon, nc.name, ct.lat, ct.lon, tu.rating' . 
 				' FROM players p' . 
 				' JOIN users u ON u.id = p.user_id' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -47,7 +47,7 @@ class Page extends TournamentPageBase
 			}
 			
 			$query = new DbQuery(
-				'SELECT DISTINCT u.id, nu.name, u.flags, c.id, ncl.name, c.flags, tu.flags, cu.flags' . 
+				'SELECT DISTINCT u.id, nu.name, u.icon, c.id, ncl.name, c.flags, c.icon, tu.flags, tu.icon, cu.icon' . 
 				' FROM games g' . 
 				' JOIN users u ON u.id = g.moderator_id' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -64,7 +64,7 @@ class Page extends TournamentPageBase
 		else
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, c.id, ncl.name, c.flags, tu.flags, cu.flags, nc.name, ct.lat, ct.lon, tu.rating' . 
+				'SELECT u.id, nu.name, u.icon, c.id, ncl.name, c.flags, c.icon, tu.flags, tu.icon, cu.icon, nc.name, ct.lat, ct.lon, tu.rating' . 
 				' FROM tournament_regs tu' . 
 				' JOIN users u ON tu.user_id = u.id' . 
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -76,7 +76,7 @@ class Page extends TournamentPageBase
 				' WHERE tu.tournament_id = ? ORDER BY nu.name', $this->club_id, $this->id);
 			while ($row = $query->next())
 			{
-				$user_tournament_flags = (int)$row[6];
+				$user_tournament_flags = (int)$row[7];
 				if ($user_tournament_flags & USER_TOURNAMENT_FLAG_NOT_ACCEPTED)
 				{
 					$applications[] = $row;
@@ -119,7 +119,7 @@ class Page extends TournamentPageBase
 		if ($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE)
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, nc.name, p.main_points + IFNULL(p.bonus_points, 0) + IFNULL(p.shot_points, 0), tu.flags, cu.flags FROM tournament_places p' .
+				'SELECT u.id, nu.name, u.icon, nc.name, p.main_points + IFNULL(p.bonus_points, 0) + IFNULL(p.shot_points, 0), tu.icon, cu.icon FROM tournament_places p' .
 				' JOIN users u ON u.id = p.user_id' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
@@ -151,7 +151,7 @@ class Page extends TournamentPageBase
 			for ($i = 0; $i < $count; ++$i)
 			{
 				$p = $players[$i];
-				$rows[] = array($p->id, $p->name, $p->flags, $p->club_name, $p->points, $p->tournament_reg_flags, $p->club_reg_flags);
+				$rows[] = array($p->id, $p->name, $p->icon, $p->club_name, $p->points, $p->tournament_reg_icon, $p->club_reg_icon);
 			}
 		}
 		if (count($rows) == 0)
@@ -165,12 +165,12 @@ class Page extends TournamentPageBase
 		$place = 0;
 		foreach ($rows as $row)
 		{
-			list($user_id, $user_name, $user_flags, $club_name, $points, $tournament_reg_flags, $club_reg_flags) = $row;
+			list($user_id, $user_name, $user_icon, $club_name, $points, $tournament_reg_icon, $club_reg_icon) = $row;
 			++$place;
 			$pic->
-				set($user_id, $user_name, $tournament_reg_flags, 't' . $this->id)->
-				set($user_id, $user_name, $club_reg_flags, 'c' . $this->club_id)->
-				set($user_id, $user_name, $user_flags);
+				set($user_id, $user_name, 0, $tournament_reg_icon, 't' . $this->id)->
+				set($user_id, $user_name, 0, $club_reg_icon, 'c' . $this->club_id)->
+				set($user_id, $user_name, 0, $user_icon);
 			echo '<li><span class="n">' . ($place) . '</span><a class="who" href="tournament_player.php?bck=1&user_id=' . $user_id . '&id=' . $this->id . '">' . card_avatar_of($pic, $user_id, $user_name);
 			echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $club_name . '</span></span></a>';
 			echo '<span class="v">' . format_score($points) . '</span></li>';
@@ -216,11 +216,11 @@ class Page extends TournamentPageBase
 		echo '<section class="people-sec"><div class="sec-hd"><h2>' . $title . '</h2><span class="dim">' . count($rows) . '</span></div><div class="people">';
 		foreach ($rows as $row)
 		{
-			list ($user_id, $user_name, $user_flags, $user_club_id, $user_club_name, $user_club_flags, $tournament_reg_flags, $club_reg_flags) = $row;
+			list ($user_id, $user_name, $user_icon, $user_club_id, $user_club_name, $user_club_flags, $user_club_icon, $tournament_reg_flags, $tournament_reg_icon, $club_reg_icon) = $row;
 			$pic->
-				set($user_id, $user_name, $tournament_reg_flags, 't' . $this->id)->
-				set($user_id, $user_name, $club_reg_flags, 'c' . $this->club_id)->
-				set($user_id, $user_name, $user_flags);
+				set($user_id, $user_name, $tournament_reg_flags, $tournament_reg_icon, 't' . $this->id)->
+				set($user_id, $user_name, 0, $club_reg_icon, 'c' . $this->club_id)->
+				set($user_id, $user_name, 0, $user_icon);
 			$url = $played ? $pic->hyperlink() : 'user_info.php?bck=1&id=' . $user_id;
 
 			echo '<a class="person" href="' . $url . '">';
@@ -228,13 +228,13 @@ class Page extends TournamentPageBase
 			echo '<span class="person-name">';
 			if (!is_null($user_club_id))
 			{
-				$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags);
+				$this->club_pic->set($user_club_id, $user_club_name, $user_club_flags, $user_club_icon);
 				echo PageBase::capture(function() { $this->club_pic->show(ICONS_DIR, false, 18, 18); });
 			}
 			echo '<b>' . $user_name . '</b></span>';
 			if ($details)
 			{
-				list (, , , , , , , , $city, $lat, $lon, $rating) = $row;
+				list (, , , , , , , , , , $city, $lat, $lon, $rating) = $row;
 				echo '<span class="person-sub">' . $city . '</span>';
 				echo '<span class="person-sub">' . get_label('[0] km', format_rating(get_distance($this->lat, $this->lon, $lat, $lon, GEO_KILOMETERS))) . '</span>';
 				echo '<span class="person-rating">' . get_label('Rating: [0]', '<b>' . format_rating($rating + 1000) . '</b>') . '</span>';

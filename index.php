@@ -106,8 +106,8 @@ class Page extends GeneralPageBase
 	
 	private function cover($t)
 	{
-		$this->tournament_pic->set($t->id, $t->name, $t->flags);
-		$this->club_pic->set($t->club_id, $t->club_name, $t->club_flags);
+		$this->tournament_pic->set($t->id, $t->name, $t->flags, $t->icon);
+		$this->club_pic->set($t->club_id, $t->club_name, $t->club_flags, $t->club_icon);
 		return card_cover($this->tournament_pic, $this->club_pic, $t->name);
 	}
 
@@ -126,7 +126,7 @@ class Page extends GeneralPageBase
 		global $_profile, $_lang;
 
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, nct.name, t.num_players FROM tournaments t' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, nct.name, t.num_players FROM tournaments t' .
 			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 			' JOIN addresses a ON a.id = t.address_id' .
 			' JOIN cities ct ON ct.id = a.city_id' .
@@ -153,8 +153,8 @@ class Page extends GeneralPageBase
 		{
 			$t = new stdClass();
 			list(
-				$t->id, $t->name, $t->flags, $t->start_time, $t->duration, $t->timezone,
-				$t->club_id, $t->club_name, $t->club_flags, $t->city, $t->num_players) = $row;
+				$t->id, $t->name, $t->flags, $t->icon, $t->start_time, $t->duration, $t->timezone,
+				$t->club_id, $t->club_name, $t->club_flags, $t->club_icon, $t->city, $t->num_players) = $row;
 			$tournaments[] = $t;
 		}
 		return $tournaments;
@@ -305,7 +305,7 @@ class Page extends GeneralPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, ct.timezone, n.timestamp, n.message FROM news n' .
+			'SELECT c.id, nc.name, c.flags, c.icon, ct.timezone, n.timestamp, n.message FROM news n' .
 			' JOIN clubs c ON c.id = n.club_id' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 			' JOIN cities ct ON ct.id = c.city_id WHERE n.expires >= UNIX_TIMESTAMP() AND n.timestamp <= UNIX_TIMESTAMP()', $this->condition);
@@ -320,8 +320,8 @@ class Page extends GeneralPageBase
 		echo '<ul class="ads">';
 		do
 		{
-			list ($club_id, $club_name, $club_flags, $timezone, $timestamp, $message) = $row;
-			$this->club_pic->set($club_id, $club_name, $club_flags);
+			list ($club_id, $club_name, $club_flags, $club_icon, $timezone, $timestamp, $message) = $row;
+			$this->club_pic->set($club_id, $club_name, $club_flags, $club_icon);
 			echo '<li><a class="ad-club" href="club_main.php?bck=1&id=' . $club_id . '"><img src="' . $this->club_pic->url(ICONS_DIR) . '" alt=""><span><b>' . $club_name . '</b><span>' . format_date($timestamp, $timezone) . '</span></span></a>';
 			echo '<div class="ad-msg">' . $message . '</div></li>';
 		} while ($row = $query->next());
@@ -338,7 +338,7 @@ class Page extends GeneralPageBase
 		// Recurring tournaments never end, so they would hold these few places forever. They belong to
 		// the main page of the club or the league running them, not to this one.
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, s.start_time, s.duration, ' . series_owner_fields() . ',' .
+			'SELECT s.id, ns.name, s.flags, s.icon, s.start_time, s.duration, ' . series_owner_fields() . ',' .
 			' (SELECT COUNT(*) FROM series_places sp WHERE sp.series_id = s.id) FROM series s' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
 			series_owner_join() .
@@ -358,8 +358,8 @@ class Page extends GeneralPageBase
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list($s->id, $s->name, $s->flags, $s->start_time, $s->duration, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags, $s->players) = $row;
-			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+			list($s->id, $s->name, $s->flags, $s->icon, $s->start_time, $s->duration, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon, $s->players) = $row;
+			$s->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 			$series[] = $s;
 		}
 		if (count($series) == 0)
@@ -381,7 +381,7 @@ class Page extends GeneralPageBase
 			echo '</p></div>';
 
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.flags, nc.name, p.score FROM series_places p' .
+				'SELECT u.id, nu.name, u.icon, nc.name, p.score FROM series_places p' .
 				' JOIN users u ON u.id = p.user_id' .
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 				' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
@@ -390,12 +390,12 @@ class Page extends GeneralPageBase
 			$number = 0;
 			while ($row = $query->next())
 			{
-				list($user_id, $user_name, $user_flags, $user_club, $score) = $row;
+				list($user_id, $user_name, $user_icon, $user_club, $score) = $row;
 				if ($number++ == 0)
 				{
 					echo '<ol class="rank-list">';
 				}
-				echo '<li><span class="n">' . ($number) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_flags);
+				echo '<li><span class="n">' . ($number) . '</span><a class="who" href="series_player.php?bck=1&user_id=' . $user_id . '&id=' . $s->id . '">' . card_avatar($this->user_pic, $user_id, $user_name, $user_icon);
 				echo '<span class="who-txt"><span class="who-name">' . $user_name . '</span><span class="who-sub">' . $user_club . '</span></span></a>';
 				echo '<span class="v">' . format_score($score, false) . '</span></li>';
 			}
@@ -417,7 +417,7 @@ class Page extends GeneralPageBase
 	{
 		global $_profile, $_lang;
 
-		$query = new DbQuery('SELECT u.id, nu.name, ni.name, u.rating, u.flags'.
+		$query = new DbQuery('SELECT u.id, nu.name, ni.name, u.rating, u.icon'.
 			' FROM users u'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' JOIN cities i ON i.id = u.city_id'.
@@ -456,9 +456,9 @@ class Page extends GeneralPageBase
 		$number = 0;
 		do
 		{
-			list ($id, $name, $city_name, $rating, $flags) = $row;
+			list ($id, $name, $city_name, $rating, $icon) = $row;
 			++$number;
-			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $flags);
+			echo '<li><span class="n">' . ($number) . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $icon);
 			echo '<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city_name . '</span></span></a>';
 			echo '<span class="v">' . number_format(USER_INITIAL_RATING + $rating) . '</span></li>';
 		} while ($row = $query->next());

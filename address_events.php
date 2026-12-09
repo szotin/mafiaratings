@@ -108,7 +108,7 @@ class Page extends AddressPageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, e.id, ne.name, e.flags, e.start_time, e.duration, ct.timezone, t.id, nt.name, t.flags, ' .
+			'SELECT c.id, nc.name, c.flags, c.icon, e.id, ne.name, e.flags, e.icon, e.start_time, e.duration, ct.timezone, t.id, nt.name, t.flags, t.icon, ' .
 				' (SELECT count(*) FROM games WHERE event_id = e.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 				' (SELECT count(distinct p.user_id) FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = e.id) as users,' .
 				' (SELECT count(*) FROM videos WHERE event_id = e.id) as videos',
@@ -119,7 +119,7 @@ class Page extends AddressPageBase
 		while ($row = $query->next())
 		{
 			$event = new stdClass();
-			list ($event->club_id, $event->club_name, $event->club_flags, $event->id, $event->name, $event->flags, $event->time, $event->duration, $event->timezone, $event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->games_count, $event->users_count, $event->videos_count) = $row;
+			list ($event->club_id, $event->club_name, $event->club_flags, $event->club_icon, $event->id, $event->name, $event->flags, $event->icon, $event->time, $event->duration, $event->timezone, $event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->tournament_icon, $event->games_count, $event->users_count, $event->videos_count) = $row;
 			$event->city = $this->city_name;
 			$events[] = $event;
 		}

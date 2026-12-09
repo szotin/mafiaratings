@@ -59,7 +59,7 @@ class Page extends UserPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, tp.place,' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, tp.place,' .
 			' (SELECT MAX(stars) FROM series_tournaments WHERE tournament_id = t.id) as stars' .
 			' FROM tournament_places tp' .
 			' JOIN tournaments t ON t.id = tp.tournament_id' .
@@ -79,8 +79,8 @@ class Page extends UserPageBase
 		echo '<a class="more" href="user_tournaments.php?bck=1&id=' . $this->id . '">' . get_label('All tournaments') . '</a></div><div class="achs">';
 		do
 		{
-			list($id, $name, $flags, $start_time, $duration, $timezone, $club_id, $club_name, $club_flags, $place, $stars) = $row;
-			$tournament_pic->set($id, $name, $flags);
+			list($id, $name, $flags, $icon, $start_time, $duration, $timezone, $club_id, $club_name, $club_flags, $club_icon, $place, $stars) = $row;
+			$tournament_pic->set($id, $name, $flags, $icon);
 			// The place first and big, as a medal; the tournament small under it.
 			echo '<a class="ach' . ($place <= 3 ? ' p' . $place : '') . '" href="tournament.php?bck=1&id=' . $id . '" title="' . htmlspecialchars(strip_tags($name), ENT_QUOTES, 'UTF-8') . '">';
 			echo '<span class="ach-medal">' . $place . '</span>';
@@ -139,7 +139,7 @@ class Page extends UserPageBase
 
 		$first = max(0, $rating_pos - RATINGS_BEFORE);
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.rating, u.flags, ni.name' .
+			'SELECT u.id, nu.name, u.rating, u.icon, ni.name' .
 			' FROM users u' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
 			' JOIN cities i ON i.id = u.city_id' .
@@ -150,9 +150,9 @@ class Page extends UserPageBase
 		$number = $first;
 		while ($row = $query->next())
 		{
-			list ($id, $name, $rating, $flags, $city) = $row;
+			list ($id, $name, $rating, $icon, $city) = $row;
 			++$number;
-			echo '<li' . ($id == $this->id ? ' class="me"' : '') . '><span class="n">' . $number . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $flags);
+			echo '<li' . ($id == $this->id ? ' class="me"' : '') . '><span class="n">' . $number . '</span><a class="who" href="user_info.php?bck=1&id=' . $id . '">' . card_avatar($this->user_pic, $id, $name, $icon);
 			echo '<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a>';
 			echo '<span class="v">' . number_format(USER_INITIAL_RATING + $rating) . '</span></li>';
 		}

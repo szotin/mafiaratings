@@ -29,8 +29,8 @@ try
 		$user_id = $owner_id;
 	}
 	
-	list($user_club_id, $user_name_id, $user_name, $user_flags, $user_city_id, $user_email, $user_langs, $user_phone, $mwt_id) = Db::record(get_label('user'), 
-		'SELECT u.club_id, u.name_id, nu.name, u.flags, u.city_id, u.email, u.languages, u.phone, u.mwt_id'.
+	list($user_club_id, $user_name_id, $user_name, $user_flags, $user_icon, $user_city_id, $user_email, $user_langs, $user_phone, $mwt_id) = Db::record(get_label('user'), 
+		'SELECT u.club_id, u.name_id, nu.name, u.flags, u.icon, u.city_id, u.email, u.languages, u.phone, u.mwt_id'.
 		' FROM users u'.
 		' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 		' WHERE u.id = ?', $user_id);
@@ -44,12 +44,12 @@ try
 	
 	
 	echo '</td><td width="140" align="center" valign="top" rowspan="10">';
-	start_upload_logo_button($user_id);
+	start_change_icon_button(USER_PIC_CODE, $user_id);
 	echo get_label('Change picture') . '<br>';
 	$user_pic = new Picture(USER_PICTURE);
-	$user_pic->set($user_id, $user_name, $user_flags);
-	$user_pic->show(ICONS_DIR, false);
-	end_upload_logo_button(USER_PIC_CODE, $user_id);
+	$user_pic->set($user_id, $user_name, $user_flags, $user_icon);
+	echo card_picture($user_pic, $user_name, ICONS_DIR, true);
+	end_change_icon_button();
 	echo '</td></tr>';
 	
 	$club_id = $user_club_id;
@@ -217,18 +217,6 @@ try
 	function commit(onSuccess)
 	{
 		json.post("api/ops/user.php", buildRequest(), onSuccess);
-	}
-	
-	function uploadLogo(userId, onSuccess)
-	{
-		json.upload('api/ops/user.php', 
-		{
-			op: "edit"
-			, user_id: userId
-			, picture: document.getElementById("upload").files[0]
-		}, 
-		<?php echo UPLOAD_LOGO_MAX_SIZE; ?>, 
-		onSuccess);
 	}
 	</script>
 <?php

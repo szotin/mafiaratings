@@ -90,7 +90,7 @@ class Page extends SeriesPageBase
 		$order_by = ' ORDER BY t.start_time + t.duration, t.id';
 		$colunm_counter = 0;
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, t.langs, a.id, a.address, a.flags, ni.name, st.flags, st.fee, s.fee, cu.pattern, t.num_players,' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, t.langs, a.id, a.address, a.flags, ni.name, st.flags, st.fee, s.fee, cu.pattern, t.num_players,' .
 			' (SELECT count(user_id) FROM tournament_places WHERE tournament_id = t.id) as players',
 			$condition);
 		$query->add($order_by);
@@ -104,8 +104,8 @@ class Page extends SeriesPageBase
 		{
 			$tournament = new stdClass();
 			list (
-				$tournament->id, $tournament->name, $tournament->flags, $tournament->time, $tournament->duration, $tournament->timezone, 
-				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->languages,
+				$tournament->id, $tournament->name, $tournament->flags, $tournament->icon, $tournament->time, $tournament->duration, $tournament->timezone, 
+				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon, $tournament->languages,
 				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->city,
 				$tournament->series_tournament_flags, $tournament->series_tournament_fee, $tournament->series_fee, $currency_pattern,
 				$tournament->num_players, $tournament->players_count) = $row;
@@ -136,7 +136,7 @@ class Page extends SeriesPageBase
 		if ($cs_tournaments != '')
 		{
 			$query = new DbQuery(
-				'SELECT st.tournament_id, st.stars, s.id, ns.name, s.flags, ' . series_owner_fields() .
+				'SELECT st.tournament_id, st.stars, s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() .
 				' FROM series_tournaments st' .
 				' JOIN series s ON s.id = st.series_id' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -146,7 +146,7 @@ class Page extends SeriesPageBase
 			$current_tournament = 0;
 			while ($row = $query->next())
 			{
-				list ($tournament_id, $stars, $series_id, $series_name, $series_flags, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags) = $row;
+				list ($tournament_id, $stars, $series_id, $series_name, $series_flags, $series_icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				while ($current_tournament < count($tournaments) && $tournaments[$current_tournament]->id != $tournament_id)
 				{
 					++$current_tournament;
@@ -164,7 +164,8 @@ class Page extends SeriesPageBase
 						$series->id = $series_id;
 						$series->name = $series_name;
 						$series->flags = $series_flags;
-						$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+						$series->icon = $series_icon;
+						$series->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 						$tournaments[$current_tournament]->series[] = $series;
 					}
 				}
@@ -206,7 +207,7 @@ class Page extends SeriesPageBase
 			echo '<td width="20"><button class="icon" onclick="paymentClicked(' . $tournament->id . ')" title="' . get_label('Edit tournament payment.') . '"><img src="images/edit.png"></button></td>';
 			echo '<td' . $main_class . '><table width="100%" class="transp"><tr>';
 			echo '<td width="80" align="center" valign="center">';
-			$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags);
+			$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags, $tournament->icon);
 			$tournament_pic->show(ICONS_DIR, true, 60, 60, NULL, ($tournament->series_tournament_flags & SERIES_TOURNAMENT_FLAG_NOT_PAYED) ? 'not_payed.png' : NULL);
 			echo '</td>';
 			echo '<td><b><a href="tournament.php?bck=1&id=' . $tournament->id . '">' . $tournament->name;
@@ -221,7 +222,7 @@ class Page extends SeriesPageBase
 				echo '<td width="36" align="center" valign="center">';
 				echo '<font style="color:#B8860B; font-size:14px;">' . tournament_stars_str($series->stars) . '</font>';
 				echo '<br><a href="series_standings.php?bck=1&id=' . $series->id . '">';
-				$series_pic->set($series->id, $series->name, $series->flags, $series->owner)->show(ICONS_DIR, false, 32);
+				$series_pic->set($series->id, $series->name, $series->flags, $series->icon, $series->owner)->show(ICONS_DIR, false, 32);
 				echo '</a></td>';
 			}
 			echo '</tr></table>';
@@ -230,7 +231,7 @@ class Page extends SeriesPageBase
 			echo '<td width="160" valign="center" class="dark"s>';
 			echo '<table width="100%" class="transp"><tr>';
 			echo '<td width="60" align="center" valign="center">';
-			$club_pic->set($tournament->club_id, $tournament->club_name, $tournament->club_flags);
+			$club_pic->set($tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon);
 			$club_pic->show(ICONS_DIR, false, 40);
 			echo '</td>';
 			echo '<td><b>' . $tournament->city  . '</b><br>' . format_date_period($tournament->time, $tournament->duration, $tournament->timezone) . '</td>';

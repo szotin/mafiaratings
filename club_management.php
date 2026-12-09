@@ -70,15 +70,16 @@ class Page extends ClubPageBase
 			wizard_back_button('goTo({tab:' . CLUB_TAB_RULES . '})'),
 			'<span class="wz-btns"><button type="button" class="wz-back" onclick="toClub()"><span>' . get_label('Later') . '</span></button>' .
 				wizard_next_button(get_label('Create address'), 'createAddress()', 'details-btn') . '</span>',
-			// With the logo chosen for it - see logoChosen() in form/address_create.php.
-			wizard_summary_live(get_label('Address'), '<img id="wz-sum-logo-img" src="images/' . ICONS_DIR . 'address.png">'));
+			// With the logo chosen for it - see logoChosen() in form/address_create.php; until one
+			// is chosen, the initials of the name as it is written.
+			wizard_summary_live(get_label('Address'), card_new_picture('wz-sum-logo')));
 	}
 
 	// Beside the rules: which club they are of.
 	private function summary()
 	{
 		$pic = new Picture(CLUB_PICTURE);
-		$pic->set($this->id, $this->name, $this->flags);
+		$pic->set($this->id, $this->name, $this->flags, $this->icon);
 		$logo = PageBase::capture(function() use ($pic) { $pic->show(TNAILS_DIR, false); });
 		return wizard_summary(get_label('Club'), array(details_tab_name() => array(
 			array(get_label('Name'), $this->name),

@@ -69,19 +69,19 @@ class Page extends EventPageBase
 		$event_id = $this->id;
 		$tournament_id = $this->tournament_id;
 		$club_id = $this->club_id;
-		$player = array(', eu.nickname, eu.flags, tu.flags, cu.flags', new SQL(
+		$player = array(', eu.nickname, eu.icon, tu.icon, cu.icon', new SQL(
 				' LEFT OUTER JOIN event_regs eu ON eu.event_id = ? AND eu.user_id = u.id' .
 				' LEFT OUTER JOIN tournament_regs tu ON tu.tournament_id = ? AND tu.user_id = u.id' .
 				' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = u.id', $this->id, $this->tournament_id, $this->club_id),
 			function($row, $extra) use ($event_reg_pic, $event_id, $tournament_id, $club_id)
 		{
-			list($id, $name, $flags) = $row;
-			list($nickname, $event_reg_flags, $tournament_reg_flags, $club_reg_flags) = $extra;
+			list($id, $name, $icon) = $row;
+			list($nickname, $event_reg_icon, $tournament_reg_icon, $club_reg_icon) = $extra;
 			$event_reg_pic->
-				set($id, $nickname, $event_reg_flags, 'e' . $event_id)->
-				set($id, $name, $tournament_reg_flags, 't' . $tournament_id)->
-				set($id, $name, $club_reg_flags, 'c' . $club_id)->
-				set($id, $name, $flags);
+				set($id, $nickname, 0, $event_reg_icon, 'e' . $event_id)->
+				set($id, $name, 0, $tournament_reg_icon, 't' . $tournament_id)->
+				set($id, $name, 0, $club_reg_icon, 'c' . $club_id)->
+				set($id, $name, 0, $icon);
 			return '<a class="who" href="event_player.php?id=' . $event_id . '&user_id=' . $id . '&bck=1">' . card_avatar_of($event_reg_pic, $id, $name, '') . '<span class="who-txt"><span class="who-name">' . $name . '</span></span></a>';
 		});
 		

@@ -34,7 +34,7 @@ try
 		echo '<div class="oauth-accounts">';
 		$user_pic = new Picture(USER_PICTURE);
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.flags, u.games, nc.name'.
+			'SELECT u.id, nu.name, u.icon, u.games, nc.name'.
 			' FROM users u'.
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' JOIN cities c ON c.id = u.city_id'.
@@ -44,11 +44,11 @@ try
 		$checked = ' checked';
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $games, $city_name) = $row;
+			list ($id, $name, $icon, $games, $city_name) = $row;
 			$id = (int)$id;
 			echo '<label class="oauth-acc"><input type="radio" name="form-account" value="' . $id . '"' . $checked . '>';
 			$checked = '';
-			echo card_avatar($user_pic, $id, $name, $flags, '');
+			echo card_avatar($user_pic, $id, $name, $icon, '');
 			echo '<span class="who-txt"><span class="who-name">' . $name . '</span>';
 			echo '<span class="who-sub">' . $city_name . ' &middot; ' . get_label('Games played') . ': ' . (int)$games . '</span></span></label>';
 		}

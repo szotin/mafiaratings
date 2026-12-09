@@ -45,7 +45,7 @@ class Page extends ClubPageBase
 		list ($count) = Db::record(get_label('event'), 'SELECT count(*)' . $from, $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
 		
-		$query = new DbQuery('SELECT e.id, ne.name, e.start_time, e.duration, e.flags, nct.name, ct.timezone, t.id, nt.name, t.flags,' .
+		$query = new DbQuery('SELECT e.id, ne.name, e.start_time, e.duration, e.flags, e.icon, nct.name, ct.timezone, t.id, nt.name, t.flags, t.icon,' .
 			' (SELECT count(*) FROM games WHERE event_id = e.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 			' (SELECT count(distinct p.user_id) FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = e.id) as users,' .
 			' (SELECT count(*) FROM videos WHERE event_id = e.id) as videos');
@@ -64,10 +64,11 @@ class Page extends ClubPageBase
 		while ($row = $query->next())
 		{
 			$event = new stdClass();
-			list ($event->id, $event->name, $event->time, $event->duration, $event->flags, $event->city, $event->timezone, $event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->games_count, $event->users_count, $event->videos_count, $come_odds, $bringing, $late) = $row;
+			list ($event->id, $event->name, $event->time, $event->duration, $event->flags, $event->icon, $event->city, $event->timezone, $event->tournament_id, $event->tournament_name, $event->tournament_flags, $event->tournament_icon, $event->games_count, $event->users_count, $event->videos_count, $come_odds, $bringing, $late) = $row;
 			$event->club_id = $this->id;
 			$event->club_name = $this->name;
 			$event->club_flags = $this->flags;
+			$event->club_icon = $this->icon;
 			// Whether the viewer is coming.
 			if ($come_odds != NULL)
 			{

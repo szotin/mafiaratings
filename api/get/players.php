@@ -123,7 +123,7 @@ class ApiPage extends GetApiPageBase
 		
 		$players = array();
 		$query = new DbQuery(
-			'SELECT DISTINCT u.id, nu.name, u.flags, u.languages, u.email, u.club_id, u.games, u.games_won, u.rating, u.city_id, ni.name, no.name'.
+			'SELECT DISTINCT u.id, nu.name, u.icon, u.languages, u.email, u.club_id, u.games, u.games_won, u.rating, u.city_id, ni.name, no.name'.
 			' FROM players p' . 
 			' JOIN games g ON g.id = p.game_id'.
 			' JOIN users u ON u.id = p.user_id'.
@@ -144,7 +144,7 @@ class ApiPage extends GetApiPageBase
 		while ($row = $query->next())
 		{
 			$player = new stdClass();
-			list($player->id, $player->name, $flags, $player->langs, $email, $player->club_id, $player->games, $player->games_won, $player->rating, $player->city_id, $player->city, $player->country) = $row;
+			list($player->id, $player->name, $user_icon, $player->langs, $email, $player->club_id, $player->games, $player->games_won, $player->rating, $player->city_id, $player->city, $player->country) = $row;
 			$player->id = (int)$player->id;
 			$player->langs = (int)$player->langs;
 			$player->club_id = (int)$player->club_id;
@@ -158,7 +158,7 @@ class ApiPage extends GetApiPageBase
 				$player->email = $email;
 			}
 			
-			$user_pic->set($player->id, $player->name, $flags);
+			$user_pic->set($player->id, $player->name, 0, $user_icon);
 			$player->icon = $user_pic->url(ICONS_DIR);
 			$player->picture = $user_pic->url(TNAILS_DIR);
 			$players[] = $player;

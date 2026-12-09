@@ -776,6 +776,7 @@ class SeriesOwner
 	public $id;
 	public $name;
 	public $flags;
+	public $icon;      // the slot of the owner's logo, NULL when it has none
 	public $league_id; // 0 when the series belongs to a club
 	public $club_id;   // 0 when the series belongs to a league
 
@@ -796,21 +797,24 @@ class SeriesOwner
 		$this->id = $this->league_id + $this->club_id;
 		$this->name = NULL;
 		$this->flags = 0;
+		$this->icon = NULL;
 	}
 
 	// Builds an owner from the columns series_owner_fields() selects, in that order.
-	public static function from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags)
+	public static function from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon)
 	{
 		$owner = new SeriesOwner($league_id, $club_id);
 		if ($owner->kind == SERIES_OWNER_LEAGUE)
 		{
 			$owner->name = $league_name;
 			$owner->flags = (int)$league_flags;
+			$owner->icon = is_null($league_icon) ? NULL : (int)$league_icon;
 		}
 		else
 		{
 			$owner->name = $club_name;
 			$owner->flags = (int)$club_flags;
+			$owner->icon = is_null($club_icon) ? NULL : (int)$club_icon;
 		}
 		return $owner;
 	}
@@ -835,7 +839,7 @@ class SeriesOwner
 	public function picture()
 	{
 		$pic = new Picture($this->kind == SERIES_OWNER_LEAGUE ? LEAGUE_PICTURE : CLUB_PICTURE);
-		$pic->set($this->id, $this->name, $this->flags);
+		$pic->set($this->id, $this->name, $this->flags, $this->icon);
 		return $pic;
 	}
 
@@ -871,10 +875,10 @@ function series_owner_join($series_alias = 's', $lang = 0)
 		' LEFT OUTER JOIN names nsoc ON nsoc.id = soc.name_id AND (nsoc.langs & ' . (int)$lang . ') <> 0';
 }
 
-// The six columns SeriesOwner::from_row() expects, in order.
+// The eight columns SeriesOwner::from_row() expects, in order.
 function series_owner_fields()
 {
-	return 'sol.id, nsol.name, sol.flags, soc.id, nsoc.name, soc.flags';
+	return 'sol.id, nsol.name, sol.flags, sol.icon, soc.id, nsoc.name, soc.flags, soc.icon';
 }
 
 // Series icons fall back to the icon of their owner, and the fallback picture type differs
@@ -892,10 +896,10 @@ class SeriesPicture
 	}
 
 	// Returns a Picture ready to show() - the series icon, falling back to its owner's icon.
-	public function set($id, $name, $flags, $owner)
+	public function set($id, $name, $flags, $icon, $owner)
 	{
 		$pic = $this->pics[$owner->kind];
-		$pic->set($id, $name, $flags)->set($owner->id, $owner->name, $owner->flags);
+		$pic->set($id, $name, $flags, $icon)->set($owner->id, $owner->name, $owner->flags, $owner->icon);
 		return $pic;
 	}
 }
@@ -1001,6 +1005,7 @@ class SeriesPageBase extends PageBase
 	protected $langs;
 	protected $notes;
 	protected $flags;
+	protected $icon;
 	protected $timezone;
 	protected $gaining_id;
 	protected $gaining_version;
@@ -1023,12 +1028,12 @@ class SeriesPageBase extends PageBase
 		
 		$this->timezone = get_timezone();
 		list(
-			$this->name, $league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags,
-			$this->start_time, $this->duration, $this->max_stars, $this->stages, $this->langs, $this->notes, $this->flags, $this->rules, $this->gaining_id, $this->gaining_version,
+			$this->name, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon,
+			$this->start_time, $this->duration, $this->max_stars, $this->stages, $this->langs, $this->notes, $this->flags, $this->icon, $this->rules, $this->gaining_id, $this->gaining_version,
 			$this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff) =
 		Db::record(
 			get_label('sеriеs'),
-			'SELECT ns.name, ' . series_owner_fields() . ', s.start_time, s.duration, s.max_stars, s.stages, s.langs, s.notes, s.flags, s.rules, s.gaining_id, s.gaining_version,' .
+			'SELECT ns.name, ' . series_owner_fields() . ', s.start_time, s.duration, s.max_stars, s.stages, s.langs, s.notes, s.flags, s.icon, s.rules, s.gaining_id, s.gaining_version,' .
 				' s.rating_sum, s.rating_sum_20, s.traveling_distance, s.guest_coeff FROM series s' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
 				series_owner_join() .
@@ -1037,13 +1042,13 @@ class SeriesPageBase extends PageBase
 		$this->max_stars = series_max_stars($this->max_stars);
 		$this->stages = series_stage_count($this->stages);
 		$this->type = series_type($this->start_time, $this->max_stars);
-		$this->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $club_id, $club_name, $club_flags);
+		$this->owner = SeriesOwner::from_row($league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon);
 		$this->owner_pic = $this->owner->picture();
 
 		// The series this one feeds into. Their logos go next to the owner's in the page header.
 		$this->parent_series = array();
 		$query = new DbQuery(
-			'SELECT s.id, ns.name, s.flags, ' . series_owner_fields() . ', ss.stars' .
+			'SELECT s.id, ns.name, s.flags, s.icon, ' . series_owner_fields() . ', ss.stars' .
 			' FROM series_series ss' .
 			' JOIN series s ON s.id = ss.parent_id' .
 			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .
@@ -1052,8 +1057,8 @@ class SeriesPageBase extends PageBase
 		while ($row = $query->next())
 		{
 			$s = new stdClass();
-			list($s->id, $s->name, $s->flags, $p_league_id, $p_league_name, $p_league_flags, $p_club_id, $p_club_name, $p_club_flags, $s->stars) = $row;
-			$s->owner = SeriesOwner::from_row($p_league_id, $p_league_name, $p_league_flags, $p_club_id, $p_club_name, $p_club_flags);
+			list($s->id, $s->name, $s->flags, $s->icon, $p_league_id, $p_league_name, $p_league_flags, $p_league_icon, $p_club_id, $p_club_name, $p_club_flags, $p_club_icon, $s->stars) = $row;
+			$s->owner = SeriesOwner::from_row($p_league_id, $p_league_name, $p_league_flags, $p_league_icon, $p_club_id, $p_club_name, $p_club_flags, $p_club_icon);
 			$this->parent_series[] = $s;
 		}
 	}
@@ -1108,8 +1113,8 @@ class SeriesPageBase extends PageBase
 		}
 
 		$series_pic = new Picture(SERIES_PICTURE);
-		$series_pic->set($this->id, $this->name, $this->flags);
-		$h->art = PageBase::capture(function() use ($series_pic) { $series_pic->show(TNAILS_DIR, false); });
+		$series_pic->set($this->id, $this->name, $this->flags, $this->icon);
+		$h->art = card_art($series_pic, $this->name);
 		$h->actions = PageBase::capture(function() { show_series_buttons($this->id, $this->start_time, $this->duration, $this->flags, $this->owner); });
 
 		// A series with no dates is always under way, which is what series_period() already says.
@@ -1143,7 +1148,7 @@ class SeriesPageBase extends PageBase
 			$parents = '';
 			foreach ($this->parent_series as $s)
 			{
-				$parents .= PageBase::entity_link($parent_pic->set($s->id, $s->name, $s->flags, $s->owner), $s->name);
+				$parents .= PageBase::entity_link($parent_pic->set($s->id, $s->name, $s->flags, $s->icon, $s->owner), $s->name);
 				if ($s->stars > 0)
 				{
 					$parents .= '<span class="stars">' . tournament_stars_str($s->stars, false) . '</span>';
