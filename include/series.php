@@ -975,17 +975,19 @@ function get_subseries_csv($series_id)
 // (see card_menu() in include/cards.php). For whoever manages it.
 function series_manage_items($id, $name)
 {
+	// Who takes part first, then the results and the money, and last handing the series over, which
+	// is done once if ever.
 	return array
 	(
+		new MenuItem('series_clubs.php?id=' . $id, get_label('Clubs'), get_label('Clubs allowed to enter their tournaments into [0]', $name), NULL, false, 'building'),
+		new MenuItem('series_regs.php?id=' . $id, get_label('Users'), get_label('Managers and referees of [0]', $name), NULL, false, 'users'),
+		new MenuItem(null, null, null),
+		new MenuItem('series_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name), NULL, false, 'star'),
+		new MenuItem('series_finance.php?id=' . $id, get_label('Financial report'), get_label('Financial report of the [0]', $name), NULL, false, 'coin'),
+		new MenuItem(null, null, null),
 		// Also a button on the clubs page, where the owner is in front of you. Here is where a
 		// manager looks for it.
-		new MenuItem('javascript:mr.transferSeries(' . $id . ')', get_label('Transfer the series'), get_label('Give the series to another club or league.')),
-		new MenuItem('series_clubs.php?id=' . $id, get_label('Clubs'), get_label('Clubs allowed to enter their tournaments into [0]', $name)),
-		new MenuItem('series_regs.php?id=' . $id, get_label('Users'), get_label('Managers and referees of [0]', $name)),
-		new MenuItem(null, null, null),
-		new MenuItem('series_finance.php?id=' . $id, get_label('Financial report'), get_label('Financial report of the [0]', $name)),
-		new MenuItem(null, null, null),
-		new MenuItem('series_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name)),
+		new MenuItem('javascript:mr.transferSeries(' . $id . ')', get_label('Transfer the series'), get_label('Give the series to another club or league.'), NULL, false, 'swap'),
 	);
 }
 

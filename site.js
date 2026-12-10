@@ -560,8 +560,12 @@
 	// tables a row stands in clip what sticks out of them (their corners are rounded), so a menu
 	// of the first column, or of the last row, was cut off and could not be seen. It goes under
 	// its button, its right edge at the button's, unless that leaves the window: then from the
-	// button's left edge. Above the button where it fits there and not below; where it fits
-	// neither, on the side with more room, as tall as that room and scrolled inside.
+	// button's left edge. Above the button where it fits there and not below. Where it fits
+	// neither - the menu of a club is long - it is moved up the window until it is in it whole,
+	// over its own button; only a menu taller than the window is cut to it and scrolled inside.
+	//
+	// The top of the window is the bottom of the header of the site, which stays there as the page
+	// scrolls and stands over the menu: a menu reaching higher went under it.
 	function place(menu)
 	{
 		var list = menu.querySelector('.rm-list');
@@ -574,7 +578,7 @@
 		list.style.right = 'auto';
 		list.style.left = '0px';
 		list.style.top = '0px';
-		list.style.maxHeight = '';
+		list.style.maxHeight = 'none';
 		list.style.overflowY = 'auto';
 		var w = list.offsetWidth, h = list.offsetHeight;
 		var left = r.right - w;
@@ -582,25 +586,26 @@
 		{
 			left = Math.min(r.left, window.innerWidth - w - 8);
 		}
-		var below = window.innerHeight - r.bottom - 6 - 8;
-		var above = r.top - 6 - 8;
+		var header = document.querySelector('header.hd');
+		var ceiling = (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0) + 8;
+		var floor = window.innerHeight - 8;
 		var top;
-		if (h <= below || below >= above)
+		if (h <= floor - (r.bottom + 6))
 		{
 			top = r.bottom + 6;
-			if (h > below)
-			{
-				list.style.maxHeight = Math.max(below, 120) + 'px';
-			}
+		}
+		else if (h <= (r.top - 6) - ceiling)
+		{
+			top = r.top - 6 - h;
 		}
 		else
 		{
-			if (h > above)
+			if (h > floor - ceiling)
 			{
-				list.style.maxHeight = above + 'px';
-				h = above;
+				h = Math.max(floor - ceiling, 120);
+				list.style.maxHeight = h + 'px';
 			}
-			top = r.top - 6 - h;
+			top = Math.max(ceiling, floor - h);
 		}
 		left = Math.max(8, left);
 		list.style.left = left + 'px';

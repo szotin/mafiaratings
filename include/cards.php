@@ -253,17 +253,30 @@ function card_row_menu($items, $label = NULL)
 		$label = get_label('Actions');
 	}
 	$html = '<details class="row-menu"><summary title="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '" aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">' . PageBase::icon('menu') . '</summary><div class="rm-list" role="menu">';
+	// Drawn as the menu of an entity is (PageBase::manage_menu()), in the line icons of the site and
+	// in the same order - deleting last, in red -, but with a line before deleting only: the menu of
+	// a row is a few entries, and a line between each two of them would be most of it.
+	$groups = array();
 	foreach ($items as $item)
 	{
 		list($onclick, $image, $words) = $item;
-		$html .= '<button type="button" role="menuitem" onclick="this.closest(\'details\').open = false; ' . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '"><img src="images/' . $image . '" alt="">' . $words . '</button>';
+		$group = PageBase::menu_button_group($image);
+		$groups[$group][] = PageBase::menu_button(htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8'), $image, $words);
 	}
+	ksort($groups);
+	$merged = array();
+	foreach ($groups as $group => $entries)
+	{
+		$key = ($group == PageBase::MENU_DANGER) ? PageBase::MENU_DANGER : PageBase::MENU_PLAY;
+		$merged[$key] = isset($merged[$key]) ? array_merge($merged[$key], $entries) : $entries;
+	}
+	$html .= PageBase::menu_groups($merged);
 	return $html . '</div></details>';
 }
 
 // The menu "≡" of a card or a tile in a list: what can be done with the thing, as its heading has it
-// on its own page - the page it is prepared or managed on first, then its buttons (see
-// PageBase::manage_menu()). $buttons are icon buttons, the thing's own and whatever the list adds of
+// on its own page, in the same order (see PageBase::manage_menu()). $buttons are icon buttons, the
+// thing's own and whatever the list adds of
 // its own (removing a club from a league); $prep a MenuItem or NULL; $items what is under
 // "Management" on its page (the *_manage_items() functions). Empty when there is nothing.
 function card_menu($buttons, $prep = NULL, $items = array())

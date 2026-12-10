@@ -40,13 +40,13 @@ function league_manage_items($id, $name)
 {
 	return array
 	(
-		new MenuItem('league_upcoming_series.php?id=' . $id, get_label('Series'), get_label('[0] series', $name)),
+		new MenuItem('league_upcoming_series.php?id=' . $id, get_label('Series'), get_label('[0] series', $name), NULL, false, 'layers'),
 		new MenuItem(null, null, null),
-		new MenuItem('league_managers.php?id=' . $id, get_label('Users'), get_label('Managers and referees of [0]', $name)),
-		new MenuItem('league_pairs.php?id=' . $id, get_label('Pairs'), get_label('[0] pairs', $name)),
+		new MenuItem('league_managers.php?id=' . $id, get_label('Users'), get_label('Managers and referees of [0]', $name), NULL, false, 'users'),
+		new MenuItem('league_pairs.php?id=' . $id, get_label('Pairs'), get_label('[0] pairs', $name), NULL, false, 'pair'),
 		new MenuItem(null, null, null),
-		new MenuItem('league_scorings.php?id=' . $id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $name)),
-		new MenuItem('league_tournament_schemas.php?id=' . $id, get_label('Tournament schemas'), get_label('Ready-made ways to set up a tournament in [0]', $name)),
+		new MenuItem('league_scorings.php?id=' . $id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $name), NULL, false, 'book'),
+		new MenuItem('league_tournament_schemas.php?id=' . $id, get_label('Tournament schemas'), get_label('Ready-made ways to set up a tournament in [0]', $name), NULL, false, 'grid'),
 	);
 }
 

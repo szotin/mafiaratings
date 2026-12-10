@@ -46,12 +46,8 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 				echo '<button class="icon" onclick="mr.closeClub(' . $id . ')" title="' . get_label('Close [0]', $name) . '"><img src="images/delete.png" border="0"></button>';
 				$no_buttons = false;
 			}
-			
-			if ($_profile->is_admin() || ($memb_flags & USER_PERM_REFEREE) != 0)
-			{
-				echo '<button class="icon" onclick="goTo(\'game.php\', {club_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '"><img src="images/game.png" border="0"></button>';
-				$no_buttons = false;
-			}
+			// Playing the game is not here: the red button of the header starts it, and the menu of a
+			// club is not where anyone looks for it.
 		}
 	}
 	
@@ -66,29 +62,31 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 // For a manager or a referee of it; $is_manager tells the two apart.
 function club_manage_items($id, $name, $is_manager)
 {
+	// From what is looked after most often to what is looked after least: what the club plays, who
+	// plays it, how it is played, where, and what was done.
 	$items = array();
-	$items[] = new MenuItem('club_upcoming_events.php?id=' . $id, get_label('Events'), get_label('[0] upcoming events', $name));
+	$items[] = new MenuItem('club_upcoming_events.php?id=' . $id, get_label('Events'), get_label('[0] upcoming events', $name), NULL, false, 'cal');
 	if ($is_manager)
 	{
-		$items[] = new MenuItem('club_upcoming_tournaments.php?id=' . $id, get_label('Tournaments'), get_label('[0] upcoming tournaments', $name));
-		$items[] = new MenuItem('club_upcoming_series.php?id=' . $id, get_label('Series'), get_label('[0] series', $name));
-		$items[] = new MenuItem(null, null, null);
-	}
-	$items[] = new MenuItem('club_addresses.php?id=' . $id, get_label('Addresses'), get_label('[0] addresses', $name));
-	if ($is_manager)
-	{
-		$items[] = new MenuItem('club_adverts.php?id=' . $id, get_label('Adverts'), get_label('[0] adverts', $name));
+		$items[] = new MenuItem('club_upcoming_tournaments.php?id=' . $id, get_label('Tournaments'), get_label('[0] upcoming tournaments', $name), NULL, false, 'trophy');
+		$items[] = new MenuItem('club_upcoming_series.php?id=' . $id, get_label('Series'), get_label('[0] series', $name), NULL, false, 'layers');
 	}
 	$items[] = new MenuItem(null, null, null);
-	$items[] = new MenuItem('club_regs.php?id=' . $id, get_label('Members'), get_label('[0] members', $name));
-	$items[] = new MenuItem('club_pairs.php?id=' . $id, get_label('Pairs'), get_label('[0] pairs', $name));
+	$items[] = new MenuItem('club_regs.php?id=' . $id, get_label('Members'), get_label('[0] members', $name), NULL, false, 'users');
+	$items[] = new MenuItem('club_pairs.php?id=' . $id, get_label('Pairs'), get_label('[0] pairs', $name), NULL, false, 'pair');
 	if ($is_manager)
 	{
 		$items[] = new MenuItem(null, null, null);
-		$items[] = new MenuItem('club_scorings.php?id=' . $id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $name));
-		$items[] = new MenuItem('club_sounds.php?id=' . $id, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'));
+		$items[] = new MenuItem('club_scorings.php?id=' . $id, get_label('Rules'), get_label('Game rules and scoring systems of [0]', $name), NULL, false, 'book');
+		$items[] = new MenuItem('club_sounds.php?id=' . $id, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'), NULL, false, 'sound');
+	}
+	$items[] = new MenuItem(null, null, null);
+	$items[] = new MenuItem('club_addresses.php?id=' . $id, get_label('Addresses'), get_label('[0] addresses', $name), NULL, false, 'pin');
+	if ($is_manager)
+	{
+		$items[] = new MenuItem('club_adverts.php?id=' . $id, get_label('Adverts'), get_label('[0] adverts', $name), NULL, false, 'megaphone');
 		$items[] = new MenuItem(null, null, null);
-		$items[] = new MenuItem('club_log.php?id=' . $id, get_label('Log'), get_label('[0] log', $name));
+		$items[] = new MenuItem('club_log.php?id=' . $id, get_label('Log'), get_label('[0] log', $name), NULL, false, 'log');
 	}
 	return $items;
 }

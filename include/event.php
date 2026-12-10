@@ -472,7 +472,7 @@ function register_event_user_in_tournament($tournament_id, $user_id, $club_id, $
 function event_manage_items($id, $name, $club_id, $tournament_id, $is_manager)
 {
 	$items = array();
-	$items[] = new MenuItem('event_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name));
+	$items[] = new MenuItem('event_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name), NULL, false, 'star');
 	// A round of a tournament is set up through its tournament, where one set of settings covers the
 	// table for every round of it - so the question asked here is the one that page will ask, and a
 	// referee of this round alone is not offered a page that would turn them away.
@@ -480,7 +480,9 @@ function event_manage_items($id, $name, $club_id, $tournament_id, $is_manager)
 		? is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $club_id, $id)
 		: is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $tournament_id))
 	{
-		$items[] = new MenuItem(null, null, null);
+		// With the extra points, without a line: two entries, each alone between lines, would be
+		// more lines than entries.
+		//
 		// Called by what it is about rather than by what the page is called - see the same entry in
 		// include/tournament.php. The page keeps its own title.
 		//
@@ -491,14 +493,15 @@ function event_manage_items($id, $name, $club_id, $tournament_id, $is_manager)
 		$items[] = new MenuItem(
 			'streams.php?event_id=' . $id,
 			get_label('Broadcasts'),
-			get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.'));
+			get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.'),
+			NULL, false, 'broadcast');
 	}
 	if ($is_manager && is_null($tournament_id))
 	{
 		// Turning an event into a tournament is not one of the things above it: those set this event
 		// up, and this one makes it something else. A line says so.
 		$items[] = new MenuItem(null, null, null);
-		$items[] = new MenuItem('javascript:mr.convertEventToTournament(' . $id . ')', get_label('Convert to tournament'), get_label('Convert [0] to a tournament.', $name));
+		$items[] = new MenuItem('javascript:mr.convertEventToTournament(' . $id . ')', get_label('Convert to tournament'), get_label('Convert [0] to a tournament.', $name), NULL, false, 'trophy');
 	}
 	return $items;
 }

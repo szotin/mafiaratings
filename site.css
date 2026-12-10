@@ -1787,10 +1787,25 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 .row-menu > summary:hover, .row-menu[open] > summary { background: var(--ink-soft); color: #fff; }
 .row-menu .rm-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--paper);
   border: 1px solid var(--rule); box-shadow: 0 18px 40px -18px rgba(19,35,58,.35); }
-.row-menu .rm-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
-  font: 500 14px var(--font); color: var(--ink); text-align: left; white-space: nowrap; }
-.row-menu .rm-list button:hover, .row-menu .rm-list button:focus-visible { background: var(--frost); outline: none; }
-.row-menu .rm-list button img { width: 18px; height: 18px; flex: none; }
+/* An entry is a button (an action) or a link (a page), and both look the same: the place of an icon,
+   then the words. The place is there with an icon or without one, so the words of all the entries
+   start in one column. The icons are the line icons of the site, grey until the entry is pointed
+   at; a picture - the mark of iMafia - stands in the same place. */
+.row-menu .rm-list button, .row-menu .rm-list a { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: 500 14px/20px var(--font); color: var(--ink); text-align: left; text-decoration: none; white-space: nowrap; }
+.row-menu .rm-list button:hover, .row-menu .rm-list button:focus-visible,
+.row-menu .rm-list a:hover, .row-menu .rm-list a:focus-visible { background: var(--frost); color: var(--ink); outline: none; }
+.rm-list .mi-ic { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: var(--mist); transition: color .12s; }
+.rm-list .mi-ic .ic { width: 18px; height: 18px; }
+.rm-list .mi-ic img { width: 18px; height: 18px; object-fit: contain; border-radius: 4px; }
+.rm-list :hover > .mi-ic, .rm-list :focus-visible > .mi-ic { color: var(--ink-soft); }
+/* the page the menu is open on: marked, not red - red is for deleting */
+.row-menu .rm-list a[aria-current] { background: var(--sky); font-weight: 600; }
+.rm-list a[aria-current] > .mi-ic { color: var(--red); }
+/* deleting, closing: last, after a line, and red */
+.row-menu .rm-list .danger, .rm-list .danger > .mi-ic { color: var(--red); }
+.row-menu .rm-list .danger:hover, .row-menu .rm-list .danger:focus-visible { background: var(--red-soft); color: var(--red); }
+.rm-list .danger:hover > .mi-ic { color: var(--red); }
 .site-look .row-menu .rm-list button { justify-content: flex-start; min-width: 0; height: auto; box-shadow: none; transform: none; }
 /* The same menu on the band (PageBase::manage_menu()): what can be done with a club, a tournament...
    - its buttons, then the pages it is managed on - or, on the pages of the whole site, what an
@@ -1817,11 +1832,8 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 }
 .mast:has(.eh-menu) .tabs { padding-right: 56px; }
 .eh-menu .rm-list, .card-menu .rm-list { min-width: 260px; max-height: min(70vh, 560px); overflow-y: auto; text-align: left; }
-.eh-menu .rm-list a, .card-menu .rm-list a { display: block; padding: 8px 10px; border-radius: 8px; font: 500 14px var(--font); color: var(--ink); white-space: nowrap; }
-.eh-menu .rm-list a:hover, .card-menu .rm-list a:hover { background: var(--frost); color: var(--ink); }
-.eh-menu .rm-list a[aria-current], .card-menu .rm-list a[aria-current] { color: var(--red); }
-.eh-menu .rm-list .menu-sep, .card-menu .rm-list .menu-sep { height: 1px; background: var(--rule); margin: 6px 8px; }
-.eh-menu .rm-list .menu-label, .card-menu .rm-list .menu-label { padding: 6px 10px 2px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
+.row-menu .rm-list .menu-sep { height: 1px; background: var(--rule-soft); margin: 5px 10px; }
+.row-menu .rm-list .menu-label { padding: 6px 10px 2px 42px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
 /* the buttons of a row (edit, delete...): as narrow as they are, on one line */
 .tbl td.tb-btns { width: 1%; white-space: nowrap; }
 .tbl td.tb-btns button.icon + button.icon { margin-left: 4px; }

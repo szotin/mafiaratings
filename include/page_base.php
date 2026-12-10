@@ -815,6 +815,76 @@ class PageBase
 		case 'globe':
 			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/>';
 			break;
+		// The icons of the menus "≡" (see manage_menu()).
+		case 'edit':
+			$path = '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>';
+			break;
+		case 'trash':
+			$path = '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>';
+			break;
+		case 'restore':
+			$path = '<path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5L4 9l4 4"/>';
+			break;
+		case 'screen':
+			$path = '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>';
+			break;
+		case 'table':
+			$path = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9 4.5v15"/>';
+			break;
+		case 'settings':
+			$path = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';
+			break;
+		case 'star':
+			$path = '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8z"/>';
+			break;
+		case 'pair':
+			$path = '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>';
+			break;
+		case 'book':
+			$path = '<path d="M5 18V6.5A2.5 2.5 0 0 1 7.5 4H19v13H7.5A2.5 2.5 0 0 0 5 19.5 2.5 2.5 0 0 0 7.5 22H19v-5"/>';
+			break;
+		case 'sound':
+			$path = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>';
+			break;
+		case 'log':
+			$path = '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>';
+			break;
+		case 'broadcast':
+			$path = '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>';
+			break;
+		case 'megaphone':
+			$path = '<path d="M4 10v4h3l9 5V5L7 10z"/><path d="M7 14l1.5 5.5h2.5L10 15M19 10a2.5 2.5 0 0 1 0 4"/>';
+			break;
+		case 'building':
+			$path = '<path d="M3.5 20.5h17M5.5 20.5V9l6.5-4.5L18.5 9v11.5"/><path d="M10 20.5v-5h4v5"/>';
+			break;
+		case 'grid':
+			$path = '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>';
+			break;
+		case 'swap':
+			$path = '<path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/>';
+			break;
+		case 'map':
+			$path = '<path d="M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2z"/><path d="M9 4.5v13M15 6.5v13"/>';
+			break;
+		case 'alert':
+			$path = '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>';
+			break;
+		case 'bug':
+			$path = '<rect x="7.5" y="7" width="9" height="13" rx="4.5"/><path d="M12 11v9M9.5 4.5L11 7M14.5 4.5L13 7M4 12h3.5M16.5 12H20M4.5 18l3-1.5M19.5 18l-3-1.5"/>';
+			break;
+		case 'copy':
+			$path = '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>';
+			break;
+		case 'tool':
+			$path = '<path d="M14.5 4.5a4.5 4.5 0 0 0 5 5.9L11 19a2.1 2.1 0 0 1-3-3l8.6-8.5a4.5 4.5 0 0 1-2.1-3z"/>';
+			break;
+		case 'up':
+			$path = '<path d="M12 19V5M6 11l6-6 6 6"/>';
+			break;
+		case 'award':
+			$path = '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>';
+			break;
 		default:
 			return '';
 		}
@@ -873,28 +943,46 @@ class PageBase
 		return '<a class="ent" href="' . $url . '">' . PageBase::capture(function() use ($pic) { $pic->show(ICONS_DIR, false, 22, 22); }) . '<span>' . $name . '</span></a>';
 	}
 
-	// The menu "≡" on the band and on the cards of the lists: the buttons of an entity - edit,
-	// delete, play the game... - as its first items, each with the picture it had and its title for
-	// the words; after them the page it is prepared or managed on ($lead, a MenuItem or NULL); and
-	// after that the pages it is managed on ($items, MenuItems as in a dropdown: a NULL page is a
-	// separator, with the name of the group after it if it has text). Each group apart from the
-	// next by a line. $buttons is what the show_*_buttons() functions print: <button onclick="..."
-	// title="..."><img src="images/..."></button> each, and a transparent picture holding the place
-	// when there is none. Anything else in it - not a button of that shape - is returned as it is,
-	// before the menu. '' when there is nothing at all.
+	// The kinds of entries of a menu "≡", in the order they come in it - from what is done most often
+	// to what is done least. See manage_menu(). Kinds in the same ten go together, with no line
+	// between them: a menu of lines around single entries is a list of lines.
+	const MENU_PLAY = 10;    // playing the game, bringing back what was deleted
+	const MENU_EDIT = 11;    // editing it in a dialog
+	const MENU_LEAD = 20;    // the page it is prepared or managed on
+	const MENU_PAGES = 30;   // the pages it is managed on
+	const MENU_OTHER = 40;   // any other button
+	const MENU_SCREEN = 45;  // the screen of the hall: opened on the night, from the computer by the screen, once
+	const MENU_STATE = 50;   // finishing it, or extending it
+	const MENU_DANGER = 51;  // deleting or closing it
+
+	// The menu "≡" on the band and on the cards of the lists: what can be done with an entity. It is
+	// made of its buttons - edit, delete, play the game... -, the page it is prepared or managed on
+	// ($lead, a MenuItem or NULL), and the pages it is managed on ($items, MenuItems as in a dropdown:
+	// a NULL page is a separator, with the name of the group after it if it has text). $buttons is
+	// what the show_*_buttons() functions print: <button onclick="..." title="..."><img
+	// src="images/..."></button> each, and a transparent picture holding the place when there is
+	// none. Anything else in it - not a button of that shape - is returned as it is, before the
+	// menu. '' when there is nothing at all.
+	//
+	// The entries go by kind, in the groups the MENU_* above make: playing and editing; the page it
+	// is prepared or managed on; the pages it is managed on, in the groups they are given in; the
+	// other buttons and the screen of the hall; finishing it and last, in red, deleting it. Every
+	// entry has an icon: a button the line icon that stands for its picture (menu_button_icon()), the
+	// page it is prepared on 'settings', the pages the one their MenuItem names. An entry with none
+	// keeps the place of one, so that the words of all of them start in one column.
 	//
 	// The menu is opened from the lists as well as from the page of the entity, so every page it
 	// leads to leads back (bck=1).
 	static function manage_menu($buttons, $items, $lead = NULL)
 	{
 		$rest = trim(preg_replace('#<img src="images/transp.png"[^>]*>#', '', $buttons));
-		$list = '';
 		// The page the entity is prepared or managed on has the fields of the entity as its first
 		// tab, so the button that edited them in a dialog goes.
 		if (!is_null($lead))
 		{
 			$rest = preg_replace('#<button\b[^>]*\bonclick="mr\.edit[A-Za-z]*\([^>]*>\s*<img\b[^>]*\bsrc="images/edit\.png"[^>]*>\s*</button>#', '', $rest);
 		}
+		$groups = array();
 		if (preg_match_all('#<button\b([^>]*)>\s*<img\b[^>]*\bsrc="images/([^"]+)"[^>]*>\s*</button>#', $rest, $matches, PREG_SET_ORDER))
 		{
 			foreach ($matches as $m)
@@ -904,7 +992,7 @@ class PageBase
 					continue;
 				}
 				$title = preg_match('#\btitle="([^"]*)"#', $m[1], $t) ? $t[1] : '';
-				$list .= '<button type="button" role="menuitem" onclick="this.closest(\'details\').open = false; ' . $onclick[1] . '"><img src="images/' . $m[2] . '" alt="">' . $title . '</button>';
+				$groups[PageBase::menu_button_group($m[2])][] = PageBase::menu_button($onclick[1], $m[2], $title);
 				$rest = str_replace($m[0], '', $rest);
 			}
 		}
@@ -913,37 +1001,149 @@ class PageBase
 		$current = false;
 		if (!is_null($lead))
 		{
-			if ($list != '')
-			{
-				$list .= '<div class="menu-sep" role="separator"></div>';
-			}
-			ob_start();
-			PageBase::show_dropdown_items(array(PageBase::menu_item_back($lead)));
-			$list .= ob_get_clean();
 			$current = PageBase::is_current_page($lead->page);
+			$item = clone PageBase::menu_item_back($lead);
+			if (is_null($item->icon))
+			{
+				$item->icon = 'settings';
+			}
+			$groups[PageBase::MENU_LEAD][] = PageBase::menu_link($item);
 		}
-		if (count($items) > 0)
+		foreach ($items as $item)
 		{
-			if ($list != '')
+			if (is_null($item->page))
 			{
-				$list .= '<div class="menu-sep" role="separator"></div>';
+				$groups[PageBase::MENU_PAGES][] = '';
+				if (!empty($item->text))
+				{
+					$groups[PageBase::MENU_PAGES][] = '<div class="menu-label">' . $item->text . '</div>';
+				}
+				continue;
 			}
-			$back_items = array();
-			foreach ($items as $item)
-			{
-				$back_items[] = PageBase::menu_item_back($item);
-				$current = $current || PageBase::is_current_page($item->page);
-			}
-			ob_start();
-			PageBase::show_dropdown_items($back_items);
-			$list .= ob_get_clean();
+			$current = $current || PageBase::is_current_page($item->page);
+			$groups[PageBase::MENU_PAGES][] = PageBase::menu_link(PageBase::menu_item_back($item));
 		}
+
+		$list = PageBase::menu_groups($groups);
 		if ($list == '')
 		{
 			return $rest;
 		}
 		$label = get_label('Management');
 		return $rest . '<details class="row-menu eh-menu' . ($current ? ' is-active' : '') . '"><summary title="' . $label . '" aria-label="' . $label . '">' . PageBase::icon('menu') . '</summary><div class="rm-list" role="menu">' . $list . '</div></details>';
+	}
+
+	// The entries of a menu "≡" as html. $groups is array(kind => entries), an entry the html of one
+	// or '' for a line. The kinds go in the order of their numbers, with a line where the ten of the
+	// number changes (see the MENU_* above); no line comes first, last or right after another.
+	static function menu_groups($groups)
+	{
+		ksort($groups);
+		$html = '';
+		$ten = NULL;
+		foreach ($groups as $kind => $entries)
+		{
+			$line = (int)($kind / 10) !== $ten;
+			$ten = (int)($kind / 10);
+			foreach ($entries as $entry)
+			{
+				if ($entry == '')
+				{
+					$line = true;
+					continue;
+				}
+				if ($line && $html != '')
+				{
+					$html .= '<div class="menu-sep" role="separator"></div>';
+				}
+				$line = false;
+				$html .= $entry;
+			}
+		}
+		return $html;
+	}
+
+	// The kind of a button by its picture (see the MENU_* above).
+	static function menu_button_group($image)
+	{
+		switch ($image)
+		{
+		case 'game.png':
+		case 'undelete.png':
+			return PageBase::MENU_PLAY;
+		case 'details.png':
+			return PageBase::MENU_SCREEN;
+		case 'edit.png':
+			return PageBase::MENU_EDIT;
+		case 'time.png':
+			return PageBase::MENU_STATE;
+		case 'delete.png':
+			return PageBase::MENU_DANGER;
+		}
+		return PageBase::MENU_OTHER;
+	}
+
+	// The line icon standing in a menu for the picture of a button. The pictures of the buttons are
+	// of the old look, coloured and each drawn its own way; a menu shows them all in the one line of
+	// the icons of the site. One not known here is shown as it is.
+	private static function menu_button_icon($image)
+	{
+		$icons = array(
+			'game.png' => 'play',
+			'details.png' => 'screen',
+			'undelete.png' => 'restore',
+			'undo.png' => 'restore',
+			'edit.png' => 'edit',
+			'delete.png' => 'trash',
+			'time.png' => 'status',
+			'map.png' => 'map',
+			'objection.png' => 'alert',
+			'film.png' => 'video',
+			'film-add.png' => 'video',
+			'film-delete.png' => 'video',
+			'photo.png' => 'photo',
+			'award.png' => 'award',
+			'up.png' => 'up');
+		return isset($icons[$image]) ? $icons[$image] : 'images/' . $image;
+	}
+
+	// A button of a menu "≡". $onclick is the script as it stands in an attribute, escaped already;
+	// $image the picture the button had, $title its words.
+	static function menu_button($onclick, $image, $title)
+	{
+		$class = (PageBase::menu_button_group($image) == PageBase::MENU_DANGER) ? ' class="danger"' : '';
+		return '<button type="button" role="menuitem"' . $class . ' onclick="this.closest(\'details\').open = false; ' . $onclick . '">' . PageBase::menu_icon(PageBase::menu_button_icon($image)) . '<span>' . $title . '</span></button>';
+	}
+
+	// A link of a menu "≡".
+	private static function menu_link($item)
+	{
+		$html = '<a role="menuitem" href="' . $item->page . '"';
+		if ($item->title != NULL)
+		{
+			$html .= ' title="' . htmlspecialchars($item->title, ENT_QUOTES) . '"';
+		}
+		if ($item->new_window)
+		{
+			$html .= ' target="_blank"';
+		}
+		if (PageBase::is_current_page($item->page))
+		{
+			$html .= ' aria-current="page"';
+		}
+		return $html . '>' . PageBase::menu_icon($item->icon) . '<span>' . $item->text . '</span></a>';
+	}
+
+	// The place of the icon of an entry of a menu "≡": a line icon by its name, a picture by its path,
+	// or nothing.
+	private static function menu_icon($icon)
+	{
+		$html = '';
+		if (!empty($icon))
+		{
+			$html = (strpos($icon, '/') === false) ? PageBase::icon($icon) : '<img src="' . $icon . '" alt="">';
+		}
+		return '<span class="mi-ic">' . $html . '</span>';
 	}
 
 	// A copy of a link of a menu that leads back to where it was followed from (bck=1) - unless it
@@ -1081,27 +1281,29 @@ class PageBase
 		{
 			$ccc = '?ccc=' . urlencode($_REQUEST['ccc']);
 		}
+		// What turns up to be dealt with first - games that need a look, accounts that are one
+		// person -, then the users, the rules, the lists of places and money, and the machinery.
 		return array
 		(
-			new MenuItem('users.php' . $ccc, get_label('Users'), get_label('Manage [0] users', PRODUCT_NAME)),
-			new MenuItem('pairs.php' . $ccc, get_label('Pairs'), get_label('Global pair policies')),
-			new MenuItem('countries.php' . $ccc, get_label('Countries'), get_label('Manage countries')),
-			new MenuItem('cities.php' . $ccc, get_label('Cities'), get_label('Manage cities')),
-			new MenuItem('currencies.php' . $ccc, get_label('Currencies'), get_label('Manage currencies')),
+			new MenuItem('game_issues.php' . $ccc, get_label('Game issues'), get_label('List of the games that have issues.'), NULL, false, 'alert'),
+			new MenuItem('game_bugs.php' . $ccc, get_label('Game bugs'), get_label('List of the bug reports in the game.'), NULL, false, 'bug'),
+			new MenuItem('duplicated_games.php' . $ccc, get_label('Duplicated games'), get_label('Search for duplicated games suspects.'), NULL, false, 'copy'),
+			new MenuItem('duplicated_users.php' . $ccc, get_label('Duplicated users'), get_label('Merge duplicated user accounts.'), NULL, false, 'copy'),
 			new MenuItem(NULL, NULL, NULL),
-			new MenuItem('scorings.php' . $ccc, get_label('Rules'), get_label('Game rules and scoring systems of [0]', PRODUCT_NAME)),
-			new MenuItem('sounds.php' . $ccc, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.')),
+			new MenuItem('users.php' . $ccc, get_label('Users'), get_label('Manage [0] users', PRODUCT_NAME), NULL, false, 'users'),
+			new MenuItem('pairs.php' . $ccc, get_label('Pairs'), get_label('Global pair policies'), NULL, false, 'pair'),
 			new MenuItem(NULL, NULL, NULL),
-			new MenuItem('game_issues.php' . $ccc, get_label('Game issues'), get_label('List of the games that have issues.')),
-			new MenuItem('game_bugs.php' . $ccc, get_label('Game bugs'), get_label('List of the bug reports in the game.')),
-			new MenuItem('duplicated_games.php' . $ccc, get_label('Duplicated games'), get_label('Search for duplicated games suspects.')),
-			new MenuItem('duplicated_users.php' . $ccc, get_label('Duplicated users'), get_label('Merge duplicated user accounts.')),
+			new MenuItem('scorings.php' . $ccc, get_label('Rules'), get_label('Game rules and scoring systems of [0]', PRODUCT_NAME), NULL, false, 'book'),
+			new MenuItem('sounds.php' . $ccc, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'), NULL, false, 'sound'),
 			new MenuItem(NULL, NULL, NULL),
-			new MenuItem('maintenance_tasks.php' . $ccc, get_label('Maintenance tasks'), get_label('Manage recuring maintanance scripts')),
-			new MenuItem('log.php' . $ccc, get_label('Log'), get_label('Log')),
+			new MenuItem('countries.php' . $ccc, get_label('Countries'), get_label('Manage countries'), NULL, false, 'globe'),
+			new MenuItem('cities.php' . $ccc, get_label('Cities'), get_label('Manage cities'), NULL, false, 'pin'),
+			new MenuItem('currencies.php' . $ccc, get_label('Currencies'), get_label('Manage currencies'), NULL, false, 'coin'),
+			new MenuItem(NULL, NULL, NULL),
+			new MenuItem('maintenance_tasks.php' . $ccc, get_label('Maintenance tasks'), get_label('Manage recuring maintanance scripts'), NULL, false, 'tool'),
+			new MenuItem('log.php' . $ccc, get_label('Log'), get_label('Log'), NULL, false, 'log'),
 		);
 	}
-
 	// The heading of a club, an event, a tournament, a series, a league, a player or an address on
 	// the band: where it is on the site, its picture and name, a line of facts about it, what can
 	// be done with it, and its tabs. $h is an EntityHeader.
@@ -1415,14 +1617,19 @@ class MenuItem
 	public $text;
 	public $submenu;
 	public $new_window;
+	// What a menu "≡" shows before the words (see PageBase::manage_menu()): the name of a line icon
+	// of PageBase::icon(), or a picture as 'images/imafia.png'. The tabs and the menu of the site
+	// show none.
+	public $icon;
 	
-	function __construct($page, $text, $title, $submenu = NULL, $new_window = false)
+	function __construct($page, $text, $title, $submenu = NULL, $new_window = false, $icon = NULL)
 	{
 		$this->page = $page;
 		$this->title = $title;
 		$this->text = $text;
 		$this->submenu = $submenu;
 		$this->new_window = $new_window;
+		$this->icon = $icon;
 	}
 }
 

@@ -68,19 +68,22 @@ function show_tournament_buttons($id, $start_time, $duration, $flags, $club_id, 
 // (see card_menu() in include/cards.php). For whoever manages it.
 function tournament_manage_items($id, $name)
 {
+	// The results first - every tournament has them looked after -, then the broadcast, which a
+	// tournament streamed opens on every day it is played, and last the sites it is exchanged with,
+	// set up once if at all. The integrations show the marks of those sites.
 	return array
 	(
-		new MenuItem('tournament_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name)),
-		new MenuItem('tournament_standings_edit.php?id=' . $id, get_label('Edit standings'), get_label('You can edit tournament standings manually. These stanings will count for series even if there is no information about the specific games.')),
-		new MenuItem(null, null, null),
-		new MenuItem('tournament_mwt.php?id=' . $id, get_label('[0] integration', 'MWT'), get_label('Synchronize tournament with [0] site. Receive seating, send games, etc..', 'MWT')),
-		new MenuItem('tournament_imafia.php?id=' . $id, get_label('[0] integration', 'iMafia'), get_label('Synchronize tournament with [0] site. Receive games, etc..', 'iMafia')),
-		new MenuItem('tournament_emo.php?id=' . $id, get_label('[0] integration', 'Emotion.games'), get_label('Synchronize tournament with [0] site. Receive games, etc..', 'emotion.games')),
+		new MenuItem('tournament_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name), NULL, false, 'star'),
+		new MenuItem('tournament_standings_edit.php?id=' . $id, get_label('Edit standings'), get_label('You can edit tournament standings manually. These stanings will count for series even if there is no information about the specific games.'), NULL, false, 'table'),
 		new MenuItem(null, null, null),
 		// Called by what it is about rather than by what the page is called: the menu is a list of
 		// things, and 'Stream settings' as an entry in it says the word Management twice over - it
 		// already stands under Management. The page keeps its own title.
-		new MenuItem('streams.php?tournament_id=' . $id, get_label('Broadcasts'), get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.')),
+		new MenuItem('streams.php?tournament_id=' . $id, get_label('Broadcasts'), get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.'), NULL, false, 'broadcast'),
+		new MenuItem(null, null, null),
+		new MenuItem('tournament_mwt.php?id=' . $id, get_label('[0] integration', 'MWT'), get_label('Synchronize tournament with [0] site. Receive seating, send games, etc..', 'MWT'), NULL, false, 'images/fiim.png'),
+		new MenuItem('tournament_imafia.php?id=' . $id, get_label('[0] integration', 'iMafia'), get_label('Synchronize tournament with [0] site. Receive games, etc..', 'iMafia'), NULL, false, 'images/imafia.png'),
+		new MenuItem('tournament_emo.php?id=' . $id, get_label('[0] integration', 'Emotion.games'), get_label('Synchronize tournament with [0] site. Receive games, etc..', 'emotion.games'), NULL, false, 'images/emo.png'),
 	);
 }
 
