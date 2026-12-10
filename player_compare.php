@@ -245,6 +245,13 @@ class Page extends PageBase
 	{
 		global $_profile;
 
+		// For players only, and asked before anything is read. On 2026-12-09 this page took six
+		// million requests in a day from a botnet - two million addresses, forged browsers and
+		// referers, the parameters copied off our own links - and the host answered by turning the
+		// whole site away. A guest is offered the login instead of the comparison, which costs no
+		// query; whoever actually plays here has an account to sign in with.
+		check_permissions(PERMISSION_USER);
+
 		$id1 = isset($_REQUEST['id1']) ? (int)$_REQUEST['id1'] : 0;
 		$id2 = isset($_REQUEST['id2']) ? (int)$_REQUEST['id2'] : 0;
 		$this->scope = new CmpScope();
