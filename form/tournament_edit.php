@@ -123,8 +123,8 @@ try
 	// The rules, the scoring, the awards, the number of players, whether the tournament is a
 	// long-term one, the hiding of the table and who may register are set on the preparation
 	// page now, each on its own tab; the stream on the stream settings page; whether the scoring is
-	// entered by hand, by entering it (tournament_standings_edit.php). The ids on the other sites are
-	// set by the imports.
+	// entered by hand, by the first tab of the preparation, which asks how the tournament is entered
+	// (see include/tournament_source.php). The ids on the other sites are set by the imports.
 	echo '<tr><td colspan="2">';
 	if (is_permitted(PERMISSION_ADMIN))
 	{

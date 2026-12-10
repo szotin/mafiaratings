@@ -1987,6 +1987,18 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 .wz-owner label { font-size: 14px; font-weight: 650; color: var(--ink); }
 .wz-owner select { width: 100%; height: 46px; }
 
+/* a step that is one question: a box a line, and the whole of the box answers it - the dot, the
+   name and the line under it that says what the answer means. The one chosen is marked by a class
+   rather than by :has(), so an older browser marks it too. */
+.wz-pick { display: grid; gap: 10px; margin: 16px 0 0; }
+.wz-pick label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: start;
+  padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--r-ctl); background: var(--paper); cursor: pointer; }
+.wz-pick label:hover { border-color: var(--rule-strong); background: var(--frost); }
+.wz-pick label.on { border-color: var(--red); background: var(--red-soft); box-shadow: inset 0 0 0 1px var(--red); }
+.wz-pick input[type=radio] { grid-row: 1 / span 2; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--red); cursor: pointer; }
+.wz-pick .t { font-size: 15px; font-weight: 650; color: var(--ink); }
+.wz-pick .dim { font-size: 13.5px; color: var(--slate); }
+
 /* the first step: the form of the dialog that edited the thing, laid out as it was in the dialog */
 .details-form { margin-top: 18px; }
 .details-form:empty { min-height: 120px; }

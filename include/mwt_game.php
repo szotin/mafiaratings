@@ -113,7 +113,8 @@ function convert_mwt_game($mwt_game)
 		list($address_id) = Db::record(get_label('address'), 'SELECT id FROM addresses WHERE club_id = ? ORDER BY id LIMIT 1', $club_id);
 		list($scoring_id, $rules_code) = Db::record(get_label('club'), 'SELECT scoring_id, rules FROM clubs WHERE id = ?', $club_id);
 		list($scoring_version) = Db::record(get_label('scoring'), 'SELECT MAX(version) FROM scoring_versions WHERE scoring_id = ?', $scoring_id);
-		$tournament_flags = TOURNAMENT_FLAG_AWARD_MVP | TOURNAMENT_FLAG_AWARD_RED | TOURNAMENT_FLAG_AWARD_BLACK;
+		// Its games come from Mafia World Tour, seating and all - see TOURNAMENT_SOURCE_MWT.
+		$tournament_flags = TOURNAMENT_FLAG_AWARD_MVP | TOURNAMENT_FLAG_AWARD_RED | TOURNAMENT_FLAG_AWARD_BLACK | TOURNAMENT_SOURCE_MWT;
 		Db::exec(
 			get_label('tournament'), 
 			// num_players is how many players the tournament is laid out for. Nobody tells us for

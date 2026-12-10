@@ -245,6 +245,9 @@ class ApiPage extends OpsApiPageBase
 		{
 			$flags &= ~TOURNAMENT_ADMIN_EDITABLE_MASK;
 		}
+		// How the tournament is entered is the first thing its preparation asks, and nothing of it
+		// can be set up before the answer - see TOURNAMENT_SOURCE_UNKNOWN.
+		$flags = ($flags & ~TOURNAMENT_SOURCE_MASK) | TOURNAMENT_SOURCE_UNKNOWN;
 		
 		$langs = get_optional_param('langs', $club->langs);
 		$rules_code = get_optional_param('rules_code', null);
@@ -529,6 +532,15 @@ class ApiPage extends OpsApiPageBase
 		// What the table hides is set by set_hiding and hide_table, together with the tours the
 		// hiding starts from, which the flags do not hold.
 		$flags = ($flags & ~(TOURNAMENT_HIDE_TABLE_MASK | TOURNAMENT_HIDE_BONUS_MASK)) | ($old_flags & (TOURNAMENT_HIDE_TABLE_MASK | TOURNAMENT_HIDE_BONUS_MASK));
+		// How the tournament is entered has a parameter of its own - the form that edits a
+		// tournament does not know of it, and would take it off every time it saved. See
+		// TOURNAMENT_SOURCE_MASK.
+		$source = (int)get_optional_param('source', -1);
+		if ($source < TOURNAMENT_SOURCE_MR || $source > TOURNAMENT_SOURCE_EMO)
+		{
+			$source = $old_flags & TOURNAMENT_SOURCE_MASK;
+		}
+		$flags = ($flags & ~TOURNAMENT_SOURCE_MASK) | $source;
 		// Single games of the ordinary days are assigned only to a long-term tournament.
 		if (($flags & TOURNAMENT_FLAG_LONG_TERM) == 0)
 		{
@@ -942,6 +954,12 @@ class ApiPage extends OpsApiPageBase
 									'<li value="16777216">Games of the tournament are video streamed.</li>' .
 									'</ol>', 'remain the same.');
 		$help->request_param('flags_mask', 'Which of the flags the flags parameter sets. The others remain the same.', 'all of the flags that can be edited.');
+		$help->request_param('source', 'How the tournament is entered, which decides what its preparation asks for: ' .
+									TOURNAMENT_SOURCE_MR . ' - its games are written down on this site, ' .
+									TOURNAMENT_SOURCE_MWT . ' - its games are written down here but its seating is imported from Mafia World Tour, ' .
+									TOURNAMENT_SOURCE_MANUAL . ' - nothing is known about its games and only its final table is typed in, ' .
+									TOURNAMENT_SOURCE_IMAFIA . ' - its games are imported from iMafia, ' .
+									TOURNAMENT_SOURCE_EMO . ' - its games are imported from Emotion.games.', 'remains the same.');
 		$help->request_param('address_id', 'Address id of the tournament.', 'remains the same.');
 		$help->request_param('mwt_id', 'Id of this tournament on the MWT site. It can be either integer or MWT site URL for the tournament (for example: <a href="https://mafiaworldtour.com/tournaments/2898">https://mafiaworldtour.com/tournaments/2898</a>).', "remains the same");
 		$help->request_param('imafia_id', 'Id of this tournament on the iMafia site. It can be either integer or iMafia site URL for the tournament (for example: <a href="https://mafiaworldtour.com/tournaments/2898">https://mafiaworldtour.com/tournaments/2898</a>).', "remains the same");

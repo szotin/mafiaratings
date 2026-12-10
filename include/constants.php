@@ -325,9 +325,9 @@ define('EVENT_MAX_DURATION_DAYS', 3);
 define('EVENT_MAX_DURATION', EVENT_MAX_DURATION_DAYS * 86400);
 
 // tournament flags
-//  1 - 0x00000001 -         1 - available
-//  2 - 0x00000002 -         2 - available
-//  3 - 0x00000004 -         4 - available
+//  1 - 0x00000001 -         1 - how the tournament is entered - see TOURNAMENT_SOURCE_MASK
+//  2 - 0x00000002 -         2 - how the tournament is entered
+//  3 - 0x00000004 -         4 - how the tournament is entered
 //  4 - 0x00000008 -         8 - canceled
 //  5 - 0x00000010 -        16 - long term tournament. Like a seasonal club championship.
 //  6 - 0x00000020 -        32 - single games from non-tournament events can be assigned to the tournament.
@@ -380,6 +380,32 @@ define('TOURNAMENT_FLAG_HIDE_FROM_MAIN_PAGE', 0x10000000);
 define('TOURNAMENT_FLAG_HIDE_ROLES', 0x20000000);
 define('TOURNAMENT_ADMIN_EDITABLE_MASK', 0x40); // TOURNAMENT_FLAG_PINNED
 define('TOURNAMENT_EDITABLE_MASK', 0x3dff7f70); // LONG_TERM | SINGLE_GAME | PINNED | MANUAL_SCORE | AWARD_* | HIDE_MASK_* | FORCE_NUM_PLAYERS | REGISTRATION_CLOSED | STREAMING | AWARD_NO_SHERIFF_IN_RED | AWARD_NO_DON_IN_BLACK | HIDE_FROM_MAIN_PAGE | HIDE_ROLES
+
+// How a tournament is entered, in the lowest three bits of its flags. It is chosen on the first
+// tab of the preparation, and it decides what the rest of the tabs are - see
+// include/tournament_source.php. A tournament whose table is typed in by hand carries
+// TOURNAMENT_FLAG_MANUAL_SCORE as well: that flag is what the scoring, the standings and
+// complete_competitions.php read, and the two are kept in step.
+//
+// These bits are not in TOURNAMENT_EDITABLE_MASK, the way the hiding of the table is not: the form
+// that edits a tournament knows nothing about them, and would take them off every time it saved.
+// The change op sets them from a parameter of their own and leaves them alone without it.
+define('TOURNAMENT_SOURCE_MASK', 0x7);
+// Played here: the games are written down on this site, and the seating is made here too.
+define('TOURNAMENT_SOURCE_MR', 0);
+// Played here, but seated by Mafia World Tour: the seating is imported from there.
+define('TOURNAMENT_SOURCE_MWT', 1);
+// Not played here at all: only the final table is known, and it is typed in.
+define('TOURNAMENT_SOURCE_MANUAL', 2);
+// The games are imported from another site, with the players mapped onto the accounts here.
+define('TOURNAMENT_SOURCE_IMAFIA', 3);
+define('TOURNAMENT_SOURCE_EMO', 4);
+// Nobody has said yet. A tournament just created carries this until its manager answers on the
+// first tab of the preparation, and until then it has no other tabs: what they would be is
+// exactly what is not known. It is not zero on purpose - these bits were free before and read as
+// zero in every tournament that already exists, and those are all played here (see
+// db/alter238.sql), so zero has to go on meaning that.
+define('TOURNAMENT_SOURCE_UNKNOWN', 7);
 
 define('TOURNAMENT_AWARD_MASK', 0x7c00); // AWARD_MVP | AWARD_RED | AWARD_SHERIFF | AWARD_BLACK | AWARD_DON
 

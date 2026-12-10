@@ -181,6 +181,13 @@ trait PreparationTabs
 		return false;
 	}
 
+	// Whether there is a tab after this one that the list of steps does not show yet - a tab whose
+	// own answer decides what the tabs after it are. Next is shown rather than Finish.
+	protected function nextHidden()
+	{
+		return false;
+	}
+
 	// Where Finish leads: the page of the thing being prepared.
 	protected function finishUrl()
 	{
@@ -310,7 +317,7 @@ trait PreparationTabs
 	// whatever is left can always be left for later: Finish is never held back.
 	private function nextButtonHtml()
 	{
-		if ($this->tab < $this->tab_count - 1 && !$this->nextUnavailable())
+		if (($this->tab < $this->tab_count - 1 || $this->nextHidden()) && !$this->nextUnavailable())
 		{
 			return wizard_next_button(get_label('Next'), 'nextStep()', 'prep-next-btn', $this->nextDisabled());
 		}

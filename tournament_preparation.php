@@ -9,32 +9,46 @@ require_once 'include/scoring.php';
 require_once 'include/rules.php';
 require_once 'include/tournament_schema.php';
 require_once 'include/cards.php';
+require_once 'include/tournament_source.php';
 
+// The tabs of a tournament whose games are written down on this site. What a tournament actually
+// has depends on how it is entered - see tabKinds() and include/tournament_source.php - but these
+// numbers are the tabs of such a tournament, and they are also what every tab is called by.
+//
 // The numbers are stored - tournaments.preparation_stage remembers the tab a tournament was left
-// on - so renumbering the tabs means moving the stored numbers too, the way db/alter210.sql and
-// db/alter211.sql did.
-define('PREP_TAB_SCHEME', 0);
+// on - so renumbering the tabs means moving the stored numbers too, the way db/alter210.sql,
+// db/alter211.sql and db/alter238.sql did.
+//
+// How the tournament is entered is asked first, and it is all that tab asks: every tab after it
+// is there because of the answer - see tabKinds() and include/tournament_source.php.
+define('PREP_TAB_SOURCE', 0);
+// The scheme comes before the rules and the hiding of the table because taking a schema of a
+// league here replaces both, along with the rounds, the scoring and the awards.
+define('PREP_TAB_SCHEME', 1);
 // The rules the games are played by, the scoring and the special awards.
-define('PREP_TAB_RULES', 1);
+define('PREP_TAB_RULES', 2);
 // What the scoring table hides until the tournament ends. It is decided once the rounds are
 // known, and long before any of them is played: the table hides itself when the moment comes.
-define('PREP_TAB_TABLE', 2);
+define('PREP_TAB_TABLE', 3);
 // The new-registration email links straight here, by number - see
 // include/languages/*/email/tournament_new_reg.php. Renumbering the tabs means fixing that link.
-define('PREP_TAB_REGISTRATIONS', 3);
+define('PREP_TAB_REGISTRATIONS', 4);
 // The broadcasts are set up before anybody is paired or seated: the addresses have to be in
 // before the games are played, or there is nothing for a game to be tied to as it is written
 // down - see include/broadcast.php.
-define('PREP_TAB_STREAMS', 4);
-define('PREP_TAB_PAIRS', 5);
-define('PREP_TAB_SEATING', 6);
+define('PREP_TAB_STREAMS', 5);
+define('PREP_TAB_PAIRS', 6);
+define('PREP_TAB_SEATING', 7);
 
 class Page extends TournamentPageBase
 {
 	use PreparationTabs;
+	use TournamentSourceTabs;
 
 	private $tab;
 	private $tab_count;
+	private $tab_kinds;            // which tab is which, in their order - see tabKinds()
+	private $source;               // how the tournament is entered, one of TOURNAMENT_SOURCE_*
 	private $rounds;
 	private $long_term;            // a long-term tournament has no rounds of its own, see showSchemeTab()
 	private $scheme_players;
@@ -45,24 +59,125 @@ class Page extends TournamentPageBase
 	private $prep_tournament_id;   // see the trait: these rounds all belong to this tournament
 	private $scheme_valid;
 
+	// Which tab is being shown, as one of the PREP_TAB_* kinds. NULL where there is none - the
+	// tabs of the fields of the tournament itself are numbered below zero and are not in the list.
+	private function kind($tab = NULL)
+	{
+		if (is_null($tab))
+		{
+			$tab = $this->tab;
+		}
+		return isset($this->tab_kinds[$tab]) ? $this->tab_kinds[$tab] : NULL;
+	}
+
+	// Which tabs the tournament has, in their order - see include/tournament_source.php. How it is
+	// entered is the first tab of every tournament, whatever it is: nothing after it can be shown
+	// before the answer is known. The rules are on every tournament too - even one that is nothing
+	// but a table says what it was played by.
+	private function tabKinds()
+	{
+		$kinds = array(PREP_TAB_SOURCE);
+		switch ($this->source)
+		{
+			case TOURNAMENT_SOURCE_UNKNOWN:
+				// Nobody has said yet, so there is nothing to show: what the tabs would be is
+				// exactly the question being asked. They appear on the way out of this tab.
+				break;
+
+			case TOURNAMENT_SOURCE_MANUAL:
+				// Nothing is known about the games, so there is nothing to set up for them: the
+				// table is all there is of the tournament.
+				$kinds[] = PREP_TAB_RULES;
+				$kinds[] = PREP_TAB_STANDINGS;
+				break;
+
+			case TOURNAMENT_SOURCE_IMAFIA:
+			case TOURNAMENT_SOURCE_EMO:
+				// The import brings the rounds and the games with it, and the players of it are
+				// mapped rather than registered. The scoring is still the tournament's own: it is
+				// what the games are scored by as they come in.
+				$kinds[] = PREP_TAB_RULES;
+				$kinds[] = PREP_TAB_IMPORT;
+				break;
+
+			default:
+				$kinds[] = PREP_TAB_SCHEME;
+				$kinds[] = PREP_TAB_RULES;
+				$kinds[] = PREP_TAB_TABLE;
+				$kinds[] = PREP_TAB_REGISTRATIONS;
+				$kinds[] = PREP_TAB_STREAMS;
+				// A long-term tournament is not seated at all, however it is seated.
+				if (!$this->long_term)
+				{
+					if ($this->source == TOURNAMENT_SOURCE_MWT)
+					{
+						// Seated by Mafia World Tour: the seating is imported from there instead
+						// of being made here, so the pairs and the seatings give way to it.
+						$kinds[] = PREP_TAB_MWT_ID;
+						$kinds[] = PREP_TAB_MWT_SEATING;
+						$kinds[] = PREP_TAB_MWT_MAPPING;
+					}
+					else
+					{
+						$kinds[] = PREP_TAB_PAIRS;
+						foreach ($this->rounds as $round_row)
+						{
+							$kinds[] = PREP_TAB_SEATING;
+						}
+					}
+				}
+				break;
+		}
+		return $kinds;
+	}
+
+	// Which round the seating tab being shown is of: they are the last tabs there are, one per round.
+	private function seatingRound()
+	{
+		return $this->tab - ($this->tab_count - count($this->rounds));
+	}
+
 	// Everything after the registrations waits for them to be complete. The streams tab is the
 	// one exception - what is set up there does not depend on who is coming - but the step off
 	// it does, because it leads to the pairs. See show_body(). The registrations themselves do not
 	// wait for the scheme: people can sign up while it is being worked out.
 	protected function nextDisabled()
 	{
-		if (!$this->regs_complete && $this->tab == PREP_TAB_REGISTRATIONS)
+		if (!$this->regs_complete && $this->kind() == PREP_TAB_REGISTRATIONS)
+		{
+			return true;
+		}
+		// There is nowhere to go from the first tab until it is answered: what comes next is what
+		// the answer decides. Answering it frees the button without redrawing the page - see
+		// sourceChanged() in include/tournament_source.php.
+		if ($this->kind() == PREP_TAB_SOURCE && $this->source == TOURNAMENT_SOURCE_UNKNOWN)
 		{
 			return true;
 		}
 		return false;
 	}
 
+	// The tabs after the first one are not listed until it is answered, but there are always some,
+	// so the button says Next rather than Finish even when the list has nothing after it.
+	protected function nextHidden()
+	{
+		return $this->kind() == PREP_TAB_SOURCE;
+	}
+
 	// The seating needs a scheme and the registrations: without them the broadcasts are as far as the
-	// tournament goes for now.
+	// tournament goes for now. A seating imported from Mafia World Tour needs the rounds to put it
+	// in, but not the registrations: the players come over with it.
 	protected function nextUnavailable()
 	{
-		return (!$this->scheme_valid || !$this->regs_complete) && $this->tab == PREP_TAB_STREAMS;
+		if ($this->kind() != PREP_TAB_STREAMS)
+		{
+			return false;
+		}
+		if ($this->source == TOURNAMENT_SOURCE_MWT)
+		{
+			return !$this->scheme_valid;
+		}
+		return !$this->scheme_valid || !$this->regs_complete;
 	}
 
 	protected function finishUrl()
@@ -103,18 +218,20 @@ class Page extends TournamentPageBase
 
 		list($preparation_stage) = Db::record(get_label('tournament'), 'SELECT preparation_stage FROM tournaments WHERE id = ?', $this->id);
 
+		// How the tournament is entered. It is the first thing said about it, and it decides what
+		// the tabs after the first one are - see tabKinds() and include/tournament_source.php.
+		$this->source = tournament_source($this->flags);
+
 		// A long-term tournament is played on the ordinary days of its club. It is not seated, and
 		// its events are not rounds anybody lays out here, so it goes no further than the streams.
 		$this->long_term = ($this->flags & TOURNAMENT_FLAG_LONG_TERM) != 0;
 		if ($this->long_term)
 		{
 			$this->rounds = array();
-			$this->tab_count = PREP_TAB_STREAMS + 1;
 		}
-		else
-		{
-			$this->tab_count = PREP_TAB_SEATING + count($this->rounds);
-		}
+		$this->tab_kinds = $this->tabKinds();
+		$this->tab_count = count($this->tab_kinds);
+		$this->prepareSource();
 
 		$this->scheme_players = 0;
 		$this->scheme_tables = 0;
@@ -159,9 +276,10 @@ class Page extends TournamentPageBase
 			// Never stored as the tab it was left on: coming back, a manager goes on with the
 			// preparation.
 		}
-		else if ($this->tab < PREP_TAB_SCHEME || $this->tab >= $this->tab_count)
+		else if ($this->tab < 0 || $this->tab >= $this->tab_count)
 		{
-			$this->tab = PREP_TAB_SCHEME;
+			// The first tab there is, whichever one that is - see tabKinds().
+			$this->tab = 0;
 		}
 	}
 
@@ -538,17 +656,31 @@ class Page extends TournamentPageBase
 		return $leagues;
 	}
 
+	// How the tournament is entered, and nothing else: everything the tabs after it are depends on
+	// the answer, so it is asked on its own and before any of them - see
+	// include/tournament_source.php.
+	private function showSourceTab()
+	{
+		$this->navBar();
+		$this->showSourceSelect();
+	}
+
 	// The scheme: a schema of a league to set the whole tournament up by, whether it is a
 	// long-term one, and the rounds. Taking a schema replaces the rounds, the rules, the scoring,
 	// the awards and the hiding of the table; it is not remembered, so the list always starts
 	// empty. The rounds are added, deleted and changed by hand as well. A long-term tournament
 	// has none: its games are played on the ordinary days of its club.
+	//
+	// Only a tournament played round by round here has a scheme at all: an import brings the rounds
+	// with it, and a tournament that is nothing but a table has none - so those sources have no
+	// such tab, and nothing here has to ask which source it is.
 	private function showSchemeTab()
 	{
+		$this->navBar();
+
 		$leagues = $this->schemaLeagues();
 
 		// No league is picked to start with; the list of schemas is there once one is.
-		$this->navBar();
 		if (count($leagues) > 0)
 		{
 			echo '<p>' . get_label('Tournament schema') . ': <select id="schema-league" onchange="schemaLeagueChanged()">';
@@ -643,7 +775,9 @@ class Page extends TournamentPageBase
 
 	// The rules the games are played by, the scoring and its normalizer, and the special awards.
 	// Each is saved the moment it is changed. Changing the rules or the scoring changes them in
-	// every round as well - see the change op in api/ops/tournament.php.
+	// every round as well - see the change op in api/ops/tournament.php. Every tournament has this
+	// tab: an import scores the games it brings by this scoring, and a tournament whose table is
+	// typed in still says what it was played by.
 	private function showRulesTab()
 	{
 		global $_lang;
@@ -837,23 +971,58 @@ class Page extends TournamentPageBase
 			$tabs[PREP_TAB_DETAILS] = array(details_tab_name(), true);
 			$tabs[PREP_TAB_SERIES] = array(get_label('Series'), true);
 		}
-		$tabs[PREP_TAB_SCHEME] = array(get_label('Scheme'), true);
-		$tabs[PREP_TAB_RULES] = array(get_label('Rules'), true);
-		$tabs[PREP_TAB_TABLE] = array(get_label('Hiding the table'), true);
-		$tabs[PREP_TAB_REGISTRATIONS] = array(get_label('Registrations'), true);
-		// Not held back with the rest of them. Where the streams are has nothing to do with who
-		// has registered, and this is the one tab a tournament played years ago still has a use
-		// for: its games can be tied to its recordings from here.
-		$tabs[PREP_TAB_STREAMS] = array(get_label('Streams'), true);
-		// A long-term tournament is not seated, so it has neither the pairs nor the seatings; the
-		// others are held back until the scheme holds and everybody it needs has registered.
-		if (!$this->long_term)
+		// The tabs the tournament has, in their order - see tabKinds(). Everything up to the
+		// seating is open from the start: where the streams are has nothing to do with who has
+		// registered, and that is the one tab a tournament played years ago still has a use for,
+		// since its games can be tied to its recordings from there. The seating waits for the
+		// scheme and for everybody it needs to have registered; one imported from Mafia World Tour
+		// waits only for the rounds to put it in, and for the number of the tournament there.
+		$seating_open = $this->scheme_valid && ($this->regs_complete || $this->source == TOURNAMENT_SOURCE_MWT);
+		$round_index = 0;
+		foreach ($this->tab_kinds as $idx => $kind)
 		{
-			$open = $this->scheme_valid && $this->regs_complete;
-			$tabs[PREP_TAB_PAIRS] = array(get_label('Pairs'), $open);
-			foreach ($this->rounds as $i => $round_row)
+			switch ($kind)
 			{
-				$tabs[PREP_TAB_SEATING + $i] = array(get_label('Seating for [0]', get_round_name($round_row[1])), $open);
+				case PREP_TAB_SOURCE:
+					$tabs[$idx] = array(get_label('How the tournament is entered'), true);
+					break;
+				case PREP_TAB_SCHEME:
+					$tabs[$idx] = array(get_label('Scheme'), true);
+					break;
+				case PREP_TAB_RULES:
+					$tabs[$idx] = array(get_label('Rules'), true);
+					break;
+				case PREP_TAB_TABLE:
+					$tabs[$idx] = array(get_label('Hiding the table'), true);
+					break;
+				case PREP_TAB_REGISTRATIONS:
+					$tabs[$idx] = array(get_label('Registrations'), true);
+					break;
+				case PREP_TAB_STREAMS:
+					$tabs[$idx] = array(get_label('Streams'), true);
+					break;
+				case PREP_TAB_PAIRS:
+					$tabs[$idx] = array(get_label('Pairs'), $seating_open);
+					break;
+				case PREP_TAB_SEATING:
+					$tabs[$idx] = array(get_label('Seating for [0]', get_round_name($this->rounds[$round_index][1])), $seating_open);
+					++$round_index;
+					break;
+				case PREP_TAB_MWT_ID:
+					$tabs[$idx] = array(get_label('MWT ID'), true);
+					break;
+				case PREP_TAB_MWT_SEATING:
+					$tabs[$idx] = array(get_label('Import seating'), $seating_open && $this->hasMwt());
+					break;
+				case PREP_TAB_MWT_MAPPING:
+					$tabs[$idx] = array(get_label('Players mapping'), $seating_open && $this->hasMwt());
+					break;
+				case PREP_TAB_STANDINGS:
+					$tabs[$idx] = array(get_label('Edit standings'), true);
+					break;
+				case PREP_TAB_IMPORT:
+					$tabs[$idx] = array(get_label('Import from [0]', $this->importSite()->name), true);
+					break;
 			}
 		}
 		$this->wizardBegin($tabs);
@@ -866,31 +1035,48 @@ class Page extends TournamentPageBase
 			case PREP_TAB_SERIES:
 				$this->showDetailsTab('form/tournament_edit.php?id=' . $this->id, '#form-series');
 				break;
-			case PREP_TAB_SCHEME:
-				$this->showSchemeTab();
-				break;
-			case PREP_TAB_RULES:
-				$this->showRulesTab();
-				break;
-			case PREP_TAB_TABLE:
-				$this->showTableTab();
-				break;
-			case PREP_TAB_REGISTRATIONS:
-				$this->showRegistrationsTab();
-				break;
-			case PREP_TAB_STREAMS:
-				$this->showStreamsTab();
-				break;
-			case PREP_TAB_PAIRS:
-				if (!$this->long_term)
-				{
-					$this->showPairs();
-				}
-				break;
 			default:
-				if ($this->tab >= PREP_TAB_SEATING && !$this->long_term)
+				switch ($this->kind())
 				{
-					$this->showSeatingTab($this->tab - PREP_TAB_SEATING);
+					case PREP_TAB_SOURCE:
+						$this->showSourceTab();
+						break;
+					case PREP_TAB_SCHEME:
+						$this->showSchemeTab();
+						break;
+					case PREP_TAB_RULES:
+						$this->showRulesTab();
+						break;
+					case PREP_TAB_TABLE:
+						$this->showTableTab();
+						break;
+					case PREP_TAB_REGISTRATIONS:
+						$this->showRegistrationsTab();
+						break;
+					case PREP_TAB_STREAMS:
+						$this->showStreamsTab();
+						break;
+					case PREP_TAB_PAIRS:
+						$this->showPairs();
+						break;
+					case PREP_TAB_SEATING:
+						$this->showSeatingTab($this->seatingRound());
+						break;
+					case PREP_TAB_STANDINGS:
+						$this->showStandingsTab();
+						break;
+					case PREP_TAB_MWT_ID:
+						$this->showMwtIdTab();
+						break;
+					case PREP_TAB_MWT_SEATING:
+						$this->showMwtSeatingTab();
+						break;
+					case PREP_TAB_MWT_MAPPING:
+						$this->showMwtMappingTab();
+						break;
+					case PREP_TAB_IMPORT:
+						$this->showImportTab();
+						break;
 				}
 				break;
 		}
@@ -1226,14 +1412,39 @@ class Page extends TournamentPageBase
 		{
 <?php if ($this->tab < 0): ?>
 			detailsCommit(function() { goToTab(<?php echo $this->tab + 1; ?>); });
-<?php elseif ($this->tab == PREP_TAB_SCHEME): ?>
+<?php elseif ($this->kind() == PREP_TAB_SCHEME): ?>
 			applyScheme(advancePreparationStage);
+<?php elseif ($this->kind() == PREP_TAB_MWT_ID): ?>
+			saveMwtId(advancePreparationStage);
 <?php else: ?>
 			advancePreparationStage();
 <?php endif; ?>
 		}
 
-<?php if ($this->tab == PREP_TAB_SCHEME): ?>
+<?php
+		// What the tab being shown needs of its own: the choice of how the tournament is entered,
+		// which is on the first tab, and the tabs the choice brings with it - see
+		// include/tournament_source.php.
+		switch ($this->kind())
+		{
+			case PREP_TAB_SOURCE:
+				$this->sourceScripts();
+				break;
+			case PREP_TAB_STANDINGS:
+				$this->standingsScripts();
+				break;
+			case PREP_TAB_MWT_ID:
+			case PREP_TAB_MWT_SEATING:
+			case PREP_TAB_MWT_MAPPING:
+				$this->mwtScripts();
+				break;
+			case PREP_TAB_IMPORT:
+				$this->importScripts();
+				break;
+		}
+?>
+
+<?php if ($this->kind() == PREP_TAB_SCHEME): ?>
 		validateSchemeNext();
 <?php
 			$leagues = $this->schemaLeagues();
@@ -1300,7 +1511,7 @@ class Page extends TournamentPageBase
 		}
 <?php endif; ?>
 <?php
-		if ($this->tab == PREP_TAB_TABLE)
+		if ($this->kind() == PREP_TAB_TABLE)
 		{
 			list ($table_tour, $bonus_tour) = Db::record(get_label('tournament'), 'SELECT hide_table_tour, hide_bonus_tour FROM tournaments WHERE id = ?', $this->id);
 			$mode_rounds = array();
