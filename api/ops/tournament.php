@@ -109,16 +109,10 @@ function sync_seating_mapping($tournament_id)
 		}
 		if ($all_accepted === null)
 		{
-			$all_accepted = array();
-			$aq = new DbQuery(
-				'SELECT user_id FROM tournament_regs' .
-				' WHERE tournament_id = ? AND (flags & ?) <> 0 AND (flags & ?) = 0' .
-				' ORDER BY reg_order ASC',
-				$tournament_id, USER_PERM_PLAYER, USER_TOURNAMENT_FLAG_NOT_ACCEPTED);
-			while ($ar = $aq->next())
-			{
-				$all_accepted[] = (int)$ar[0];
-			}
+			// In the order of their places in the table of players - see tournament_reg_places().
+			$places = tournament_reg_current_places($tournament_id, USER_PERM_PLAYER);
+			asort($places);
+			$all_accepted = array_keys($places);
 		}
 		$mapping = (array)$misc->seating->mapping;
 		$n = min($event_players, count($all_accepted));
@@ -1872,6 +1866,24 @@ class ApiPage extends OpsApiPageBase
 				no_permission();
 			}
 		}
+
+		// Added on an empty row of the table of players or of referees: the person is put on that
+		// row - see tournament_reg_places(). Everybody else is written down where they are first, so
+		// that nobody moves. Only a manager places anybody, and the players of a team tournament
+		// have no places.
+		$slots = array();
+		if (($flags & USER_TOURNAMENT_FLAG_NOT_ACCEPTED) == 0)
+		{
+			foreach (array(USER_PERM_PLAYER, USER_PERM_REFEREE) as $role)
+			{
+				$slot = (int)get_optional_param(tournament_reg_slot_column($role), 0);
+				if ($slot > 0 && ($flags & $role) != 0 && ($role != USER_PERM_PLAYER || $team_size <= 1))
+				{
+					pin_tournament_reg_places($tournament_id, $role);
+					$slots[$role] = $slot;
+				}
+			}
+		}
 		
 		$query = new DbQuery('SELECT t.id, t.name, u.flags, u.city_id, u.rating FROM tournament_regs u LEFT OUTER JOIN tournament_teams t ON u.team_id = t.id WHERE u.user_id = ? AND u.tournament_id = ?', $user_id, $tournament_id);
 		if ($row = $query->next())
@@ -1943,6 +1955,10 @@ class ApiPage extends OpsApiPageBase
 			$log_details->tournament_id = $tournament_id;
 			db_log(LOG_OBJECT_USER, 'joined tournament', $log_details, $user_id, $club_id);
 		}
+		foreach ($slots as $role => $slot)
+		{
+			Db::exec(get_label('registration'), 'UPDATE tournament_regs SET ' . tournament_reg_slot_column($role) . ' = ? WHERE tournament_id = ? AND user_id = ?', $slot, $tournament_id, $user_id);
+		}
 		
 		update_tournament_stats($tournament_id, $lat, $lon, $tournament_flags);
 		sync_seating_mapping($tournament_id);
@@ -1983,6 +1999,8 @@ class ApiPage extends OpsApiPageBase
 		$help->response_param('access_flags', 'A bit-set of user permissions for this toournament. 1 - player; 2 - referee; 4 - manager.', '1 - player.');
 		$help->request_param('exhibition', 'Exhibition-player flag. 1 to mark. Excludes the player from tournament standings and series scoring while their games still count in overall statistics.', 'not set.');
 		$help->request_param('substitute', 'Substitute flag. 1 to mark. The player is shown in the tournament standings, but the tournament does not count for them in any series.', 'not set.');
+		$help->request_param('player_slot', 'The row of the table of players, counted from 1, to put the player on. The players already registered stay where they are. Managers only; not in a team tournament.', 'the first free row.');
+		$help->request_param('referee_slot', 'The row of the table of referees, counted from 1, to put the referee on. The referees already registered stay where they are. Managers only.', 'the first free row.');
 		return $help;
 	}
 
@@ -2017,6 +2035,14 @@ class ApiPage extends OpsApiPageBase
 		$team = get_optional_param('team', $old_team);
 		$city_id = (int)get_optional_param('city_id', $old_city_id);
 		$flags = (int)get_optional_param('access_flags', ($old_flags & USER_PERM_MASK)) & USER_PERM_MASK;
+		// A role given up gives up its place in its table too - see tournament_reg_places().
+		foreach (array(USER_PERM_PLAYER, USER_PERM_REFEREE) as $role)
+		{
+			if (($flags & $role) == 0)
+			{
+				Db::exec(get_label('registration'), 'UPDATE tournament_regs SET ' . tournament_reg_slot_column($role) . ' = NULL WHERE tournament_id = ? AND user_id = ?', $tournament_id, $user_id);
+			}
+		}
 		if ($flags == 0)
 		{
 			Db::exec(get_label('registration'), 'DELETE FROM tournament_regs WHERE user_id = ? AND tournament_id = ?', $user_id, $tournament_id);
@@ -2577,6 +2603,32 @@ class ApiPage extends OpsApiPageBase
 
 		list($club_id, $team_size) = Db::record(get_label('tournament'), 'SELECT club_id, team_size FROM tournaments WHERE id = ?', $tournament_id);
 		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_TOURNAMENT_REFEREE, $club_id, $tournament_id);
+
+		// The players of an individual tournament and the referees have places - see
+		// tournament_reg_places(): one goes up a place, and whoever is there, if anybody, comes
+		// down to theirs. Everybody is written down where they are first, so that nobody else moves.
+		$column = ($flags_filter == USER_PERM_REFEREE || ($flags_filter == USER_PERM_PLAYER && $team_size <= 1)) ? tournament_reg_slot_column($flags_filter) : NULL;
+		if (!is_null($column))
+		{
+			$user_id = (int)get_required_param('user_id');
+			$places = tournament_reg_current_places($tournament_id, $flags_filter);
+			if (!isset($places[$user_id]) || $places[$user_id] <= 1)
+			{
+				return;
+			}
+			$place = $places[$user_id];
+			$other_id = array_search($place - 1, $places, true);
+			Db::begin();
+			pin_tournament_reg_places($tournament_id, $flags_filter);
+			if ($other_id !== false)
+			{
+				Db::exec(get_label('registration'), 'UPDATE tournament_regs SET ' . $column . ' = ? WHERE tournament_id = ? AND user_id = ?', $place, $tournament_id, $other_id);
+			}
+			Db::exec(get_label('registration'), 'UPDATE tournament_regs SET ' . $column . ' = ? WHERE tournament_id = ? AND user_id = ?', $place - 1, $tournament_id, $user_id);
+			sync_seating_mapping($tournament_id);
+			Db::commit();
+			return;
+		}
 
 		// Build the current group (whole team or single player)
 		$cur_members = array();

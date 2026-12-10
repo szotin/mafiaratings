@@ -106,6 +106,10 @@ try
 	}
 	
 	$default_flags = isset($_REQUEST['flags']) ? (int)$_REQUEST['flags'] : USER_PERM_PLAYER;
+	// The row of the table of players or of referees the person goes on, when the dialog is opened
+	// from an empty row of the preparation of a tournament - see tournament_reg_places().
+	$player_slot = isset($_REQUEST['player_slot']) ? (int)$_REQUEST['player_slot'] : 0;
+	$referee_slot = isset($_REQUEST['referee_slot']) ? (int)$_REQUEST['referee_slot'] : 0;
 	echo '<tr><td colspan="2">';
 	echo '<input type="checkbox" id="form-manager"' . (($default_flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager');
 	echo '<br><input type="checkbox" id="form-referee"' . (($default_flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
@@ -198,6 +202,8 @@ try
 				, access_flags: flags
 				, exhibition: ($("#form-exhibition").attr("checked") ? 1 : 0)
 				, substitute: ($("#form-substitute").attr("checked") ? 1 : 0)
+				, player_slot: <?php echo $player_slot; ?>
+				, referee_slot: <?php echo $referee_slot; ?>
 			}, onSuccess);
 <?php
 		}
@@ -213,6 +219,8 @@ try
 				, access_flags: flags
 				, exhibition: ($("#form-exhibition").attr("checked") ? 1 : 0)
 				, substitute: ($("#form-substitute").attr("checked") ? 1 : 0)
+				, player_slot: <?php echo $player_slot; ?>
+				, referee_slot: <?php echo $referee_slot; ?>
 			}, onSuccess);
 <?php
 		}

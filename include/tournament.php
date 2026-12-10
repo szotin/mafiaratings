@@ -544,4 +544,99 @@ function update_tournament_stats($tournament_id, $lat = NULL, $lon = NULL, $flag
 	}
 }
 
+// The places of a tournament's players or of its referees: the numbered rows of their tables on
+// the preparation (tournament_preparation.php), which a manager fills one by one.
+//
+// A registration can hold a place of its own - tournament_regs.player_slot or referee_slot,
+// counted from 1 - and stays in it: a person added on an empty row of the scheme is put on that
+// row, and the rows around it stay empty. A registration without one takes the first place nobody
+// holds, in the order of registration; that is how every registration was placed before places
+// were remembered, and how a player who registers themselves, or whose application is accepted, is
+// placed still. So is one whose place somebody else took first.
+//
+// $slots are the places the registrations hold - NULL for none - in the order of registration.
+// Returns place => index into $slots, places counted from 0 and sorted, with gaps where nobody is.
+function tournament_reg_places($slots)
+{
+	$places = array();
+	$free = array();
+	foreach ($slots as $i => $slot)
+	{
+		if (!is_null($slot) && (int)$slot > 0 && !isset($places[(int)$slot - 1]))
+		{
+			$places[(int)$slot - 1] = $i;
+		}
+		else
+		{
+			$free[] = $i;
+		}
+	}
+	$place = 0;
+	foreach ($free as $i)
+	{
+		while (isset($places[$place]))
+		{
+			++$place;
+		}
+		$places[$place++] = $i;
+	}
+	ksort($places);
+	return $places;
+}
+
+// The column a role keeps its places in. The managers have none - they are not in the scheme -, and
+// neither do the players of a team tournament, whose table goes by teams.
+function tournament_reg_slot_column($role)
+{
+	switch ($role)
+	{
+		case USER_PERM_PLAYER:
+			return 'player_slot';
+		case USER_PERM_REFEREE:
+			return 'referee_slot';
+	}
+	return NULL;
+}
+
+// Where the accepted registrations of a role are now: user id => place, counted from 1. The order
+// of registration is the one the preparation shows - by reg_order and then by name, in the
+// language of whoever is asking -, so that places written down from here are the rows they see.
+function tournament_reg_current_places($tournament_id, $role)
+{
+	global $_lang;
+	$column = tournament_reg_slot_column($role);
+	$users = array();
+	$slots = array();
+	$query = new DbQuery(
+		'SELECT tr.user_id, tr.' . $column . ' FROM tournament_regs tr' .
+		' JOIN users u ON u.id = tr.user_id' .
+		' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
+		' WHERE tr.tournament_id = ? AND (tr.flags & ?) <> 0 AND (tr.flags & ?) = 0' .
+		' ORDER BY tr.reg_order ASC, nu.name',
+		$tournament_id, $role, USER_TOURNAMENT_FLAG_NOT_ACCEPTED);
+	while ($row = $query->next())
+	{
+		$users[] = (int)$row[0];
+		$slots[] = is_null($row[1]) ? NULL : (int)$row[1];
+	}
+	$result = array();
+	foreach (tournament_reg_places($slots) as $place => $i)
+	{
+		$result[$users[$i]] = $place + 1;
+	}
+	return $result;
+}
+
+// Writes down the place every registration of the role is in now. Done before somebody is put on a
+// place of their own, or moved: the rest then stay where they are instead of moving into a gap
+// that opens or closes.
+function pin_tournament_reg_places($tournament_id, $role)
+{
+	$column = tournament_reg_slot_column($role);
+	foreach (tournament_reg_current_places($tournament_id, $role) as $user_id => $place)
+	{
+		Db::exec(get_label('registration'), 'UPDATE tournament_regs SET ' . $column . ' = ? WHERE tournament_id = ? AND user_id = ?', $place, $tournament_id, $user_id);
+	}
+}
+
 ?>

@@ -2361,6 +2361,9 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
+'Add manager' => 'Додати менеджера', // tournament_preparation.php
+'Add referee' => 'Додати суддю', // tournament_preparation.php
+'Add player' => 'Додати гравця', // tournament_preparation.php
 );
 
 return $labelMenu;

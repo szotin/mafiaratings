@@ -321,7 +321,9 @@ class Page extends TournamentPageBase
 		}
 
 		$sel =
-			'SELECT tr.user_id, nu.name, u.email, u.icon, tr.flags, tr.icon, cr.icon, ni.name, u.club_id, nc.name, c.flags, c.icon FROM tournament_regs tr' .
+			// The two last are the places in the tables of players and of referees - see
+			// tournament_reg_places().
+			'SELECT tr.user_id, nu.name, u.email, u.icon, tr.flags, tr.icon, cr.icon, ni.name, u.club_id, nc.name, c.flags, c.icon, tr.player_slot, tr.referee_slot FROM tournament_regs tr' .
 			' JOIN users u ON u.id = tr.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
 			' JOIN cities i ON i.id = u.city_id' .
@@ -369,7 +371,13 @@ class Page extends TournamentPageBase
 		$query = new DbQuery($sel . ' AND (tr.flags & ' . USER_TOURNAMENT_FLAG_NOT_ACCEPTED . ') <> 0 ORDER BY nu.name', $this->id);
 		while ($row = $query->next()) { $unconfirmed[] = $row; }
 
-		if (!empty($managers))
+		// The managers have no places in the scheme, so with none of them there is no table - only its
+		// heading, for the button that adds one.
+		if (empty($managers))
+		{
+			$this->regHeading(get_label('Managers'), USER_PERM_MANAGER);
+		}
+		else
 		{
 			$this->showRegTable(get_label('Managers'), $managers, 0, USER_PERM_MANAGER, get_label('Manager'));
 		}
@@ -389,7 +397,7 @@ class Page extends TournamentPageBase
 				new Picture(USER_CLUB_PICTURE,
 				new Picture(USER_PICTURE)));
 			echo '<div class="toolbar reg-hd"><b>' . get_label('Not confirmed') . '</b></div>';
-			echo '<div class="sheet"><table class="tbl">';
+			echo '<div class="sheet"><table class="tbl th-wrap">';
 			echo '<thead><tr>';
 			echo '<th scope="col"></th>';
 			echo '<th class="rk" scope="col">#</th>';
@@ -407,7 +415,7 @@ class Page extends TournamentPageBase
 				echo $this->numberCell($i + 1);
 				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
 				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, $club_icon) . '</td>';
-				echo '<td class="p2 dim">' . $email . '</td>';
+				echo '<td class="p2 dim">' . $this->emailCell($email) . '</td>';
 				echo '</tr>';
 			}
 			echo '</tbody></table></div>';
@@ -445,10 +453,21 @@ class Page extends TournamentPageBase
 		return card_club($this->club_pic, $club_id, $club_name, $club_icon);
 	}
 
-	// A place nobody has taken yet: an empty circle where the picture would be.
-	private function emptyPersonCell()
+	// A place nobody has taken yet. It is the button that fills it: a circle with a plus where the
+	// picture would be and whom it adds where the name would be - the same dialog as the button over
+	// the table, with whom it adds already ticked, and the person it adds is put on this row. Without
+	// a place - the players of a team tournament - the person goes on the first free row.
+	private function emptyPersonCell($flags, $place = 0)
 	{
-		return '<span class="who"><span class="av" aria-hidden="true"></span></span>';
+		return '<a class="who who-add" href="#" onclick="' . $this->addRegClick($flags, $place) . '"><span class="av" aria-hidden="true">' . PageBase::icon('plus') . '</span><span class="who-txt"><span class="who-name">' . $this->addRegLabel($flags) . '</span></span></a>';
+	}
+
+	// An address breaks before its "@" when the column is narrow, rather than anywhere or nowhere: it
+	// has no spaces, and unbroken it held the table wider than its sheet, which cut off the column of
+	// the buttons after it.
+	private function emailCell($email)
+	{
+		return str_replace('@', '<wbr>@', (string)$email);
 	}
 
 	// The number of a row: its place in the order of registration.
@@ -461,8 +480,33 @@ class Page extends TournamentPageBase
 	private function regHeading($title, $default_flags)
 	{
 		echo '<div class="toolbar reg-hd"><b>' . $title . '</b>';
-		echo '<a class="btn tb-create" href="#" onclick="dlg.form(\'form/registration_create.php?tournament_id=' . $this->id . '&flags=' . $default_flags . '\', refr, 400); return false;" title="' . get_label('Add registration to [0].', $this->name) . '">' . PageBase::icon('plus') . '<span>' . get_label('Add registration') . '</span></a>';
+		echo '<a class="btn tb-create" href="#" onclick="' . $this->addRegClick($default_flags) . '">' . PageBase::icon('plus') . '<span>' . $this->addRegLabel($default_flags) . '</span></a>';
 		echo '</div>';
+	}
+
+	// What a button that adds a registration says: whom it adds - each table has its own. The dialog
+	// it opens has that ticked and can tick more: a referee who plays as well.
+	private function addRegLabel($flags)
+	{
+		if ($flags & USER_PERM_MANAGER)
+		{
+			return get_label('Add manager');
+		}
+		if ($flags & USER_PERM_REFEREE)
+		{
+			return get_label('Add referee');
+		}
+		return get_label('Add player');
+	}
+
+	private function addRegClick($flags, $place = 0)
+	{
+		$url = 'form/registration_create.php?tournament_id=' . $this->id . '&flags=' . $flags;
+		if ($place > 0)
+		{
+			$url .= '&' . tournament_reg_slot_column($flags) . '=' . $place;
+		}
+		return 'dlg.form(\'' . $url . '\', refr, 400); return false;';
 	}
 
 	private function showRegTable($title, $regs, $scheme_count, $default_flags, $person_label, $with_rollback = false)
@@ -470,10 +514,38 @@ class Page extends TournamentPageBase
 		$pic = new Picture(USER_TOURNAMENT_PICTURE,
 			new Picture(USER_CLUB_PICTURE,
 			new Picture(USER_PICTURE)));
-		$reg_count = count($regs);
-		$row_count = max($scheme_count, $reg_count);
+		// The row each registration is on - see tournament_reg_places(). The players and the
+		// referees hold places, with empty rows between them where nobody is yet; the managers are
+		// not in the scheme and stand one after another.
+		$slot_index = -1;
+		if ($default_flags == USER_PERM_PLAYER)
+		{
+			$slot_index = 12;
+		}
+		else if ($default_flags == USER_PERM_REFEREE)
+		{
+			$slot_index = 13;
+		}
+		if ($slot_index >= 0)
+		{
+			$slots = array();
+			foreach ($regs as $reg)
+			{
+				$slots[] = is_null($reg[$slot_index]) ? NULL : (int)$reg[$slot_index];
+			}
+			$places = tournament_reg_places($slots);
+		}
+		else
+		{
+			$places = array_keys($regs);
+		}
+		$row_count = $scheme_count;
+		if (!empty($places))
+		{
+			$row_count = max($row_count, max(array_keys($places)) + 1);
+		}
 		$this->regHeading($title, $default_flags);
-		echo '<div class="sheet"><table class="tbl">';
+		echo '<div class="sheet"><table class="tbl th-wrap">';
 		echo '<thead><tr>';
 		echo '<th scope="col"></th>';
 		echo '<th class="rk" scope="col">#</th>';
@@ -488,14 +560,13 @@ class Page extends TournamentPageBase
 			// The places beyond what the scheme of the tournament holds are shaded.
 			$overflow = ($scheme_count > 0 && $i >= $scheme_count);
 			echo '<tr' . ($overflow ? ' class="darker"' : '') . '>';
-			if ($i < $reg_count)
+			if (isset($places[$i]))
 			{
-				list($user_id, $name, $email, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city, $club_id, $club_name, $club_flags, $club_icon) = $regs[$i];
+				list($user_id, $name, $email, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city, $club_id, $club_name, $club_flags, $club_icon) = $regs[$places[$i]];
 				// The actions of the row under "≡" - see card_row_menu().
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
 				$items = array(
-					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
-					array('mr.changeIcon(\'' . USER_TOURNAMENT_PIC_CODE . '\', ' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')));
+					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')));
 				if ($with_rollback)
 				{
 					$items[] = array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed'));
@@ -505,15 +576,15 @@ class Page extends TournamentPageBase
 				echo $this->numberCell($i + 1);
 				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
 				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, $club_icon) . '</td>';
-				echo '<td class="p2 dim">' . $email . '</td>';
+				echo '<td class="p2 dim">' . $this->emailCell($email) . '</td>';
 				$up_style = ($i == 0) ? ' style="visibility:hidden"' : '';
-				echo '<td class="tb-btns"><button class="icon"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button></td>';
+				echo '<td class="tb-btns"><button type="button" class="row-up"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '">' . PageBase::icon('up') . '</button></td>';
 			}
 			else
 			{
 				echo '<td></td>';
 				echo $this->numberCell($i + 1);
-				echo '<td>' . $this->emptyPersonCell() . '</td>';
+				echo '<td>' . $this->emptyPersonCell($default_flags, $slot_index >= 0 ? $i + 1 : 0) . '</td>';
 				echo '<td class="p3"></td>';
 				echo '<td class="p2"></td>';
 				echo '<td></td>';
@@ -547,7 +618,7 @@ class Page extends TournamentPageBase
 		}
 
 		$this->regHeading(get_label('Players'), $default_flags);
-		echo '<div class="sheet"><table class="tbl">';
+		echo '<div class="sheet"><table class="tbl th-wrap">';
 		echo '<thead><tr>';
 		echo '<th scope="col"></th>';
 		echo '<th class="rk" scope="col">#</th>';
@@ -581,7 +652,6 @@ class Page extends TournamentPageBase
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
 				echo '<td class="tb-btns">' . card_row_menu(array(
 					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
-					array('mr.changeIcon(\'' . USER_TOURNAMENT_PIC_CODE . '\', ' . $user_id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
 					array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed')),
 					array('removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
@@ -602,18 +672,18 @@ class Page extends TournamentPageBase
 
 				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
 				echo '<td class="p3">' . $this->clubCell((int)$club_id, (string)$club_name, $club_icon) . '</td>';
-				echo '<td class="p2 dim">' . $email . '</td>';
+				echo '<td class="p2 dim">' . $this->emailCell($email) . '</td>';
 
 				if ($j == 0)
 				{
 					echo '<td' . $rowspan . ' class="tb-btns">';
 					if ($team_id !== null)
 					{
-						echo '<button class="icon"' . $up_style . ' onclick="moveTeamUp(' . $team_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button>';
+						echo '<button type="button" class="row-up"' . $up_style . ' onclick="moveTeamUp(' . $team_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '">' . PageBase::icon('up') . '</button>';
 					}
 					else
 					{
-						echo '<button class="icon"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '"><img src="images/up.png" border="0"></button>';
+						echo '<button type="button" class="row-up"' . $up_style . ' onclick="moveRegistration(' . $user_id . ', ' . $default_flags . ')" title="' . get_label('Move up') . '">' . PageBase::icon('up') . '</button>';
 					}
 					echo '</td>';
 				}
@@ -630,7 +700,7 @@ class Page extends TournamentPageBase
 			echo '<td></td>';
 			echo $this->numberCell($row_num + 1);
 			echo '<td></td>';
-			echo '<td>' . $this->emptyPersonCell() . '</td>';
+			echo '<td>' . $this->emptyPersonCell($default_flags) . '</td>';
 			echo '<td class="p3"></td>';
 			echo '<td class="p2"></td>';
 			echo '<td></td>';

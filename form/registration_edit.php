@@ -4,6 +4,9 @@ require_once '../include/session.php';
 require_once '../include/user.php';
 require_once '../include/security.php';
 require_once '../include/city.php';
+require_once '../include/image.php';
+require_once '../include/picture.php';
+require_once '../include/cards.php';
 
 initiate_session();
 
@@ -30,8 +33,8 @@ try
 	check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $user_id, $club_id, $tournament_id);
 	
 	
-	list ($city_id, $city_name, $team_id, $team_name, $flags) = Db::record(get_label('registration'), 
-		'SELECT r.city_id, n.name, r.team_id, t.name, r.flags'.
+	list ($city_id, $city_name, $team_id, $team_name, $flags, $reg_icon) = Db::record(get_label('registration'), 
+		'SELECT r.city_id, n.name, r.team_id, t.name, r.flags, r.icon'.
 		' FROM tournament_regs r'.
 		' JOIN cities c ON c.id = r.city_id' .
 		' JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0'.
@@ -41,6 +44,33 @@ try
 	dialog_title(get_label('Edit [0] registration for [1]', $name, $user_name));
 	
 	echo '<table class="dialog_form" width="100%">';
+	// The photo the player wears in this tournament is a row like the rest: the picture is the button
+	// that opens the set of them - form/icon.php, the dialog that was a separate entry of the menu of
+	// a registration. It shows what the player actually wears here, the way the tables of the
+	// preparation draw them: the tournament's own photo, or else the club's, or else the account's.
+	// Unlike the logo rows, where the button shows only a picture of the object's own, a player
+	// without a photo for the tournament would otherwise be initials here and a face in the table
+	// behind the dialog. Whether it is a photo for the tournament or the one the player falls back to
+	// is seen in the dialog of pictures, where it is or is not among them. The photo is the
+	// organisers' to choose - include/icon.php lets only them -, so a player editing their own
+	// registration does not get the row.
+	if (is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id))
+	{
+		list($user_icon, $club_reg_icon) = Db::record(get_label('user'),
+			'SELECT u.icon, cr.icon FROM users u LEFT OUTER JOIN club_regs cr ON cr.user_id = u.id AND cr.club_id = ? WHERE u.id = ?', $club_id, $user_id);
+		$reg_pic = new Picture(USER_TOURNAMENT_PICTURE,
+			new Picture(USER_CLUB_PICTURE,
+			new Picture(USER_PICTURE)));
+		$reg_pic->set($user_id, $user_name, 0, $reg_icon, 't' . $tournament_id)->
+			set($user_id, $user_name, 0, $club_reg_icon, 'c' . $club_id)->
+			set($user_id, $user_name, 0, $user_icon);
+		echo '<tr><td>' . get_label('Photo') . ':</td><td>';
+		start_change_icon_button(USER_TOURNAMENT_PIC_CODE, $user_id, $tournament_id);
+		echo card_picture($reg_pic, $user_name, ICONS_DIR);
+		end_change_icon_button();
+		echo '</td></tr>';
+	}
+
 	echo '<tr><td>' . get_label('City') . ':</td><td>';
 	show_city_input('form-city', $city_name, -1, 'onCitySelect');
 	echo '</td></tr>';

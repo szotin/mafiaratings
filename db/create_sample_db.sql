@@ -921,7 +921,9 @@ CREATE TABLE `tournament_regs` (
   `city_id` int(11) NOT NULL,
   `rating` double NOT NULL,
   `reg_order` int(11) NOT NULL DEFAULT '0',
-  `icon` int(11) DEFAULT NULL
+  `icon` int(11) DEFAULT NULL,
+  `player_slot` int(11) DEFAULT NULL,
+  `referee_slot` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `tournament_scores_cache`;

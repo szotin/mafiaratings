@@ -1664,6 +1664,14 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 /* a sheet followed by the toolbar of the next one (the registrations of a tournament): room between */
 .sheet + .toolbar { margin-top: 28px; }
 .toolbar.reg-hd > b { font-size: 15px; }
+/* a place of the scheme still free in a table of registrations: the button that fills it - a dashed
+   circle with a plus where the picture would be, and whom it adds where the name would be */
+.tbl .who-add { text-decoration: none; cursor: pointer; }
+.tbl .who-add .av { background: transparent; border: 1.5px dashed var(--rule-strong); color: var(--mist); }
+.tbl .who-add .av svg { width: 16px; height: 16px; }
+.tbl .who-add .who-name { font-weight: 500; color: var(--slate); }
+.tbl .who-add:hover .av { border-color: var(--red); color: var(--red); }
+.tbl .who-add:hover .who-name { color: var(--red); }
 /* a wide table of counts (the referees): the headings and the numbers wrap, the club's name is cut */
 .tbl.th-wrap th { white-space: normal; vertical-align: middle; }
 .tbl.th-wrap .club span:not(.club-ini) { max-width: 150px; }
@@ -1837,6 +1845,10 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 /* the buttons of a row (edit, delete...): as narrow as they are, on one line */
 .tbl td.tb-btns { width: 1%; white-space: nowrap; }
 .tbl td.tb-btns button.icon + button.icon { margin-left: 4px; }
+/* moving a registration up a row: a round button like the menu "≡" beside it, with a line arrow */
+.tbl .row-up { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--ink-soft); background: var(--frost); }
+.tbl .row-up .ic { width: 18px; height: 18px; }
+.tbl .row-up:hover { background: var(--ink-soft); color: #fff; }
 /* a picture of a role or a permission at the end of a row */
 .tbl td.num > img[width="32"] { width: 26px; height: 26px; vertical-align: middle; }
 /* a picture in a heading (a role, a series): small, and dimmed until it is the order */
