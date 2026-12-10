@@ -4,10 +4,21 @@ require_once '../../include/session.php';
 require_once '../../include/stream.php';
 require_once '../../include/rounds.php'; // get_round_stage_names()
 
-// How often (in milliseconds) the page asks the site for the game state. The game screen itself
-// saves what the moderator does once a second, so this is the other half of the delay between a
-// click on a role and the card turning over on the stream.
+// How often (in milliseconds) the page asks the site for the game state while a game is being
+// played at the table. The game screen itself saves what the moderator does once a second, so
+// this is the other half of the delay between a click on a role and the card turning over on the
+// stream.
 define('OBS_RETRY_DELAY', 1000);
+// How often it asks while the site says there is no game at the table. Nothing is turning over
+// then, and a hall of sources asking every second for nothing was most of what the site was
+// asked for in an evening - enough, with the readers of the text broadcast, for the host to start
+// turning the whole site away. See nextDelay() in obs.js.
+define('OBS_IDLE_DELAY', 5000);
+// How far apart the asking is allowed to get while the site is not answering. Each failure
+// doubles the wait from OBS_RETRY_DELAY up to this; the first answer brings it straight back. A
+// server that has begun turning requests away is not helped by every source in the hall asking
+// again at once, and the sooner they let up the sooner it answers again.
+define('OBS_OFFLINE_DELAY', 30000);
 // How often (in milliseconds) a source asks which OBS scene the table should be showing.
 define('OBS_SCENE_DELAY', 2000);
 // How often (in milliseconds) a source asks how the table is set up - the language, the
@@ -22,7 +33,8 @@ define('OBS_SETTINGS_DELAY', 10000);
 // The pages take the same request params as api/get/current_game.php plus:
 //   (whether the roles are shown is decided by the game itself, see EVENT_FLAG_HIDE_ROLES)
 //   hide_warnings - do not show warnings and the way the players died;
-//   retry_delay   - how often (in milliseconds) the page asks the site for the game state;
+//   retry_delay   - how often (in milliseconds) the page asks the site for the game state while a
+//                   game is being played at the table;
 //   bg            - the ground the page is laid on: 'light' where it is a pale one. A browser
 //                   source has no ground at all, and everything here is drawn to read against
 //                   the dark picture of a hall, so a pale page has to be told - the page cannot
@@ -74,6 +86,11 @@ function show_obs_page($view)
 	{
 		$options->retryDelay = max((int)$_REQUEST['retry_delay'], 100);
 	}
+
+	// The slower paces, which retry_delay does not set: neither is ever faster than the live one,
+	// whatever the address asks for.
+	$options->idleDelay = max(OBS_IDLE_DELAY, $options->retryDelay);
+	$options->offlineDelay = max(OBS_OFFLINE_DELAY, $options->retryDelay);
 
 	// The words the script writes into the overlay. They are settled here because the page is
 	// drawn in the language the table is set to show, and a script cannot ask get_label().

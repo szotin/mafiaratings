@@ -20,6 +20,11 @@ var obsScenes = new function()
 	var settingsUrl;   // where to ask what scene this table should be showing
 	var params;        // which table that is
 	var interval;      // how long between one asking and the next
+	// Turns of the clock the site is not asked on, while it is turning requests away: each
+	// failure doubles the number skipped, up to about half a minute, and the first answer
+	// brings the asking straight back - see nextDelay() in obs.js, which keeps the same rule.
+	var holdOff = 0;
+	var holdLen = 0;
 	var lastAuto;      // the last scene the game asked for, carried out or not
 	var lastManual;    // when the last order from a person was given, or null before the
 	                   // first answer has been read - see poll()
@@ -82,7 +87,14 @@ var obsScenes = new function()
 			report();
 			sampleStream();
 			sampleScene();
-			poll();
+			if (holdOff > 0)
+			{
+				holdOff -= 1;
+			}
+			else
+			{
+				poll();
+			}
 			press();
 		}, interval);
 
@@ -199,12 +211,15 @@ var obsScenes = new function()
 			then(function(response) { return response.ok ? response.json() : Promise.reject(response.status); }).
 			then(function(answer)
 			{
+				holdLen = 0;
 				if (answer && answer.stream && answer.stream.scene)
 				{
 					follow(answer.stream.scene);
 				}
 			}).
-			catch(function(error) { /* the site is not answering: leave the scene alone */ });
+			// The site is not answering: the scene is left alone, and the next few turns are let
+			// go by before it is asked again.
+			catch(function(error) { holdLen = Math.min(holdLen > 0 ? holdLen * 2 : 1, 15); holdOff = holdLen; });
 	}
 
 	// An order from a person is carried out once, when it is newer than the last one we saw,

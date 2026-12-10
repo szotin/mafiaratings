@@ -359,6 +359,7 @@ echo '</button>';
 			then(function(response) { return response.ok ? response.json() : Promise.reject(response.status); }).
 			then(function(answer)
 			{
+				holdLen = 0;
 				// An answer that carries an error is not news about the table: the site could
 				// not say what is happening there. Taken as "no game" it would put the
 				// between-games screens up over a game that is being played, and leave them
@@ -376,9 +377,11 @@ echo '</button>';
 					render(game.log ? game.log : []);
 				}
 			}).
-			// The site not answering is not news: the page goes on showing what it has and asks
-			// again next time round.
-			catch(function(error) { });
+			// The site not answering is not news: the page goes on showing what it has. It lets a
+			// few turns go by before asking again - twice as many after each failure, up to about
+			// half a minute - and the first answer brings the pace straight back. See nextDelay()
+			// in plugins/obs/obs.js, which keeps the same rule for the frames.
+			catch(function(error) { holdLen = Math.min(holdLen > 0 ? holdLen * 2 : 1, 15); holdOff = holdLen; });
 	}
 
 	// Full screen, and the phone turned the way the drawing is drawn. The page is one picture
@@ -461,9 +464,19 @@ echo '</button>';
 		document.addEventListener('webkitfullscreenchange', changed);
 	}
 
+	var holdOff = 0; // turns of the clock the site is not asked on - see the catch in ask()
+	var holdLen = 0;
 	setLive(false);
 	ask();
-	setInterval(ask, options.delay);
+	setInterval(function()
+	{
+		if (holdOff > 0)
+		{
+			holdOff -= 1;
+			return;
+		}
+		ask();
+	}, options.delay);
 	if (options.locale)
 	{
 		setInterval(settings, options.settingsInterval);

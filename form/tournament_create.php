@@ -166,7 +166,7 @@ try
 	{
 		var _end = strToDate($('#form-end').val());
 		_end.setDate(_end.getDate() + 1); // inclusive
-		json.post("api/get/series.php",
+		json.get("api/get/series.php?" + $.param(
 		{
 			ended_after: '+' + strToDate($('#form-start').val())
 			, started_before: _end
@@ -175,7 +175,7 @@ try
 			// and not one that is private to somebody else.
 			, can_enter: <?php echo SERIES_FLAG_PLAYS_TOURNAMENTS; ?>
 			, page_size: 0
-		},
+		}),
 		function(series)
 		{
 			var html = '<table class="dialog_form" width="100%">';

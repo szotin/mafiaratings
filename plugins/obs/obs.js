@@ -22,6 +22,7 @@ var obs = new function()
 	var options;   // the options passed by obs.php
 	var game;      // the last game state we got from the site
 	var offline;   // true when the site did not answer the last request
+	var failures;  // how many requests in a row it has not answered - see nextDelay()
 	var pending;   // the next turn, already booked, so that waking the page does not book a second
 	var hideRoles; // true when the game being played keeps its roles off the overlays
 	var dealt;     // how far the roles have been handed out - see dealtTo()
@@ -40,6 +41,7 @@ var obs = new function()
 		options = pageOptions;
 		game = null;
 		offline = false;
+		failures = 0;
 		shown = {};
 		curtainDown = false;
 		curtainTimer = null;
@@ -180,14 +182,32 @@ var obs = new function()
 		// The game state is taken from our own site, so the page works the same way everywhere it is deployed.
 		fetch('../../api/get/current_game.php?' + new URLSearchParams(options.params)).
 			then(function(response) { return response.ok ? response.json() : Promise.reject(response.status); }).
-			then(function(data) { game = data.game; offline = false; }).
-			catch(function(error) { offline = true; }).
+			then(function(data) { game = data.game; offline = false; failures = 0; }).
+			catch(function(error) { offline = true; failures += 1; }).
 			then(function()
 			{
 				show();
 				clearTimeout(pending);
-				pending = setTimeout(refresh, options.retryDelay);
+				pending = setTimeout(refresh, nextDelay());
 			});
+	}
+
+	// How long until the site is asked again. Once a second while a game is being played at the
+	// table - that is the delay between a click on the game screen and the card turning over on
+	// the stream, and it is what retry_delay sets. Less often when the site has answered that
+	// there is nothing at the table: nothing is turning over, and a hall of sources asking every
+	// second for nothing is most of what the site is asked for in an evening. And further and
+	// further apart while the site is not answering - doubling from the live pace up to a limit -
+	// because a server that has begun turning requests away is not helped by every source in the
+	// hall asking again at once, and the sooner they let up the sooner it answers again. One
+	// answer puts the pace straight back. The three numbers come from plugins/obs/obs.php.
+	function nextDelay()
+	{
+		if (offline)
+		{
+			return Math.min(options.retryDelay * Math.pow(2, failures), options.offlineDelay);
+		}
+		return game ? options.retryDelay : options.idleDelay;
 	}
 
 	// A page nobody is looking at is slowed down by the browser and can be stopped outright: a

@@ -196,7 +196,7 @@ try
 			$('#form-gaining-version').find('option').remove();
 			return;
 		}
-		json.post("api/get/gainings.php", { gaining_id: $('#form-gaining').val() }, function(data)
+		json.get("api/get/gainings.php?" + $.param({ gaining_id: $('#form-gaining').val() }), function(data)
 		{
 			let g = data.gainings[0];
 			let c = $('#form-gaining-version');
@@ -278,7 +278,7 @@ try
 		}
 		var _end = strToDate($('#form-end').val());
 		_end.setDate(_end.getDate() + 1); // inclusive
-		json.post("api/get/series.php",
+		json.get("api/get/series.php?" + $.param(
 		{
 			ended_after: _end
 			, started_before: '+' + strToDate($('#form-start').val())
@@ -294,7 +294,7 @@ try
 			// there is nothing for a subseries to be worth inside one. Having no dates it overlapped
 			// every window, which is why every one of them used to be on this list.
 			, types: <?php echo SERIES_TYPE_FILTER_SEASON | SERIES_TYPE_FILTER_SERIES; ?>
-		},
+		}),
 		function(series)
 		{
 			var html = '<table class="dialog_form" width="100%"><tr>';

@@ -155,7 +155,7 @@ try
 	{
 		var _end = strToDate($('#form-end').val());
 		_end.setDate(_end.getDate() + 1); // inclusive
-		json.post("api/get/series.php",
+		json.get("api/get/series.php?" + $.param(
 		{
 			ended_after: '+' + strToDate($('#form-start').val())
 			, started_before: '+' + _end
@@ -164,14 +164,14 @@ try
 			// and not one that is private to somebody else.
 			, can_enter: <?php echo SERIES_FLAG_PLAYS_TOURNAMENTS; ?>
 			, page_size: 0
-		},
+		}),
 		function(offered)
 		{
 			// Plus the series the tournament is in already, whatever the filters above say of them.
 			// The list below is what the save posts, so a series missing from it would be quietly
 			// taken off - and a tournament can be in a series its club is not in the league of, or
 			// whose dates were changed after it was entered.
-			json.post("api/get/series.php", { tournament_id: <?php echo $tournament_id; ?>, canceled: 1, page_size: 0 }, function(own)
+			json.get("api/get/series.php?" + $.param({ tournament_id: <?php echo $tournament_id; ?>, canceled: 1, page_size: 0 }), function(own)
 			{
 				var ids = {};
 				for (var i = 0; i < offered.series.length; ++i)

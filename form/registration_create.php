@@ -134,7 +134,7 @@ try
 		$("#form-city").val('');
 		if (userId > 0)
 		{
-			json.post("api/get/players.php", { user_id: userId }, 
+			json.get("api/get/players.php?" + $.param({ user_id: userId }), 
 				function (data)
 				{
 					if (isArray(data.players) && data.players.length > 0 && isSet(data.players[0].city_id))
