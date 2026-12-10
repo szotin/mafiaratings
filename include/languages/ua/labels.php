@@ -2364,6 +2364,8 @@ $labelMenu = array (
 'Add manager' => 'Додати менеджера', // tournament_preparation.php
 'Add referee' => 'Додати суддю', // tournament_preparation.php
 'Add player' => 'Додати гравця', // tournament_preparation.php
+'Edit profile' => 'Редагувати профіль', // club_regs.php
+'Remove from club' => 'Видалити з клубу', // club_regs.php
 );
 
 return $labelMenu;

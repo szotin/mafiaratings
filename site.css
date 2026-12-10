@@ -1661,6 +1661,8 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 .sheet { background: var(--paper); border-radius: var(--r-sheet); box-shadow: var(--shadow-card); outline: 1px solid rgba(11,20,34,.06); outline-offset: -1px; overflow: clip; }
 /* the permissions of a member, as pictures in a row */
 .tbl td.perms img { vertical-align: middle; }
+/* the three marks of a role stay in a row, in a table whose cells wrap too (.th-wrap) */
+.tbl td.perms, .tbl.th-wrap td.num.perms { white-space: nowrap; }
 /* a sheet followed by the toolbar of the next one (the registrations of a tournament): room between */
 .sheet + .toolbar { margin-top: 28px; }
 .toolbar.reg-hd > b { font-size: 15px; }

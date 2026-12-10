@@ -6,6 +6,9 @@ require_once '../include/url.php';
 require_once '../include/email.php';
 require_once '../include/security.php';
 require_once '../include/series.php';
+require_once '../include/image.php';
+require_once '../include/picture.php';
+require_once '../include/cards.php';
 
 initiate_session();
 
@@ -31,6 +34,32 @@ try
 		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $event_id, $tour_id);
 		$exhibition_flag = USER_FLAG_EXHIBITION_PLAYER;
 		dialog_title(get_label('[0] permissions in [1]', $user_name, $name));
+
+		// The photo the player wears in this event comes first: the picture is the button that opens
+		// the set of them - form/icon.php, the dialog that was a separate entry of the menu of a
+		// registration -, and it shows what the player actually wears here, the way the preparation
+		// draws them: the event's own photo, or else the tournament's, the club's, the account's.
+		// Which of them it is is seen in the dialog of pictures. The same as the registration of a
+		// tournament - see form/registration_edit.php.
+		list($user_icon, $event_reg_icon, $tournament_reg_icon, $club_reg_icon) = Db::record(get_label('user'),
+			'SELECT u.icon, eu.icon, tr.icon, cr.icon FROM users u' .
+			' JOIN event_regs eu ON eu.user_id = u.id AND eu.event_id = ?' .
+			' LEFT OUTER JOIN tournament_regs tr ON tr.user_id = u.id AND tr.tournament_id = ?' .
+			' LEFT OUTER JOIN club_regs cr ON cr.user_id = u.id AND cr.club_id = ?' .
+			' WHERE u.id = ?', $event_id, $tour_id, $club_id, $user_id);
+		$reg_pic = new Picture(USER_EVENT_PICTURE,
+			new Picture(USER_TOURNAMENT_PICTURE,
+			new Picture(USER_CLUB_PICTURE,
+			new Picture(USER_PICTURE))));
+		$reg_pic->set($user_id, $user_name, 0, $event_reg_icon, 'e' . $event_id)->
+			set($user_id, $user_name, 0, $tournament_reg_icon, 't' . $tour_id)->
+			set($user_id, $user_name, 0, $club_reg_icon, 'c' . $club_id)->
+			set($user_id, $user_name, 0, $user_icon);
+		echo '<table class="dialog_form" width="100%"><tr><td>' . get_label('Photo') . ':</td><td>';
+		start_change_icon_button(USER_EVENT_PIC_CODE, $user_id, $event_id);
+		echo card_picture($reg_pic, $user_name, ICONS_DIR);
+		end_change_icon_button();
+		echo '</td></tr></table>';
 	}
 	else if (isset($_REQUEST['tournament_id']))
 	{
@@ -62,6 +91,20 @@ try
 		list($name, $user_flags) = Db::record(get_label('club'), 'SELECT nc.name, cu.flags FROM club_regs cu JOIN clubs c ON c.id = cu.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE cu.club_id = ? AND cu.user_id = ?', $club_id, $user_id);
 		check_permissions(PERMISSION_CLUB_MANAGER, $club_id);
 		dialog_title(get_label('[0] permissions in [1]', $user_name, $name));
+
+		// The photo of the member in this club comes first, the way the photo of a player in an event
+		// does above: the picture is the button that opens the set of them, and it shows what the
+		// member wears in the club - its own photo of them, or else the account's.
+		list($user_icon, $club_reg_icon) = Db::record(get_label('user'),
+			'SELECT u.icon, cr.icon FROM users u JOIN club_regs cr ON cr.user_id = u.id AND cr.club_id = ? WHERE u.id = ?', $club_id, $user_id);
+		$reg_pic = new Picture(USER_CLUB_PICTURE, new Picture(USER_PICTURE));
+		$reg_pic->set($user_id, $user_name, 0, $club_reg_icon, 'c' . $club_id)->
+			set($user_id, $user_name, 0, $user_icon);
+		echo '<table class="dialog_form" width="100%"><tr><td>' . get_label('Photo') . ':</td><td>';
+		start_change_icon_button(USER_CLUB_PIC_CODE, $user_id, $club_id);
+		echo card_picture($reg_pic, $user_name, ICONS_DIR);
+		end_change_icon_button();
+		echo '</td></tr></table>';
 	}
 	else
 	{

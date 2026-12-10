@@ -1103,6 +1103,7 @@ class PageBase
 			'film-delete.png' => 'video',
 			'photo.png' => 'photo',
 			'award.png' => 'award',
+			'user.png' => 'user',
 			'up.png' => 'up');
 		return isset($icons[$image]) ? $icons[$image] : 'images/' . $image;
 	}

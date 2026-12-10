@@ -264,7 +264,7 @@ class Page extends EventPageBase
 		{
 			echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="mr.addEventReg(' . $this->id . '); return false;" title="' . get_label('Add registration to [0].', $this->name) . '">' . PageBase::icon('plus') . '<span>' . get_label('Add registration') . '</span></a></div>';
 		}
-		echo '<div class="sheet"><table class="tbl">';
+		echo '<div class="sheet"><table class="tbl th-wrap">';
 		echo '<thead><tr>';
 		if ($this->can_edit)
 		{
@@ -303,8 +303,7 @@ class Page extends EventPageBase
 			{
 				// The actions of the row under "≡" - see card_row_menu().
 				echo '<td class="tb-btns">' . card_row_menu(array(
-					array('mr.editEventAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change permissions')),
-					array('mr.changeIcon(\'' . USER_EVENT_PIC_CODE . '\', ' . $id . ', ' . $this->id . ')', 'photo.png', get_label('Separate photo')),
+					array('mr.editEventAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')),
 					array('mr.removeEventReg(' . $id . ', ' . $this->id . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
 			}
@@ -325,7 +324,9 @@ class Page extends EventPageBase
 			echo '<td class="p2 dim">';
 			if ($_profile->is_club_manager($club_id))
 			{
-				echo $email;
+				// It breaks before its "@" when the column is narrow: it has no spaces, and unbroken it held
+				// the table wider than its sheet, which cut off the column of the permissions.
+				echo str_replace('@', '<wbr>@', (string)$email);
 			}
 			echo '</td>';
 			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';

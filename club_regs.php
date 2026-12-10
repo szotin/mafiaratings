@@ -85,7 +85,9 @@ class Page extends ClubPageBase
 		echo '</div></form>';
 		show_pages_navigation(PAGE_SIZE, $count);
 		
-		echo '<div class="sheet"><table class="tbl">';
+		// The headings wrap and a long name of a club is cut, so that the table stays within its
+		// sheet - see .th-wrap in site.css.
+		echo '<div class="sheet"><table class="tbl th-wrap">';
 		echo '<thead><tr>';
 		if ($this->is_manager)
 		{
@@ -118,15 +120,15 @@ class Page extends ClubPageBase
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			if ($this->is_manager)
 			{
-				echo '<td class="tb-btns">';
-				echo '<button class="icon" onclick="removeMember(' . $id . ', \'' . $name . '\')" title="' . get_label('Remove [0] from club members.', $name) . '"><img src="images/delete.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.editClubAccess(' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.changeIcon(\'' . USER_CLUB_PIC_CODE . '\', ' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] photo for [1].', $name, $this->name) . '"><img src="images/photo.png" border="0"></button>';
+				// The actions of the row under "≡" - see card_row_menu(). The profile is the club's to
+				// edit only for the members it is the main club of.
+				$items = array(array('mr.editClubAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')));
 				if ($club_id == $this->id)
 				{
-					echo '<button class="icon" onclick="mr.editUser(' . $id . ')" title="' . get_label('Edit [0] profile.', $name) . '"><img src="images/edit.png" border="0"></button>';
+					$items[] = array('mr.editUser(' . $id . ')', 'user.png', get_label('Edit profile'));
 				}
-				echo '</td>';
+				$items[] = array('removeMember(' . $id . ', ' . json_encode($name) . ')', 'delete.png', get_label('Remove from club'));
+				echo '<td class="tb-btns">' . card_row_menu($items, $name) . '</td>';
 			}
 			
 			$club_reg_pic->set($id, $name, 0, $club_reg_icon, 'c' . $this->id)->set($id, $name, 0, $icon);
@@ -137,7 +139,9 @@ class Page extends ClubPageBase
 				echo '<td class="p2 dim">';
 				if ($club_id == $this->id)
 				{
-					echo $email;
+					// It breaks before its "@" when the column is narrow: it has no spaces, and
+					// unbroken it held the table wider than its sheet.
+					echo str_replace('@', '<wbr>@', (string)$email);
 				}
 				echo '</td>';
 			}
