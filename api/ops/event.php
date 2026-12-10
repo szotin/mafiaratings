@@ -1868,6 +1868,19 @@ class ApiPage extends OpsApiPageBase
 		// Left unsaid, the length of the event decides, the same way the dialog offers it.
 		$long_term = (int)get_optional_param('long_term', $duration > EVENT_MAX_DURATION ? 1 : 0) != 0;
 		$tournament_flags = $long_term ? TOURNAMENT_FLAG_LONG_TERM : 0;
+		// The broadcast stays set up the way it was. The overlays read the two switches off the event,
+		// but the tournament has its own, which is what its page of broadcasts shows and what every round
+		// is given: left on the event alone, they showed as off for the tournament, and the first change
+		// of its rules or scoring took the streaming off every round (see the change op of
+		// api/ops/tournament.php).
+		if ($flags & EVENT_FLAG_HIDE_ROLES)
+		{
+			$tournament_flags |= TOURNAMENT_FLAG_HIDE_ROLES;
+		}
+		if ($flags & EVENT_FLAG_STREAMING)
+		{
+			$tournament_flags |= TOURNAMENT_FLAG_STREAMING;
+		}
 
 		Db::exec(
 			get_label('tournament'),
