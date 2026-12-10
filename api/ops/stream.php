@@ -26,21 +26,29 @@ class ApiPage extends OpsApiPageBase
 		}
 	}
 
-	// Whether the roles are shown is decided for the whole thing rather than at a table, so it
-	// is done once. A tournament hands it down to every round of it, the same as
-	// api/ops/tournament.php does when the tournament itself is edited; an event of its own
-	// has only itself to set.
-	private function set_roles($owner)
+	// Whether the roles are shown is set where the page asking is standing. A page hanging
+	// under one event sets that event; a page hanging under a tournament sets the tournament
+	// and hands it down to every round of it, the same as api/ops/tournament.php does when
+	// the tournament itself is edited.
+	//
+	// The two flags are not one flag. The tournament's is what a round is given when it is
+	// created and what setting the tournament rewrites every round with; the event's is what
+	// the overlays actually read - see api/get/current_game.php - and it can be set on its
+	// own, by form/event_edit.php as much as here. An event can therefore be left saying the
+	// opposite of its tournament, and asking for the roles at the event has to reach the
+	// event: taking the tournament's answer for it would leave the page unable to change what
+	// it shows, which is what it did until now.
+	private function set_roles($owner, $event_id)
 	{
 		if (!isset($_REQUEST['hide_roles']))
 		{
 			return;
 		}
 		$hide = ((int)$_REQUEST['hide_roles'] != 0);
-		if (!$owner->is_tournament)
+		$set = $hide ? ('flags | ' . EVENT_FLAG_HIDE_ROLES) : ('flags & ~' . EVENT_FLAG_HIDE_ROLES);
+		if ($event_id > 0)
 		{
-			$set = $hide ? ('flags | ' . EVENT_FLAG_HIDE_ROLES) : ('flags & ~' . EVENT_FLAG_HIDE_ROLES);
-			Db::exec(get_label('event'), 'UPDATE events SET flags = ' . $set . ' WHERE id = ?', $owner->id);
+			Db::exec(get_label('event'), 'UPDATE events SET flags = ' . $set . ' WHERE id = ?', $event_id);
 			return;
 		}
 
@@ -53,16 +61,15 @@ class ApiPage extends OpsApiPageBase
 
 		$flags = $hide ? ($flags | TOURNAMENT_FLAG_HIDE_ROLES) : ($flags & ~TOURNAMENT_FLAG_HIDE_ROLES);
 		Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = ? WHERE id = ?', $flags, $owner->id);
-		$set = $hide ? ('flags | ' . EVENT_FLAG_HIDE_ROLES) : ('flags & ~' . EVENT_FLAG_HIDE_ROLES);
 		Db::exec(get_label('round'), 'UPDATE events SET flags = ' . $set . ' WHERE tournament_id = ?', $owner->id);
 	}
 
-	// Whether the games are streamed, which is decided for the whole thing too, and handed down
-	// to the rounds the same way. All it changes is the game screen: a streamed game takes one
-	// more step at the end of the night, so that the stream can show the night before the
-	// moderator says what came of it - see gameIsStreaming() in js/src/game.js. A game picks it
-	// up from its round when it is started.
-	private function set_streaming($owner)
+	// Whether the games are streamed, set where the page is standing in the same way, and for
+	// the same reason. All it changes is the game screen: a streamed game takes one more step
+	// at the end of the night, so that the stream can show the night before the moderator says
+	// what came of it - see gameIsStreaming() in js/src/game.js. A game picks it up from its
+	// round when it is started.
+	private function set_streaming($owner, $event_id)
 	{
 		if (!isset($_REQUEST['streaming']))
 		{
@@ -70,9 +77,9 @@ class ApiPage extends OpsApiPageBase
 		}
 		$on = ((int)$_REQUEST['streaming'] != 0);
 		$set = $on ? ('flags | ' . EVENT_FLAG_STREAMING) : ('flags & ~' . EVENT_FLAG_STREAMING);
-		if (!$owner->is_tournament)
+		if ($event_id > 0)
 		{
-			Db::exec(get_label('event'), 'UPDATE events SET flags = ' . $set . ' WHERE id = ?', $owner->id);
+			Db::exec(get_label('event'), 'UPDATE events SET flags = ' . $set . ' WHERE id = ?', $event_id);
 			return;
 		}
 
@@ -263,15 +270,20 @@ class ApiPage extends OpsApiPageBase
 	function set_op()
 	{
 		$table_num = (int)get_required_param('table_num');
-		$owner = stream_owner(get_optional_param('tournament_id', 0), get_optional_param('event_id', 0));
+		$tournament_id = (int)get_optional_param('tournament_id', 0);
+		// Which of the two the page asking is standing under. A tournament named outright wins,
+		// the way stream_owner() reads it, so what is set for the whole of it is set for the
+		// whole of it - see set_roles().
+		$event_id = ($tournament_id > 0) ? 0 : (int)get_optional_param('event_id', 0);
+		$owner = stream_owner($tournament_id, $event_id);
 		if (is_null($owner))
 		{
 			throw new Exc(get_label('Unknown [0]', get_label('tournament')));
 		}
 
 		$this->check_owner_permissions($owner);
-		$this->set_roles($owner);
-		$this->set_streaming($owner);
+		$this->set_roles($owner, $event_id);
+		$this->set_streaming($owner, $event_id);
 
 		// Table 0 is every table there is.
 		$tables = array();
@@ -407,8 +419,8 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('show_speaker', '1 lights the card of whoever is speaking, 0 leaves every card alike.', 'left as it is.');
 		$help->request_param('obs', '1 lets the browser sources at this table change the scenes of the OBS they run in, 0 leaves that OBS alone altogether - they go on drawing their pages, and neither the phase of the game nor an order given by hand moves a scene. What is set up against the phases is kept either way.', 'left as it is.');
 		$help->request_param('auto_scenes', '1 switches the OBS scenes at this table by the phase of the game being played, 0 leaves them to be switched by hand. What is set up against the phases is kept either way.', 'left as it is.');
-		$help->request_param('hide_roles', '1 keeps the roles off the overlays. It belongs to the tournament rather than to one table, so it is set for the whole of it and every round follows.', 'left as it is.');
-		$help->request_param('streaming', '1 - the games are video streamed: the game screen takes one more step at the end of the night, so that the stream can show the night before the moderator says what came of it. 0 - they are not. It belongs to the tournament rather than to one table, so it is set for the whole of it and every round follows.', 'left as it is.');
+		$help->request_param('hide_roles', '1 keeps the roles off the overlays. It belongs to the thing the table is played at rather than to one table: asked of an event it is set for that event, asked of a tournament it is set for the whole of it and every round follows.', 'left as it is.');
+		$help->request_param('streaming', '1 - the games are video streamed: the game screen takes one more step at the end of the night, so that the stream can show the night before the moderator says what came of it. 0 - they are not. It belongs to the thing the table is played at rather than to one table: asked of an event it is set for that event, asked of a tournament it is set for the whole of it and every round follows.', 'left as it is.');
 		return $help;
 	}
 }

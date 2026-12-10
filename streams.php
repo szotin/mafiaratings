@@ -349,18 +349,22 @@ class Page extends StreamsPageBase
 		echo '<h3 class="stream-section">' . get_label('Broadcast') . '</h3>';
 		$this->open_settings_table();
 
-		// Whether the roles are shown is decided for the tournament as a whole and handed down
-		// to every round, so it reads the same on every tab and changing it anywhere changes it
-		// everywhere. See TOURNAMENT_FLAG_HIDE_ROLES.
+		// Whether the roles are shown is decided for the whole of what this page hangs under
+		// rather than at a table, so it reads the same on every tab and changing it on one tab
+		// changes it on all of them. Under a tournament that is the tournament and every round
+		// of it; under an event it is that event alone, which is also the flag the overlays
+		// read - see set_roles() in api/ops/stream.php, EVENT_FLAG_HIDE_ROLES and
+		// TOURNAMENT_FLAG_HIDE_ROLES.
 		$hide_roles = STREAMS_UNDER_EVENT ? EVENT_FLAG_HIDE_ROLES : TOURNAMENT_FLAG_HIDE_ROLES;
 		$show_roles = (($this->flags & $hide_roles) == 0);
 		$this->show_setting(get_label('Show roles'),
 			'<input type="checkbox" class="toggle" id="roles"' . ($show_roles ? ' checked' : '') .
 			' onchange="rolesChanged()">');
 
-		// Whether the games are streamed, for the whole tournament as well. All it changes is the
-		// game screen, which takes one more step at the end of the night so that the stream can
-		// show the night before the moderator says what came of it. See EVENT_FLAG_STREAMING.
+		// Whether the games are streamed, which belongs to the whole of what the page hangs
+		// under in the same way. All it changes is the game screen, which takes one more step at
+		// the end of the night so that the stream can show the night before the moderator says
+		// what came of it. See EVENT_FLAG_STREAMING.
 		$streaming_flag = STREAMS_UNDER_EVENT ? EVENT_FLAG_STREAMING : TOURNAMENT_FLAG_STREAMING;
 		$this->show_setting(get_label('Video streaming games'),
 			'<input type="checkbox" class="toggle" id="streaming"' . (($this->flags & $streaming_flag) ? ' checked' : '') .
@@ -929,8 +933,8 @@ class Page extends StreamsPageBase
 			navigator.clipboard.writeText(box.value);
 		}
 
-		// Whether the roles are shown belongs to the tournament rather than to one table, so it
-		// goes to the tournament and every round follows it.
+		// Whether the roles are shown belongs to what the page hangs under rather than to one
+		// table, so it goes there: to this event, or to the tournament with every round after it.
 		function rolesChanged()
 		{
 			json.post("api/ops/stream.php",
