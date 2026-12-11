@@ -213,6 +213,7 @@ class Page extends SeriesPageBase
 			$series->id = $s->id;
 			$series->name = $s->name;
 			$series->flags = $s->flags;
+			$series->icon = $s->icon;
 			$series->start_time = $s->time;
 			$series->duration = $s->duration;
 			$series->max_stars = $s->max_stars;
