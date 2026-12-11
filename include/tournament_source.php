@@ -695,7 +695,7 @@ trait TournamentSourceTabs
 ?>
 		function createUser(name, mwtId)
 		{
-			dlg.form("form/create_user.php?name=" + name + "&club_id=<?php echo $this->club_id; ?>",
+			dlg.form("form/create_user.php?name=" + encodeURIComponent(name) + "&tournament_id=<?php echo $this->id; ?>",
 				function(data)
 				{
 					json.post("api/ops/mwt.php",
@@ -863,7 +863,7 @@ trait TournamentSourceTabs
 ?>
 		function createUser(name, foreignId)
 		{
-			dlg.form("form/create_user.php?name=" + name + "&club_id=<?php echo $this->club_id; ?>",
+			dlg.form("form/create_user.php?name=" + encodeURIComponent(name) + "&tournament_id=<?php echo $this->id; ?>",
 				function(data)
 				{
 					var params = { op: "map_player", user_id: data.id, tournament_id: <?php echo $this->id; ?> };

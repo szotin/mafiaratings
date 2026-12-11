@@ -709,54 +709,6 @@ class ApiPage extends OpsApiPageBase
 		// $help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, 'Finish the tournament. After finishing the tournament within one hour players will get all series points for this tournament. Finish tournament functionality lets not to wait until the time expires and get the results quicker.');
 		// return $help;
 	// }
-	
-	//-------------------------------------------------------------------------------------------------------
-	// export_game
-	//-------------------------------------------------------------------------------------------------------
-	private function export_game($game_id)
-	{
-		$mwt_game = convert_game_to_mwt($game_id);
-		throw new Exc(formatted_json($mwt_game));
-		Db::exec(get_label('game'), 'UPDATE games SET flags = flags | '.GAME_FLAG_FIIM.' WHERE id = ?', $game_id);
-	}
-	
-	function export_game_op()
-	{
-		$game_id = (int)get_optional_param('game_id', 0);
-		
-		$total = 1;
-		$progress = 1;
-		if ($game_id > 0)
-		{
-			$this->export_game($game_id);
-		}
-		else
-		{
-			$tournament_id = (int)get_required_param('tournament_id');
-			
-			list ($total) = Db::record(get_label('game'), 'SELECT count(*) FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_COUNTED.') <> 0 AND table_num IS NOT NULL AND game_num IS NOT NULL', $tournament_id);
-			$total = (int)$total;
-			
-			list ($progress) = Db::record(get_label('game'), 'SELECT count(*) FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_COUNTED.') <> 0 AND table_num IS NOT NULL AND game_num IS NOT NULL AND (flags & '.GAME_FLAG_FIIM.') <> 0', $tournament_id);
-			$progress = (int)$progress;
-			
-			if ($progress < $total)
-			{
-				list ($game_id) = Db::record(get_label('game'), 'SELECT id FROM games WHERE tournament_id = ? AND (flags & '.GAME_FLAG_CANCELED.') = 0 AND (flags & '.GAME_FLAG_COUNTED.') <> 0 AND (flags & '.GAME_FLAG_FIIM.') = 0 LIMIT 1', $tournament_id);
-				$this->export_game($game_id);
-				++$progress;
-			}
-		}
-		
-		$this->response['total'] = $total;
-		$this->response['progress'] = $progress;
-	}
-	
-	// function export_game_op_help()
-	// {
-		// $help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, 'Finish the tournament. After finishing the tournament within one hour players will get all series points for this tournament. Finish tournament functionality lets not to wait until the time expires and get the results quicker.');
-		// return $help;
-	// }
 }
 
 $page = new ApiPage();

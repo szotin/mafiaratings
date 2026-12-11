@@ -13,6 +13,9 @@ require_once '../../include/mwt.php';
 require_once '../../include/seating.php';
 require_once '../../include/tournament_schema.php';
 require_once '../../include/names.php';
+require_once '../../include/user.php';
+require_once '../../include/city.php';
+require_once '../../include/country.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -2319,7 +2322,9 @@ class ApiPage extends OpsApiPageBase
 	function refresh_table_op()
 	{
 		$tournament_id = (int)get_required_param('tournament_id');
-		
+		list ($club_id) = Db::record(get_label('tournament'), 'SELECT club_id FROM tournaments WHERE id = ?', $tournament_id);
+		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $tournament_id);
+
 		Db::begin();
 		Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id IN (SELECT id FROM events WHERE tournament_id = ?)', $tournament_id);
 		Db::exec(get_label('score'), 'DELETE FROM tournament_scores_cache WHERE tournament_id = ?', $tournament_id);
@@ -2332,6 +2337,67 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('tournament_id', 'Tournament id.');
 		return $help;
 	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// create_user
+	//-------------------------------------------------------------------------------------------------------
+	// An account for a player of a tournament being imported from another site who has none here yet
+	// (include/tournament_source.php). It is the managers of the tournament who make it, and it joins
+	// the club of the tournament - which is why the tournament is what is sent, not a club.
+	function create_user_op()
+	{
+		$tournament_id = (int)get_required_param('tournament_id');
+		list ($club_id) = Db::record(get_label('tournament'), 'SELECT club_id FROM tournaments WHERE id = ?', $tournament_id);
+		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
+		
+		$name = trim(get_required_param('name'));
+		$email = trim(get_required_param('email'), '');
+		
+		Db::begin();
+		$city_id = get_optional_param('city_id', 0);
+		if ($city_id <= 0)
+		{
+			$country_id = get_optional_param('country_id', 0);
+			if ($country_id <= 0)
+			{
+				$country = trim(get_required_param('country'));
+				if (empty($country))
+				{
+					throw new Exc(get_label('Please enter country.'));
+				}
+				$country_id = retrieve_country_id($country);
+			}
+			
+			$city = trim(get_required_param('city'));
+			if (empty($city))
+			{
+				throw new Exc(get_label('Please enter city.'));
+			}
+			$city_id = retrieve_city_id($city, $country_id, get_timezone());
+		}
+		
+		$names = new Names(0, get_label('user name'), 'users', 0, new SQL(' AND o.city_id = ?', $city_id));
+		$user_id = create_user($names, $email, $club_id, $city_id);					
+		Db::commit();
+		
+		$this->response['id'] = $user_id;
+	}
+	
+	function create_user_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, 'Create an account for a player of a tournament who has none. The account joins the club of the tournament.');
+		$help->request_param('tournament_id', 'Tournament id.');
+		Names::help($help, 'User', false);
+		$help->request_param('email', 'Account email. Currently it does not have to be unique.', 'user without email is created');
+		$help->request_param('country_id', 'Country id.', 'remains the same unless <q>country</q> is set');
+		$help->request_param('country', 'Country name. An alternative to <q>country_id</q>. It is used only if <q>country_id</q> is not set.', 'remains the same unless <q>country_id</q> is set');
+		$help->request_param('city_id', 'City id.', 'remains the same unless <q>city</q> is set');
+		$help->request_param('city', 'City name. An alternative to <q>city_id</q>. It is used only if <q>city_id</q> is not set.', 'remains the same unless <q>city_id</q> is not set');
+
+		$help->response_param('id', 'The id of the new account.');
+		return $help;
+	}
+	
 
 	//-------------------------------------------------------------------------------------------------------
 	// set_scheme

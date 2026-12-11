@@ -13,13 +13,17 @@ initiate_session();
 try
 {
 	dialog_title(get_label('Create user account'));
-	
-	$club_id = 0;
-	if (isset($_REQUEST['club_id']))
+
+	// A player of a tournament being imported who has no account here yet - see
+	// include/tournament_source.php. The account joins the club of the tournament.
+	if (!isset($_REQUEST['tournament_id']))
 	{
-		$club_id = (int)$_REQUEST['club_id'];
+		throw new Exc(get_label('Unknown [0]', get_label('tournament')));
 	}
-	
+	$tournament_id = (int)$_REQUEST['tournament_id'];
+	list ($club_id) = Db::record(get_label('tournament'), 'SELECT club_id FROM tournaments WHERE id = ?', $tournament_id);
+	check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
+
 	$city = '';
 	$country = '';
 	if (isset($_REQUEST['city_id']))
@@ -72,14 +76,14 @@ try
 	{
 		var request =
 		{
-			op: 'create'
+			op: 'create_user'
 			, email: $("#form-email").val()
 			, country: $("#form-country").val()
 			, city: $("#form-city").val()
-			, club_id: <?php echo $club_id ?>
+			, tournament_id: <?php echo $tournament_id ?>
 		};
 		nameControl.fillRequest(request);
-		json.post("api/ops/user.php", request, onSuccess);
+		json.post("api/ops/tournament.php", request, onSuccess);
 	}
 	
 	</script>
