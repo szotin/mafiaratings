@@ -608,6 +608,83 @@ function is_default_system($table, $id)
 	return $query->next() ? true : false;
 }
 
+// How many of the tournaments, the events or the series using a system check_system_not_used() names.
+define('SYSTEM_USES_SHOWN', 10);
+
+// Refuses to delete a system that something is scored by - tournaments and events by a scoring
+// system, tournaments by a normalizer, series by a gaining system - and says what, so that the
+// manager can move it to another system first. Each kind of thing is a line of links to it, the
+// newest first, the first few of them and how many more. An event of a tournament scored by the same
+// system is told about by its tournament. $name is the name of the system.
+function check_system_not_used($table, $id, $name)
+{
+	global $_lang;
+
+	require_once __DIR__ . '/localization.php'; // format_date()
+	list($column) = _system_table_info($table);
+	$text = '';
+	if ($table == 'gainings')
+	{
+		// A series has no place of its own, so its date is said in the time of the one asking.
+		$text .= _system_uses(get_label('Series'), 'series_info.php', new DbQuery(
+			'SELECT s.id, n.name, s.start_time, NULL FROM series s' .
+			' JOIN names n ON n.id = s.name_id AND (n.langs & '.$_lang.') <> 0' .
+			' WHERE s.gaining_id = ? ORDER BY s.start_time DESC, s.id DESC', $id));
+	}
+	else
+	{
+		$text .= _system_uses(get_label('Tournaments'), 'tournament_info.php', new DbQuery(
+			'SELECT t.id, n.name, t.start_time, ct.timezone FROM tournaments t' .
+			' JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0' .
+			' JOIN addresses a ON a.id = t.address_id' .
+			' JOIN cities ct ON ct.id = a.city_id' .
+			' WHERE t.' . $column . ' = ? ORDER BY t.start_time DESC, t.id DESC', $id));
+	}
+	if ($table == 'scorings')
+	{
+		$text .= _system_uses(get_label('Events'), 'event_info.php', new DbQuery(
+			'SELECT e.id, n.name, e.start_time, ct.timezone FROM events e' .
+			' JOIN names n ON n.id = e.name_id AND (n.langs & '.$_lang.') <> 0' .
+			' JOIN addresses a ON a.id = e.address_id' .
+			' JOIN cities ct ON ct.id = a.city_id' .
+			' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id' .
+			' WHERE e.scoring_id = ? AND (t.id IS NULL OR t.scoring_id <> e.scoring_id) ORDER BY e.start_time DESC, e.id DESC', $id));
+	}
+	if ($text != '')
+	{
+		throw new Exc(get_label('Unable to delete [0] because it is used by:', $name) . $text);
+	}
+}
+
+// One line of check_system_not_used(): $title, then links to $page for the first SYSTEM_USES_SHOWN
+// rows of $query (id, name, start time, timezone - NULL for the one of the user), and how many more.
+// Empty when $query finds nothing. The links open in a tab of their own, the dialog staying.
+function _system_uses($title, $page, $query)
+{
+	$items = array();
+	$count = 0;
+	while ($row = $query->next())
+	{
+		++$count;
+		if ($count <= SYSTEM_USES_SHOWN)
+		{
+			list($use_id, $use_name, $start_time, $timezone) = $row;
+			$items[] = '<a href="' . $page . '?bck=1&id=' . (int)$use_id . '" target="_blank">' . htmlspecialchars($use_name, ENT_QUOTES) . '</a> (' .
+				format_date((int)$start_time, is_null($timezone) ? get_timezone() : $timezone) . ')';
+		}
+	}
+	if ($count == 0)
+	{
+		return '';
+	}
+	$html = '<p><b>' . $title . '</b>: ' . implode(', ', $items);
+	if ($count > SYSTEM_USES_SHOWN)
+	{
+		$html .= ' ' . get_label('and [0] more', $count - SYSTEM_USES_SHOWN);
+	}
+	return $html . '</p>';
+}
+
 // Refuses whoever may not change a system of $table: the managers of the club and of the league
 // owning it may, an admin may change a system of the site. Returns its owner and its flags as
 // array(club_id, league_id, flags).

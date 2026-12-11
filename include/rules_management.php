@@ -3,6 +3,7 @@
 require_once __DIR__ . '/rules.php';
 require_once __DIR__ . '/scoring.php';
 require_once __DIR__ . '/series.php'; // get_series_types()
+require_once __DIR__ . '/cards.php'; // card_row_menu()
 
 // The Rules page of the management menu: the rules and the scoring systems of one owner, a tab
 // for each kind. The owner is a club (club_scorings.php), a league (league_scorings.php) or the
@@ -166,6 +167,50 @@ class RulesManagement
 		echo '<button ' . ($this->tab == $tab ? 'class="active" ' : '') . 'onclick="goTo({view:' . $tab . '})">' . $label . '</button>';
 	}
 
+	// The button that makes a new one of what the current tab lists, on the band of the page beside
+	// its menu "≡", as every list has it - see PageBase::create_button(). The page puts it there
+	// (create_action() or title_actions()), so the management is made in its prepare().
+	function create_button()
+	{
+		switch ($this->tab)
+		{
+			case RULES_TAB_SCORINGS:
+				$onclick = 'mr.createScoringSystem(' . $this->scoring_owner_args() . ')';
+				$text = get_label('New scoring system');
+				break;
+			case RULES_TAB_NORMALIZERS:
+				$onclick = 'mr.createNormalizer(' . $this->scoring_owner_args() . ')';
+				$text = get_label('New scoring normalizer');
+				break;
+			case RULES_TAB_GAININGS:
+				$onclick = 'mr.createGainingSystem(' . $this->gaining_owner_args() . ')';
+				$text = get_label('New gaining system');
+				break;
+			default:
+				$onclick = 'createRules()';
+				$text = get_label('New rules');
+				break;
+		}
+		return '<a class="btn eh-create" href="#" onclick="' . $onclick . '; return false;">' . PageBase::icon('plus') . '<span>' . $text . '</span></a>';
+	}
+
+	// The first cell of a row: what can be done with it, under "≡" - see card_row_menu(). The default
+	// one is only edited, so it gets the button of editing alone.
+	// $delete is the call of deleting up to its last argument, the question asking whether to.
+	private static function actions_cell($name, $edit, $delete = NULL, $delete_message = NULL)
+	{
+		$items = array();
+		if (!is_null($edit))
+		{
+			$items[] = array($edit, 'edit.png', get_label('Edit [0]', $name));
+		}
+		if (!is_null($delete))
+		{
+			$items[] = array($delete . json_encode($delete_message) . ')', 'delete.png', get_label('Delete [0]', $name));
+		}
+		echo '<td class="tb-btns" align="center">' . card_row_menu($items, $name) . '</td>';
+	}
+
 	function show()
 	{
 		echo '<div class="tab">';
@@ -202,31 +247,39 @@ class RulesManagement
 
 		$is_league = $this->league_id != NULL;
 		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="darker"><td width="48"><a href="#" onclick="createRules()" title="' . get_label('New rules') . '">';
-		echo '<img src="images/create.png" border="0"></a></td>';
+		echo '<tr class="darker"><td width="48"></td>';
 		echo '<td>' . get_label('Rules name') . '</td>';
 		$this->deprecated_header(true);
 		echo '</tr>';
 
+		// The name opens the rules in a dialog (form/rules_show.php), as the name of a system does.
 		if ($this->club_id != NULL)
 		{
 			$edit_default = 'editClubRules()';
+			$show_default = 'club_id=' . $this->club_id;
 		}
 		else if ($is_league)
 		{
 			$edit_default = 'mr.editLeagueRules(' . $this->league_id . ')';
+			$show_default = 'league_id=' . $this->league_id;
 		}
 		else
 		{
 			$query = new DbQuery('SELECT id FROM rules WHERE club_id IS NULL AND league_id IS NULL AND name_id IS NULL');
-			$edit_default = ($row = $query->next()) ? 'editRules(' . (int)$row[0] . ')' : NULL;
+			$row = $query->next();
+			$edit_default = $row ? 'editRules(' . (int)$row[0] . ')' : NULL;
+			$show_default = $row ? 'rules_id=' . (int)$row[0] : NULL;
 		}
-		echo '<tr><td class="dark" align="center">';
-		if ($edit_default != NULL)
+		echo '<tr>';
+		self::actions_cell(get_label('[default]'), $edit_default);
+		if (is_null($show_default))
 		{
-			echo '<a href="#" onclick="' . $edit_default . '" title="' . get_label('Edit [0]', get_label('[default]')) . '"><img src="images/edit.png" border="0"></a>';
+			echo '<td>' . get_label('[default]') . '</td>';
 		}
-		echo '</td><td>' . get_label('[default]') . '</td>';
+		else
+		{
+			echo '<td><a href="javascript:showRules(\'' . $show_default . '\')">' . get_label('[default]') . '</a></td>';
+		}
 		$this->deprecated_cell('rules', NULL, 0);
 		echo '</tr>';
 
@@ -237,10 +290,9 @@ class RulesManagement
 			list ($id, $name, $flags) = $row;
 			// The rules keep the flag in their own column, as the first bit - see RULES_FLAG_DEPRECATED.
 			$flags = ((int)$flags & RULES_FLAG_DEPRECATED) ? SYSTEM_FLAG_DEPRECATED : 0;
-			echo '<tr><td class="dark" align="center">';
-			echo '<a href="#" onclick="deleteRules(' . $id . ', \'' . addslashes(get_label('Are you sure you want to delete rules [0]?', $name)) . '\')" title="' . get_label('Delete [0]', $name) . '"><img src="images/delete.png" border="0"></a>';
-			echo '<a href="#" onclick="editRules(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></a>';
-			echo '</td><td>' . self::system_name($name, $flags) . '</td>';
+			echo '<tr>';
+			self::actions_cell($name, 'editRules(' . $id . ')', 'deleteRules(' . $id . ', ', get_label('Are you sure you want to delete rules [0]?', $name));
+			echo '<td><a href="javascript:showRules(\'rules_id=' . $id . '\')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->deprecated_cell('rules', $id, $flags);
 			echo '</tr>';
 		}
@@ -253,16 +305,15 @@ class RulesManagement
 		global $_lang;
 		list($default_id) = $this->default_systems();
 		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="darker"><td width="48"><a href="#" onclick="mr.createScoringSystem(' . $this->scoring_owner_args() . ')" title="' . get_label('New scoring system') . '">';
-		echo '<img src="images/create.png" border="0"></a></td>';
+		echo '<tr class="darker"><td width="48"></td>';
 		echo '<td>' . get_label('Scoring system name') . '</td>';
 		$this->deprecated_header();
 		echo '</tr>';
 
 		list($default_version) = Db::record(get_label('scoring system'), 'SELECT version FROM scorings WHERE id = ?', $default_id);
-		echo '<tr><td class="dark" align="center">';
-		echo '<a onclick="mr.editScoringSystem(' . $default_id . ')" title="' . get_label('Edit [0]', get_label('[default]')) . '"><img src="images/edit.png" border="0"></a>';
-		echo '</td><td><a href="javascript:showScoring(' . $default_id . ', ' . (int)$default_version . ')">' . get_label('[default]') . '</a></td>';
+		echo '<tr>';
+		self::actions_cell(get_label('[default]'), 'mr.editScoringSystem(' . $default_id . ')');
+		echo '<td><a href="javascript:showScoring(' . $default_id . ', ' . (int)$default_version . ')">' . get_label('[default]') . '</a></td>';
 		$this->deprecated_cell('scoring', NULL, 0);
 		echo '</tr>';
 
@@ -271,10 +322,9 @@ class RulesManagement
 		while ($row = $query->next())
 		{
 			list ($id, $name, $version, $flags) = $row;
-			echo '<tr><td class="dark" align="center">';
-			echo '<a onclick="mr.deleteScoringSystem(' . $id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $name)) . '\')" title="' . get_label('Delete [0]', $name) . '"><img src="images/delete.png" border="0"></a>';
-			echo '<a onclick="mr.editScoringSystem(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></a>';
-			echo '</td><td><a href="javascript:showScoring(' . $id . ', ' . $version . ')">' . self::system_name($name, $flags) . '</a></td>';
+			echo '<tr>';
+			self::actions_cell($name, 'mr.editScoringSystem(' . $id . ')', 'mr.deleteScoringSystem(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name));
+			echo '<td><a href="javascript:showScoring(' . $id . ', ' . $version . ')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->deprecated_cell('scoring', $id, $flags);
 			echo '</tr>';
 		}
@@ -288,18 +338,22 @@ class RulesManagement
 		global $_lang;
 		list($scoring_id, $default_id) = $this->default_systems();
 		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="darker"><td width="48"><a href="#" onclick="mr.createNormalizer(' . $this->scoring_owner_args() . ')" title="' . get_label('New scoring normalizer') . '">';
-		echo '<img src="images/create.png" border="0"></a></td>';
+		echo '<tr class="darker"><td width="48"></td>';
 		echo '<td>' . get_label('Scoring normalizer name') . '</td>';
 		$this->deprecated_header();
 		echo '</tr>';
 
-		echo '<tr><td class="dark" align="center">';
-		if ($default_id != NULL)
+		echo '<tr>';
+		self::actions_cell(get_label('[default]'), $default_id == NULL ? NULL : 'mr.editNormalizer(' . $default_id . ')');
+		if ($default_id == NULL)
 		{
-			echo '<a onclick="mr.editNormalizer(' . $default_id . ')" title="' . get_label('Edit [0]', get_label('[default]')) . '"><img src="images/edit.png" border="0"></a>';
+			echo '<td>' . get_label('[default]') . '</td>';
 		}
-		echo '</td><td>' . get_label('[default]') . '</td>';
+		else
+		{
+			list($default_version) = Db::record(get_label('scoring normalizer'), 'SELECT version FROM normalizers WHERE id = ?', $default_id);
+			echo '<td><a href="javascript:showNormalizer(' . $default_id . ', ' . (int)$default_version . ')">' . get_label('[default]') . '</a></td>';
+		}
 		$this->deprecated_cell('normalizer', NULL, 0);
 		echo '</tr>';
 
@@ -308,10 +362,9 @@ class RulesManagement
 		while ($row = $query->next())
 		{
 			list ($id, $name, $version, $flags) = $row;
-			echo '<tr><td class="dark" align="center">';
-			echo '<a onclick="mr.deleteNormalizer(' . $id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $name)) . '\')" title="' . get_label('Delete [0]', $name) . '"><img src="images/delete.png" border="0"></a>';
-			echo '<a onclick="mr.editNormalizer(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></a>';
-			echo '</td><td>' . self::system_name($name, $flags) . '</td>';
+			echo '<tr>';
+			self::actions_cell($name, 'mr.editNormalizer(' . $id . ')', 'mr.deleteNormalizer(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name));
+			echo '<td><a href="javascript:showNormalizer(' . $id . ', ' . (int)$version . ')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->deprecated_cell('normalizer', $id, $flags);
 			echo '</tr>';
 		}
@@ -324,16 +377,15 @@ class RulesManagement
 		global $_lang;
 		list($scoring_id, $normalizer_id, $default_id) = $this->default_systems();
 		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="darker"><td width="48"><a href="#" onclick="mr.createGainingSystem(' . $this->gaining_owner_args() . ')" title="' . get_label('New gaining system') . '">';
-		echo '<img src="images/create.png" border="0"></a></td>';
+		echo '<tr class="darker"><td width="48"></td>';
 		echo '<td>' . get_label('Gaining system name') . '</td>';
 		$this->series_types_header();
 		$this->deprecated_header();
 		echo '</tr>';
 		list($default_version, $default_flags) = Db::record(get_label('gaining system'), 'SELECT version, flags FROM gainings WHERE id = ?', $default_id);
-		echo '<tr><td class="dark" align="center">';
-		echo '<a onclick="mr.editGainingSystem(' . $default_id . ')" title="' . get_label('Edit [0]', get_label('[default]')) . '"><img src="images/edit.png" border="0"></a>';
-		echo '</td><td><a href="javascript:showGaining(' . $default_id . ', ' . (int)$default_version . ')">' . get_label('[default]') . '</a></td>';
+		echo '<tr>';
+		self::actions_cell(get_label('[default]'), 'mr.editGainingSystem(' . $default_id . ')');
+		echo '<td><a href="javascript:showGaining(' . $default_id . ', ' . (int)$default_version . ')">' . get_label('[default]') . '</a></td>';
 		$this->series_types_cells($default_id, $default_flags);
 		$this->deprecated_cell('gaining', NULL, 0);
 		echo '</tr>';
@@ -342,10 +394,9 @@ class RulesManagement
 		while ($row = $query->next())
 		{
 			list ($id, $name, $version, $flags) = $row;
-			echo '<tr><td class="dark" align="center">';
-			echo '<a onclick="mr.deleteGainingSystem(' . $id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $name)) . '\')" title="' . get_label('Delete [0]', $name) . '"><img src="images/delete.png" border="0"></a>';
-			echo '<a onclick="mr.editGainingSystem(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></a>';
-			echo '</td><td><a href="javascript:showGaining(' . $id . ', ' . $version . ')">' . self::system_name($name, $flags) . '</a></td>';
+			echo '<tr>';
+			self::actions_cell($name, 'mr.editGainingSystem(' . $id . ')', 'mr.deleteGainingSystem(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name));
+			echo '<td><a href="javascript:showGaining(' . $id . ', ' . $version . ')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->series_types_cells($id, $flags);
 			$this->deprecated_cell('gaining', $id, $flags);
 			echo '</tr>';
@@ -392,9 +443,21 @@ class RulesManagement
 			});
 		}
 
+		// params: rules_id=, club_id= or league_id= - see form/rules_show.php.
+		function showRules(params)
+		{
+			dlg.infoForm("form/rules_show.php?" + params);
+		}
+
 		function showScoring(id, version)
 		{
 			dlg.infoForm("form/scoring_show.php?id=" + id + "&version=" + version);
+		}
+
+		// A normalizer alone - see form/scoring_show.php.
+		function showNormalizer(id, version)
+		{
+			dlg.infoForm("form/scoring_show.php?nid=" + id + "&nver=" + version);
 		}
 
 		function showGaining(id, version)

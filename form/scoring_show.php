@@ -8,24 +8,30 @@ initiate_session();
 
 try
 {
-	if (!isset($_REQUEST['id']))
+	// A scoring system (id), with the normalizer it is used with (nid) or without; or a normalizer
+	// alone - nid with no id - as the list of the normalizers shows it (include/rules_management.php).
+	if (!isset($_REQUEST['id']) && !isset($_REQUEST['nid']))
 	{
 		throw new Exc(get_label('Unknown [0]', get_label('scoring system')));
 	}
-	$scoring_id = (int)$_REQUEST['id'];
-	
-	if (isset($_REQUEST['version']))
+
+	$scoring = NULL;
+	if (isset($_REQUEST['id']))
 	{
-		$scoring_version = (int)$_REQUEST['version'];
-		list($scoring, $name, $club_id, $league_id) = Db::record(get_label('scoring'), 'SELECT v.scoring, ns.name, s.club_id, s.league_id FROM scoring_versions v JOIN scorings s ON s.id = v.scoring_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.scoring_id = ? AND v.version = ?', $scoring_id, $scoring_version);
+		$scoring_id = (int)$_REQUEST['id'];
+		if (isset($_REQUEST['version']))
+		{
+			$scoring_version = (int)$_REQUEST['version'];
+			list($scoring, $name) = Db::record(get_label('scoring'), 'SELECT v.scoring, ns.name FROM scoring_versions v JOIN scorings s ON s.id = v.scoring_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.scoring_id = ? AND v.version = ?', $scoring_id, $scoring_version);
+		}
+		else
+		{
+			list($scoring, $name, $scoring_version) = Db::record(get_label('scoring'), 'SELECT v.scoring, ns.name, v.version FROM scoring_versions v JOIN scorings s ON s.id = v.scoring_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.scoring_id = ? ORDER BY version DESC LIMIT 1', $scoring_id);
+			$scoring_version = (int)$scoring_version;
+		}
+		$scoring = json_decode($scoring);
 	}
-	else
-	{
-		list($scoring, $name, $scoring_version, $club_id, $league_id) = Db::record(get_label('scoring'), 'SELECT v.scoring, ns.name, v.version, s.club_id, s.league_id FROM scoring_versions v JOIN scorings s ON s.id = v.scoring_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.scoring_id = ? ORDER BY version DESC LIMIT 1', $scoring_id);
-		$scoring_version = (int)$scoring_version;
-	}
-	$scoring = json_decode($scoring);
-	
+
 	$normalizer_id = 0;
 	$normalizer = NULL;
 	if (isset($_REQUEST['nid']))
@@ -36,11 +42,11 @@ try
 			if (isset($_REQUEST['nver']))
 			{
 				$normalizer_version = (int)$_REQUEST['nver'];
-				list($normalizer, $name, $club_id, $league_id) = Db::record(get_label('scoring normalizer'), 'SELECT v.normalizer, ns.name, s.club_id, s.league_id FROM normalizer_versions v JOIN normalizers s ON s.id = v.normalizer_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.normalizer_id = ? AND v.version = ?', $normalizer_id, $normalizer_version);
+				list($normalizer, $normalizer_name) = Db::record(get_label('scoring normalizer'), 'SELECT v.normalizer, ns.name FROM normalizer_versions v JOIN normalizers s ON s.id = v.normalizer_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.normalizer_id = ? AND v.version = ?', $normalizer_id, $normalizer_version);
 			}
 			else
 			{
-				list($normalizer, $name, $normalizer_version, $club_id, $league_id) = Db::record(get_label('scoring normalizer'), 'SELECT v.normalizer, ns.name, v.version, s.club_id, s.league_id FROM normalizer_versions v JOIN normalizers s ON s.id = v.normalizer_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.normalizer_id = ? ORDER BY version DESC LIMIT 1', $normalizer_id);
+				list($normalizer, $normalizer_name, $normalizer_version) = Db::record(get_label('scoring normalizer'), 'SELECT v.normalizer, ns.name, v.version FROM normalizer_versions v JOIN normalizers s ON s.id = v.normalizer_id JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0 WHERE v.normalizer_id = ? ORDER BY version DESC LIMIT 1', $normalizer_id);
 				$normalizer_version = (int)$normalizer_version;
 			}
 			$normalizer = json_decode($normalizer);
@@ -53,9 +59,19 @@ try
 		$opt_flags = (int)$_REQUEST['ops_flags'];
 	}
 	
-	dialog_title(get_label('Scoring system [0]. Version [1].', $name, $scoring_version));
+	$scoring_shown = !is_null($scoring);
+	if ($scoring_shown)
+	{
+		dialog_title(get_label('Scoring system [0]. Version [1].', $name, $scoring_version));
+	}
+	else
+	{
+		dialog_title(get_label('Scoring normalizer [0]. Version [1].', $normalizer_name, $normalizer_version));
+		$scoring = new stdClass(); // no groups, no counters
+	}
 	
-	echo '<table class="bordered light" width="100%">';
+	// The groups are headed by the dark bar of the tables of the site - see .ui-dialog table.bordered tr.th in site.css.
+	echo '<table class="bordered scoring-view" width="100%">';
 	foreach ($_scoring_groups as $group)
 	{
 		if (!isset($scoring->$group))
@@ -89,7 +105,7 @@ try
 			{
 				if (!$group_title_shown)
 				{
-					echo '<tr class="darker"><td colspan="2"><h4>' . get_scoring_group_label($scoring, $group) . '</h4></td></tr>';
+					echo '<tr class="th"><td colspan="2">' . get_scoring_group_label($scoring, $group) . '</td></tr>';
 					$group_title_shown = true;
 				}
 				echo '<tr><td width="300">' . get_scoring_policy_label($policy) . '</td><td>' . $text . '</td></tr>';
@@ -99,7 +115,7 @@ try
 	
 	if (isset($scoring->counters) && count($scoring->counters) > 0)
 	{
-		echo '<tr class="darker"><td colspan="2"><h4>' . get_label('Counters') . '</h4></td></tr>';
+		echo '<tr class="th"><td colspan="2">' . get_label('Counters') . '</td></tr>';
 		foreach ($scoring->counters as $counter)
 		{
 			$roles = isset($counter->roles) ? $counter->roles : SCORING_ROLE_FLAGS_ALL;
@@ -113,11 +129,29 @@ try
 		$sorting = $scoring->sorting;
 	}
 	
-	if (!is_null($normalizer) && isset($normalizer->policies))
+	// A normalizer shown alone says how many games count even when every game does; with a scoring
+	// system, only a limit is worth a row.
+	if (!is_null($normalizer) && (isset($normalizer->policies) || isset($normalizer->maxGames) || !$scoring_shown))
 	{
-		echo '<tr class="darker"><td colspan="2"><h4>' . get_label('Scoring normalization to make players with different number of games comparable.') . '</h4></td></tr>';
+		echo '<tr class="th"><td colspan="2">' . get_label('Scoring normalization to make players with different number of games comparable.') . '</td></tr>';
+		// The words are the editor's (normalizer.php), where they follow its box, so they start in
+		// lower case; here they start the cell.
+		$games_counted = NULL;
+		if (isset($normalizer->maxGames))
+		{
+			$games_counted = get_label('count only the best') . ' ' . (int)$normalizer->maxGames . ' ' . get_label('games of each player in a tournament. The bonus points of the rounds count all the same.');
+		}
+		else if (!$scoring_shown)
+		{
+			$games_counted = get_label('every game counts');
+		}
+		if (!is_null($games_counted))
+		{
+			$games_counted = mb_strtoupper(mb_substr($games_counted, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($games_counted, 1, NULL, 'UTF-8');
+			echo '<tr><td width="300">' . get_label('Games counted') . '</td><td>' . $games_counted . '</td></tr>';
+		}
 		
-		foreach ($normalizer->policies as $policy)
+		foreach (isset($normalizer->policies) ? $normalizer->policies : array() as $policy)
 		{
 			echo '<tr><td valign="top"><p>';
 			$cond_type = 0;
@@ -289,12 +323,12 @@ try
 				else if (isset($policy->gameAv->min))
 				{
 					echo get_label('The final score is divided by the number of[0] played by a player.', get_label(' games')) . get_label(' If the number of games is lower than [0] it is still divided by [0].', $policy->gameAv->min) . '</p><p>* ';
-					echo get_label('For example if a player played 2[0] and scored 2.4 points, the final score is 2.4 / max(2, [1]) = [2].', get_label(' games'), $policy->gameAv->add, format_score(2.4 / max(2, $policy->gameAv->add)));
+					echo get_label('For example if a player played 2[0] and scored 2.4 points, the final score is 2.4 / max(2, [1]) = [2].', get_label(' games'), $policy->gameAv->min, format_score(2.4 / max(2, $policy->gameAv->min)));
 				}
 				else if (isset($policy->gameAv->minPercOfMax))
 				{
 					$min_games = round($policy->gameAv->minPercOfMax * 50 / 100);
-					echo get_label('The final score is divided by the number of games played by a player.') . get_label(' If the number of games is lower than [0]% of the maximum games played by a player, it is divided by this [0]% of the games.', $policy->gameAv->min) . '</p><p>* ';
+					echo get_label('The final score is divided by the number of games played by a player.') . get_label(' If the number of games is lower than [0]% of the maximum games played by a player, it is divided by this [0]% of the games.', $policy->gameAv->minPercOfMax) . '</p><p>* ';
 					echo get_label('For example: A player played 2 games and scored 2.4 points, where the most active player player played 50 games. Then the final score is 2.4 / max(2, 50 * [0]%) = 2.4 / max(2, [1]) = [2].', $policy->gameAv->minPercOfMax, $min_games, format_score(2.4 / max(2, $min_games)));
 				}
 				else
@@ -313,7 +347,7 @@ try
 				else if (isset($policy->roundAv->min))
 				{
 					echo get_label('The final score is divided by the number of[0] played by a player.', get_label(' rounds')) . get_label(' If the number of rounds is lower than [0] it is still divided by [0].', $policy->roundAv->min) . '</p><p>* ';
-					echo get_label('For example if a player played 2[0] and scored 2.4 points, the final score is 2.4 / max(2, [1]) = [2].', get_label(' rounds'), $policy->roundAv->add, format_score(2.4 / max(2, $policy->roundAv->add)));
+					echo get_label('For example if a player played 2[0] and scored 2.4 points, the final score is 2.4 / max(2, [1]) = [2].', get_label(' rounds'), $policy->roundAv->min, format_score(2.4 / max(2, $policy->roundAv->min)));
 				}
 				else
 				{
@@ -329,89 +363,93 @@ try
 		}
 	}
 	
-	echo '<tr class="darker"><td colspan="2"><h4>' . get_label('When the scores are the same') . '</h4></td></tr>';
-	$inside_brackets = false;
-	$sorting_text = '';
-	$compare_text = get_label('higher');
-	$delimiter_text = '';
-	$first = true;
-	for ($i = 0; $i < strlen($sorting); ++$i)
+	// How a tie is broken is the scoring system's to say, so a normalizer shown alone has none of it.
+	if ($scoring_shown)
 	{
-		$ch = $sorting[$i];
-		switch ($ch)
+		echo '<tr class="th"><td colspan="2">' . get_label('When the scores are the same') . '</td></tr>';
+		$inside_brackets = false;
+		$sorting_text = '';
+		$compare_text = get_label('higher');
+		$delimiter_text = '';
+		$first = true;
+		for ($i = 0; $i < strlen($sorting); ++$i)
 		{
-			case SCORING_SORTING_MAIN_POINTS:
-				$sorting_text .= $delimiter_text . get_label('main points');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_LEGACY_POINTS:
-				$sorting_text .= $delimiter_text . get_label('legacy points');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_EXTRA_POINTS:
-				$sorting_text .= $delimiter_text . get_label('extra points');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_PENALTY_POINTS:
-				$sorting_text .= $delimiter_text . get_label('penalty points');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_NIGHT1_POINTS:
-				$sorting_text .= $delimiter_text . get_label('points for being killed first night');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_WIN:
-				$sorting_text .= $delimiter_text . get_label('number of wins');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_SPECIAL_ROLE_WIN:
-				$sorting_text .= $delimiter_text . get_label('number of special role wins');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case SCORING_SORTING_KILLED_FIRST_NIGHT:
-				$sorting_text .= $delimiter_text . get_label('times being killed first night');
-				$delimiter_text = get_label(' plus ');
-				break;
-			case '-':
-				$compare_text = get_label('lower');
-				break;
-			case '(';
-				$inside_brackets = true;
-				$delimiter_text = get_label('sum of: ');
-				break;
-			case ')';
-				$inside_brackets = false;
-				break;
+			$ch = $sorting[$i];
+			switch ($ch)
+			{
+				case SCORING_SORTING_MAIN_POINTS:
+					$sorting_text .= $delimiter_text . get_label('main points');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_LEGACY_POINTS:
+					$sorting_text .= $delimiter_text . get_label('legacy points');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_EXTRA_POINTS:
+					$sorting_text .= $delimiter_text . get_label('extra points');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_PENALTY_POINTS:
+					$sorting_text .= $delimiter_text . get_label('penalty points');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_NIGHT1_POINTS:
+					$sorting_text .= $delimiter_text . get_label('points for being killed first night');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_WIN:
+					$sorting_text .= $delimiter_text . get_label('number of wins');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_SPECIAL_ROLE_WIN:
+					$sorting_text .= $delimiter_text . get_label('number of special role wins');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case SCORING_SORTING_KILLED_FIRST_NIGHT:
+					$sorting_text .= $delimiter_text . get_label('times being killed first night');
+					$delimiter_text = get_label(' plus ');
+					break;
+				case '-':
+					$compare_text = get_label('lower');
+					break;
+				case '(';
+					$inside_brackets = true;
+					$delimiter_text = get_label('sum of: ');
+					break;
+				case ')';
+					$inside_brackets = false;
+					break;
+			}
+			
+			if (!$inside_brackets && !empty($sorting_text))
+			{
+				echo '<tr><td colspan="2">';
+				if ($first)
+				{
+					echo get_label('The winner is the one who has [0] [1].', $compare_text, $sorting_text);
+				}
+				else
+				{
+					echo get_label('If still equal, the winner is the one who has [0] [1].', $compare_text, $sorting_text);
+				}
+				echo '</td></tr>';
+				$sorting_text = '';
+				$compare_text = get_label('higher');
+				$delimiter_text = '';
+				$first = false;
+			}
 		}
-		
-		if (!$inside_brackets && !empty($sorting_text))
+		echo '<tr><td colspan="2">';
+		if ($first)
 		{
-			echo '<tr><td colspan="2">';
-			if ($first)
-			{
-				echo get_label('The winner is the one who has [0] [1].', $compare_text, $sorting_text);
-			}
-			else
-			{
-				echo get_label('If still equal, the winner is the one who has [0] [1].', $compare_text, $sorting_text);
-			}
-			echo '</td></tr>';
-			$sorting_text = '';
-			$compare_text = get_label('higher');
-			$delimiter_text = '';
-			$first = false;
+			echo get_label('The winner is the one who registered with [0] first.', PRODUCT_NAME);
 		}
+		else
+		{
+			echo get_label('If still equal, the winner is the one who registered with [0] first.', PRODUCT_NAME);
+		}
+		echo '</td></tr>';
 	}
-	echo '<tr><td colspan="2">';
-	if ($first)
-	{
-		echo get_label('The winner is the one who registered with [0] first.', PRODUCT_NAME);
-	}
-	else
-	{
-		echo get_label('If still equal, the winner is the one who registered with [0] first.', PRODUCT_NAME);
-	}
-	echo '</td></tr>';
 	
 	
 	echo '</table>';

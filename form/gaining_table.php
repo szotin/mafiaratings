@@ -127,12 +127,15 @@ try
 	else
 	{
 		echo '<p>';
-		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="darker"><td width="100"><b>' . get_label('Place') . '</b></td><td><b>' . get_label('Points') . '</b></td></tr>';
+		// Shown in a dialog (form/gaining_show.php) and on the page of the system (gaining.php): the
+		// head is the dark bar of the tables of the site in both, and the place asked about is marked
+		// as the row of the one looking is - see tr.me in site.css.
+		echo '<table class="bordered gaining-view" width="100%">';
+		echo '<tr class="th"><td width="100">' . get_label('Place') . '</td><td>' . get_label('Points') . '</td></tr>';
 		for ($p = 1; $p <= $players; ++$p)
 		{
 			echo '<tr';
-			echo ($p == $place ? ' class="darker"' : '');
+			echo ($p == $place ? ' class="me"' : '');
 			echo '><td>' . $p . '</td><td>' . format_gain($points[$p-1]) . '</td></tr>';
 		}
 		echo '</table>';

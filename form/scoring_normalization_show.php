@@ -80,7 +80,8 @@ try
 			' GROUP BY p.user_id) AS players', $tournament_id);
 
 	$total_normalization = 1;
-	echo '<table class="bordered light" width="100%">';
+	// Drawn as the scoring system is (form/scoring_show.php) - see .ui-dialog table.scoring-view in site.css.
+	echo '<table class="bordered scoring-view" width="100%">';
 	foreach ($normalizer->policies as $policy)
 	{
 		$cond_type = 0;
@@ -225,7 +226,7 @@ try
 		echo '<tr';
 		if (!$qualifies)
 		{
-			echo ' class="dark"';
+			echo ' class="off"';
 		}
 		echo '><td valign="top" width="300"><p>' . $general_explanation . '</p><p>' . $player_explanation . '</p>';
 		echo '</td><td valign="top"><p>';
@@ -329,8 +330,8 @@ try
 				{
 					$div = max($rounds_played, $policy->roundAv->min);
 					$normalization = $div == 0 ? 0 : 1 / $div;
-					echo get_label('The final score is divided by the number of[0] played by a player plus [1].', get_label(' rounds'), $policy->roundAv->add) . '</p><p>';
-					echo get_label('Player [1] played [2][0]. The final score is multiplied by [3] = 1 / [4] = 1 / MAX([2], [5])', get_label(' rounds'), $user_name, $rounds_played, format_coeff($normalization), $div, $policy->roundAv->add);
+					echo get_label('The final score is divided by the number of[0] played by a player. But if this number is lower than [1] it is divided by [1].', get_label(' rounds'), $policy->roundAv->min) . '</p><p>';
+					echo get_label('Player [1] played [2][0]. The final score is multiplied by [3] = 1 / [4] = 1 / MAX([2], [5])', get_label(' rounds'), $user_name, $rounds_played, format_coeff($normalization), $div, $policy->roundAv->min);
 				}
 				else
 				{
@@ -350,7 +351,7 @@ try
 		{
 			echo '<p>' . get_label('This policy is not applied to [0].', $user_name) . '</p>';
 		}
-		echo '</p></td><td width="48" align="center">';
+		echo '</p></td><td width="48" class="coeff">';
 		if ($qualifies)
 		{
 			echo format_coeff($normalization);
@@ -361,7 +362,7 @@ try
 	
 	if (count($normalizer->policies) > 1)
 	{
-		echo '<tr class="darker"><td colspan="2"><p>' . get_label('Total') . ':</p></td><td align="center">' . format_coeff($total_normalization) . '</td></tr>';
+		echo '<tr class="total"><td colspan="2">' . get_label('Total') . ':</td><td class="coeff">' . format_coeff($total_normalization) . '</td></tr>';
 	}
 	
 	echo '</table>';

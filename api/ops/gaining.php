@@ -333,20 +333,9 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('The default gaining system can not be deleted.'));
 		}
 		// A series keeps the version of the system it is scored by, so the system goes only when no
-		// series uses it. Saying which ones lets the manager move them to another system first.
-		$series_names = '';
-		$query = new DbQuery(
-			'SELECT n.name FROM series s JOIN names n ON n.id = s.name_id AND (n.langs & '.$_lang.') <> 0' .
-			' WHERE s.gaining_id = ? ORDER BY s.start_time DESC, s.id DESC', $gaining_id);
-		while ($row = $query->next())
-		{
-			$series_names .= '<br>' . htmlspecialchars($row[0], ENT_QUOTES);
-		}
-		if ($series_names != '')
-		{
-			list($gaining_name) = Db::record(get_label('gaining system'), 'SELECT n.name FROM gainings g JOIN names n ON n.id = g.name_id AND (n.langs & '.$_lang.') <> 0 WHERE g.id = ?', $gaining_id);
-			throw new Exc(get_label('Unable to delete [0] because series use it:', $gaining_name) . $series_names);
-		}
+		// series uses it - see check_system_not_used().
+		list($gaining_name) = Db::record(get_label('gaining system'), 'SELECT n.name FROM gainings g JOIN names n ON n.id = g.name_id AND (n.langs & '.$_lang.') <> 0 WHERE g.id = ?', $gaining_id);
+		check_system_not_used('gainings', $gaining_id, $gaining_name);
 		Db::exec(get_label('gaining system'), 'UPDATE gainings SET version = NULL WHERE id = ?', $gaining_id);
 		Db::exec(get_label('gaining system'), 'DELETE FROM gaining_versions WHERE gaining_id = ?', $gaining_id);
 		Db::exec(get_label('gaining system'), 'DELETE FROM gainings WHERE id = ?', $gaining_id);

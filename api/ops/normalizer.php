@@ -341,6 +341,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			list($normalizer_name) = Db::record(get_label('scoring normalizer'), 'SELECT n.name FROM normalizers s JOIN names n ON n.id = s.name_id AND (n.langs & '.$_lang.') <> 0 WHERE s.id = ?', $normalizer_id);
 			check_not_in_tournament_schemas('normalizer_id', $normalizer_id, $normalizer_name);
+			check_system_not_used('normalizers', $normalizer_id, $normalizer_name);
 			Db::exec(get_label('scoring normalizer'), 'UPDATE normalizers SET version = NULL WHERE id = ?', $normalizer_id);
 			Db::exec(get_label('scoring normalizer'), 'DELETE FROM normalizer_versions WHERE normalizer_id = ?', $normalizer_id);
 			Db::exec(get_label('scoring normalizer'), 'DELETE FROM normalizers WHERE id = ?', $normalizer_id);

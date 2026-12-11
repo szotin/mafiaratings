@@ -398,6 +398,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			list($scoring_name) = Db::record(get_label('scoring system'), 'SELECT n.name FROM scorings s JOIN names n ON n.id = s.name_id AND (n.langs & '.$_lang.') <> 0 WHERE s.id = ?', $scoring_id);
 			check_not_in_tournament_schemas('scoring_id', $scoring_id, $scoring_name);
+			check_system_not_used('scorings', $scoring_id, $scoring_name);
 			Db::exec(get_label('scoring system'), 'UPDATE scorings SET version = NULL WHERE id = ?', $scoring_id);
 			Db::exec(get_label('scoring system'), 'DELETE FROM scoring_versions WHERE scoring_id = ?', $scoring_id);
 			Db::exec(get_label('scoring system'), 'DELETE FROM scorings WHERE id = ?', $scoring_id);

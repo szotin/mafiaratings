@@ -1532,6 +1532,42 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
   background: var(--night); color: #C3D0E2; font-family: var(--font-display); font-size: 13px; font-weight: 500;
   text-transform: uppercase; letter-spacing: .06em; border-top: 0 !important;
 }
+/* A scoring system as it is read (form/scoring_show.php): its groups under that bar, and in each
+   row what a rule is about at the left, in the colour the labels of a form wear, and what it says
+   beside it. A formula stands on one line with the button that explains formulas; a long one wraps
+   inside its frame rather than widening the dialog. */
+.ui-dialog table.scoring-view > tbody > tr > td { padding: 10px 12px; }
+.ui-dialog table.scoring-view > tbody > tr > td:not([valign]) { vertical-align: middle; }
+.ui-dialog table.scoring-view > tbody > tr:not(.th) > td:first-child:not([colspan]) { color: var(--slate); font-size: 13.5px; font-weight: 500; }
+.ui-dialog table.scoring-view p { margin: 4px 0; }
+.ui-dialog table.scoring-view p:has(> code) { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ui-dialog table.scoring-view code { min-width: 0; padding: 3px 8px; border: 1px solid var(--rule-soft); border-radius: 6px; background: var(--frost);
+  font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The normalization of one player (form/scoring_normalization_show.php) the same way: what each rule
+   multiplies the score by in a column of its own, a rule that does not touch the player greyed, and
+   the total under them all. */
+.ui-dialog table.scoring-view td.coeff { text-align: center; vertical-align: middle; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ui-dialog table.scoring-view > tbody > tr.off > td { background: var(--frost); color: var(--slate); }
+.ui-dialog table.scoring-view > tbody > tr.total > td { border-top: 1px solid var(--rule-strong) !important; background: var(--frost); font-weight: 600; }
+/* The points of a series system by place (form/gaining_table.php), in its dialog and on its page: the
+   digits under each other, and the place asked about marked as the row of the one looking is in a
+   list (.tbl tr.me). */
+.ui-dialog table.gaining-view > tbody > tr > td { padding: 8px 12px; }
+.ui-dialog table.gaining-view > tbody > tr > td, .site-look table.gaining-view > tbody > tr > td { font-variant-numeric: tabular-nums; }
+.ui-dialog table.gaining-view > tbody > tr.me > td, .site-look table.gaining-view > tbody > tr.me > td { background: #FFF8E6; font-weight: 600; }
+/* Rules in a dialog (form/rules_show.php), printed by show_rules() as the rulebook pages print them:
+   the name of each rule in the colour of the labels of a form, what it is set to right under it with
+   no line between the two, and none of the old shades - a dialog is not reached by .site-look, which
+   repaints them on a page. Where the rules are a filter (a league's), what may be chosen stands in a
+   row of cells under the name. */
+.ui-dialog big:has(> table.rules-view) { font-size: inherit; }
+.ui-dialog table.rules-view, .ui-dialog table.rules-view :is(.light, .lighter, .dark, .darker), .ui-dialog table.rules-view table { background: transparent !important; }
+.ui-dialog table.rules-view > tbody > tr > td { padding: 8px 12px; }
+.ui-dialog table.rules-view > tbody > tr > td.dark { padding-bottom: 0; color: var(--slate); font-size: 13.5px; }
+.ui-dialog table.rules-view > tbody > tr:has(> td.dark) + tr > td { border-top: 0 !important; padding-top: 2px; }
+.ui-dialog table.rules-view > tbody > tr.dark > td > b { color: var(--slate); font-size: 13.5px; }
+.ui-dialog table.rules-view p { margin: 2px 0; }
+.ui-dialog table.rules-view table.bordered { margin-top: 6px; }
 
 /* fields */
 .ui-dialog input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]):not([type=image]),

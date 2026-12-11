@@ -572,8 +572,8 @@ function show_rules($rules_code, $view)
 {
 	global $_lang, $_rules_options;
 	
-	$rules = include 'include/languages/' . get_lang_code($_lang) . '/rules.php';
-	echo '<big><table class="bordered light" width="100%">';
+	$rules = include __DIR__ . '/languages/' . get_lang_code($_lang) . '/rules.php'; // from form/ too
+	echo '<big><table class="bordered light rules-view" width="100%">'; // rules-view: see site.css, for a dialog
 	if ($view <= RULES_VIEW_FULL)
 	{
 		for ($i = 0; $i < count($rules); ++$i)
