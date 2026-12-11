@@ -5,6 +5,7 @@ require_once '../../include/club.php';
 require_once '../../include/city.php';
 require_once '../../include/country.php';
 require_once '../../include/address.php';
+require_once '../../include/tournament.php';
 require_once '../../include/image.php';
 
 require_once '../../include/api.php';
@@ -240,7 +241,7 @@ class ApiPage extends OpsApiPageBase
 		Db::begin();
 		list($club_id) = Db::record(get_label('club'), 'SELECT club_id FROM addresses WHERE id = ?', $address_id);
 		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, $club_id);
-		$warning = load_map_info($address_id, $picture_dir);
+		$warning = update_address_map_info($address_id, $picture_dir); // the tournaments played at it are counted again when it moves
 		Db::commit();
 		
 		if ($warning != NULL)

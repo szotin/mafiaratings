@@ -7,6 +7,7 @@ require_once '../../include/city.php';
 require_once '../../include/country.php';
 require_once '../../include/address.php';
 require_once '../../include/names.php';
+require_once '../../include/tournament.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -25,7 +26,7 @@ class ApiPage extends OpsApiPageBase
 		if (isset($_REQUEST['country_id']))
 		{
 			$country_id = (int)$_REQUEST['country_id'];
-			list ($country) = Db::record(get_label('country'), 'SELECT n.name FROM countries c JOIN names n ON n.id = c.name_id AND (n.langs & ' . LANG_ENGLISH . ') <> 0');
+			list ($country) = Db::record(get_label('country'), 'SELECT n.name FROM countries c JOIN names n ON n.id = c.name_id AND (n.langs & ' . LANG_ENGLISH . ') <> 0 WHERE c.id = ?', $country_id);
 		}
 		if ($country_id <= 0)
 		{
@@ -120,9 +121,9 @@ class ApiPage extends OpsApiPageBase
 		$city_id = (int)get_required_param('city_id');
 		
 		Db::begin();
-		list($old_name_id, $old_country_id, $country, $old_timezone, $old_area_id) = 
+		list($old_name_id, $old_country_id, $country, $old_timezone, $old_area_id, $old_lat, $old_lon) = 
 			Db::record(get_label('city'), 
-				'SELECT ct.name_id, ct.country_id, n.name, ct.timezone, ct.area_id FROM cities ct' .
+				'SELECT ct.name_id, ct.country_id, n.name, ct.timezone, ct.area_id, ct.lat, ct.lon FROM cities ct' .
 				' JOIN countries cr ON cr.id = ct.country_id' .
 				' JOIN names n ON n.id = cr.name_id AND (n.langs & ' . LANG_ENGLISH . ') <> 0' .
 				' WHERE ct.id = ?', $city_id);
@@ -203,6 +204,13 @@ class ApiPage extends OpsApiPageBase
 			$log_details->lat = $coord->lat;
 			$log_details->lon = $coord->lng;
 			db_log(LOG_OBJECT_CITY, $op, $log_details, $city_id);
+		}
+
+		// A city that moved changes how far its players traveled to every tournament they played,
+		// and how far everybody traveled to the tournaments played in it.
+		if ($coord->lat != $old_lat || $coord->lng != $old_lon)
+		{
+			update_city_travel($city_id);
 		}
 		Db::commit();
 	}

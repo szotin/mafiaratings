@@ -538,10 +538,103 @@ function update_tournament_stats($tournament_id, $lat = NULL, $lon = NULL, $flag
 			$guest_coeff += log(1 + $td / 600, 2);
 			++$counter;
 		}
-		Db::exec(get_label('tournament'), 
+		Db::exec(get_label('tournament'),
 			'UPDATE tournaments SET num_regs = ?, rating_sum = ?, rating_sum_20 = ?, traveling_distance = ?, guest_coeff = ?'.
 			' WHERE id = ?', $counter, $rating_sum, $rating_sum_20, $traveling_distance, $guest_coeff, $tournament_id);
 	}
+}
+
+// The traveling distance and the guest coefficient of a tournament are counted from where it is
+// played and where its players come from, so they are counted again when the coordinates of its
+// address, or of the city one of its players came from, are changed.
+//
+// A tournament that is not finished is counted by update_tournament_stats(), from its registrations.
+// A finished one is not handed back to complete_competitions.php the way update_tournament_stats()
+// does - that would write its standings again, which nothing here changes - but counted from its
+// places the same way complete_competitions.php counted it: every player who has a place, from the
+// city of their registration, which complete_competitions.php made for everyone it placed. Only
+// the two sums are written, and the series the tournament belongs to are counted again, since their
+// own sums are made of the tournaments'.
+function update_tournament_travel($tournament_id)
+{
+	list ($flags, $lat, $lon) = Db::record(get_label('tournament'), 'SELECT t.flags, a.lat, a.lon FROM tournaments t JOIN addresses a ON a.id = t.address_id WHERE t.id = ?', $tournament_id);
+	if (($flags & TOURNAMENT_FLAG_FINISHED) == 0)
+	{
+		update_tournament_stats($tournament_id, $lat, $lon, $flags);
+		return;
+	}
+
+	$traveling_distance = 0;
+	$guest_coeff = 0;
+	$query = new DbQuery(
+		'SELECT c.lat, c.lon'.
+		' FROM tournament_places tp'.
+		' JOIN tournament_regs tr ON tr.tournament_id = tp.tournament_id AND tr.user_id = tp.user_id'.
+		' JOIN cities c ON c.id = tr.city_id'.
+		' WHERE tp.tournament_id = ?', $tournament_id);
+	while ($row = $query->next())
+	{
+		list ($user_lat, $user_lon) = $row;
+		$td = get_distance($user_lat, $user_lon, $lat, $lon, GEO_MILES);
+		$traveling_distance += $td;
+		$guest_coeff += log(1 + $td / 600, 2);
+	}
+	Db::exec(get_label('tournament'), 'UPDATE tournaments SET traveling_distance = ?, guest_coeff = ? WHERE id = ?', $traveling_distance, $guest_coeff, $tournament_id);
+	if (Db::affected_rows() > 0)
+	{
+		Db::exec(get_label('series'), 'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE st.tournament_id = ?', $tournament_id);
+	}
+}
+
+// The tournaments whose travel is counted again when an address is moved: the ones played at it.
+// Returns how many there were.
+function update_address_travel($address_id)
+{
+	$ids = array();
+	$query = new DbQuery('SELECT id FROM tournaments WHERE address_id = ?', $address_id);
+	while ($row = $query->next())
+	{
+		$ids[] = (int)$row[0];
+	}
+	foreach ($ids as $id)
+	{
+		update_tournament_travel($id);
+	}
+	return count($ids);
+}
+
+// The tournaments whose travel is counted again when a city is moved: the ones played at its
+// addresses, and the ones somebody came to from it. Returns how many there were.
+function update_city_travel($city_id)
+{
+	$ids = array();
+	$query = new DbQuery(
+		'SELECT t.id FROM tournaments t JOIN addresses a ON a.id = t.address_id WHERE a.city_id = ?'.
+		' UNION SELECT DISTINCT tournament_id FROM tournament_regs WHERE city_id = ?', $city_id, $city_id);
+	while ($row = $query->next())
+	{
+		$ids[] = (int)$row[0];
+	}
+	foreach ($ids as $id)
+	{
+		update_tournament_travel($id);
+	}
+	return count($ids);
+}
+
+// Puts an address on the map again (load_map_info() in include/address.php), and counts the
+// travel of the tournaments played at it again when that moves it. Returns what load_map_info()
+// returns: a warning, or NULL.
+function update_address_map_info($address_id, $picture_dir = NULL)
+{
+	list ($old_lat, $old_lon) = Db::record(get_label('address'), 'SELECT lat, lon FROM addresses WHERE id = ?', $address_id);
+	$warning = load_map_info($address_id, $picture_dir);
+	list ($lat, $lon) = Db::record(get_label('address'), 'SELECT lat, lon FROM addresses WHERE id = ?', $address_id);
+	if ($lat != $old_lat || $lon != $old_lon)
+	{
+		update_address_travel($address_id);
+	}
+	return $warning;
 }
 
 // The places of a tournament's players or of its referees: the numbered rows of their tables on

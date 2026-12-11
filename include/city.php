@@ -54,7 +54,7 @@ function retrieve_city_id($city, $country_id, $timezone = NULL)
 	}
 	else
 	{
-		list ($country_name) = Db::record(get_label('country'), 'SELECT n.name FROM countries c JOIN names n ON n.id = c.name_id AND (n.langs & ' . LANG_ENGLISH . ') <> 0');
+		list ($country_name) = Db::record(get_label('country'), 'SELECT n.name FROM countries c JOIN names n ON n.id = c.name_id AND (n.langs & ' . LANG_ENGLISH . ') <> 0 WHERE c.id = ?', $country_id);
 		$coord = get_city_coordinates($city, $country_name);
 		
 		Db::exec(get_label('name'), 'INSERT INTO names (langs, name) VALUES (?, ?)', DB_ALL_LANGS, $city);
