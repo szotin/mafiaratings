@@ -13,6 +13,7 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	function lock_op()
 	{
+		check_permissions(PERMISSION_ADMIN);
 		lock_site(true);
 	}
 
@@ -31,6 +32,7 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	function unlock_op()
 	{
+		check_permissions(PERMISSION_ADMIN);
 		lock_site(false);
 	}
 
@@ -49,6 +51,7 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	function delete_task_stats_op()
 	{
+		check_permissions(PERMISSION_ADMIN);
 		$script = get_required_param('script');
 		$task = get_optional_param('task', null);
 		if (is_null($task))
@@ -78,6 +81,7 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	function delete_log_op()
 	{
+		check_permissions(PERMISSION_ADMIN);
 		$script = get_required_param('script');
 		$task = get_optional_param('task', null);
 		if (is_null($task))
@@ -102,6 +106,54 @@ class ApiPage extends OpsApiPageBase
 	// }
 
 	function delete_log_op_permissions()
+	{
+		return PERMISSION_ADMIN;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// delete_script
+	//-------------------------------------------------------------------------------------------------------
+	// Forgets a maintenance script whose file is deleted: its row, the statistics of its tasks and their
+	// logs. A script that is still there is refused - it would only register itself again on its next run.
+	function delete_script_op()
+	{
+		check_permissions(PERMISSION_ADMIN);
+		$script = get_required_param('script');
+		list ($filename) = Db::record('script', 'SELECT filename FROM maintenance_scripts WHERE name = ?', $script);
+		if (file_exists('../../' . $filename . '.php'))
+		{
+			throw new Exc($filename . '.php is not deleted.');
+		}
+
+		$tasks = array();
+		$query = new DbQuery('SELECT name FROM maintenance_tasks WHERE script_name = ?', $script);
+		while ($row = $query->next())
+		{
+			$tasks[] = $row[0];
+		}
+
+		Db::begin();
+		Db::exec('task stats', 'DELETE FROM maintenance_tasks WHERE script_name = ?', $script);
+		Db::exec('script', 'DELETE FROM maintenance_scripts WHERE name = ?', $script);
+		Db::commit();
+
+		// The names come from the database, not from the request.
+		foreach ($tasks as $task)
+		{
+			$log = '../../logs/' . $script . '.' . $task . '.log';
+			if (file_exists($log))
+			{
+				unlink($log);
+			}
+		}
+	}
+
+	// No help. We want to keep this API internal.
+	// function delete_script_op_help()
+	// {
+	// }
+
+	function delete_script_op_permissions()
 	{
 		return PERMISSION_ADMIN;
 	}

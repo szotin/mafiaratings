@@ -1070,8 +1070,10 @@ class PageBase
 		{
 		case 'game.png':
 		case 'undelete.png':
+		case 'resume.png':
 			return PageBase::MENU_PLAY;
 		case 'details.png':
+		case 'log.png':
 			return PageBase::MENU_SCREEN;
 		case 'edit.png':
 			return PageBase::MENU_EDIT;
@@ -1090,7 +1092,9 @@ class PageBase
 	{
 		$icons = array(
 			'game.png' => 'play',
+			'resume.png' => 'play',
 			'details.png' => 'screen',
+			'log.png' => 'log',
 			'undelete.png' => 'restore',
 			'undo.png' => 'restore',
 			'edit.png' => 'edit',
