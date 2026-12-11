@@ -36,7 +36,9 @@ class Page extends SeriesPageBase
 		echo '</div>';
 		show_pages_navigation(PAGE_SIZE, $count);
 
-		echo '<div class="sheet"><table class="tbl">';
+		// The headings wrap and a long name of a club is cut, so that the table stays within its
+		// sheet - see .th-wrap in site.css.
+		echo '<div class="sheet"><table class="tbl th-wrap">';
 		echo '<thead><tr>';
 		if ($is_manager)
 		{
@@ -68,13 +70,12 @@ class Page extends SeriesPageBase
 			echo '<tr>';
 			if ($is_manager)
 			{
-				echo '<td class="tb-btns">';
-				echo '<button class="icon" onclick="mr.removeSeriesUser(' . $this->id . ', ' . $id . ', \'' .
-					get_label('Are you sure you want to remove [0] from [1]?', $name, $this->name) . '\')" title="' .
-					get_label('Remove [0] from [1]', $name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.editSeriesAccess(' . $id . ', ' . $this->id . ')" title="' .
-					get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
-				echo '</td>';
+				// The actions of the row under "≡" - see card_row_menu(): the same two words as the
+				// registrations of a tournament, an event and a club.
+				echo '<td class="tb-btns">' . card_row_menu(array(
+					array('mr.editSeriesAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')),
+					array('mr.removeSeriesUser(' . $this->id . ', ' . $id . ', ' . json_encode(get_label('Are you sure you want to remove [0] from [1]?', $name, $this->name)) . ')', 'delete.png', get_label('Unregister'))),
+					$name) . '</td>';
 			}
 
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $icon, '') .
