@@ -8,6 +8,7 @@ require_once 'include/gaining.php';
 require_once 'include/series.php';
 require_once 'include/series_ranking.php';
 require_once 'include/geo.php';
+require_once 'include/game.php';
 
 define('COMPLETE_EVENTS', 'events');
 define('COMPLETE_TOURNAMENTS', 'tournaments');
@@ -96,6 +97,45 @@ class CompleteCompetitions extends Updater
 	}
 
 	//-------------------------------------------------------------------------------------------------------
+	// The times a finished event or tournament is shown with are the times it was really played: from the
+	// start of its first game to the end of its last one. What it was given before is only what was
+	// announced - a tournament announced for whole days, or an evening that started late or ran over.
+	//
+	// Only the games with real times count. A canceled game was not played, and the games imported from
+	// other sites have their times made up. Nor does a game longer than five and a half hours, the bound
+	// address_info.php and club_main.php also take: no game is that long, and the ones that seem to be have
+	// the time of a later edit for their end - one of them would stretch a tournament of a weekend to months.
+	// A competition without a single game with real times keeps the times it has.
+	//
+	// Returns what was changed, for the log, or an empty string.
+	//-------------------------------------------------------------------------------------------------------
+	private function fitTimesToGames($table, $id_column, $id, $label)
+	{
+		list ($start_time, $duration) = Db::record($label, 'SELECT start_time, duration FROM ' . $table . ' WHERE id = ?', $id);
+		list ($games_start, $games_end) = Db::record(get_label('game'),
+			'SELECT MIN(start_time), MAX(end_time) FROM games' .
+			' WHERE ' . $id_column . ' = ? AND start_time > 0 AND end_time >= start_time AND end_time <= start_time + 20000' .
+			' AND (flags & ' . GAME_FLAG_CANCELED . ') = 0' .
+			' AND (feature_flags & ' . GAME_FEATURE_FLAG_TIME_ESTIMATED . ') = 0', $id);
+		if (is_null($games_start))
+		{
+			return '';
+		}
+
+		$games_start = (int)$games_start;
+		$games_duration = (int)$games_end - $games_start;
+		if ($games_start == $start_time && $games_duration == $duration)
+		{
+			return '';
+		}
+
+		Db::exec($label, 'UPDATE ' . $table . ' SET start_time = ?, duration = ? WHERE id = ?', $games_start, $games_duration, $id);
+		return ' Times are fitted to its games: ' .
+			gmdate('Y-m-d H:i', $start_time) . ' - ' . gmdate('Y-m-d H:i', $start_time + $duration) . ' -> ' .
+			gmdate('Y-m-d H:i', $games_start) . ' - ' . gmdate('Y-m-d H:i', $games_start + $games_duration) . ' UTC.';
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// CompleteCompetitions.events
 	//-------------------------------------------------------------------------------------------------------
 	function events_task($items_count)
@@ -111,6 +151,11 @@ class CompleteCompetitions extends Updater
 		{
 			list($event_id, $scoring, $scoring_options, $flags, $tournament_flags, $round_num) = $row;
 			$tournament_flags &= ~(TOURNAMENT_HIDE_TABLE_MASK | TOURNAMENT_HIDE_BONUS_MASK); // no hiding tables/bonuses any more - event is complete
+			$times = '';
+			if (($flags & EVENT_FLAG_CANCELED) == 0)
+			{
+				$times = $this->fitTimesToGames('events', 'event_id', $event_id, get_label('event'));
+			}
 			
 			$players_count = 0;
 			Db::exec(get_label('event'), 'DELETE FROM event_places WHERE event_id = ?', $event_id);
@@ -148,7 +193,7 @@ class CompleteCompetitions extends Updater
 				}
 			}
 			Db::exec(get_label('event'), 'UPDATE events SET flags = flags | ' . EVENT_FLAG_FINISHED .  ' WHERE id = ?', $event_id);
-			$this->log('Wrote ' . $players_count . ' players to event ' . $event_id . '. Event is finished.');
+			$this->log('Wrote ' . $players_count . ' players to event ' . $event_id . '. Event is finished.' . $times);
 			
 			++$count;
 			if (!$this->canDoOneMoreItem())
@@ -202,6 +247,14 @@ class CompleteCompetitions extends Updater
 		{
 			list($tournament_id, $tournament_flags, $scoring, $scoring_options, $num_players, $normalizer, $stars, $lat, $lon) = $row;
 			$tournament_flags &= ~(TOURNAMENT_HIDE_TABLE_MASK | TOURNAMENT_HIDE_BONUS_MASK); // no hiding tables/bonuses any more - tournament is complete
+			
+			// First, so that the ratings the players had before the tournament are the ones they had before its first game.
+			$times = '';
+			if (($tournament_flags & TOURNAMENT_FLAG_CANCELED) == 0)
+			{
+				$times = $this->fitTimesToGames('tournaments', 'tournament_id', $tournament_id, get_label('tournament'));
+			}
+			
 			$real_count = $players_count = 0;
 			$min_games = 0;
 			$rating_sum = 0;
@@ -430,7 +483,7 @@ class CompleteCompetitions extends Updater
 			{
 				$log_str .= ' Minimum games requered for a player is ' . $min_games . '.';
 			}
-			$log_str .= ' Tournament is finished.';
+			$log_str .= ' Tournament is finished.' . $times;
 			$this->log($log_str);
 			
 			++$count;
