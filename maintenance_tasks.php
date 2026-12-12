@@ -17,6 +17,14 @@ class Page extends GeneralPageBase
 		check_permissions(PERMISSION_ADMIN);
 		
 		echo '<table class="bordered light" width="100%">';
+		// The names of the columns once, at the top: the first row of a table is drawn as its head (site.css),
+		// and a script there would look unlike all the others.
+		echo '<tr class="darker"><td class="tb-btns"></td><td></td>';
+		foreach (array('Runs', 'Batches', 'Items', 'Batches per run', 'Items per batch', '1000 items execution time', 'Batch overhead time', 'Items per minute') as $column)
+		{
+			echo '<td width="' . COL_WIDTH . '">' . $column . '</td>';
+		}
+		echo '</tr>';
 		$query = new DbQuery('SELECT name, filename FROM maintenance_scripts ORDER BY name');
 		while ($row = $query->next())
 		{
@@ -70,14 +78,7 @@ class Page extends GeneralPageBase
 			echo '<tr class="darker">';
 			echo '<td class="tb-btns">' . card_row_menu($items, $script_name) . '</td>';
 			echo $td . '><b>'.$script_name.'</b>'.($script_exists ? '' : ' - '.$scrtipt_filename.'.php is deleted').'</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Runs</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Batches</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Items</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Batches per run</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Items per batch</td>';
-			echo $td . ' width="'.COL_WIDTH.'">1000 items execution time</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Batch overhead time</td>';
-			echo $td . ' width="'.COL_WIDTH.'">Items per minute</td></tr>';
+			echo '<td colspan="8"></td></tr>';
 			foreach ($tasks as $task)
 			{
 				$items = array();
