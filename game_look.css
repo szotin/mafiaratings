@@ -11,7 +11,11 @@
 :root {
   /* Every size follows the height of the window, between the least that can be used and what a
      big screen gets: in a low window - a laptop, a page zoomed in - the ten rows still fit. */
-  --g-head: clamp(56px, 10.5vh, 92px);   /* the row of the hint, the referee and the timer */
+  /* the row of the hint, the referee and the timer: never lower than the day or the night and two lines
+     of the hint under it. Lower, a hint that took two lines made the row taller, and one that took one
+     made it lower again - at every step of the game the referee's picture, the timer and all the rows
+     went up and down, and on a phone the name of the night was cut off at the top */
+  --g-head: clamp(74px, 10.5vh, 92px);
   --g-foot: clamp(32px, 5vh, 44px);      /* the row of the version, the saving and the game */
   --g-panel: clamp(40px, 6.5vh, 56px);   /* Back, the scenes, Next */
   --g-gap: clamp(6px, 1.1vh, 10px);
@@ -79,6 +83,12 @@ body.game-full #players td[id^="control"]:not(#control-1) { width: 360px !import
 /* the button of the foot (randomize the seating, generate the roles, no check...): as wide as its words
    on one line - the 160px game.css gives it cut "Рандомизировать рассадку" in two */
 body.game-full #players #control-1 button { width: auto; min-width: 160px; white-space: nowrap; }
+/* two of them side by side - All and Nobody of the voting - apart, and apart when a narrow window puts
+   one under the other: game-ui.js writes them with nothing between them */
+body.game-full #players #control-1 button { margin: 2px 3px; }
+/* in a table squeezed to fit (.g-tight) they are only as wide as their words, so that the two can stay
+   in one line */
+body.game-full #players.g-tight #control-1 button { min-width: 0; }
 body.game-full #players .night-alive select option, body.game-full #players .night-mark select option { color: var(--ink); }
 /* the player chosen from the list: wide enough for a name, and as wide in every phase of the game -
    only the window decides it, not how much the other columns of the row hold at the moment */
@@ -116,6 +126,9 @@ body.game-full #head { padding: 0 12px; }
 body.game-full #status-box { height: auto; }
 body.game-full #status-title { height: auto; padding: 0 0 4px; font: 600 22px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
 body.game-full #status { font-size: 16px; font-weight: 600; line-height: 1.35; }
+/* the hint keeps the room of two lines when it takes one, so that the day or the night over it stays
+   where it is (game.css hangs the hint from the top of its cell) */
+body.game-full #status { height: 2.7em; }
 body.game-full button.ops { width: var(--g-pic); height: var(--g-pic); margin: 0 6px; border: 0 !important; padding: 0 !important; border-radius: 50%; overflow: hidden; background: none; cursor: pointer; box-shadow: 0 0 0 2px rgba(11,20,34,.08); }
 body.game-full button.ops img { width: var(--g-pic) !important; height: var(--g-pic) !important; object-fit: cover; border-radius: 50%; }
 body.game-full button.ops:hover { box-shadow: 0 0 0 3px var(--red); }
@@ -133,11 +146,29 @@ body.game-full div.timer { min-width: 2.6em; }
 body.game-full div.timer { font: 700 clamp(26px, 5vh, 44px)/1 var(--font-display); color: var(--ink); letter-spacing: .02em; }
 body.game-full table.timer-1 div.timer { color: #fff; }
 body.game-full .night-empty table.timer-0 { background: rgba(255,255,255,.55); }
-/* the buttons of the timer as large as the picture of the referee beside them */
-body.game-full button.timer { width: var(--g-timer); height: var(--g-timer); padding: 0 !important; border-radius: 50%; }
-body.game-full img.timer { width: var(--g-timer); height: var(--g-timer); filter: saturate(0) brightness(1.05); opacity: .8; }
-body.game-full button.timer:hover img.timer { opacity: 1; }
-body.game-full table.timer-1 img.timer { filter: saturate(0) brightness(1.6); }
+/* the buttons of the timer as large as the picture of the referee beside them. They are drawn here
+   rather than by their pictures: the green circles of images/*_big.png made grey and pale to suit the
+   look were taken for buttons that cannot be pressed. Start and stop red like Next, the seconds
+   dark like Back. The picture stays in the button, unseen, as what tells which button it is - start
+   and stop are one button whose picture game-ui.js changes. Each sign stands in the middle of its
+   square, so the buttons place them with nothing moved by hand; the triangle of start is a little
+   right of the middle, where the eye takes a triangle pointing right to be centred. On the red of a
+   timer running out the buttons turn white. */
+body.game-full button.timer { width: var(--g-timer); height: var(--g-timer); padding: 0 !important; border: 0 !important; border-radius: 50%; cursor: pointer;
+  background: var(--ink) no-repeat center / 58%; box-shadow: 0 6px 14px -8px rgba(11,20,34,.7); }
+body.game-full button.timer:hover { filter: brightness(1.2); }
+body.game-full img.timer { width: var(--g-timer); height: var(--g-timer); opacity: 0; }
+body.game-full button.timer:has(img[src*="resume_big"]), body.game-full button.timer:has(img[src*="pause_big"]) { background-color: var(--red); box-shadow: 0 6px 14px -8px var(--red-glow, rgba(200,35,44,.7)); }
+body.game-full button.timer:has(img[src*="resume_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M6.8 5.6v12.8a1 1 0 0 0 1.52.85l10-6.4a1 1 0 0 0 0-1.7l-10-6.4A1 1 0 0 0 6.8 5.6z'/%3E%3C/svg%3E"); }
+body.game-full button.timer:has(img[src*="pause_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect fill='%23fff' x='6.5' y='5' width='4' height='14' rx='1.2'/%3E%3Crect fill='%23fff' x='13.5' y='5' width='4' height='14' rx='1.2'/%3E%3C/svg%3E"); }
+body.game-full button.timer:has(img[src*="dec_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.6 7h12.8a1 1 0 0 1 .8 1.6l-6.4 8.1a1 1 0 0 1-1.6 0L4.8 8.6a1 1 0 0 1 .8-1.6z'/%3E%3C/svg%3E"); }
+body.game-full button.timer:has(img[src*="inc_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.6 17h12.8a1 1 0 0 0 .8-1.6l-6.4-8.1a1 1 0 0 0-1.6 0l-6.4 8.1a1 1 0 0 0 .8 1.6z'/%3E%3C/svg%3E"); }
+body.game-full table.timer-1 button.timer { background-color: #fff !important; box-shadow: none !important; }
+body.game-full table.timer-1 button.timer:hover { filter: brightness(.94); }
+body.game-full table.timer-1 button.timer:has(img[src*="resume_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23C8232C' d='M6.8 5.6v12.8a1 1 0 0 0 1.52.85l10-6.4a1 1 0 0 0 0-1.7l-10-6.4A1 1 0 0 0 6.8 5.6z'/%3E%3C/svg%3E"); }
+body.game-full table.timer-1 button.timer:has(img[src*="pause_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect fill='%23C8232C' x='6.5' y='5' width='4' height='14' rx='1.2'/%3E%3Crect fill='%23C8232C' x='13.5' y='5' width='4' height='14' rx='1.2'/%3E%3C/svg%3E"); }
+body.game-full table.timer-1 button.timer:has(img[src*="dec_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23C8232C' d='M5.6 7h12.8a1 1 0 0 1 .8 1.6l-6.4 8.1a1 1 0 0 1-1.6 0L4.8 8.6a1 1 0 0 1 .8-1.6z'/%3E%3C/svg%3E"); }
+body.game-full table.timer-1 button.timer:has(img[src*="inc_big"]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23C8232C' d='M5.6 17h12.8a1 1 0 0 0 .8-1.6l-6.4-8.1a1 1 0 0 0-1.6 0l-6.4 8.1a1 1 0 0 0 .8 1.6z'/%3E%3C/svg%3E"); }
 
 /* the foot: the version, the saving, the game */
 body.game-full #saving { font-weight: 600; font-size: 13.5px; }
@@ -151,7 +182,15 @@ body.game-full .night-empty button.config-btn { background: rgba(255,255,255,.6)
 
 /* ------------------------------------------------------------------ the buttons of the game */
 
-body.game-full #players select { height: var(--g-ctl); max-width: 100%; padding: 0 28px 0 10px; border: 1px solid var(--rule-strong, #C9D5E3); border-radius: 10px; background-color: #fff; font: 600 clamp(13px, 1.9vh, 15px) var(--font); color: var(--ink); }
+body.game-full #players select { height: var(--g-ctl); max-width: 100%; padding: 0 28px 0 14px; border: 1px solid var(--rule-strong, #C9D5E3); border-radius: 999px; background-color: #fff; font: 600 clamp(13px, 1.9vh, 15px) var(--font); color: var(--ink); }
+/* the lists of the dialogs of the game round like everything else in it - the buttons, the warnings,
+   the lists of the table - rather than with the corners of the forms of the site */
+body.game-full .ui-dialog select:not([multiple]) { border-radius: 999px; padding-left: 14px; }
+/* the button with the man by the list of the moderator (uiConfig()): as large as the same button in
+   the row of a player, and apart from the list - its cell is 30 pixels in the markup, and the button
+   stood against the list */
+body.game-full .ui-dialog button.icon { width: var(--g-btn); height: var(--g-btn); margin-right: 10px; }
+body.game-full .ui-dialog button.icon img { width: calc(var(--g-btn) * .64); height: calc(var(--g-btn) * .64); max-width: none; max-height: none; } /* site.css holds the pictures of a dialog to 18 pixels */
 body.game-full button.icon { width: var(--g-ctl); height: var(--g-ctl); padding: 0; border: 0; border-radius: 50%; background: rgba(11,20,34,.06); display: inline-grid; place-items: center; cursor: pointer; vertical-align: middle; }
 body.game-full button.icon:hover { background: rgba(11,20,34,.14); }
 body.game-full button.icon img { width: 18px; height: 18px; }
@@ -181,6 +220,13 @@ body.game-full button.best[disabled], body.game-full button.extra-pts[disabled],
 body.game-full #players tr[id^="r"]:not(#r-1) button:not([checked]):not([disabled]) { background: #D8E2F0; color: var(--ink); }
 body.game-full #players tr[class^="night-"][id^="r"]:not(#r-1) button:not([checked]):not([disabled]), body.game-full #players tr#r-1 button:not([checked]):not([disabled]) { background: #fff; color: var(--ink); }
 body.game-full #players tr[id^="r"] button:not([checked]):not([disabled]):hover { filter: brightness(.95); }
+/* the choices in the row of a player (nominate, vote, the legacy...) as thick as the warnings and
+   "..." at its end, rather than as thin as a list - the two stood side by side of different sizes */
+body.game-full #players tr[id^="r"]:not(#r-1) button.day-vote, body.game-full #players tr[id^="r"]:not(#r-1) button.day-half-vote,
+body.game-full #players tr[id^="r"]:not(#r-1) button.night-vote { height: var(--g-btn); }
+/* and so are the round numbers (the arrangement, the shots, the checks) and the lists of the row */
+body.game-full #players tr[id^="r"]:not(#r-1) button.day-char, body.game-full #players tr[id^="r"]:not(#r-1) button.night-char { width: var(--g-btn); height: var(--g-btn); }
+body.game-full #players tr[id^="r"]:not(#r-1) select { height: var(--g-btn); }
 body.game-full #players button.day-vote.nominated[disabled] { background: rgba(11,20,34,.035); color: rgba(11,20,34,.38); opacity: 1; cursor: default; box-shadow: none; border: 0 !important; }
 /* the actions of a player (uiPlayerActions()): one width, the picture then the words, and as tall as
    the words - a long one takes two lines rather than spilling out of its button */
@@ -248,9 +294,11 @@ body.game-full #players tr[id^="r"]:not(#r-1) button.icon img { width: calc(var(
 body.game-full #players tr[id^="r"]:not(#r-1) button.icon.foul { width: auto; padding: 0 calc(var(--g-btn) * .18) 0 calc(var(--g-btn) * .22); margin-right: 4px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
 body.game-full button.foul b { display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--g-btn) * .3); justify-items: center; font: 700 calc(var(--g-btn) * .4)/1 var(--font); color: #000; }
 body.game-full button.foul.last b { color: var(--red); }
-/* of somebody who left the table: the marks as plain as the others, only the picture gives way */
+/* of somebody who left the table: the marks grey with the rest of the row - the red of the last one
+   too - and the picture giving way, so that they still say what the player was given */
 body.game-full #players button.foul[disabled] { cursor: default; opacity: 1; }
 body.game-full #players button.foul[disabled] img { opacity: .35; filter: grayscale(1); }
+body.game-full #players button.foul[disabled] b { color: var(--slate); opacity: .6; }
 body.game-full button.foul[disabled]:hover { background: rgba(11,20,34,.06); }
 /* the roles given out at night 0, and shown at the end, as large as the row lets them */
 body.game-full button.night-char:has(img.role-icon) { width: var(--g-icon); height: var(--g-icon); }

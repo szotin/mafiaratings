@@ -436,7 +436,9 @@ function _uiRender(resetTimer)
 				let p = game.players[i];
 				if (!isSet(p.death))
 				{
-					$('#control' + i).html('<center>' + l('HasNom') + ': <select id="nominated' + i + '" onclick="_uiNominate(' + i + ')">' + html + '</select></center>');
+					// The list alone, its words only a hint: on a phone "Nominated:" before it left the
+					// list no room.
+					$('#control' + i).html('<center><select id="nominated' + i + '" title="' + l('HasNom') + '" onclick="_uiNominate(' + i + ')">' + html + '</select></center>');
 					if (isSet(p.nominating) && game.time.round < p.nominating.length && p.nominating[game.time.round] != null)
 					{
 						$('#nominated' + i).val(p.nominating[game.time.round]);
@@ -1801,19 +1803,21 @@ function uiConfig(txt, onClose)
 		
 		// Out of competition: the game does not count in its event and tournament. Whether it goes into
 		// the ratings is not set here - the site works it out from who played it.
-		html += '<tr><td colspan="2"><input type="checkbox" id="dlg-out"';
+		// One checkbox to a line, its words wrapping under themselves rather than under the box - see
+		// label.check-line in site.css.
+		html += '<tr><td colspan="2"><label class="check-line"><input type="checkbox" id="dlg-out"';
 		if (!gameIsCounted())
 		{
 			html += ' checked';
 		}
-		html += '> ' + l('OutOfCompetition') + '<br>'
-		
+		html += '><span>' + l('OutOfCompetition') + '</span></label>';
+
 		html += '</td></tr>';
 
 		html += '<tr><td colspan="2"><p>' + l('Accurate') + '</p>';
 		for (const letter of _cofigurableFeatures)
 		{
-			html += '<input type="checkbox" id="dlg-f-' + letter + '"' + (gameHasFeature(letter) ? ' checked' : '') + '> ' + l('feature_' + letter) + '<br>';
+			html += '<label class="check-line"><input type="checkbox" id="dlg-f-' + letter + '"' + (gameHasFeature(letter) ? ' checked' : '') + '><span>' + l('feature_' + letter) + '</span></label>';
 		}
 		html += '</td></tr>';
 

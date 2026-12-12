@@ -653,3 +653,128 @@
 		}
 	});
 })();
+
+// The list a select opens, rounded like the rest of the site - see select.picker in site.css. The
+// list of the browser itself is out of reach of any style; appearance: base-select hands it to the
+// page, but a select drawn that way is as wide as the choice it shows rather than as its widest one,
+// so a list in a toolbar would change its width, and push what is beside it, every time something
+// else is chosen in it. So each select is measured as it is first, and if base-select makes it
+// narrower it keeps the width it had. One that cannot be measured - not shown at the moment - is
+// left as it was, with the list of the browser. Where base-select is not known (Firefox, Safari
+// for now) nothing happens at all.
+(function()
+{
+	if (!window.CSS || !CSS.supports || !CSS.supports('appearance', 'base-select') || !window.MutationObserver)
+	{
+		return;
+	}
+
+	// All of them at once, reading every width before changing anything and then every width after,
+	// so that the page is laid out twice for a whole table of lists rather than twice for each.
+	function fit(selects)
+	{
+		var list = [];
+		var i;
+		for (i = 0; i < selects.length; ++i)
+		{
+			var s = selects[i];
+			if (s.multiple || s.size > 1 || list.indexOf(s) >= 0 || !s.closest('.site-look, .ui-dialog, body.game-full'))
+			{
+				continue;
+			}
+			// measured again from the start: its choices may have changed since
+			s.classList.remove('picker');
+			if (s.dataset.pickerWidth)
+			{
+				s.style.minWidth = '';
+				delete s.dataset.pickerWidth;
+			}
+			list.push(s);
+		}
+
+		var before = [];
+		for (i = 0; i < list.length; ++i)
+		{
+			before.push(list[i].getBoundingClientRect().width);
+		}
+		for (i = 0; i < list.length; ++i)
+		{
+			if (before[i] > 0)
+			{
+				list[i].classList.add('picker');
+			}
+		}
+		var after = [];
+		for (i = 0; i < list.length; ++i)
+		{
+			after.push(before[i] > 0 ? list[i].getBoundingClientRect().width : 0);
+		}
+		for (i = 0; i < list.length; ++i)
+		{
+			if (before[i] > 0 && after[i] < before[i] - 0.5)
+			{
+				list[i].style.minWidth = before[i] + 'px';
+				list[i].dataset.pickerWidth = '1';
+			}
+		}
+	}
+
+	function collect(root, into)
+	{
+		if (root.tagName == 'SELECT')
+		{
+			into.push(root);
+		}
+		else if (root.querySelectorAll)
+		{
+			var selects = root.querySelectorAll('select');
+			for (var i = 0; i < selects.length; ++i)
+			{
+				into.push(selects[i]);
+			}
+		}
+	}
+
+	// Lists come and go all the time - the game draws its rows again at every step, a dialog brings
+	// its own - and a list given new choices is measured again.
+	new MutationObserver(function(changes)
+	{
+		var selects = [];
+		for (var i = 0; i < changes.length; ++i)
+		{
+			var change = changes[i];
+			var select = change.target.closest ? change.target.closest('select') : null;
+			if (select)
+			{
+				selects.push(select);
+				continue;
+			}
+			for (var j = 0; j < change.addedNodes.length; ++j)
+			{
+				if (change.addedNodes[j].nodeType == 1)
+				{
+					collect(change.addedNodes[j], selects);
+				}
+			}
+		}
+		if (selects.length > 0)
+		{
+			fit(selects);
+		}
+	}).observe(document.documentElement, { childList: true, subtree: true });
+
+	function fitPage()
+	{
+		var selects = [];
+		collect(document, selects);
+		fit(selects);
+	}
+	if (document.readyState == 'loading')
+	{
+		document.addEventListener('DOMContentLoaded', fitPage);
+	}
+	else
+	{
+		fitPage();
+	}
+})();

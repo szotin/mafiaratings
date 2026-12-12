@@ -1583,6 +1583,27 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 .ui-dialog select, .site-look select { -webkit-appearance: none; appearance: none; padding-right: 30px !important; cursor: pointer;
   background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23516580' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important; }
 .ui-dialog select[multiple], .site-look select[multiple] { padding-right: 10px !important; background-image: none !important; }
+/* The list a select opens, rounded like the rest of the site. The list is drawn by the browser and no
+   style reaches it, except where the browser lets the page draw it instead - appearance: base-select,
+   which Chrome and Edge have. site.js gives a select the class picker once it has made sure the select
+   keeps its width that way (see there); without it - another browser, a list not measured - the list
+   stays the browser's own, as before. The arrow is the one drawn above, so the browser's own goes; the
+   game, which is not .site-look, gets the same one. */
+@supports (appearance: base-select) {
+  select.picker, select.picker::picker(select) { appearance: base-select; }
+  select.picker::picker-icon { display: none; }
+  /* the words of the field in its middle, as they were: base-select puts them at its top */
+  select.picker { display: inline-flex; align-items: center; }
+  body.game-full select.picker { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23516580' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; }
+  select.picker::picker(select) { margin: 4px 0; padding: 6px; border: 1px solid var(--rule-strong); border-radius: 14px;
+    background: var(--paper); box-shadow: 0 18px 40px -16px rgba(11,20,34,.35); max-height: min(60vh, 420px); }
+  select.picker option { padding: 7px 12px; border-radius: 9px; color: var(--ink); cursor: pointer; }
+  select.picker option::checkmark { display: none; }
+  select.picker option:hover, select.picker option:focus-visible { background: var(--frost); outline: none; }
+  select.picker option:checked { background: #FCEEEF; color: var(--red); font-weight: 600; }
+  select.picker option:disabled { color: var(--slate); cursor: default; }
+}
 .ui-dialog input[type=checkbox], .ui-dialog input[type=radio] { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--red); cursor: pointer; }
 /* A dialog is a form waiting to be sent, so a switch in it (langs_checkboxes() makes one wherever it
    is given something to call on a click) is drawn as the box it is, like the boxes beside it. */
