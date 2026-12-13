@@ -18,13 +18,17 @@ function get_last_page($page_size, $count)
 	return $last_page;
 }
 
-function show_pages_navigation($page_size, $count, $exclude_param = NULL)
+// $side is what goes at the right end of the line of the pages - a control of the list that belongs
+// with them, such as the moment the standings are shown at. The line is there for it even when the
+// list has only one page.
+function show_pages_navigation($page_size, $count, $exclude_param = NULL, $side = '')
 {
 	global $_page;
 
+	$side = $side == '' ? '' : '<span class="pg-side">' . $side . '</span>';
 	if ($count <= $page_size)
 	{
-		echo '<p></p>';
+		echo $side == '' ? '<p></p>' : '<div class="pager">' . $side . '</div>';
 		return;
 	}
 	
@@ -138,6 +142,7 @@ function show_pages_navigation($page_size, $count, $exclude_param = NULL)
 	$has_next = ($current + 1) * $page_size < $count;
 	echo $arrow($current + 1, $has_next, '&rsaquo;', get_label('Next page'), 'pg-step');
 	echo $arrow($last_page, $has_next, '&raquo;', get_label('Last page'), 'pg-end');
+	echo $side;
 	echo '</nav>';
 }
 

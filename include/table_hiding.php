@@ -114,6 +114,60 @@ function _hiding($tournament_id, $mode, $tour)
 	return $h;
 }
 
+// The standings at a moment of the tournament someone asked to look back at: before game $tour of
+// round $round_num. It is a hiding like the ones above, made by the reader rather than by the
+// tournament - everything from that moment on is left out - so the same code that keeps a closed
+// table closed shows it. Game 1 of a round is the start of the round, and the start of the main
+// round is nothing at all.
+function hiding_before($tournament_id, $round_num, $tour)
+{
+	$h = new stdClass();
+	$h->tournament_id = (int)$tournament_id;
+	$h->round = max((int)$round_num, 0);
+	$h->tour = max((int)$tour, 0);
+	if ($h->tour == 1)
+	{
+		$h->tour = 0;
+	}
+	// A round past the quarter-final has no mode of its own; the mode only has to be something
+	// other than hiding all.
+	$h->mode = hiding_round_mode($h->round);
+	if (is_null($h->mode))
+	{
+		$h->mode = TOURNAMENT_HIDE_FROM_QUARTER_FINALS;
+	}
+	if ($h->round == 0 && $h->tour == 0)
+	{
+		$h->mode = TOURNAMENT_HIDE_ALL;
+		$h->round = NULL;
+	}
+	return $h;
+}
+
+// Of two hidings the one that starts earlier, which is the one that hides more. Either may be NULL.
+function earlier_hiding($h1, $h2)
+{
+	if (is_null($h1))
+	{
+		return $h2;
+	}
+	if (is_null($h2) || $h1->mode == TOURNAMENT_HIDE_ALL)
+	{
+		return $h1;
+	}
+	if ($h2->mode == TOURNAMENT_HIDE_ALL)
+	{
+		return $h2;
+	}
+	$order1 = hiding_round_order($h1->round);
+	$order2 = hiding_round_order($h2->round);
+	if ($order1 != $order2)
+	{
+		return $order1 < $order2 ? $h1 : $h2;
+	}
+	return $h1->tour <= $h2->tour ? $h1 : $h2;
+}
+
 // What a tournament hides of its table, or NULL when it hides nothing.
 function table_hiding($tournament_id, $tournament_flags)
 {
@@ -489,6 +543,89 @@ function hiding_last_played($tournament_id)
 		}
 	}
 	return $last;
+}
+
+// "before game 5", "before game 2 of the semi-final", "before the final" - the moment a table
+// made by hiding_before() shows, as words.
+function hiding_before_name($h)
+{
+	if ($h->tour > 0)
+	{
+		switch ($h->round)
+		{
+			case 0:
+				return get_label('before game [0]', $h->tour);
+			case 1:
+				return get_label('before game [0] of the final', $h->tour);
+			case 2:
+				return get_label('before game [0] of the semi-final', $h->tour);
+			case 3:
+				return get_label('before game [0] of the quarter-final', $h->tour);
+		}
+		return get_label('before game [0] of the 1/[1] final', $h->tour, pow(2, $h->round - 1));
+	}
+	switch ($h->round)
+	{
+		case 1:
+			return get_label('before the final');
+		case 2:
+			return get_label('before the semi-final');
+		case 3:
+			return get_label('before the quarter-final');
+	}
+	return get_label('before the 1/[0] final', pow(2, $h->round - 1));
+}
+
+// The moments of a tournament there is something to look back at, in the order they came: before
+// every game played but the very first, and before every round that has begun but the main one.
+// The games of a round are its tours, numbered as the hiding numbers them. A round whose games
+// have no numbers has only its start. Only the moments earlier than $limit - the hiding the
+// tournament keeps its table closed with, or NULL - are given: from it on the table is the same.
+function hiding_before_moments($tournament_id, $limit = NULL)
+{
+	$rounds = array();
+	$query = new DbQuery(
+		'SELECT e.round, MAX(g.game_num) FROM games g JOIN events e ON e.id = g.event_id' .
+		' WHERE g.tournament_id = ? AND (g.flags & ' . (GAME_FLAG_COUNTED | GAME_FLAG_CANCELED) . ') = ' . GAME_FLAG_COUNTED .
+		' GROUP BY e.round', $tournament_id);
+	while ($row = $query->next())
+	{
+		$round_num = (int)$row[0];
+		$rounds[$round_num] = is_null($row[1]) ? 0 : max((int)$row[1] - hiding_tour_offset($tournament_id, $round_num), 0);
+	}
+	uksort($rounds, function($a, $b) { return hiding_round_order($a) - hiding_round_order($b); });
+
+	$moments = array();
+	foreach ($rounds as $round_num => $tours)
+	{
+		for ($tour = ($round_num == 0 ? 2 : 1); $tour <= max($tours, 1); ++$tour)
+		{
+			$h = hiding_before($tournament_id, $round_num, $tour);
+			if (!is_null($limit) && earlier_hiding($limit, $h) !== $h)
+			{
+				return $moments;
+			}
+			$moments[] = $h;
+		}
+	}
+	return $moments;
+}
+
+// What a moment is called in a URL: the round and the game, "2-5". Game 1 of a round is called by
+// the round alone.
+function hiding_before_code($h)
+{
+	return $h->round . ($h->tour > 0 ? '-' . $h->tour : '');
+}
+
+// And back: the moment a URL asks for, or NULL when it asks for none.
+function hiding_before_from_code($tournament_id, $code)
+{
+	if (!is_string($code) || !preg_match('/^(\d+)(?:-(\d+))?$/', $code, $m))
+	{
+		return NULL;
+	}
+	return hiding_before($tournament_id, (int)$m[1], isset($m[2]) ? (int)$m[2] : 0);
 }
 
 // Whether the table is hidden by now, the way the streams page puts it: hidden altogether, or

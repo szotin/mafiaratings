@@ -1091,6 +1091,12 @@ span.switch-item:has(.tri-filter.yes), span.switch-item:has(.tri-filter.no) { ba
 .sheet + .tiles { margin-top: 18px; }
 .toolbar .tb-note { font-size: 13.5px; color: var(--slate); }
 .toolbar .tb-note + button, .toolbar .tb-note + .btn { margin-left: auto; }
+/* a button among the filters that opens something rather than filters anything (the scoring system of a
+   series): the pill of the fields beside it, outlined, so that it does not read as a caption */
+.toolbar button.tb-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--ink); font: 500 14px var(--font); white-space: nowrap; }
+.toolbar button.tb-btn:hover { background: var(--frost); box-shadow: inset 0 0 0 1px var(--mist); }
+.toolbar button.tb-btn .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* a club of the viewer (clubs.php) */
 .tile .chip.mine { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #FCEDEE; color: #B0252E; }
 /* The countries and the cities of the admission of a league (form/league_criteria_edit.php): tags with
@@ -1168,6 +1174,8 @@ a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 .pager .pg-step, .pager .pg-end { font-size: 18px; line-height: 1; }
 .pager .pg.is-off { color: var(--rule-strong); background: transparent; }
 .pager .pg-gap { padding: 0 4px; color: var(--mist); }
+/* a control of the list at the right end of the line of its pages (the moment the standings are shown at) */
+.pager .pg-side { margin-left: auto; }
 @media (max-width: 639px) { .pager .pg-end { display: none; } }
 @media (max-width: 639px) {
   .site-look .toolbar input.dropdown, .toolbar .tb-field, .toolbar .dd-wrap { width: 100%; }
@@ -1807,6 +1815,8 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 .tbl tbody tr:has(.medal.t10) + tr td { border-top: 2px dashed var(--rule-strong); }
 .tbl tbody tr:has(.medal.m1) td, .tbl tbody tr:has(.medal.m2) td, .tbl tbody tr:has(.medal.m3) td { background: #FCF4F4; }
 .tbl tbody tr:has(.medal.m1):hover td, .tbl tbody tr:has(.medal.m2):hover td, .tbl tbody tr:has(.medal.m3):hover td { background: #F6F9FC; }
+/* the player looked for stands out among the first three too */
+.tbl tbody tr.me:has(.medal) td { background: #FFF8E6; }
 /* a column the table is sorted by: its heading a link, the arrow dim until it is the order */
 .tbl .th-sort, .site-look .tbl a.th-sort:link, .site-look .tbl a.th-sort:visited { display: inline-flex; align-items: center; gap: 5px; color: inherit; }
 .tbl th.num .th-sort { flex-direction: row-reverse; }

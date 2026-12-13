@@ -99,6 +99,7 @@ function compare_mvp($player1, $player2)
 class Page extends TournamentPageBase
 {
 	private $scoring;
+	private $before; // the moment the standings are shown at - see hiding_before() - or NULL for now
 	
 	private $user_id;
 	private $user_name;
@@ -178,6 +179,19 @@ class Page extends TournamentPageBase
 		$this->show_fk = !isset($this->scoring_options->flags) || ($this->scoring_options->flags & SCORING_OPTION_NO_NIGHT_KILLS) == 0;
 		
 		$this->tournament_player_params .= '&bck=1';
+
+		// The standings before a game of a round. A tournament scored by hand has only its final
+		// table, and a long-term one has no games to count the moments by. A moment no earlier than
+		// the one the table is closed from shows nothing but the closed table.
+		$this->before = NULL;
+		if (isset($_REQUEST['before']) && ($this->flags & (TOURNAMENT_FLAG_MANUAL_SCORE | TOURNAMENT_FLAG_LONG_TERM)) == 0)
+		{
+			$this->before = hiding_before_from_code($this->id, $_REQUEST['before']);
+			if (earlier_hiding(table_hiding($this->id, $this->flags), $this->before) !== $this->before)
+			{
+				$this->before = NULL;
+			}
+		}
 		
 		$this->user_id = 0;
 		if ($_page < 0)
@@ -347,7 +361,7 @@ class Page extends TournamentPageBase
 	{
 		global $_page;
 		
-		$teams = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_TEAMS, $this->scoring, $this->normalizer, $this->scoring_options);
+		$teams = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_TEAMS, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
 		//print_json($teams, $this->scoring);
 		$teams_count = count($teams);
 		
@@ -406,7 +420,7 @@ class Page extends TournamentPageBase
 	{
 		global $_page, $_lang;
 		
-		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options);
+		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
 		//print_json($players, $this->scoring);
 		$players_count = count($players);
 		if ($this->user_id > 0)
@@ -572,7 +586,7 @@ class Page extends TournamentPageBase
 			$_mvp_sorting = (int)$_REQUEST['sort'];
 		}
 		
-		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options);
+		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
 		usort($players, 'compare_mvp');
 		// print_json($players, $this->scoring);
 		$players_count = count($players);
@@ -686,7 +700,7 @@ class Page extends TournamentPageBase
 	
 	protected function show_body()
 	{
-		if (!$this->show_hidden_table_message())
+		if (!$this->show_hidden_table_message(NULL, $this->before))
 		{
 			return;
 		}
@@ -714,6 +728,7 @@ class Page extends TournamentPageBase
 			show_scoring_select($this->club_id, $this->scoring_id, $this->scoring_version, $this->normalizer_id, $this->normalizer_version, $this->scoring_options, ' ', 'submitScoring', $scoring_select_flags);
 		}
 		echo '</td><td align="right">';
+		echo $this->moment_select();
 		if ($this->is_manager)
 		{
 			echo '<button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()"><img src="images/refresh.png"></button>';
@@ -782,6 +797,38 @@ class Page extends TournamentPageBase
 	}
 	
 	
+	// The choice of the moment the standings are shown at: now, or before one of the games played -
+	// at the right end of the line of the scoring system. Nothing to choose until the second game has been
+	// played, and nothing in a tournament scored by hand or a long-term one.
+	private function moment_select()
+	{
+		if (($this->flags & (TOURNAMENT_FLAG_MANUAL_SCORE | TOURNAMENT_FLAG_LONG_TERM)) != 0)
+		{
+			return '';
+		}
+		$moments = hiding_before_moments($this->id, table_hiding($this->id, $this->flags));
+		if (count($moments) == 0)
+		{
+			return '';
+		}
+		return PageBase::capture(function() use ($moments)
+		{
+			$this->show_moment_select($moments);
+		});
+	}
+
+	private function show_moment_select($moments)
+	{
+		$current = is_null($this->before) ? '' : hiding_before_code($this->before);
+		echo '<select onchange="goTo({before: this.value || undefined, page: undefined})" title="' . get_label('Show the standings as they were at a moment of the tournament.') . '">';
+		show_option('', $current, ($this->flags & TOURNAMENT_FLAG_FINISHED) ? get_label('Final standings') : get_label('Current standings'));
+		foreach ($moments as $h)
+		{
+			show_option(hiding_before_code($h), $current, get_label('Standings [0]', hiding_before_name($h)));
+		}
+		echo '</select>';
+	}
+
 	private function no_user_error()
 	{
 		$this->errorMessage(get_label('[0] did not play in [1].', $this->user_name, $this->name));

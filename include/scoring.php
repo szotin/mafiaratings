@@ -2422,7 +2422,9 @@ function team_add_player($team, $player)
     team_add_field($team, $player, 'raw_night1_points');
 }
 
-function _tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options)
+// $before is a moment to show the standings at - see hiding_before() in include/table_hiding.php -
+// or NULL for the standings as they are.
+function _tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options, $before = NULL)
 {
 	global $_lang;
 	
@@ -2443,7 +2445,8 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 	
 	// What the tournament hides - see include/table_hiding.php. The games from the moment the
 	// table is hidden from are left out of it, and with them the rounds played after it.
-	$table_hiding = table_hiding($tournament_id, $tournament_flags);
+	// A moment asked for is a hiding too, and of the two the earlier one is what is left out.
+	$table_hiding = earlier_hiding(table_hiding($tournament_id, $tournament_flags), $before);
 	$bonus_hiding = bonus_hiding($tournament_id, $tournament_flags);
 	if (!is_null($table_hiding) && $table_hiding->mode == TOURNAMENT_HIDE_ALL)
 	{
@@ -2875,9 +2878,10 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
     return $scores;
 }
 
-function tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options)
+function tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options, $before = NULL)
 {
-	if (is_null($players_list) && isset($scoring->id) && isset($scoring->version) && (!isset($options->custom) || !$options->custom))
+	// The standings at a moment in the past are not cached: they are only looked at now and then.
+	if (is_null($players_list) && is_null($before) && isset($scoring->id) && isset($scoring->version) && (!isset($options->custom) || !$options->custom))
 	{
 		$scoring->id = max(0, $scoring->id);
 		$scoring->version = max(0, $scoring->version);
@@ -2911,7 +2915,7 @@ function tournament_scores($tournament_id, $tournament_flags, $players_list, $lo
 		scores_read_names($scores);
 		return $scores;
 	}
-	return _tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options);
+	return _tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options, $before);
 }
 
 function set_mvp_flags($players)

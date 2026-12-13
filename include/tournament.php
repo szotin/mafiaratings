@@ -360,7 +360,8 @@ class TournamentPageBase extends PageBase
 		return '<button class="eh-cta" onclick="mr.attendTournament(' . $this->id . ', ' . ($this->team_size > 1 ? 'true' : 'false') . ($_profile == NULL ? ', true' : '') . ')">' . get_label('Apply for participation') . '</button>';
 	}
 	
-	protected function show_hidden_table_message($condition = NULL)
+	// $before is the moment the standings on the page are shown at - see hiding_before() - or NULL.
+	protected function show_hidden_table_message($condition = NULL, $before = NULL)
 	{
 		$result = true;
 		$text = NULL;
@@ -369,11 +370,19 @@ class TournamentPageBase extends PageBase
 		$table_hiding = table_hiding($this->id, $this->flags);
 		$bonus_hiding = bonus_hiding($this->id, $this->flags);
 		$notes = array();
+		$standings_before = false;
 		if (!is_null($table_hiding) && $table_hiding->mode == TOURNAMENT_HIDE_ALL)
 		{
 			$notes[] = get_label('Tournament tables are hidden for this tournament until it ends.');
 			$bonus_hiding = NULL;
 			$result = false;
+		}
+		else if (!is_null($before))
+		{
+			// Earlier than the moment the table is closed from - the page makes sure of it - so what
+			// is shown is that moment and not the closed table.
+			$notes[] = get_label('These are the standings [0].', hiding_before_name($before));
+			$standings_before = true;
 		}
 		else if (is_hiding_in_effect($table_hiding, $condition))
 		{
@@ -388,7 +397,12 @@ class TournamentPageBase extends PageBase
 			$text = implode('<br>', $notes);
 		}
 		
-		if (!is_null($text))
+		if (!is_null($text) && $standings_before && count($notes) == 1)
+		{
+			// Only the moment the standings are shown at: nothing to be warned of.
+			echo '<p><h3>' . $text . '</h3></p>';
+		}
+		else if (!is_null($text))
 		{
 			echo '<p><table class="transp" width="100%"><tr><td width="32">';
 			if ($this->is_manager)

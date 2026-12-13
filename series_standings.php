@@ -5,6 +5,7 @@ require_once 'include/club.php';
 require_once 'include/pages.php';
 require_once 'include/user.php';
 require_once 'include/gaining.php';
+require_once 'include/series_ranking.php';
 require_once 'include/datetime.php';
 require_once 'include/cards.php';
 
@@ -53,6 +54,7 @@ class Page extends SeriesPageBase
 		global $_page, $_lang;
 
 		list ($count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
+		$this->go_to_user_page(0);
 
 		// A column per tournament rather than per year: nothing stops the same tournament from
 		// happening twice in one year, and two of them sharing a column would have to hide one.
@@ -88,7 +90,7 @@ class Page extends SeriesPageBase
 		// What the table is made of goes on the left, the player search on the right, and the empty
 		// cell between them is what holds the two groups apart. The page navigation is a block of
 		// its own and gets its own line below.
-		$this->show_toolbar('<a href="javascript:showGaining()">' . get_label('Scoring system') . '</a>', $count);
+		$this->show_toolbar($this->gaining_button(), $count);
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		// A column a year: a long history is wider than the page, and the sheet scrolls sideways
@@ -172,6 +174,13 @@ class Page extends SeriesPageBase
 		echo '</div><span class="count">' . get_label('[0] players', number_format($count)) . '</span></div>';
 	}
 
+	// What opens the description of the scoring system of the series: a button, so that it does not
+	// read as a caption of the toolbar.
+	private function gaining_button()
+	{
+		return '<button type="button" class="tb-btn" onclick="showGaining()" title="' . get_label('Show scoring rules.') . '">' . PageBase::icon('table') . '<span>' . get_label('Scoring system') . '</span></button>';
+	}
+
 	// The start of a row: the place (the first three in red), the player, the club.
 	private function player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_icon, $club_id, $club_name, $club_icon)
 	{
@@ -223,19 +232,48 @@ class Page extends SeriesPageBase
 			$cut_stages = 0;
 		}
 		
-		list ($count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = ?', $this->id, $cut_stages);
-
-		// How big a field this series is as a competition of the series above: everybody in its
-		// full ranking, which is what enters a parent and what its rating sums are measured over.
-		// It is the count of the whole series rather than of the ranking on screen, so the column
-		// below says the same thing whichever stage is being looked at.
-		if ($cut_stages == 0)
+		// The standings before one of the competitions of the series, if asked for.
+		$competitions = $this->read_competitions();
+		$before = NULL;
+		if (isset($_REQUEST['before']))
 		{
-			$full_count = $count;
+			for ($i = 1; $i < count($competitions); ++$i)
+			{
+				if ($competitions[$i]->code == $_REQUEST['before'])
+				{
+					$before = $competitions[$i];
+					break;
+				}
+			}
+		}
+
+		// The strength of the field of the series, for the columns of the series above it.
+		$rating_sum = $this->rating_sum;
+		$rating_sum_20 = $this->rating_sum_20;
+		$traveling_distance = $this->traveling_distance;
+		$guest_coeff = $this->guest_coeff;
+		if (is_null($before))
+		{
+			list ($count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = ?', $this->id, $cut_stages);
+
+			// How big a field this series is as a competition of the series above: everybody in its
+			// full ranking, which is what enters a parent and what its rating sums are measured over.
+			// It is the count of the whole series rather than of the ranking on screen, so the column
+			// below says the same thing whichever stage is being looked at.
+			if ($cut_stages == 0)
+			{
+				$full_count = $count;
+			}
+			else
+			{
+				list ($full_count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
+			}
+			$this->go_to_user_page($cut_stages);
+			$rows = $this->read_places($cut_stages);
 		}
 		else
 		{
-			list ($full_count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
+			list ($rows, $count, $full_count, $rating_sum, $rating_sum_20, $traveling_distance, $guest_coeff) = $this->rank_before($competitions, $before, $cut_stages);
 		}
 
 		$parent_series = array();
@@ -258,10 +296,10 @@ class Page extends SeriesPageBase
 		$parent_series_pic = new SeriesPicture();
 		
 		// What the table is made of goes on the left: the system the points come from, and which of
-		// the per-stage rankings is on screen. The player search keeps the right, and the empty cell
-		// between them is what holds the two groups apart. The page navigation is a block of its own
-		// and gets its own line below.
-		$left = '<a href="javascript:showGaining()">' . get_label('Scoring system') . '</a>';
+		// the per-stage rankings is on screen; the player search keeps the right. The moment the
+		// standings are shown at - now, or before one of the competitions - goes to the right end of
+		// the line of the pages below.
+		$left = $this->gaining_button();
 		if ($this->stages > 1)
 		{
 			$left .= '<span>' . get_label('Standings') . ': <select onchange="goTo({cut: this.value, page: undefined})">';
@@ -274,8 +312,27 @@ class Page extends SeriesPageBase
 			});
 			$left .= '</select></span>';
 		}
+
+		// Nothing to choose until a second competition has been counted.
+		$right = '';
+		if (count($competitions) > 1)
+		{
+			$right = '<select onchange="goTo({before: this.value || undefined, page: undefined})" title="' . get_label('Show the standings as they were before a competition of the series.') . '">';
+			$right .= PageBase::capture(function() use ($competitions, $before)
+			{
+				$current = is_null($before) ? '' : $before->code;
+				show_option('', $current, ($this->flags & SERIES_FLAG_FINISHED) ? get_label('Final standings') : get_label('Current standings'));
+				// The latest first, each with the day it started.
+				for ($i = count($competitions) - 1; $i > 0; --$i)
+				{
+					$c = $competitions[$i];
+					show_option($c->code, $current, get_label('Standings before [0]', $c->name) . ' (' . format_date($c->time, $this->timezone) . ')');
+				}
+			});
+			$right .= '</select>';
+		}
 		$this->show_toolbar($left, $count);
-		show_pages_navigation(PAGE_SIZE, $count);
+		show_pages_navigation(PAGE_SIZE, $count, NULL, $right);
 
 		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
@@ -300,22 +357,11 @@ class Page extends SeriesPageBase
 		}
 		echo '</tr></thead><tbody>';
 
-		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.icon, p.place, p.score, p.tournaments, p.games, p.wins, p.total_cut_off, p.cut_off, p.stage, c.id, nc.name, c.flags, c.icon'.
-			' FROM series_places p'.
-			' JOIN users u ON u.id = p.user_id'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
-			' LEFT OUTER JOIN clubs c ON c.id = u.club_id'.
-			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0'.
-			' WHERE p.series_id = ? AND p.cut_stages = ?'.
-			' ORDER BY p.place'.
-			' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE,
-			$this->id, $cut_stages);
 		$player_pic = new Picture(USER_PICTURE);
 		$club_pic = new Picture(CLUB_PICTURE);
-		while ($row = $query->next())
+		foreach ($rows as $row)
 		{
-			list ($player_id, $player_name, $player_icon, $place, $points, $tournaments, $games, $wins, $total_cut_off, $cut_off, $stage, $club_id, $club_name, $club_flags, $club_icon) = $row;
+			list ($player_id, $player_name, $player_icon, $place, $points, $tournaments, $total_cut_off, $cut_off, $stage, $club_id, $club_name, $club_icon) = $row;
 			echo $this->player_cells($player_pic, $club_pic, $place, $player_id, $player_name, $player_icon, $club_id, $club_name, $club_icon);
 
 			if ($this->stages > 1)
@@ -346,7 +392,7 @@ class Page extends SeriesPageBase
 					// above to count it with. Passing zeros made every subseries look like a
 					// field of thousand-rated players and paid accordingly.
 					echo '<td class="num p4 dim">' . format_gain(get_gaining_points($s->id, $s->gaining, $s->stars, $place, $points, $full_count,
-						$this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff, true)) . '</td>';
+						$rating_sum, $rating_sum_20, $traveling_distance, $guest_coeff, true)) . '</td>';
 				}
 				else
 				{
@@ -359,6 +405,201 @@ class Page extends SeriesPageBase
 		show_pages_navigation(PAGE_SIZE, $count);
 	}
 	
+	// The competitions the series has counted, in the order they were played: its tournaments that
+	// are scored and its subseries that are over - the ones SeriesRanking::readSeriesSources() reads,
+	// under the same keys. Two that start together go tournaments first, then by id.
+	private function read_competitions()
+	{
+		global $_lang;
+
+		$competitions = array();
+		$query = new DbQuery(
+			'SELECT t.id, nt.name, t.start_time FROM series_tournaments st' .
+			' JOIN tournaments t ON t.id = st.tournament_id' .
+			' JOIN names nt ON nt.id = t.name_id AND (nt.langs & ' . $_lang . ') <> 0' .
+			' WHERE st.series_id = ? AND (st.flags & ' . SERIES_TOURNAMENT_FLAG_NOT_PAYED . ') = 0' .
+			' AND EXISTS (SELECT 1 FROM tournament_places p WHERE p.tournament_id = t.id)', $this->id);
+		while ($row = $query->next())
+		{
+			$competitions[] = $this->competition('t', $row);
+		}
+		$query = new DbQuery(
+			'SELECT s.id, ns.name, s.start_time FROM series_series ss' .
+			' JOIN series s ON s.id = ss.child_id' .
+			' JOIN names ns ON ns.id = s.name_id AND (ns.langs & ' . $_lang . ') <> 0' .
+			' WHERE ss.parent_id = ? AND (ss.flags & ' . SERIES_SERIES_FLAG_NOT_PAYED . ') = 0 AND (s.flags & ' . SERIES_FLAG_FINISHED . ') <> 0' .
+			' AND EXISTS (SELECT 1 FROM series_places p WHERE p.series_id = s.id AND p.cut_stages = 0)', $this->id);
+		while ($row = $query->next())
+		{
+			$competitions[] = $this->competition('s', $row);
+		}
+		usort($competitions, function($a, $b)
+		{
+			if ($a->time != $b->time)
+			{
+				return $a->time < $b->time ? -1 : 1;
+			}
+			if ($a->kind != $b->kind)
+			{
+				return $a->kind == 't' ? -1 : 1;
+			}
+			return $a->id - $b->id;
+		});
+		return $competitions;
+	}
+
+	private function competition($kind, $row)
+	{
+		$c = new stdClass();
+		list($c->id, $c->name, $c->time) = $row;
+		$c->id = (int)$c->id;
+		$c->time = (int)$c->time;
+		$c->kind = $kind;
+		$c->code = $kind . $c->id;
+		return $c;
+	}
+
+	// The page of the standings as the recount wrote them.
+	private function read_places($cut_stages)
+	{
+		global $_page, $_lang;
+
+		$rows = array();
+		$query = new DbQuery(
+			'SELECT u.id, nu.name, u.icon, p.place, p.score, p.tournaments, p.total_cut_off, p.cut_off, p.stage, c.id, nc.name, c.icon'.
+			' FROM series_places p'.
+			' JOIN users u ON u.id = p.user_id'.
+			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
+			' LEFT OUTER JOIN clubs c ON c.id = u.club_id'.
+			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0'.
+			' WHERE p.series_id = ? AND p.cut_stages = ?'.
+			' ORDER BY p.place'.
+			' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE,
+			$this->id, $cut_stages);
+		while ($row = $query->next())
+		{
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+
+	// The standings as they stood before a competition: worked out the way the recount works them
+	// out - see calculate_series_task() in complete_competitions.php - over the competitions played
+	// earlier and the extra points given before it started. Returns the page of them, how many
+	// players the ranking has and the whole series has, and the strength of the field by then.
+	private function rank_before($competitions, $before, $cut_stages)
+	{
+		global $_page, $_lang;
+
+		list($gaining) = Db::record(get_label('gaining'), 'SELECT gaining FROM gaining_versions WHERE gaining_id = ? AND version = ?', $this->gaining_id, $this->gaining_version);
+		$gaining = set_gaining_series_type(json_decode($gaining), $this->type);
+		$max_tournaments = isset($gaining->maxTournaments) ? $gaining->maxTournaments : 0;
+
+		$earlier = array();
+		foreach ($competitions as $c)
+		{
+			if ($c === $before)
+			{
+				break;
+			}
+			$earlier[$c->code] = true;
+		}
+
+		// Kept in the order they are read, which is the order the recount adds them up in - it
+		// matters to which points a best-of keeps.
+		$ranking = new SeriesRanking();
+		$sources = array();
+		foreach ($ranking->readSeriesSources($this->id, $this->stages) as $key => $source)
+		{
+			if (isset($earlier[$key]))
+			{
+				$sources[$key] = $source;
+			}
+		}
+		$extra_points = array();
+		foreach ($ranking->readSeriesExtraPoints($this->id) as $entry)
+		{
+			if ($entry->time < $before->time)
+			{
+				$extra_points[] = $entry;
+			}
+		}
+		$ranking->scoreSources($sources, $gaining, $this->stages);
+
+		list ($rating_sum, $rating_sum_20) = $ranking->seriesRatingSums($ranking->seriesPlayerRatings($sources));
+		list ($traveling_distance, $guest_coeff) = $ranking->seriesTravelingSums($sources);
+
+		$players = $ranking->rankSeries($sources, $extra_points, $this->stages, $cut_stages, $max_tournaments);
+		$full_count = $cut_stages == 0 ? count($players) : count($ranking->rankSeries($sources, $extra_points, $this->stages, 0, $max_tournaments));
+
+		$rows = array();
+		// The page of the player asked for, if one was.
+		if ($this->user_id > 0)
+		{
+			$_page = get_user_page($players, $this->user_id, PAGE_SIZE);
+			if ($_page < 0)
+			{
+				$_page = 0;
+				$this->no_user_error();
+			}
+		}
+		$page = array_slice($players, $_page * PAGE_SIZE, PAGE_SIZE);
+		if (count($page) > 0)
+		{
+			$ids = array();
+			foreach ($page as $player)
+			{
+				$ids[] = (int)$player->id;
+			}
+			$users = array();
+			$query = new DbQuery(
+				'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.icon FROM users u' .
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
+				' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
+				' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0' .
+				' WHERE u.id IN (' . implode(',', $ids) . ')');
+			while ($row = $query->next())
+			{
+				$users[(int)$row[0]] = $row;
+			}
+
+			$place = $_page * PAGE_SIZE;
+			foreach ($page as $player)
+			{
+				++$place;
+				if (!isset($users[$player->id]))
+				{
+					continue;
+				}
+				list ($user_id, $user_name, $user_icon, $club_id, $club_name, $club_icon) = $users[$player->id];
+				$rows[] = array($user_id, $user_name, $user_icon, $place, $player->points, $player->tournaments, $player->total_cut_off, $player->cut_off, $player->stage, $club_id, $club_name, $club_icon);
+			}
+		}
+		return array($rows, count($players), $full_count, $rating_sum, $rating_sum_20, $traveling_distance, $guest_coeff);
+	}
+
+	// The page the player asked for stands on in the ranking cut at $cut_stages as the recount wrote
+	// it - or the first page and a word that they are not there.
+	private function go_to_user_page($cut_stages)
+	{
+		global $_page;
+
+		if ($this->user_id <= 0)
+		{
+			return;
+		}
+		$query = new DbQuery('SELECT place FROM series_places WHERE series_id = ? AND cut_stages = ? AND user_id = ?', $this->id, $cut_stages, $this->user_id);
+		if ($row = $query->next())
+		{
+			$_page = (int)floor(((int)$row[0] - 1) / PAGE_SIZE);
+		}
+		else
+		{
+			$_page = 0;
+			$this->no_user_error();
+		}
+	}
+
 	private function no_user_error()
 	{
 		$this->errorMessage(get_label('[0] did not play in [1].', $this->user_name, $this->name));
