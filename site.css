@@ -1093,6 +1093,13 @@ span.switch-item:has(.tri-filter.yes), span.switch-item:has(.tri-filter.no) { ba
 .toolbar .tb-note + button, .toolbar .tb-note + .btn { margin-left: auto; }
 /* a club of the viewer (clubs.php) */
 .tile .chip.mine { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #FCEDEE; color: #B0252E; }
+/* The countries and the cities of the admission of a league (form/league_criteria_edit.php): tags with
+   a cross, the field that adds one after them. */
+.crit-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-right: 6px; vertical-align: middle; }
+.crit-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 10px; border-radius: 999px; font-size: 12.5px; background: var(--frost); color: var(--ink); }
+.crit-tag a { color: var(--ink-soft); text-decoration: none; font-size: 15px; line-height: 1; }
+.crit-tag a:hover { color: #B0252E; }
+.crit-tags:empty::before { content: attr(data-any); color: var(--ink-soft); font-size: 13px; }
 /* the buttons of a manager as a line of their own under the name */
 .tile .tile-actions.under { justify-content: flex-start; max-width: none; margin-top: 6px; }
 .site-look .tile .tile-actions.under button.icon { width: 28px; height: 28px; }

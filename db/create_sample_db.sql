@@ -395,7 +395,8 @@ CREATE TABLE `leagues` (
   `rules` text NOT NULL,
   `normalizer_id` int(11) DEFAULT NULL,
   `gaining_id` int(11) NOT NULL,
-  `icon` int(11) DEFAULT NULL
+  `icon` int(11) DEFAULT NULL,
+  `club_criteria` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `league_clubs`;

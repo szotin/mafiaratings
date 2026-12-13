@@ -2,12 +2,14 @@
 
 require_once '../include/page_base.php';
 require_once '../include/user.php';
+require_once '../include/league_criteria.php';
 
 initiate_session();
 
 // A manager of a club adds it to a league - the counterpart of form/league_add_club.php, from the side
 // of the club. The club joins at once; the managers of the league are told (op add_club in
-// api/ops/league.php).
+// api/ops/league.php). Offered are the leagues it can join: those that let clubs join by themselves and
+// whose conditions it meets (include/league_criteria.php), and any league the user manages.
 try
 {
 	if (!isset($_REQUEST['club_id']))
@@ -19,17 +21,25 @@ try
 
 	list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', $club_id);
 
-	dialog_title(get_label('Add [0] to a league', $club_name));
+	dialog_title(get_label('Join a league/federation'));
 
 	$options = '';
 	$query = new DbQuery(
-		'SELECT l.id, nl.name FROM leagues l' .
+		'SELECT l.id, nl.name, l.club_criteria, l.langs FROM leagues l' .
 			' JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0' .
 			' WHERE (l.flags & ' . LEAGUE_FLAG_CLOSED . ') = 0 AND l.id NOT IN (SELECT league_id FROM league_clubs WHERE club_id = ?)' .
 			' ORDER BY nl.name', $club_id);
 	while ($row = $query->next())
 	{
-		list($league_id, $league_name) = $row;
+		list($league_id, $league_name, $criteria_json, $league_langs) = $row;
+		if (!is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
+		{
+			$criteria = new LeagueCriteria($criteria_json, $league_langs);
+			if (!$criteria->self_join || count($criteria->failures($club_id)) > 0)
+			{
+				continue;
+			}
+		}
 		$options .= '<option value="' . (int)$league_id . '">' . $league_name . '</option>';
 	}
 	if ($options == '')

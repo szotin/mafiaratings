@@ -55,12 +55,12 @@ class Page extends GeneralPageBase
 				get_label('Club'),
 				get_label('A place where people play: its players, game days and tournaments.'),
 				'users', NULL,
-				array(get_label('Rules'), get_label('Address'))),
+				array(get_label('Rules'), get_label('Leagues'), get_label('Address'))),
 			'league' => array(
 				get_label('League'),
 				get_label('Clubs joined by common rules, running series across them.'),
 				'globe', NULL,
-				array(get_label('Rules'), get_label('Clubs'))),
+				array(get_label('Rules'), get_label('Admission'), get_label('Clubs'))),
 			'address' => array(
 				get_label('Address'),
 				get_label('A venue of a club, to be chosen for its game days and tournaments.'),
@@ -123,15 +123,14 @@ class Page extends GeneralPageBase
 		}
 
 		list($name, $desc, $icon, $owners, $ahead) = $this->types[$this->type];
-		// The steps: what it is - chosen already, a click goes back to the choice - this one, and the
-		// tabs of its page, which open once it is there.
-		$back = 'create.php' . (isset($_REQUEST['owner']) ? '?owner=' . urlencode($_REQUEST['owner']) : '');
-		$steps = array(array(get_label('Type'), 'goTo(\'' . $back . '\')'), array(details_tab_name(), NULL));
+		// The steps: this one, and the tabs of its page, which open once it is there. What it is was
+		// chosen before and is not a step: Back goes to the choice.
+		$steps = array(array(details_tab_name(), NULL));
 		foreach ($ahead as $tab_name)
 		{
 			$steps[] = array($tab_name, NULL);
 		}
-		wizard_begin($steps, 1);
+		wizard_begin($steps, 0);
 
 		if (!is_null($owners))
 		{

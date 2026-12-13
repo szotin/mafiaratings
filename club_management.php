@@ -73,8 +73,7 @@ class Page extends ClubPageBase
 	{
 		global $_lang;
 
-		echo '<p>' . get_label('Add your club to the leagues it plays in. The club joins at once; the managers of the league get an email about it and can take it out of the league. The clubs of a league play its series, and their game days and tournaments can be played by its rules.') . '</p>';
-		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="mr.addClubLeague(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Add [0]', get_label('league')) . '</span></a></div>';
+		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="mr.addClubLeague(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Join a league/federation') . '</span></a></div>';
 
 		$league_pic = new Picture(LEAGUE_PICTURE);
 		$count = 0;

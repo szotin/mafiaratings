@@ -8,16 +8,23 @@ require_once 'include/image.php';
 require_once 'include/user_location.php';
 require_once 'include/checkbox_filter.php';
 require_once 'include/club_cards.php';
+require_once 'include/league_criteria.php';
 
 define('FLAG_FILTER_CLOSED', 0x0001);
 define('FLAG_FILTER_NOT_CLOSED', 0x0002);
 
 class Page extends LeaguePageBase
 {
-	// Making a club that joins the league, beside its menu "≡". See PageBase::create_button().
+	// Making a club that joins the league, beside its menu "≡". See PageBase::create_button(). A club
+	// made here joins the league only where whoever makes it may add clubs to it; elsewhere it is
+	// just a club.
 	protected function create_action()
 	{
-		return PageBase::create_button('club', NULL, array('league_id' => $this->id));
+		if ($this->is_manager || LeagueCriteria::load($this->id)->self_join)
+		{
+			return PageBase::create_button('club', NULL, array('league_id' => $this->id));
+		}
+		return PageBase::create_button('club');
 	}
 
 	private $filter;
@@ -92,7 +99,8 @@ class Page extends LeaguePageBase
 				--$managed_clubs_not_in_league_count;
 			}
 		}
-		$can_add = ($this->is_manager || $managed_clubs_not_in_league_count > 0) && ($this->filter & FLAG_FILTER_CLOSED) == 0;
+		$criteria = LeagueCriteria::load($this->id);
+		$can_add = ($this->is_manager || ($criteria->self_join && $managed_clubs_not_in_league_count > 0)) && ($this->filter & FLAG_FILTER_CLOSED) == 0;
 
 		echo '<div class="toolbar"><div class="tb-line tb-start">';
 		show_checkbox_filter(array(get_label('closed~plural')), $this->filter, 'filterClosed');
@@ -104,7 +112,8 @@ class Page extends LeaguePageBase
 
 		// The tiles of clubs.php (include/club_cards.php). A club is taken out of the league by the
 		// managers of the league and by its own - the place the emails about a club joining the league
-		// send them to.
+		// send them to. Its managers see which clubs do not meet the conditions of the league.
+		$failing = $this->is_manager ? $criteria->failing_members($this->id) : array();
 		$clubs = array();
 		foreach ($rows as $row)
 		{
@@ -120,6 +129,10 @@ class Page extends LeaguePageBase
 			if ($this->is_manager || is_permitted(PERMISSION_CLUB_MANAGER, $id))
 			{
 				$club->buttons = '<button class="icon" onclick="mr.removeLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
+			}
+			if (isset($failing[(int)$id]))
+			{
+				$club->extra = $criteria->chip($id);
 			}
 			$clubs[] = $club;
 		}

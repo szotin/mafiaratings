@@ -10,6 +10,7 @@ require_once '../../include/gaining.php';
 require_once '../../include/image.php';
 require_once '../../include/rules.php';
 require_once '../../include/names.php';
+require_once '../../include/league_criteria.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -136,8 +137,8 @@ class ApiPage extends OpsApiPageBase
 		check_permissions(PERMISSION_LEAGUE_MANAGER, $league_id);
 		
 		Db::begin();
-		list($old_name_id, $old_url, $old_email, $old_phone, $old_langs, $old_scoring_id, $old_normalizer_id, $old_gaining_id, $old_rules, $old_flags) = Db::record(get_label('league'),
-			'SELECT name_id, web_site, email, phone, langs, scoring_id, normalizer_id, gaining_id, rules, flags FROM leagues WHERE id = ?', $league_id);
+		list($old_name_id, $old_url, $old_email, $old_phone, $old_langs, $old_scoring_id, $old_normalizer_id, $old_gaining_id, $old_rules, $old_flags, $old_criteria) = Db::record(get_label('league'),
+			'SELECT name_id, web_site, email, phone, langs, scoring_id, normalizer_id, gaining_id, rules, flags, club_criteria FROM leagues WHERE id = ?', $league_id);
 
 		$names = $this->get_names($league_id);
 		$name_id = $names->get_id();
@@ -188,6 +189,16 @@ class ApiPage extends OpsApiPageBase
 		
 		$rules = rules_filter_to_json(get_optional_param('rules', $old_rules));
 		
+		// The conditions of joining come as json - see include/league_criteria.php - and are stored
+		// the way it writes them: what does not make sense is dropped.
+		$criteria = $old_criteria;
+		if (isset($_REQUEST['club_criteria']))
+		{
+			$c = new LeagueCriteria(NULL, $langs);
+			$c->set(json_decode($_REQUEST['club_criteria'], true));
+			$criteria = $c->to_json();
+		}
+		
 		if ($langs == 0)
 		{
 			throw new Exc(get_label('Please select at least one language.'));
@@ -201,8 +212,8 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::exec(
 			get_label('league'), 
-			'UPDATE leagues SET name_id = ?, web_site = ?, langs = ?, email = ?, phone = ?, scoring_id = ?, normalizer_id = ?, gaining_id = ?, rules = ?, flags = ? WHERE id = ?',
-			$name_id, $url, $langs, $email, $phone, $scoring_id, $normalizer_id, $gaining_id, $rules, $flags, $league_id);
+			'UPDATE leagues SET name_id = ?, web_site = ?, langs = ?, email = ?, phone = ?, scoring_id = ?, normalizer_id = ?, gaining_id = ?, rules = ?, flags = ?, club_criteria = ? WHERE id = ?',
+			$name_id, $url, $langs, $email, $phone, $scoring_id, $normalizer_id, $gaining_id, $rules, $flags, $criteria, $league_id);
 		if (Db::affected_rows() > 0)
 		{
 			$log_details = new stdClass();
@@ -230,6 +241,10 @@ class ApiPage extends OpsApiPageBase
 			if ($rules != $old_rules)
 			{
 				$log_details->rules = $rules;
+			}
+			if ($criteria != $old_criteria)
+			{
+				$log_details->club_criteria = $criteria;
 			}
 			if ($old_flags != $flags)
 			{
@@ -264,6 +279,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('phone', 'League phone. Just a text.', 'remains the same.');
 		api_rules_filter_help($help->request_param('rules', 'Game rules filter. Specifies what rules are allowed in the league. Contains json. Example: { "split_on_four": true, "extra_points": ["fiim", "maf-club"] } - linching 2 players on 4 must be allowed; extra points assignment is allowed in ФИИМ or maf-club styles, but no others.'));
 
+		$help->request_param('club_criteria', 'The conditions a club has to meet to join the league by itself. Contains json; every field is optional, a missing one asks for nothing. <q>self_join</q> - false when only the league managers add clubs; <q>countries</q>, <q>cities</q> - arrays of ids, the club has to be in one of them (a city takes in the towns of its area); <q>period</q> - months the activity is counted over, 12 by default; <q>games</q>, <q>events</q> (game days, not tournament rounds), <q>tournaments</q> - how many the club had in the period; <q>players</q> - players with at least <q>player_games</q> (1 by default) games in the club in the period; <q>age</q> - months since the first game of the club; <q>langs</q> - true when the club has to use a language of the league. League managers are not held by them. Example: { "countries": [2], "period": 6, "games": 20, "players": 10, "player_games": 3 }', 'remains the same.');
 		$help->request_param('scoring_id', 'Default tournament scoring system for the league. This scoring system is suggested by default to all new tournaments of the league.', 'remains the same.');
 		$help->request_param('normalizer_id', 'Default tournament scoring normalizer for the league. This scoring normalizer is suggested by default to all new tournaments of the league. As with the scoring system, the league gets a copy of a normalizer of someone else.', 'remains the same.');
 		$help->request_param('gaining_id', 'Default gaining system for the league. It is suggested by default to all new series of the league. As with the scoring system, the league gets a copy of a gaining system of someone else.', 'remains the same.');
@@ -524,9 +540,28 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	function add_club_op()
 	{
+		global $_lang;
+
 		$league_id = (int)get_required_param('league_id');
 		$club_id = (int)get_required_param('club_id');
 		check_permissions(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, $club_id, $league_id);
+
+		// A club joins by itself only a league that lets it, and only if it meets the conditions of
+		// the league; the managers of the league add any club.
+		if (!is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
+		{
+			list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & '.$_lang.') <> 0 WHERE l.id = ?', $league_id);
+			$criteria = LeagueCriteria::load($league_id);
+			if (!$criteria->self_join)
+			{
+				throw new Exc(get_label('Only the managers of [0] add clubs to it.', $league_name));
+			}
+			$failures = $criteria->failures($club_id);
+			if (count($failures) > 0)
+			{
+				throw new Exc(get_label('The club does not meet the conditions of [0]:', $league_name) . ' ' . implode(' ', $failures));
+			}
+		}
 
 		Db::begin();
 		$query = new DbQuery('SELECT club_id FROM league_clubs WHERE league_id = ? AND club_id = ?', $league_id, $club_id);
