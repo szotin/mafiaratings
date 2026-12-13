@@ -226,7 +226,7 @@ class ClubPageBase extends PageBase
 			$h->fact('users', PageBase::entity_link($parent_pic, $this->parent_name));
 		}
 		$leagues = '';
-		$query = new DbQuery('SELECT l.id, nl.name, l.flags, l.icon FROM league_clubs c JOIN leagues l ON l.id = c.league_id JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0 WHERE c.flags = 0 AND c.club_id = ? ORDER BY nl.name', $this->id);
+		$query = new DbQuery('SELECT l.id, nl.name, l.flags, l.icon FROM league_clubs c JOIN leagues l ON l.id = c.league_id JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0 WHERE c.club_id = ? ORDER BY nl.name', $this->id);
 		while ($row = $query->next())
 		{
 			list($league_id, $league_name, $league_flags, $league_icon) = $row;

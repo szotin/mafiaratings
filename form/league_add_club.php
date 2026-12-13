@@ -11,7 +11,7 @@ try
 	{
 		throw new FatalExc(get_label('Unknown [0]', get_label('league')));
 	}
-	$league_id = $_REQUEST['league_id'];
+	$league_id = (int)$_REQUEST['league_id'];
 
 	list($name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & '.$_lang.') <> 0 WHERE l.id = ?', $league_id);
 	$is_manager = is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id);

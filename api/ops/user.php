@@ -138,7 +138,6 @@ class ApiPage extends OpsApiPageBase
 		Db::exec(get_label('tournament'), 'UPDATE tournament_regs SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('series'), 'DELETE FROM series_places WHERE user_id = ? AND (series_id, cut_stages) IN (SELECT series_id, cut_stages FROM (SELECT series_id, cut_stages FROM series_places WHERE user_id = ?) x)', $src_id, $dst_id);
 		Db::exec(get_label('series'), 'UPDATE series_places SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
-		Db::exec(get_label('league'), 'UPDATE league_requests SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('comment'), 'UPDATE event_comments SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('comment'), 'UPDATE game_comments SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('comment'), 'UPDATE photo_comments SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);

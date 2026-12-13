@@ -3,8 +3,8 @@
 return array
 (
 	PRODUCT_NAME,
-	"<p>Здравствуйте [user_name],</p>\r\n<p>[sender] просит включить свой клуб [club_name] в лигу [league_name]. <a href=\"[root]/league_clubs.php?id=[league_id]&_login_=[user_id]\">Пожалуйста подтвердите, или откажитесь</a>.</p>",
-	"Здравствуйте [user_name],\r\n\r\n[sender] просит включить свой клуб [club_name] в лигу [league_name]. Пожалуйста подтвердите, или откажитесь [root]/league_clubs.php?id=[league_id]&_login_=[user_id].\r\n"
+	"<p>Здравствуйте [user_name],</p>\r\n<p>[sender] добавил(а) свой клуб [club_name] в лигу [league_name]. Делать ничего не нужно. Если клубу не место в лиге, его можно исключить в <a href=\"[root]/league_clubs.php?id=[league_id]&_login_=[user_id]\">списке клубов лиги</a>.</p>",
+	"Здравствуйте [user_name],\r\n\r\n[sender] добавил(а) свой клуб [club_name] в лигу [league_name]. Делать ничего не нужно. Если клубу не место в лиге, его можно исключить в списке клубов лиги: [root]/league_clubs.php?id=[league_id]&_login_=[user_id]\r\n"
 );
 
 ?>

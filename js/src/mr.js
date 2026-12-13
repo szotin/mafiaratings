@@ -354,16 +354,6 @@ var mr = new function()
 		dlg.form("form/league_edit.php?id=" + id, refr, 600);
 	}
 
-	this.acceptLeague = function(id)
-	{
-		dlg.form("form/league_accept.php?id=" + id, refr, 600);
-	}
-
-	this.declineLeague = function(id)
-	{
-		dlg.form("form/league_decline.php?id=" + id, refr);
-	}
-	
 	// A user and the roles they are given, in a league or in a series. Which roles are on offer
 	// is the dialog's business: a league has no players of its own.
 	this.addLeagueUser = function(leagueId)
@@ -435,9 +425,10 @@ var mr = new function()
 		dlg.form("form/league_remove_club.php?league_id=" + leagueId + "&club_id=" + clubId, refr, 500);
 	}
 	
-	this.acceptLeagueClub = function(leagueId, clubId)
+	// A manager of a club adds it to a league - form/club_add_league.php.
+	this.addClubLeague = function(clubId)
 	{
-		json.post("api/ops/league.php", { op: "add_club", league_id: leagueId, club_id: clubId}, refr);
+		dlg.form("form/club_add_league.php?club_id=" + clubId, refr, 500);
 	}
 	
 	//--------------------------------------------------------------------------------------

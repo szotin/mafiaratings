@@ -432,17 +432,6 @@ CREATE TABLE `league_tournament_schemas` (
   `normalizer_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-DROP TABLE IF EXISTS `league_requests`;
-CREATE TABLE `league_requests` (
-  `id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
-  `name` varchar(128) NOT NULL,
-  `langs` int(11) NOT NULL,
-  `web_site` varchar(256) NOT NULL,
-  `email` varchar(256) NOT NULL,
-  `phone` varchar(256) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
-
 DROP TABLE IF EXISTS `log`;
 CREATE TABLE `log` (
   `id` int(11) NOT NULL,
@@ -1896,13 +1885,6 @@ ALTER TABLE `league_tournament_schemas`
   ADD KEY `tournament_schema_normalizer` (`normalizer_id`);
 
 --
--- Indexes for table `league_requests`
---
-ALTER TABLE `league_requests`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `user_id` (`user_id`);
-
---
 -- Indexes for table `log`
 --
 ALTER TABLE `log`
@@ -2401,12 +2383,6 @@ ALTER TABLE `league_tournament_schemas`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `league_requests`
---
-ALTER TABLE `league_requests`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
 -- AUTO_INCREMENT for table `log`
 --
 ALTER TABLE `log`
@@ -2803,12 +2779,6 @@ ALTER TABLE `league_tournament_schemas`
   ADD CONSTRAINT `tournament_schema_scoring` FOREIGN KEY (`scoring_id`) REFERENCES `scorings` (`id`),
   ADD CONSTRAINT `tournament_schema_normalizer` FOREIGN KEY (`normalizer_id`) REFERENCES `normalizers` (`id`),
   ADD CONSTRAINT `tournament_schema_name` FOREIGN KEY (`name_id`) REFERENCES `names` (`id`);
-
---
--- Constraints for table `league_requests`
---
-ALTER TABLE `league_requests`
-  ADD CONSTRAINT `league_request_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `log`

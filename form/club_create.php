@@ -105,8 +105,8 @@ try
 		});
 	}
 
-	// The league whose list of clubs this was made from takes it in: at once where whoever made it
-	// manages the league, as a request to the league otherwise. The club is made whatever happens.
+	// The league whose list of clubs this was made from takes it in, at once; its managers are told
+	// unless it is theirs. The club is made whatever happens.
 	function addToLeague(obj, next)
 	{
 		var leagueId = <?php echo $league_id; ?>;

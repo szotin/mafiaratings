@@ -49,7 +49,6 @@ DROP TABLE IF EXISTS `event_comments`;
 DROP TABLE IF EXISTS `stats_calculators`;
 DROP TABLE IF EXISTS `league_managers`;
 DROP TABLE IF EXISTS `league_clubs`;
-DROP TABLE IF EXISTS `league_requests`;
 DROP TABLE IF EXISTS `event_extra_points`;
 DROP TABLE IF EXISTS `tournament_approves`;
 DROP TABLE IF EXISTS `tournament_comments`;

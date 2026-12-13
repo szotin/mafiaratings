@@ -58,27 +58,27 @@ class Page extends LeaguePageBase
 	}
 
 	// The clubs of the league as the tiles of league_clubs.php, and the button that adds one. A club
-	// added by the league is invited: it is in once its manager accepts.
+	// added by the league is in at once; its managers are told and can take it out.
 	private function showClubsTab()
 	{
 		global $_lang;
 
-		echo '<p>' . get_label('Add the clubs that play in your league. A club is invited: it joins once its managers accept. The series of the league are played by its clubs, and their game days and tournaments are played by its rules.') . '</p>';
+		echo '<p>' . get_label('Add the clubs that play in your league. A club joins at once; its managers get an email about it and can take it out of the league. The series of the league are played by its clubs, and their game days and tournaments are played by its rules.') . '</p>';
 		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="mr.addLeagueClub(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Add [0]', get_label('club')) . '</span></a></div>';
 
 		$clubs = array();
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, c.icon, l.flags, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM league_clubs l' .
+			'SELECT c.id, nc.name, c.flags, c.icon, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) as games FROM league_clubs l' .
 				' JOIN clubs c ON l.club_id = c.id' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 				' JOIN cities i ON c.city_id = i.id' .
 				' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
 				' WHERE l.league_id = ? AND (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0' .
-				' ORDER BY l.flags DESC, games DESC, nc.name',
+				' ORDER BY games DESC, nc.name',
 			$this->id);
 		while ($row = $query->next())
 		{
-			list ($id, $name, $flags, $icon, $league_flags, $city_name, $games) = $row;
+			list ($id, $name, $flags, $icon, $city_name, $games) = $row;
 			$club = new stdClass();
 			$club->id = $id;
 			$club->name = $name;
@@ -86,33 +86,7 @@ class Page extends LeaguePageBase
 			$club->icon = $icon;
 			$club->city = $city_name;
 			$club->games = $games;
-
-			// What league_clubs.php offers its managers.
-			$state = '';
-			$buttons = '';
-			if ($league_flags & LEAGUE_CLUB_FLAGS_LEAGUE_APROVEMENT_NEEDED)
-			{
-				$buttons .= '<button class="icon" onclick="mr.removeLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Decline request') . '"><img src="images/delete.png" border="0"></button>';
-				$buttons .= '<button class="icon" onclick="mr.acceptLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Approve request') . '"><img src="images/accept.png" border="0"></button>';
-				$state = get_label('Wants to join');
-			}
-			else
-			{
-				$buttons .= '<button class="icon" onclick="mr.removeLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
-				if ($league_flags & LEAGUE_CLUB_FLAGS_CLUB_APROVEMENT_NEEDED)
-				{
-					if (is_permitted(PERMISSION_CLUB_MANAGER, $id))
-					{
-						$buttons .= '<button class="icon" onclick="mr.acceptLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Accept invitation') . '"><img src="images/accept.png" border="0"></button>';
-					}
-					$state = get_label('Invited');
-				}
-			}
-			if ($state != '')
-			{
-				$club->extra = '<span class="tile-meta"><span class="chip pending">' . $state . '</span></span>';
-			}
-			$club->buttons = $buttons;
+			$club->buttons = '<button class="icon" onclick="mr.removeLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
 			$clubs[] = $club;
 		}
 		club_tiles_show($clubs, get_label('No clubs yet.'));

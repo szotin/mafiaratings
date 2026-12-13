@@ -25,21 +25,11 @@ class ApiPage extends OpsApiPageBase
 	}
 
 	// The names of the league: "name" for all languages and "name_xx" for a language that has its
-	// own, taken from the request - or, when $request_name is set, that one name for all languages.
-	// Names checks the ones of the languages and that none of them is used by another league; the
-	// one for all languages is checked here. A name waiting in a league request is taken too, unless
-	// this is that request being accepted.
-	private function get_names($league_id = 0, $request_name = NULL, $request_id = 0)
+	// own, taken from the request. Names checks the ones of the languages and that none of them is
+	// used by another league; the one for all languages is checked here.
+	private function get_names($league_id = 0)
 	{
-		if (is_null($request_name))
-		{
-			$names = new Names(0, get_label('league name'), 'leagues', $league_id);
-		}
-		else
-		{
-			$names = new Names(-1, get_label('league name'), 'leagues', $league_id, NULL, trim($request_name));
-		}
-
+		$names = new Names(0, get_label('league name'), 'leagues', $league_id);
 		if (count($names->names) > 0)
 		{
 			$name = trim($names->names[0]->name);
@@ -49,15 +39,6 @@ class ApiPage extends OpsApiPageBase
 			}
 			check_name($name, get_label('league name'));
 			$names->names[0]->name = $name;
-		}
-
-		foreach ($names->names as $n)
-		{
-			$query = new DbQuery('SELECT name FROM league_requests WHERE name = ? AND id <> ?', $n->name, $request_id);
-			if ($query->next())
-			{
-				throw new Exc(get_label('[0] "[1]" is already used. Please try another one.', get_label('League name'), $n->name));
-			}
 		}
 		return $names;
 	}
@@ -290,148 +271,6 @@ class ApiPage extends OpsApiPageBase
 	}
 	
 	//-------------------------------------------------------------------------------------------------------
-	// accept
-	//-------------------------------------------------------------------------------------------------------
-	function accept_op()
-	{
-		global $_profile, $_lang;
-		
-		check_permissions(PERMISSION_ADMIN);
-		$request_id = (int)get_required_param('request_id');
-		$flags = (int)get_optional_param('flags', NEW_LEAGUE_FLAGS);
-		$flags = ($flags & LEAGUE_EDITABLE_MASK) + (NEW_LEAGUE_FLAGS & ~LEAGUE_EDITABLE_MASK);
-		
-		Db::begin();
-		list($request_name, $url, $langs, $user_id, $user_name, $user_email, $user_lang, $user_flags, $email, $phone) = Db::record(
-			get_label('league'),
-			'SELECT l.name, l.web_site, l.langs, l.user_id, nu.name, u.email, u.def_lang, u.flags, l.email, l.phone FROM league_requests l' .
-				' JOIN users u ON l.user_id = u.id' .
-				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-				' WHERE l.id = ?',
-			$request_id);
-
-		// The admin may give the league other names than the one requested - see accept_op_help.
-		$names = $this->get_names(0, isset($_REQUEST['name']) ? NULL : $request_name, $request_id);
-		$name_id = $names->get_id();
-		if ($name_id <= 0)
-		{
-			throw new Exc(get_label('Please enter [0].', get_label('league name')));
-		}
-		// The name in the email is in the language of the email.
-		$name = $names->get_name($user_lang);
-		if ($name == '')
-		{
-			$name = $names->names[0]->name;
-		}
-
-		Db::exec(
-			get_label('league'),
-			'INSERT INTO leagues (name_id, langs, flags, web_site, email, phone, rules, scoring_id, normalizer_id, gaining_id) VALUES (?, ?, ?, ?, ?, ?, \'{}\', ?, ?, ?)',
-			$name_id, $langs, $flags, $url, $email, $phone, get_site_scoring_id(), NULL, get_site_gaining_id());
-
-		list ($league_id) = Db::record(get_label('league'), 'SELECT LAST_INSERT_ID()');
-		self::own_systems($league_id);
-
-		$log_details = new stdClass();
-		$log_details->name = $names->to_string();
-		$log_details->name_id = $name_id;
-		$log_details->langs = $langs;
-		$log_details->flags = NEW_LEAGUE_FLAGS;
-		$log_details->url = $url;
-		$log_details->email = $email;
-		$log_details->phone = $phone;
-		db_log(LOG_OBJECT_LEAGUE, 'created', $log_details, $league_id, NULL, $league_id);
-
-		if (($user_flags & USER_PERM_ADMIN) == 0)
-		{
-			Db::exec(get_label('user'), 'INSERT INTO league_managers (league_id, user_id) VALUES (?, ?)', $league_id, $user_id);
-			$log_details = new stdClass();
-			$log_details->user = $user_name;
-			$log_details->user_id = $user_id;
-			db_log(LOG_OBJECT_USER, 'becomes league manager', $log_details, $league_id, NULL, $league_id);
-		}
-			
-		Db::exec(get_label('league'), 'DELETE FROM league_requests WHERE id = ?', $request_id);
-		db_log(LOG_OBJECT_LEAGUE_REQUEST, 'accepted', NULL, $request_id, NULL, $league_id);
-		
-		// send email
-		$lang = get_lang_code($user_lang);
-		$tags = array(
-			'root' => new Tag(get_server_url()),
-			'user_id' => new Tag($user_id),
-			'user_name' => new Tag($user_name),
-			'league_name' => new Tag($name),
-			'league_id' => new Tag($league_id));
-		list($subj, $body, $text_body) = include '../../include/languages/' . $lang . '/email/accept_league.php';
-		$body = parse_tags($body, $tags);
-		$text_body = parse_tags($text_body, $tags);
-		// We are not checking if user is unsubscribed. They created request, we have to reply.
-		send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
-		
-		Db::commit();
-		
-		$this->response['league_id'] = $league_id;
-	}
-	
-	function accept_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_ADMIN, 'Accept league. Admin accepts league request created by a user. The user becomes the a manager of the league. An email is sent to the user notifying that the league is accepted.');
-		$help->request_param('request_id', 'Id of the user request');
-		$help->request_param('name', 'Name of the league for all languages. If set, it is used instead of the one used in the request, and names for other languages can be set as "name_xx" where xx is a two letter language code, as in <q>create</q>.' . valid_lang_codes_help(), 'name from the request is used for all languages');
-		$help->response_param('league_id', 'League id.');
-		return $help;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
-	// decline
-	//-------------------------------------------------------------------------------------------------------
-	function decline_op()
-	{
-		global $_profile, $_lang;
-		
-		check_permissions(PERMISSION_ADMIN);
-		$request_id = (int)get_required_param('request_id');
-		$reason = prepare_message(get_optional_param('reason'));;
-	
-		Db::begin();
-		list($name, $url, $langs, $user_id, $user_name, $user_email, $user_lang) = Db::record(
-			get_label('league'),
-			'SELECT c.name, c.web_site, c.langs, c.user_id, nu.name, u.email, u.def_lang'.
-			' FROM league_requests c'.
-			' JOIN users u ON c.user_id = u.id'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-			' WHERE c.id = ?',
-			$request_id);
-		
-		Db::exec(get_label('league'), 'DELETE FROM league_requests WHERE id = ?', $request_id);
-		db_log(LOG_OBJECT_LEAGUE_REQUEST, 'declined', NULL, $request_id);
-		Db::commit();
-		if ($reason != '')
-		{
-			
-			$lang = get_lang_code($user_lang);
-			list($subj, $body, $text_body) = include '../../include/languages/' . $lang . '/email/decline_league.php';
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_name' => new Tag($user_name),
-				'reason' => new Tag($reason),
-				'league_name' => new Tag($name));
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			// We are not checking if user is unsubscribed. They created request, we have to reply.
-			send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
-		}
-	}
-	
-	function decline_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_ADMIN, 'Decline league create request. An email is sent to the user notifying that the request is declined.');
-		$help->request_param('request_id', 'Id of the user request');
-		$help->request_param('reason', 'Text explaining why it is declined.', 'empty.');
-		return $help;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
 	// close
 	//-------------------------------------------------------------------------------------------------------
 	function close_op()
@@ -623,254 +462,129 @@ class ApiPage extends OpsApiPageBase
 		return $help;
 	}
 	
-	//-------------------------------------------------------------------------------------------------------
-	// add_club
-	//-------------------------------------------------------------------------------------------------------
-	function add_club_op()
+	// Tells the managers of the other side that a club joined the league or left it - the managers of
+	// the league ($to_league) or of the club - those of them who want to be told (USER_FLAG_ADMIN_NOTIFY).
+	// $template is the name of a file in include/languages/<lang>/email/; every manager gets the club
+	// and the league named in their own language.
+	private static function notify_managers($to_league, $template, $league_id, $club_id, $message = '')
 	{
-		global $_profile, $_lang;
-		
-		$league_id = (int)get_required_param('league_id');
-		$club_id = (int)get_required_param('club_id');
-		check_permissions(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, $club_id, $league_id);
-		
-		Db::begin();
-		$insert = true;
-		$old_flags = LEAGUE_CLUB_FLAGS_CLUB_APROVEMENT_NEEDED | LEAGUE_CLUB_FLAGS_LEAGUE_APROVEMENT_NEEDED;
-		$query = new DbQuery('SELECT flags FROM league_clubs WHERE league_id = ? AND club_id = ?', $league_id, $club_id);
-		if ($row = $query->next())
+		global $_profile;
+
+		list($league_langs) = Db::record(get_label('league'), 'SELECT langs FROM leagues WHERE id = ?', $league_id);
+		if ($to_league)
 		{
-			list ($old_flags) = $row;
-			$insert = false;
-		}
-		
-		$flags = $old_flags;
-		if (is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
-		{
-			$flags = $flags & ~LEAGUE_CLUB_FLAGS_LEAGUE_APROVEMENT_NEEDED;
-		}
-		if (is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
-		{
-			$flags = $flags & ~LEAGUE_CLUB_FLAGS_CLUB_APROVEMENT_NEEDED;
-		}
-		
-		if ($flags != $old_flags)
-		{
-			if ($insert)
-			{
-				Db::exec(get_label('league'), 'INSERT INTO league_clubs (league_id, club_id, flags) VALUES (?, ?, ?)', $league_id, $club_id, $flags);
-			}
-			else
-			{
-				Db::exec(get_label('league'), 'UPDATE league_clubs SET flags = ? WHERE league_id = ? AND club_id = ?', $flags, $league_id, $club_id);
-			}
-			
-			if ($flags & LEAGUE_CLUB_FLAGS_LEAGUE_APROVEMENT_NEEDED)
-			{
-				list($league_langs) = Db::record(get_label('league'), 'SELECT langs FROM leagues WHERE id = ?', $league_id);
-				$query = new DbQuery(
-					'SELECT u.id, nu.name, u.email, u.def_lang'.
-					' FROM league_managers l'.
-					' JOIN users u ON u.id = l.user_id'.
-					' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0 AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0'.
-					' WHERE l.league_id = ?', $league_id);
-				while ($row = $query->next())
-				{
-					list($user_id, $user_name, $user_email, $user_lang) = $row;
-					if (!is_valid_lang($user_lang))
-					{
-						$user_lang = get_lang($league_langs);
-						if (!is_valid_lang($user_lang))
-						{
-							$user_lang = LANG_RUSSIAN;
-						}
-					}
-					list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
-					list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ?) <> 0 WHERE l.id = ?', $user_lang, $league_id);
-					list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/club_add_league.php';
-					
-					$tags = array(
-						'root' => new Tag(get_server_url()),
-						'user_id' => new Tag($user_id),
-						'user_name' => new Tag($user_name),
-						'league_id' => new Tag($league_id),
-						'league_name' => new Tag($league_name),
-						'club_id' => new Tag($club_id),
-						'club_name' => new Tag($club_name),
-						'sender' => new Tag($_profile->user_name));
-					$body = parse_tags($body, $tags);
-					$text_body = parse_tags($text_body, $tags);
-					send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
-				}
-			}
-			
-			if ($flags & LEAGUE_CLUB_FLAGS_CLUB_APROVEMENT_NEEDED)
-			{
-				list($league_langs) = Db::record(get_label('league'), 'SELECT langs FROM leagues WHERE id = ?', $league_id);
-				$query = new DbQuery(
-					'SELECT u.id, nu.name, u.email, u.def_lang'.
-					' FROM club_regs uc'.
-					' JOIN users u ON uc.user_id = u.id'.
-					' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-					' WHERE uc.club_id = ? AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0 AND uc.flags & ' . USER_PERM_MANAGER, $club_id);
-				while ($row = $query->next())
-				{
-					list($user_id, $user_name, $user_email, $user_lang) = $row;
-					if (!is_valid_lang($user_lang))
-					{
-						$user_lang = get_lang($league_langs);
-						if (!is_valid_lang($user_lang))
-						{
-							$user_lang = LANG_RUSSIAN;
-						}
-					}
-					list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
-					list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ?) <> 0 WHERE l.id = ?', $user_lang, $league_id);
-					list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/league_add_club.php';
-					
-					$tags = array(
-						'root' => new Tag(get_server_url()),
-						'user_id' => new Tag($user_id),
-						'user_name' => new Tag($user_name),
-						'league_id' => new Tag($league_id),
-						'league_name' => new Tag($league_name),
-						'club_id' => new Tag($club_id),
-						'club_name' => new Tag($club_name),
-						'sender' => new Tag($_profile->user_name));
-					$body = parse_tags($body, $tags);
-					$text_body = parse_tags($text_body, $tags);
-					send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
-				}
-			}
-			$this->response['flags'] = $flags;
-		}
-		Db::commit();
-	}
-	
-	function add_club_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, 'Adds club to a league. Both club manager and league manager have to approve it. When a club manager sends this request, all league managers are notified. One of them has to approve it. In order to do this they send the same request as a league manager. Once both club manager and league manager send it, the club becomes a member. If user who is sending it is a club manager and a league manager at the same time, the club is just added without sending any emails.');
-		$help->request_param('league_id', 'League id.');
-		$help->request_param('club_id', 'Club id.');
-		return $help;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
-	// remove_club
-	//-------------------------------------------------------------------------------------------------------
-	function remove_club_op()
-	{
-		global $_profile, $_lang;
-		
-		$league_id = (int)get_required_param('league_id');
-		$club_id = (int)get_required_param('club_id');
-		$message = prepare_message(get_optional_param('message'));
-		check_permissions(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, $club_id, $league_id);
-		
-		Db::begin();
-		$insert = true;
-		$old_flags = LEAGUE_CLUB_FLAGS_CLUB_APROVEMENT_NEEDED | LEAGUE_CLUB_FLAGS_LEAGUE_APROVEMENT_NEEDED;
-		$query = new DbQuery('SELECT flags FROM league_clubs WHERE league_id = ? AND club_id = ?', $league_id, $club_id);
-		if ($row = $query->next())
-		{
-			list ($old_flags) = $row;
-		}
-		else
-		{
-			return;
-		}
-		
-		Db::exec(get_label('league'), 'DELETE FROM league_clubs WHERE league_id = ? AND club_id = ?', $league_id, $club_id);
-		
-		$flags = $old_flags;
-		if (!is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
-		{
-			list($league_langs) = Db::record(get_label('league'), 'SELECT langs FROM leagues WHERE id = ?', $league_id);
 			$query = new DbQuery(
 				'SELECT u.id, nu.name, u.email, u.def_lang'.
 				' FROM league_managers l'.
 				' JOIN users u ON u.id = l.user_id'.
-				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0 AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0'.
-				' WHERE l.league_id = ?', $league_id);
-			while ($row = $query->next())
-			{
-				list($user_id, $user_name, $user_email, $user_lang) = $row;
-				if (!is_valid_lang($user_lang))
-				{
-					$user_lang = get_lang($league_langs);
-					if (!is_valid_lang($user_lang))
-					{
-						$user_lang = LANG_RUSSIAN;
-					}
-				}
-				list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
-				list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ?) <> 0 WHERE l.id = ?', $user_lang, $league_id);
-				list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/league_remove_club.php';
-				
-				$tags = array(
-					'root' => new Tag(get_server_url()),
-					'user_id' => new Tag($user_id),
-					'user_name' => new Tag($user_name),
-					'league_id' => new Tag($league_id),
-					'league_name' => new Tag($league_name),
-					'club_id' => new Tag($club_id),
-					'club_name' => new Tag($club_name),
-					'message' => new Tag($message),
-					'sender' => new Tag($_profile->user_name));
-				$body = parse_tags($body, $tags);
-				$text_body = parse_tags($text_body, $tags);
-				send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
-			}
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
+				' WHERE l.league_id = ? AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0', $league_id);
 		}
-		
-		if (!is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
+		else
 		{
-			list($league_langs) = Db::record(get_label('league'), 'SELECT langs FROM leagues WHERE id = ?', $league_id);
 			$query = new DbQuery(
 				'SELECT u.id, nu.name, u.email, u.def_lang'.
 				' FROM club_regs uc'.
 				' JOIN users u ON uc.user_id = u.id'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-				' WHERE uc.club_id = ? AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0 AND uc.flags & ' . USER_PERM_MANAGER, $club_id);
-			while ($row = $query->next())
+				' WHERE uc.club_id = ? AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0 AND (uc.flags & ' . USER_PERM_MANAGER . ') <> 0', $club_id);
+		}
+		while ($row = $query->next())
+		{
+			list($user_id, $user_name, $user_email, $user_lang) = $row;
+			if (!is_valid_lang($user_lang))
 			{
-				list($user_id, $user_name, $user_email, $user_lang) = $row;
+				$user_lang = get_lang($league_langs);
 				if (!is_valid_lang($user_lang))
 				{
-					$user_lang = get_lang($league_langs);
-					if (!is_valid_lang($user_lang))
-					{
-						$user_lang = LANG_RUSSIAN;
-					}
+					$user_lang = LANG_RUSSIAN;
 				}
-				list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
-				list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ?) <> 0 WHERE l.id = ?', $user_lang, $league_id);
-				list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/club_remove_league.php';
-				
-				if (!empty($message))
-				{
-					$tags = array(
-						'root' => new Tag(get_server_url()),
-						'user_id' => new Tag($user_id),
-						'user_name' => new Tag($user_name),
-						'league_id' => new Tag($league_id),
-						'league_name' => new Tag($league_name),
-						'club_id' => new Tag($club_id),
-						'club_name' => new Tag($club_name),
-						'message' => new Tag($message),
-						'sender' => new Tag($_profile->user_name));
-					$body = parse_tags($body, $tags);
-					$text_body = parse_tags($text_body, $tags);
-					send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
-				}
+			}
+			list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
+			list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ?) <> 0 WHERE l.id = ?', $user_lang, $league_id);
+			list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/' . $template . '.php';
+			$tags = array(
+				'root' => new Tag(get_server_url()),
+				'user_id' => new Tag($user_id),
+				'user_name' => new Tag($user_name),
+				'league_id' => new Tag($league_id),
+				'league_name' => new Tag($league_name),
+				'club_id' => new Tag($club_id),
+				'club_name' => new Tag($club_name),
+				'message' => new Tag($message),
+				'sender' => new Tag($_profile->user_name));
+			$body = parse_tags($body, $tags);
+			$text_body = parse_tags($text_body, $tags);
+			send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
+		}
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// add_club
+	//-------------------------------------------------------------------------------------------------------
+	function add_club_op()
+	{
+		$league_id = (int)get_required_param('league_id');
+		$club_id = (int)get_required_param('club_id');
+		check_permissions(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, $club_id, $league_id);
+
+		Db::begin();
+		$query = new DbQuery('SELECT club_id FROM league_clubs WHERE league_id = ? AND club_id = ?', $league_id, $club_id);
+		if (!$query->next())
+		{
+			Db::exec(get_label('league'), 'INSERT INTO league_clubs (league_id, club_id, flags) VALUES (?, ?, 0)', $league_id, $club_id);
+
+			// Nobody is asked: the club is in. The managers of the other side are told, with a link to
+			// the clubs of the league, where they can take it out.
+			if (!is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
+			{
+				self::notify_managers(true, 'club_add_league', $league_id, $club_id);
+			}
+			if (!is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
+			{
+				self::notify_managers(false, 'league_add_club', $league_id, $club_id);
 			}
 		}
 		Db::commit();
 	}
-	
+
+	function add_club_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, 'Adds a club to a league. A manager of the club adds it to a league, a manager of the league adds a club to it; the club is a member at once. When a club manager adds it, the league managers are notified; when a league manager does, the club managers are. Either of them can take the club out of the league (<q>remove_club</q>). A user who manages both just adds it. Nothing happens if the club is a member already.');
+		$help->request_param('league_id', 'League id.');
+		$help->request_param('club_id', 'Club id.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// remove_club
+	//-------------------------------------------------------------------------------------------------------
+	function remove_club_op()
+	{
+		$league_id = (int)get_required_param('league_id');
+		$club_id = (int)get_required_param('club_id');
+		$message = prepare_message(get_optional_param('message'));
+		check_permissions(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, $club_id, $league_id);
+
+		Db::begin();
+		Db::exec(get_label('league'), 'DELETE FROM league_clubs WHERE league_id = ? AND club_id = ?', $league_id, $club_id);
+		if (Db::affected_rows() > 0)
+		{
+			if (!is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
+			{
+				self::notify_managers(true, 'league_remove_club', $league_id, $club_id, $message);
+			}
+			if (!is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
+			{
+				self::notify_managers(false, 'club_remove_league', $league_id, $club_id, $message);
+			}
+		}
+		Db::commit();
+	}
+
 	function remove_club_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, 'Removes a club to a league. If this is request of a club manager, all league managers are notified. It it is a request of a league manager, all club managers are notified. If a user has both priviledges, club is just removed without any notifications.');
+		$help = new ApiHelp(PERMISSION_LEAGUE_MANAGER | PERMISSION_CLUB_MANAGER, 'Removes a club from a league. If this is request of a club manager, all league managers are notified. It it is a request of a league manager, all club managers are notified. If a user has both priviledges, club is just removed without any notifications.');
 		$help->request_param('league_id', 'League id.');
 		$help->request_param('club_id', 'Club id.');
 		$help->request_param('message', 'Message containing explanation why club was removed.', 'empty.');

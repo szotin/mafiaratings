@@ -20,47 +20,6 @@ define('COLUMN_WIDTH', (100 / COLUMN_COUNT));
 
 class Page extends GeneralPageBase
 {
-	private function show_requests()
-	{
-		global $_profile;
-		
-		if ($_profile == NULL)
-		{
-			return;
-		}
-		
-		$admin = is_permitted(PERMISSION_ADMIN);
-		$condition = new SQL();
-		if (!$admin)
-		{
-			$condition->add(' WHERE user_id = ?', $_profile->user_id);
-		}
-		
-		$count = 0;
-		$query = new DbQuery('SELECT id, name FROM league_requests l', $condition);
-		while ($row = $query->next())
-		{
-			list ($id, $name) = $row;
-			if ($count++ == 0)
-			{
-				echo '<section class="tiles-sec"><div class="sec-hd"><h2>' . get_label('Pending requests for creating a league') . '</h2></div><div class="tiles">';
-			}
-			echo '<div class="tile"><img class="logo" src="images/' . ICONS_DIR . 'league.png" alt=""><div class="who-txt"><span class="who-name">' . $name . '</span></div>';
-			if ($admin)
-			{
-				echo '<div class="tile-actions">';
-				echo '<button class="icon" onclick="mr.acceptLeague(' . $id . ')" title="' . get_label('Accept [0]', $name) . '"><img src="images/accept.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.declineLeague(' . $id . ')" title="' . get_label('Decline [0]', $name) . '"><img src="images/delete.png" border="0"></button>';
-				echo '</div>';
-			}
-			echo '</div>';
-		}
-		if ($count > 0)
-		{
-			echo '</div></section>';
-		}
-	}
-	
 	protected function title_actions()
 	{
 		return PageBase::create_button('league');
@@ -93,8 +52,6 @@ class Page extends GeneralPageBase
 		echo '</div><div class="tb-inline">';
 		show_checkbox_filter(array(get_label('closed~plural')), $filter, 'filterClosed');
 		echo '</div></div>';
-
-		$this->show_requests();
 
 		if ($filter & FLAG_FILTER_CLOSED)
 		{
@@ -131,7 +88,7 @@ class Page extends GeneralPageBase
 		show_pages_navigation($page_size, $count);
 		
 		$query = new DbQuery(
-			'SELECT l.id, nl.name, l.flags, l.icon, l.web_site, (SELECT count(*) FROM league_clubs lc WHERE lc.league_id = l.id AND lc.flags = 0),' .
+			'SELECT l.id, nl.name, l.flags, l.icon, l.web_site, (SELECT count(*) FROM league_clubs lc WHERE lc.league_id = l.id),' .
 			' (SELECT count(*) FROM series s WHERE s.league_id = l.id AND (s.flags & ' . SERIES_FLAG_CANCELED . ') = 0) FROM leagues l' .
 			' JOIN names nl ON nl.id = l.name_id AND (nl.langs & '.$_lang.') <> 0', $condition);
 		$query->add(' ORDER BY nl.name LIMIT ' . ($_page * $page_size) . ',' . $page_size);

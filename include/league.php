@@ -141,7 +141,7 @@ class LeaguePageBase extends PageBase
 		{
 			$h->fact('link', '<a href="' . $this->url . '" target="_blank">' . PageBase::url_host($this->url) . '</a>');
 		}
-		list ($clubs) = Db::record(get_label('league'), 'SELECT count(*) FROM league_clubs WHERE league_id = ? AND flags = 0', $this->id);
+		list ($clubs) = Db::record(get_label('league'), 'SELECT count(*) FROM league_clubs WHERE league_id = ?', $this->id);
 		if ($clubs > 0)
 		{
 			$h->fact('users', '<a href="league_clubs.php?id=' . $this->id . '">' . get_label('Clubs') . ': ' . $clubs . '</a>');
