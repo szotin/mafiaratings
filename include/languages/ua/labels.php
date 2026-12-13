@@ -723,6 +723,7 @@ $labelMenu = array (
 'Refereeing' => 'Суддівство', // user_stats.php, user_stats.php
 'Refereed players' => 'Гравці, у яких судив(ла) ігри', // user_stats.php, user_stats.php
 'Gave warnings' => 'Видано зауважень', // user_stats.php, user_stats.php
+'Gave technical fouls' => 'Видано технічних фолів', // user_stats.php
 'Game [0]: [1] ([2])' => 'Гра [0]: [1] ([2])', // video.php, video.php
 '[0] ([1])' => '[0] ([1])', // video.php, video.php
 'Are you sure you want to delete video?' => 'Ви впевнені, що хочете видалити відео?', // video.php, video.php
@@ -2389,6 +2390,14 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
+'in [0] game' => 'в [0] грі', // include/player_stats_view.php
+'in [0] games~one' => 'в [0] грі', // include/player_stats_view.php
+'in [0] games~few' => 'в [0] іграх', // include/player_stats_view.php
+'in [0] games~many' => 'в [0] іграх', // include/player_stats_view.php
+'[0] player' => '[0] гравець', // include/general_stats_view.php
+'[0] players~one' => '[0] гравець', // include/general_stats_view.php
+'[0] players~few' => '[0] гравці', // include/general_stats_view.php
+'[0] players~many' => '[0] гравців', // include/general_stats_view.php
 );
 
 return $labelMenu;

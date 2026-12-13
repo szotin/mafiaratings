@@ -616,6 +616,7 @@ CREATE TABLE `players` (
   `kill_round` tinyint(2) DEFAULT NULL,
   `kill_type` tinyint(2) DEFAULT NULL,
   `warns` tinyint(2) DEFAULT NULL,
+  `tech_fouls` tinyint(2) DEFAULT NULL,
   `was_arranged` tinyint(2) DEFAULT NULL,
   `checked_by_don` tinyint(2) DEFAULT NULL,
   `checked_by_sheriff` tinyint(2) DEFAULT NULL,

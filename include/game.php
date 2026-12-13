@@ -26,8 +26,8 @@ define('GAME_FEATURE_FLAG_SHOOTING',                    0x00000100); // 'h' - 25
 define('GAME_FEATURE_FLAG_VOTING',                      0x00000200); // 'v' - 512
 define('GAME_FEATURE_FLAG_VOTING_KILL_ALL',             0x00000400); // 'k' - 1024
 define('GAME_FEATURE_FLAG_NOMINATING',                  0x00000800); // 'n' - 2048
-define('GAME_FEATURE_FLAG_WARNINGS',                    0x00001000); // 'w' - 4096 // Currently warnings and tech fouls share the same flag.
-define('GAME_FEATURE_FLAG_WARNINGS_DETAILS',            0x00002000); // 'r' - 8192 // Currently warnings and tech fouls share the same flag.
+define('GAME_FEATURE_FLAG_WARNINGS',                    0x00001000); // 'w' - 4096
+define('GAME_FEATURE_FLAG_WARNINGS_DETAILS',            0x00002000); // 'r' - 8192 // When in the game each warning and each technical foul was given - both of them.
 // define('GAME_FEATURE_FLAG_SPLITTING',                   0x00004000); // 'p' - 16384
 define('GAME_FEATURE_FLAG_ON_RECORD',                   0x00008000); // 'o' - 32768
 define('GAME_FEATURE_FLAG_SIMPLIFIED_LEGACY',           0x00010000); // 'i' - 65536
@@ -36,12 +36,15 @@ define('GAME_FEATURE_FLAG_SIMPLIFIED_LEGACY',           0x00010000); // 'i' - 65
 // next round an hour later, every game 35 minutes long. Not in GAME_FEATURE_MASK_ALL, so nothing is removed for them.
 define('GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY',     0x00020000); // 'f' - 131072: of the deaths only the first night is entered, the others are unknown
 define('GAME_FEATURE_FLAG_TIME_ESTIMATED',             0x00040000); // 'e' - 262144: the start and the end of the game are estimated, not real
+// Until December 2026 'w' said the technical fouls were entered too; see fix_tech_fouls_flag(). A game whose rules
+// have no technical fouls does not have it: there was nothing to enter.
+define('GAME_FEATURE_FLAG_TECH_FOULS',                  0x00080000); // 'x' - 524288
 
 define('GAME_CONFIGURABLE_FEATURES',                    0x00008e87); // ARRANGEMENT | DON_CHECKS | SHERIFF_CHECKS | LEGACY | VOTING | VOTING_KILL_ALL | NOMINATING | ON_RECORD
-define('GAME_NON_CONFIGURABLE_FEATURES',                0x00003178); // DEATH | DEATH_ROUND | DEATH_TYPE | DEATH_TIME | SHOOTING | WARNINGS | WARNINGS_DETAILS
+define('GAME_NON_CONFIGURABLE_FEATURES',                0x00083178); // DEATH | DEATH_ROUND | DEATH_TYPE | DEATH_TIME | SHOOTING | WARNINGS | WARNINGS_DETAILS | TECH_FOULS
 
-define('GAME_FEATURE_MASK_ALL',                         0x0000bfff); // 49151 = 65535 - GAME_FEATURE_FLAG_SPLITTING
-define('GAME_FEATURE_MASK_MAFIARATINGS',                0x00003bff); // 15359 = ARRANGEMENT | DON_CHECKS | SHERIFF_CHECKS | DEATH | DEATH_ROUND | DEATH_TYPE | DEATH_TIME | LEGACY | SHOOTING | VOTING | NOMINATING | WARNINGS | WARNINGS_DETAILS
+define('GAME_FEATURE_MASK_ALL',                         0x0008bfff); // 573439 = 65535 - GAME_FEATURE_FLAG_SPLITTING + GAME_FEATURE_FLAG_TECH_FOULS
+define('GAME_FEATURE_MASK_MAFIARATINGS',                0x00083bff); // 539647 = ARRANGEMENT | DON_CHECKS | SHERIFF_CHECKS | DEATH | DEATH_ROUND | DEATH_TYPE | DEATH_TIME | LEGACY | SHOOTING | VOTING | NOMINATING | WARNINGS | WARNINGS_DETAILS | TECH_FOULS
 
 define('GAMETIME_START', 'start'); // night
 define('GAMETIME_ARRANGEMENT', 'arrangement'); // night
@@ -1159,9 +1162,41 @@ class Game
 		return true;
 	}
 	
+	// The technical fouls had no letter of their own until December 2026: 'w' said both the warnings and
+	// the technical fouls were entered. A game written down before that, or started before that and saved
+	// after, has its technical fouls under 'w' only, and they would be thrown away with nothing saying so.
+	// So a game with the warnings and technical fouls in it has them entered, whatever its letters say.
+	// And a game whose rules have no technical fouls cannot have them entered: zero there says nothing.
+	private function fix_tech_fouls_flag()
+	{
+		$has_tech_fouls = false;
+		foreach ($this->data->players as $player)
+		{
+			if (isset($player->techFouls) && (is_array($player->techFouls) ? count($player->techFouls) : (int)$player->techFouls) > 0)
+			{
+				$has_tech_fouls = true;
+				break;
+			}
+		}
+
+		if ($has_tech_fouls)
+		{
+			if (($this->flags & GAME_FEATURE_FLAG_TECH_FOULS) == 0 && ($this->flags & GAME_FEATURE_FLAG_WARNINGS) != 0)
+			{
+				$this->flags |= GAME_FEATURE_FLAG_TECH_FOULS;
+				$this->data->features = Game::feature_flags_to_leters($this->flags);
+			}
+		}
+		else if (($this->flags & GAME_FEATURE_FLAG_TECH_FOULS) != 0 && get_rule($this->get_rules(), RULES_TECH_FAUL) == RULES_TECH_FAUL_NO)
+		{
+			$this->flags &= ~GAME_FEATURE_FLAG_TECH_FOULS;
+			$this->data->features = Game::feature_flags_to_leters($this->flags);
+		}
+	}
+
 	function check_tech_fouls($fix = false)
 	{
-		if (($this->flags & GAME_FEATURE_FLAG_WARNINGS) == 0)
+		if (($this->flags & GAME_FEATURE_FLAG_TECH_FOULS) == 0)
 		{
 			return true;
 		}
@@ -1363,8 +1398,9 @@ class Game
 		{
 			unset($this->issues);
 		}
+		$this->fix_tech_fouls_flag();
 		$this->cleanup_features();
-		
+
 		// Maximum 10 attempts to fix
 		$done = false;
 		for ($i = 0; !$done && $i < 10; ++$i)
@@ -2721,12 +2757,16 @@ class Game
 					{
 						unset($player->warnings);
 					}
+				}
+				break;
+			case GAME_FEATURE_FLAG_TECH_FOULS:
+				foreach ($this->data->players as $player)
+				{
 					if (isset($player->techFouls))
 					{
 						unset($player->techFouls);
 					}
 				}
-				$flag &= ~GAME_FEATURE_FLAG_WARNINGS_DETAILS;
 				break;
 			case GAME_FEATURE_FLAG_WARNINGS_DETAILS:
 				foreach ($this->data->players as $player)
@@ -2843,6 +2883,10 @@ class Game
 		{
 			$letters .= 'r';
 		}
+		if ($flags & GAME_FEATURE_FLAG_TECH_FOULS)
+		{
+			$letters .= 'x';
+		}
 		// if ($flags & GAME_FEATURE_FLAG_SPLITTING)
 		// {
 			// $letters .= 'p';
@@ -2911,6 +2955,9 @@ class Game
 				break;
 			case 'r':
 				$flags |= GAME_FEATURE_FLAG_WARNINGS_DETAILS;
+				break;
+			case 'x':
+				$flags |= GAME_FEATURE_FLAG_TECH_FOULS;
 				break;
 			// case 'p':
 				// $flags |= GAME_FEATURE_FLAG_SPLITTING;
@@ -4523,7 +4570,8 @@ class Game
 		$text .= '<li><b>k</b> - the game contains how players voted for killing all when the table was split (<b>v</b> must be set when <b>k</b> is set). The last value in "voting" array for a specific round is boolean flagging if a player voted for killin all.</li>';
 		$text .= '<li><b>n</b> - the game contains nominating details. Players have "nominating" field containg the details about their voting.</li>';
 		$text .= '<li><b>w</b> - the game contains warnings information. Players have "warnings" field containing what warnings each of them has.</li>';
-		$text .= '<li><b>r</b> - the game contains warnings details (<b>v</b> must be set when <b>r</b> is set). Player\'s "warnings" field contains an array with times in the game when warning was received.</li>';
+		$text .= '<li><b>r</b> - the game contains warnings details (<b>w</b> or <b>x</b> must be set when <b>r</b> is set). Player\'s "warnings" and "techFouls" fields contain arrays with times in the game when each of them was received.</li>';
+		$text .= '<li><b>x</b> - the game contains technical fouls information. Players have "techFouls" field containing what technical fouls each of them has. It is not set when the rules of the game have no technical fouls.</li>';
 		$text .= '<li><b>f</b> - unlike the letters above, says what the game does not contain: of the deaths only who was killed the first night is entered (<b>d</b> must be set when <b>f</b> is set). Whether the others survived is unknown. The games imported from other sites have it.</li>';
 		$text .= '<li><b>e</b> - unlike the letters above, says what the game does not contain: "startTime" and "endTime" are estimated, not real, so how long the game was is unknown. The games imported from other sites have it.</li>';
 		$text .= '<ul>';
@@ -4555,11 +4603,13 @@ class Game
 			$param1->sub_param('arranged', 'Was arranged by mafia to be shooted down in the round (starting from 0).', ' either the player was not arranged, or the game does not have arrangement information (<b>a</b> is missing from the "features").');
 			$param2 = $param1->sub_param('death', 'Player death information. Here are the options:<ul><li>When only <b>d</b> is set in "features": "death" is boolean meaning if the player died in the game or not.</li><li>When only <b>d</b> and <b>u</b> are set: "death" is an integer containing round number when the player died.</li><li>When only <b>d</b> and <b>t</b> are set: "death" is a string explained in death.type.</li><li>In any other case: "death" is an object explaned below.</li></ul>', 'either the player survived the game, or the game does not have death info (<b>d</b> is missing from the "features")');
 				$param2->sub_param('round', 'Round number when player died. Starting from 0.', 'the game does not contain death round information (<b>u</b> is missing from the "features").');
-				$param2->sub_param('type', 'Player\'s death type. Possible types are: <ul><li>"day" - voted out during a day.</li><li>"night" - killed in night by mafia.</li><li>"warnings" - got 4 warnings.</li><li>"kickOut" - kicked out from the game by the moderator.</li><li>"teamKickOut" - kicked out from the game by the moderator and their team lost because of that.</li><li>"giveUp" - gave up.</li></ul>.', 'the game does not contain death type information (<b>t</b> is missing from the "features").');
-				$param3 = $param2->sub_param('time', 'When the player died. There is no need to specify time when death type is "hight" or "day", so it is normally not set for these death types. But if death type is "warnings", "kickOut", "teamKickOut", or "giveUp", "death" field contains an object with "time" field where death time is specified.', 'either death.type is "day"/"night", or the game does not contain death time information (<b>c</b> is missing from the "features")');
+				$param2->sub_param('type', 'Player\'s death type. Possible types are: <ul><li>"day" - voted out during a day.</li><li>"night" - killed in night by mafia.</li><li>"warnings" - got 4 warnings.</li><li>"techFouls" - got 2 technical fouls.</li><li>"kickOut" - kicked out from the game by the moderator.</li><li>"teamKickOut" - kicked out from the game by the moderator and their team lost because of that.</li><li>"giveUp" - gave up.</li></ul>.', 'the game does not contain death type information (<b>t</b> is missing from the "features").');
+				$param3 = $param2->sub_param('time', 'When the player died. There is no need to specify time when death type is "hight" or "day", so it is normally not set for these death types. But if death type is "warnings", "techFouls", "kickOut", "teamKickOut", or "giveUp", "death" field contains an object with "time" field where death time is specified.', 'either death.type is "day"/"night", or the game does not contain death time information (<b>c</b> is missing from the "features")');
 				Game::add_time_help($param3, 'the player died');
 			$param2 = $param1->sub_param('warnings', 'If <b>r</b> is set in "features" warnings contain an array of gametime objects specifying when each warning was received. If <b>r</b> is not set, it is just a number of warnings.', 'either the player has no warnings, or the game has no warnings information (<b>w</b> is missing from the "features")');
 			Game::add_time_help($param2, 'the player got warning');
+			$param2 = $param1->sub_param('techFouls', 'If <b>r</b> is set in "features" techFouls contain an array of gametime objects specifying when each technical foul was received. If <b>r</b> is not set, it is just a number of technical fouls.', 'either the player has no technical fouls, or the game has no technical fouls information (<b>x</b> is missing from the "features")');
+			Game::add_time_help($param2, 'the player got technical foul');
 			$param1->sub_param('don', 'The round (starting from 0) when the don checked this player.', 'either the player was not checked by don, or the game has no don checking information (<b>g</b> is missing from the "features")');
 			$param1->sub_param('sheriff', 'The round (starting from 0) when the sheriff checked this player.', 'either the player was not checked by sheriff, or the game has no sheriff checking information (<b>s</b> is missing from the "features")');
 			$param1->sub_param('bonus', 'either number of bonus points for the game, or "bestPlayer", or "bestMove", or "worstMove", or an array with any combination of these three.', 'there is no bonus for the player');

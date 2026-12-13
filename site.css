@@ -2624,7 +2624,8 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .ps-tile > span { font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--slate); }
 .ps-tile small { font-size: 12.5px; color: var(--slate); }
 
-.ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+/* the cards of a row as tall as the tallest of them, so that a header in two lines does not make the row ragged */
+.ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
 .ps-card { padding: 18px 22px 20px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
 .ps-card.wide { grid-column: 1 / -1; }
 .ps-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 14px; }

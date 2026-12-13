@@ -30,10 +30,16 @@ function ps_num($n)
 	return number_format($n, 1);
 }
 
-function ps_card_begin($title, $games = NULL, $total = NULL, $class = '')
+// $count, when given, is what the card counts with its word ("28,000 players"): then the header always says it is
+// so much in so many games, not only when these are fewer than all.
+function ps_card_begin($title, $games = NULL, $total = NULL, $class = '', $count = NULL)
 {
 	echo '<section class="ps-card' . ($class == '' ? '' : ' ' . $class) . '"><header><h3>' . $title . '</h3>';
-	if (!is_null($games) && $games > 0 && $games < $total)
+	if (!is_null($count) && $games > 0)
+	{
+		echo '<span class="ps-of">' . ps_in_games($count, $games, $total) . '</span>';
+	}
+	else if (!is_null($games) && $games > 0 && $games < $total)
 	{
 		echo '<span class="ps-of" title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', ps_num($games), ps_num($total)) . '</span>';
 	}
@@ -105,6 +111,51 @@ function ps_meter($label, $value, $sub, $width, $class = '')
 		echo '<small>' . $sub . '</small>';
 	}
 	echo '</span></div>';
+}
+
+// A number with the word it counts: $one for exactly one ('[0] player'), otherwise $many ('[0] players') with
+// the form of the word as the context - "~one" for 21, "~few" for 22, "~many" for 25 - since Russian and
+// Ukrainian say each differently and English, which has no translation to cut it from, says them all the same.
+function ps_counted($n, $one, $many)
+{
+	$s = ps_num($n);
+	if (abs($n - round($n)) >= 0.05)
+	{
+		return get_label($many . '~many', $s); // an average: "12.5 игр"
+	}
+	$n = round($n);
+	if ($n == 1)
+	{
+		return get_label($one, $s);
+	}
+	$tens = $n % 100;
+	if ($n % 10 == 1 && $tens != 11)
+	{
+		return get_label($many . '~one', $s);
+	}
+	if ($n % 10 >= 2 && $n % 10 <= 4 && ($tens < 12 || $tens > 14))
+	{
+		return get_label($many . '~few', $s);
+	}
+	return get_label($many . '~many', $s);
+}
+
+// So much in so many games, as "24,639 in 2,823 games". When these games are fewer than $total, the hint says
+// only they are counted.
+function ps_in_games($count, $games, $total)
+{
+	$s = $count . ' ' . ps_counted($games, 'in [0] game', 'in [0] games');
+	if ($games < $total)
+	{
+		$s = '<span title="' . get_label('Only the games where this was entered are counted.') . '">' . $s . '</span>';
+	}
+	return $s;
+}
+
+// What a value per game is made of: all of it in so many games.
+function ps_per_game_sub($count, $games, $total)
+{
+	return get_label('per game') . '<br>' . ps_in_games(ps_num($count), $games, $total);
 }
 
 // A share: $n games of the $d where it was entered.
@@ -482,19 +533,20 @@ function show_player_stats($user_id, $roles, $condition)
 		}
 	}
 
-	if ($stats->warning_games + $stats->arrangement_games + $stats->don_check_games + $stats->sheriff_check_games > 0)
+	if ($stats->warning_games + $stats->tech_foul_games + $stats->arrangement_games + $stats->don_check_games + $stats->sheriff_check_games > 0)
 	{
 		ps_card_begin(get_label('Miscellaneous'));
 		if ($stats->warning_games > 0)
 		{
 			$per_game = $stats->warnings / $stats->warning_games;
 			// four warnings remove a player, so a full bar is four a game
-			$sub = get_label('per game');
-			if ($stats->warning_games < $games)
-			{
-				$sub .= '<br><span title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', ps_num($stats->warning_games), ps_num($games)) . '</span>';
-			}
-			ps_meter(get_label('Warnings'), number_format($per_game, 2), $sub, $per_game * 25);
+			ps_meter(get_label('Warnings'), number_format($per_game, 2), ps_per_game_sub($stats->warnings, $stats->warning_games, $games), $per_game * 25);
+		}
+		if ($stats->tech_foul_games > 0)
+		{
+			$per_game = $stats->tech_fouls / $stats->tech_foul_games;
+			// two technical fouls remove a player, so a full bar is two a game
+			ps_meter(get_label('Technical fouls'), number_format($per_game, 2), ps_per_game_sub($stats->tech_fouls, $stats->tech_foul_games, $games), $per_game * 50);
 		}
 		ps_share(get_label('Arranged by mafia'), $stats->arranged, $stats->arrangement_games);
 		ps_share(get_label('Checked by don'), $stats->checked_by_don, $stats->don_check_games);

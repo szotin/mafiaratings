@@ -156,6 +156,7 @@ $labelMenu = array (
 'Refereeing' => 'Судейство', // user_stats.php
 'Refereed players' => 'Игроки у которых судил(а) игры', // user_stats.php
 'Gave warnings' => 'Выдано замечаний', // user_stats.php
+'Gave technical fouls' => 'Выдано технических фолов', // user_stats.php
 'Voting' => 'Голосование', // streams.php, include/nominations_view.php, include/player_stats_view.php, plugins/obs/obs.php
 'Voted against civilians' => 'Проголосовал(а) против мирных', // include/nominations_view.php
 'Voted against mafia' => 'Проголосовал(а) против мафии', // include/nominations_view.php
@@ -2389,6 +2390,14 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
+'in [0] game' => 'в [0] игре', // include/player_stats_view.php
+'in [0] games~one' => 'в [0] игре', // include/player_stats_view.php
+'in [0] games~few' => 'в [0] играх', // include/player_stats_view.php
+'in [0] games~many' => 'в [0] играх', // include/player_stats_view.php
+'[0] player' => '[0] игрок', // include/general_stats_view.php
+'[0] players~one' => '[0] игрок', // include/general_stats_view.php
+'[0] players~few' => '[0] игрока', // include/general_stats_view.php
+'[0] players~many' => '[0] игроков', // include/general_stats_view.php
 );
 
 return $labelMenu;

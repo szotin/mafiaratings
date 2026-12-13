@@ -111,6 +111,10 @@ class PlayerStats
 	public $warning_games;
 	public $warnings;
 
+	// in the games with the technical fouls entered
+	public $tech_foul_games;
+	public $tech_fouls;
+
 	// in the games with the mafia arrangement entered
 	public $arrangement_games;
 	public $arranged;
@@ -165,6 +169,8 @@ class PlayerStats
 		$this->nominated_by_sheriff = 0;
 		$this->warning_games = 0;
 		$this->warnings = 0;
+		$this->tech_foul_games = 0;
+		$this->tech_fouls = 0;
 		$this->arrangement_games = 0;
 		$this->arranged = 0;
 		$this->don_check_games = 0;
@@ -209,6 +215,7 @@ class PlayerStats
 		$voting = stats_feature_sql(GAME_FEATURE_FLAG_VOTING);
 		$nominating = stats_feature_sql(GAME_FEATURE_FLAG_NOMINATING);
 		$warnings = stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS);
+		$tech_fouls = stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS);
 		$arrangement = stats_feature_sql(GAME_FEATURE_FLAG_ARRANGEMENT);
 		$don_checks = stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS);
 		$sheriff_checks = stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS);
@@ -229,6 +236,7 @@ class PlayerStats
 				'SUM(IF(' . $nominating . ', p.nominated_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_sheriff, 0)), ' .
 				'SUM(IF(' . $nominating . ', p.nominated_by_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_by_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_by_sheriff, 0)), ' .
 				'SUM(IF(' . $warnings . ', 1, 0)), SUM(IF(' . $warnings . ', p.warns, 0)), ' .
+				'SUM(IF(' . $tech_fouls . ', 1, 0)), SUM(IF(' . $tech_fouls . ', p.tech_fouls, 0)), ' .
 				'SUM(IF(' . $arrangement . ', 1, 0)), SUM(IF(' . $arrangement . ' AND p.was_arranged >= 0, 1, 0)), ' .
 				'SUM(IF(' . $don_checks . ', 1, 0)), SUM(IF(' . $don_checks . ' AND p.checked_by_don >= 0, 1, 0)), ' .
 				'SUM(IF(' . $don_checks . ' AND (p.flags & ' . SCORING_FLAG_SHERIFF_FOUND_FIRST_NIGHT . ') <> 0, 1, 0)), ' .
@@ -251,6 +259,7 @@ class PlayerStats
 				$this->voting_games, $this->voted_civil, $this->voted_mafia, $this->voted_sheriff, $this->voted_by_civil, $this->voted_by_mafia, $this->voted_by_sheriff,
 				$this->nominating_games, $this->nominated_civil, $this->nominated_mafia, $this->nominated_sheriff, $this->nominated_by_civil, $this->nominated_by_mafia, $this->nominated_by_sheriff,
 				$this->warning_games, $this->warnings,
+				$this->tech_foul_games, $this->tech_fouls,
 				$this->arrangement_games, $this->arranged,
 				$this->don_check_games, $this->checked_by_don, $this->sheriff_found_first_night,
 				$this->sheriff_check_games, $this->checked_by_sheriff,

@@ -104,6 +104,7 @@ function show_general_stats($condition, $games_url)
 	$all_deaths = stats_all_deaths_sql();
 	$don_checks = stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS);
 	$warnings = stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS);
+	$tech_fouls = stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS);
 	$first_night = $death . ' AND (p.flags & ' . SCORING_FLAG_KILLED_FIRST_NIGHT . ') <> 0';
 	$legacy = $first_night . ' AND ' . stats_legacy_sql();
 
@@ -133,13 +134,13 @@ function show_general_stats($condition, $games_url)
 		return;
 	}
 
-	list($referees, $death_games, $surviving_games, $don_check_games, $warning_games) = Db::record(get_label('game'),
-		'SELECT COUNT(DISTINCT g.moderator_id), SUM(IF(' . $death . ', 1, 0)), SUM(IF(' . $all_deaths . ', 1, 0)), SUM(IF(' . $don_checks . ', 1, 0)), SUM(IF(' . $warnings . ', 1, 0))' . $finished,
+	list($referees, $death_games, $surviving_games, $don_check_games, $warning_games, $tech_foul_games) = Db::record(get_label('game'),
+		'SELECT COUNT(DISTINCT g.moderator_id), SUM(IF(' . $death . ', 1, 0)), SUM(IF(' . $all_deaths . ', 1, 0)), SUM(IF(' . $don_checks . ', 1, 0)), SUM(IF(' . $warnings . ', 1, 0)), SUM(IF(' . $tech_fouls . ', 1, 0))' . $finished,
 		$condition);
 
 	// the players
-	list($people, $warns, $legacy_count, $guess3, $guess2, $guess1, $sheriff_found_first_night) = Db::record(get_label('player'),
-		'SELECT COUNT(DISTINCT p.user_id), SUM(IF(' . $warnings . ', p.warns, 0)), ' .
+	list($people, $warns, $fouls, $legacy_count, $guess3, $guess2, $guess1, $sheriff_found_first_night) = Db::record(get_label('player'),
+		'SELECT COUNT(DISTINCT p.user_id), SUM(IF(' . $warnings . ', p.warns, 0)), SUM(IF(' . $tech_fouls . ', p.tech_fouls, 0)), ' .
 			'SUM(IF(' . $legacy . ', 1, 0)), ' .
 			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_3 . ') <> 0, 1, 0)), ' .
 			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_2 . ') <> 0, 1, 0)), ' .
@@ -212,13 +213,12 @@ function show_general_stats($condition, $games_url)
 	ps_tile(number_format($referees), get_label('Referees'));
 	if ($warning_games > 0)
 	{
-		// in how many games, when not in all: in the words of the cards, which say it the same way
-		$sub = get_label('per game');
-		if ($warning_games < $games)
-		{
-			$sub .= '<br><span title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', number_format($warning_games), number_format($games)) . '</span>';
-		}
-		ps_tile(number_format($warns / $warning_games, 2), get_label('Warnings'), $sub);
+		// per game, and all of them in so many games: in the words of the cards, which say it the same way
+		ps_tile(number_format($warns / $warning_games, 2), get_label('Warnings'), ps_per_game_sub($warns, $warning_games, $games));
+	}
+	if ($tech_foul_games > 0)
+	{
+		ps_tile(number_format($fouls / $tech_foul_games, 2), get_label('Technical fouls'), ps_per_game_sub($fouls, $tech_foul_games, $games));
 	}
 	echo '</div>';
 	echo '</section>';
@@ -227,7 +227,14 @@ function show_general_stats($condition, $games_url)
 
 	if ($surviving_games > 0)
 	{
-		ps_card_begin(get_label('Survival in the game, by role'), $surviving_games, $games);
+		// all the players of these games, and the ones of them who left the game before its end
+		$all_players = $survivors = 0;
+		foreach ($by_role as $counts)
+		{
+			$all_players += array_sum($counts);
+			$survivors += $counts[0];
+		}
+		ps_card_begin(get_label('Survival in the game, by role'), $surviving_games, $games, '', ps_counted($all_players, '[0] player', '[0] players'));
 		$rows = array(
 			array(get_label('Civilians'), $by_role[ROLE_CIVILIAN]),
 			array(get_label('Sheriffs'), $by_role[ROLE_SHERIFF]),
@@ -240,7 +247,7 @@ function show_general_stats($condition, $games_url)
 			array('ps-c-out', get_label('Other'))), $rows);
 		ps_card_end();
 
-		ps_card_begin(get_label('When players left the game, by rounds'), $surviving_games, $games);
+		ps_card_begin(get_label('When players left the game, by rounds'), $surviving_games, $games, '', ps_counted($all_players - $survivors, '[0] player', '[0] players'));
 		ps_rounds(NULL, $rounds);
 		ps_card_end();
 	}

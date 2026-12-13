@@ -84,12 +84,16 @@ class Page extends UserPageBase
 				' WHERE g.moderator_id = ? AND g.result > 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0 AND ' . stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS), $this->id);
 			if ($warning_games > 0)
 			{
-				$sub = get_label('[0] per game', number_format($warnings / $warning_games, 2));
-				if ($warning_games < $refereed)
-				{
-					$sub .= '<br><span title="' . get_label('Only the games where this was entered are counted.') . '">' . get_label('[0] of [1] games', number_format($warning_games), number_format($refereed)) . '</span>';
-				}
-				ps_tile(number_format($warnings), get_label('Gave warnings'), $sub);
+				ps_tile(number_format($warnings / $warning_games, 2), get_label('Gave warnings'), ps_per_game_sub($warnings, $warning_games, $refereed));
+			}
+
+			// and the technical fouls the same way: only where the rules had them and they were entered
+			list ($tech_foul_games, $tech_fouls) = Db::record(get_label('player'),
+				'SELECT COUNT(DISTINCT g.id), SUM(p.tech_fouls) FROM players p JOIN games g ON g.id = p.game_id' .
+				' WHERE g.moderator_id = ? AND g.result > 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0 AND ' . stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS), $this->id);
+			if ($tech_foul_games > 0)
+			{
+				ps_tile(number_format($tech_fouls / $tech_foul_games, 2), get_label('Gave technical fouls'), ps_per_game_sub($tech_fouls, $tech_foul_games, $refereed));
 			}
 		}
 		echo '</div>';

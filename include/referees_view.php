@@ -131,10 +131,12 @@ trait RefereesPage
 
 		// What they did to the players, by the referee - each counted in the games where it was entered.
 		$warnings = stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS);
+		$tech_fouls = stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS);
 		$deaths = stats_all_deaths_sql();
-		$kick_off = SCORING_FLAG_WARNINGS_4 | SCORING_FLAG_KICK_OUT | SCORING_FLAG_SURRENDERED | SCORING_FLAG_TEAM_KICK_OUT;
+		$kick_off = SCORING_FLAG_WARNINGS_4 | SCORING_FLAG_TECH_FOULS | SCORING_FLAG_KICK_OUT | SCORING_FLAG_SURRENDERED | SCORING_FLAG_TEAM_KICK_OUT;
 		$stats_columns =
 			'SUM(IF(' . $warnings . ', p.warns, 0)) AS warnings, COUNT(DISTINCT IF(' . $warnings . ', g.id, NULL)) AS warning_games,' .
+			' SUM(IF(' . $tech_fouls . ', p.tech_fouls, 0)) AS tech_fouls, COUNT(DISTINCT IF(' . $tech_fouls . ', g.id, NULL)) AS tech_foul_games,' .
 			' SUM(IF(' . $deaths . ' AND (p.flags & ' . $kick_off . ') <> 0, 1, 0)) AS kick_offs,' .
 			' SUM(IF(' . $deaths . ' AND (p.flags & ' . SCORING_FLAG_TEAM_KICK_OUT . ') <> 0, 1, 0)) AS team_kick_offs,' .
 			' COUNT(DISTINCT IF(' . $deaths . ', g.id, NULL)) AS death_games,' .
@@ -148,13 +150,14 @@ trait RefereesPage
 			array(get_label('Mod kills'), 'kick_offs', 'death_games', 0),
 			array(get_label('Mod team kills'), 'team_kick_offs', 'death_games', 0),
 			array(get_label('Removed auto-bonus'), 'worst_moves', 'games', 0),
-			array(get_label('Bonus points'), 'bonus', 'games', 1));
+			array(get_label('Bonus points'), 'bonus', 'games', 1),
+			array(get_label('Technical fouls'), 'tech_fouls', 'tech_foul_games', 0));
 
 		// The tabs: how the games went, then what the referee decided in them a tab for each kind - the label
 		// and which of $metrics it shows. The games are in all of them, to see how much each is about.
 		$tabs = array(
 			array(get_label('Games'), array()),
-			array(get_label('Warnings'), array(0)),
+			array(get_label('Warnings'), array(0, 5)),
 			array(get_label('Mod kills'), array(1, 2)),
 			array(get_label('Bonus points'), array(4, 3)));
 		$tab = isset($_REQUEST['tab']) ? (int)$_REQUEST['tab'] : 0;
@@ -312,7 +315,7 @@ trait RefereesPage
 			$r->row = $row;
 			list($r->id, $r->name, $r->icon, $r->games, $r->tournaments, $r->town, $r->mafia, $r->ties, $r->club_id, $r->club_name, $r->club_icon) = $row;
 			$r->extra = array_slice($row, 11);
-			$r->warnings = $r->warning_games = $r->kick_offs = $r->team_kick_offs = $r->death_games = $r->worst_moves = $r->bonus = 0;
+			$r->warnings = $r->warning_games = $r->tech_fouls = $r->tech_foul_games = $r->kick_offs = $r->team_kick_offs = $r->death_games = $r->worst_moves = $r->bonus = 0;
 			$referees[$r->id] = $r;
 		}
 
@@ -327,7 +330,7 @@ trait RefereesPage
 			while ($row = $query->next())
 			{
 				$r = $referees[$row[0]];
-				list($id, $r->warnings, $r->warning_games, $r->kick_offs, $r->team_kick_offs, $r->death_games, $r->worst_moves, $r->bonus) = $row;
+				list($id, $r->warnings, $r->warning_games, $r->tech_fouls, $r->tech_foul_games, $r->kick_offs, $r->team_kick_offs, $r->death_games, $r->worst_moves, $r->bonus) = $row;
 			}
 		}
 

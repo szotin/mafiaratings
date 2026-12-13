@@ -48,7 +48,9 @@ function nominations()
 		array(get_label('Arranged'), 'IF(p.was_arranged >= 0, 1, 0)', '1', NOM_PERCENT, $arrangement),
 		array(get_label('Arranged first night'), 'IF(p.was_arranged = 0, 1, 0)', '1', NOM_PERCENT, $arrangement),
 		array(get_label('Checked by don'), 'IF(p.checked_by_don >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS)),
-		array(get_label('Checked by sheriff'), 'IF(p.checked_by_sheriff >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS)));
+		array(get_label('Checked by sheriff'), 'IF(p.checked_by_sheriff >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS)),
+		// at the end, so that the addresses of the ones above keep meaning what they did
+		array(get_label('Technical fouls'), 'p.tech_fouls', '1', NOM_PER_GAME, stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS)));
 }
 
 // The nomination asked for, by the address.
@@ -76,7 +78,7 @@ function nomination_groups()
 		array(get_label('Nominating'), array(8, 9, 10, 11, 12, 13)),
 		array(get_label('Surviving'), array(14, 15, 16, 17)),
 		array(get_label('Night'), array(19, 20, 21, 22)),
-		array(get_label('Warnings'), array(18)));
+		array(get_label('Warnings'), array(18, 23)));
 }
 
 // The address of the page with some of what it asks for changed; NULL takes it out.

@@ -12,7 +12,7 @@ var _errorListener; // parameter type is: 0 - getting game failed; 1 - saving ga
 var _lastDirtyTime = null; // game time at which function dirty was called last time.
 var _gameOnChange; // this function is called every time game changes. Parameter flags is a bit combination of: 
 
-const DEFAULT_FEATURES = 'agsdutclhvknwro';
+const DEFAULT_FEATURES = 'agsdutclhvknwrox';
 
 // How long one save may be out before it is given up on and made again. A save is attempted
 // every second and the one in flight holds the rest back - see gameSave() - so a request that
