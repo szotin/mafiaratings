@@ -223,34 +223,8 @@ function show_general_stats($condition, $games_url)
 	echo '</div>';
 	echo '</section>';
 
+	// the first night and how long the games were first, then the survival and when the players left the game
 	echo '<div class="ps-grid">';
-
-	if ($surviving_games > 0)
-	{
-		// all the players of these games, and the ones of them who left the game before its end
-		$all_players = $survivors = 0;
-		foreach ($by_role as $counts)
-		{
-			$all_players += array_sum($counts);
-			$survivors += $counts[0];
-		}
-		ps_card_begin(get_label('Survival in the game, by role'), $surviving_games, $games, '', ps_counted($all_players, '[0] player', '[0] players'));
-		$rows = array(
-			array(get_label('Civilians'), $by_role[ROLE_CIVILIAN]),
-			array(get_label('Sheriffs'), $by_role[ROLE_SHERIFF]),
-			array(get_label('Mafiosies'), $by_role[ROLE_MAFIA]),
-			array(get_label('Dons'), $by_role[ROLE_DON]));
-		ps_stack_rows(NULL, array(
-			array('ps-c-surv', get_label('Survived to the end')),
-			array('ps-c-day', get_label('Killed in day')),
-			array('ps-c-night', get_label('Killed in night')),
-			array('ps-c-out', get_label('Other'))), $rows);
-		ps_card_end();
-
-		ps_card_begin(get_label('When players left the game, by rounds'), $surviving_games, $games, '', ps_counted($all_players - $survivors, '[0] player', '[0] players'));
-		ps_rounds(NULL, $rounds);
-		ps_card_end();
-	}
 
 	if ($death_games > 0)
 	{
@@ -293,6 +267,33 @@ function show_general_stats($condition, $games_url)
 		ps_tile(format_time($shortest), get_label('Shortest game'));
 		ps_tile(format_time($longest), get_label('Longest game'));
 		echo '</div>';
+		ps_card_end();
+	}
+
+	if ($surviving_games > 0)
+	{
+		// all the players of these games, and the ones of them who left the game before its end
+		$all_players = $survivors = 0;
+		foreach ($by_role as $counts)
+		{
+			$all_players += array_sum($counts);
+			$survivors += $counts[0];
+		}
+		ps_card_begin(get_label('Survival in the game, by role'), $surviving_games, $games, '', ps_counted($all_players, '[0] player', '[0] players'));
+		$rows = array(
+			array(get_label('Civilians'), $by_role[ROLE_CIVILIAN]),
+			array(get_label('Sheriffs'), $by_role[ROLE_SHERIFF]),
+			array(get_label('Mafiosies'), $by_role[ROLE_MAFIA]),
+			array(get_label('Dons'), $by_role[ROLE_DON]));
+		ps_stack_rows(NULL, array(
+			array('ps-c-surv', get_label('Survived to the end')),
+			array('ps-c-day', get_label('Killed in day')),
+			array('ps-c-night', get_label('Killed in night')),
+			array('ps-c-out', get_label('Other'))), $rows);
+		ps_card_end();
+
+		ps_card_begin(get_label('When players left the game, by rounds'), $surviving_games, $games, '', ps_counted($all_players - $survivors, '[0] player', '[0] players'));
+		ps_rounds(NULL, $rounds);
 		ps_card_end();
 	}
 
