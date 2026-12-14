@@ -464,7 +464,7 @@ class Page extends PageBase
 			{
 				$class .= ' is-busy';
 				$url = '#';
-				$onclick = ' onclick="mr.ownGame(' . $this->event_id . ',' . $this->table_num . ',' . ($i + 1) . ',' . $r->user_id . ',\'' . get_label('[0] is already moderating this game. Do you want to take is over from them?', $r->user_name) . '\'); return false;"';
+				$onclick = ' onclick="ownGame(' . $this->event_id . ',' . $this->table_num . ',' . ($i + 1) . ',' . $r->user_id . ',\'' . get_label('[0] is already moderating this game. Do you want to take is over from them?', $r->user_name) . '\'); return false;"';
 				$state = '<span class="pick-sub">' . get_label('Moderated by [0] now', $r->user_name) . '</span>';
 			}
 
@@ -740,6 +740,34 @@ class Page extends PageBase
 	{
 		parent::js();
 ?>
+		function ownGame(eventId, tableNum, gameNum, userId, promptStr)
+		{
+			function _own()
+			{
+				// The game is opened once the site says it has been handed over, and not at the same
+				// moment as the asking. goTo() was being called here rather than passed along, so the
+				// browser set off for the game while the request to be given it was still in the air,
+				// and the two raced: when the page got there first it was told the game still belongs
+				// to somebody else and came up empty.
+				json.post(
+					"api/ops/game.php",
+					{op:'own_current', event_id: eventId, "table_num": tableNum, "game_num": gameNum},
+					function()
+					{
+						goTo('game.php?event_id=' + eventId + '&table_num=' + tableNum + '&game_num=' + gameNum);
+					});
+			}
+
+			if (isString(promptStr))
+			{
+				dlg.yesNo(promptStr, null, null, _own);
+			}
+			else
+			{
+				_own();
+			}
+		}
+
 		// The height of the game is what is seen of the window right now. A phone's browser counts
 		// 100% - and does not always count 100dvh - with its address bar hidden, which left Back and
 		// Next under the edge of the screen. The visual viewport says what is really there, and says

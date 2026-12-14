@@ -39,19 +39,52 @@ class Page extends ClubPageBase
 		
 		echo '<table class="bordered" width="100%">';
 		echo '<tr class="darker"><th width="56">';
-		echo '<button class="icon" onclick="mr.createAdvert(' . $this->id . ')" title="' . get_label('Create [0]', get_label('advert')) . '"><img src="images/create.png" border="0"></button></th><th>&nbsp;</th>';
+		echo '<button class="icon" onclick="createAdvert(' . $this->id . ')" title="' . get_label('Create [0]', get_label('advert')) . '"><img src="images/create.png" border="0"></button></th><th>&nbsp;</th>';
 		while ($row = $query->next())
 		{
 			list ($timezone, $id, $start, $end, $message) = $row;
 			echo '<tr class="light">';
 			echo '<td width="56" valign="top" align="center">';
-			echo '<button class="icon" onclick="mr.editAdvert(' . $id . ')" title="' . get_label('Edit [0]', get_label('advert')) . '"><img src="images/edit.png" border="0"></button>';
-			echo '<button class="icon" onclick="mr.deleteAdvert(' . $id . ', \'' . get_label('Are you sure you want to delete the advert?') . '\')" title="' . get_label('Delete [0]', get_label('advert')) . '"><img src="images/delete.png" border="0"></button>';
+			echo '<button class="icon" onclick="editAdvert(' . $id . ')" title="' . get_label('Edit [0]', get_label('advert')) . '"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="deleteAdvert(' . $id . ', \'' . get_label('Are you sure you want to delete the advert?') . '\')" title="' . get_label('Delete [0]', get_label('advert')) . '"><img src="images/delete.png" border="0"></button>';
 			echo '</td>';
 			echo '<td><b>' . format_date_period($start, $end - $start + 1, $timezone) . ':</b><p>' . $message . '</p></td></tr>';
 		}
 		echo '</table>';
 		show_pages_navigation(PAGE_SIZE, $count);
+	}
+
+	protected function js()
+	{
+		parent::js();
+?>
+		function editAdvert(id)
+		{
+			dlg.form("form/advert_edit.php?advert=" + id, refr);
+		}
+
+		function deleteAdvert(id, confirmMessage)
+		{
+			function _delete()
+			{
+				json.post("api/ops/advert.php", { op: 'delete', advert_id: id }, refr);
+			}
+
+			if (isString(confirmMessage))
+			{
+				dlg.yesNo(confirmMessage, null, null, _delete);
+			}
+			else
+			{
+				_delete();
+			}
+		}
+
+		function createAdvert(clubId)
+		{
+			dlg.form("form/advert_create.php?club=" + clubId, refr);
+		}
+<?php
 	}
 }
 

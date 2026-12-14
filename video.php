@@ -216,7 +216,7 @@ class Page extends PageBase
 			}
 			else if ($can_manage)
 			{
-				echo '<a onclick="mr.editVideo(' . $this->video_id . ')"><img src="images/edit.png" style="margin:3px 3px" title="' . get_label("Edit video") . '"></a>';
+				echo '<a onclick="editVideo(' . $this->video_id . ')"><img src="images/edit.png" style="margin:3px 3px" title="' . get_label("Edit video") . '"></a>';
 			}
 			echo '</td></tr></table>';
 		}
@@ -260,6 +260,17 @@ class Page extends PageBase
 		{
 			echo 'mr.showComments("video", ' . $this->video_id . ", 20, false, 'wide_comment')\n";
 		}
+	}
+
+	protected function js()
+	{
+		parent::js();
+?>
+		function editVideo(videoId)
+		{
+			dlg.form("form/video_edit.php?id=" + videoId, refr, 600);
+		}
+<?php
 	}
 }
 

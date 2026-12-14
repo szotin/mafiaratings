@@ -73,7 +73,7 @@ class Page extends ClubPageBase
 	{
 		global $_lang;
 
-		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="mr.addClubLeague(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Join a league/federation') . '</span></a></div>';
+		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="addClubLeague(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Join a league/federation') . '</span></a></div>';
 
 		$league_pic = new Picture(LEAGUE_PICTURE);
 		$count = 0;
@@ -147,6 +147,12 @@ class Page extends ClubPageBase
 	protected function js()
 	{
 ?>
+		// A manager of a club adds it to a league - form/club_add_league.php.
+		function addClubLeague(clubId)
+		{
+			dlg.form("form/club_add_league.php?club_id=" + clubId, refr, 500);
+		}
+
 		function save()
 		{
 			detailsCommit(function() { refr(); });

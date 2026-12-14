@@ -583,11 +583,11 @@ class Page extends PageBase
 			echo '<td width="40" align="center"><button class="icon" onclick="';
 			if ($this->id > 0)
 			{
-				echo 'mr.gameBonus(' . $this->id . ', ' . $num . ')';
+				echo 'gameBonus(' . $this->id . ', ' . $num . ')';
 			}
 			else
 			{
-				echo 'mr.currentGameBonus(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ', ' . $num . ')';
+				echo 'currentGameBonus(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ', ' . $num . ')';
 			}
 			echo '" title="' . get_label('Set bonus for [0]', $player_name) . '"><img src="images/award.png" width="24"></button></td>';
 		}
@@ -690,7 +690,7 @@ class Page extends PageBase
 		$actions = '';
 		if ($this->id > 0 && is_permitted(PERMISSION_USER))
 		{
-			$actions .= '<button class="icon" onclick="mr.gotoObjections(' . $this->id . ')" title="' . get_label('File an objection to the game [0] results.', $this->id) . '"><img src="images/objection.png" border="0"></button>';
+			$actions .= '<button class="icon" onclick="gotoObjections(' . $this->id . ')" title="' . get_label('File an objection to the game [0] results.', $this->id) . '"><img src="images/objection.png" border="0"></button>';
 			if ($this->is_editor)
 			{
 				$actions .= '<button class="icon" onclick="mr.editGame(' . $this->id . ')" title="' . get_label('Edit game [0]', $this->id) . '"><img src="images/edit.png" border="0"></button>';
@@ -976,8 +976,8 @@ class Page extends PageBase
 			if ($this->is_editor)
 			{
 				$onclick = $this->id > 0 ?
-					'mr.gameBonus(' . $this->id . ', ' . $i . ')' :
-					'mr.currentGameBonus(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ', ' . $i . ')';
+					'gameBonus(' . $this->id . ', ' . $i . ')' :
+					'currentGameBonus(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ', ' . $i . ')';
 				echo '<td class="tb-btns">' . card_row_menu(array(array($onclick, 'award.png', get_label('Set bonus for [0]', $player_name)))) . '</td>';
 			}
 			echo '</tr>';
@@ -2257,6 +2257,24 @@ class Page extends PageBase
 	protected function js()
 	{
 ?>
+		function gameBonus(gameId, playerNum)
+		{
+			dlg.form("form/game_bonus.php?game_id=" + gameId + '&player_num=' + playerNum, refr, 500);
+		}
+
+		function currentGameBonus(eventId, tableNum, gameNum, playerNum)
+		{
+			dlg.form("form/game_bonus.php?event_id=" + eventId + '&table_num=' + tableNum + '&game_num=' + gameNum + '&player_num=' + playerNum, refr, 500);
+		}
+
+		function gotoObjections(gameId, back)
+		{
+			var url = "view_game_objections.php?auto&gametime=-1&id=" + gameId;
+			if (!isBool(back) || back)
+				url += "&bck=1";
+			goTo(url);
+		}
+
 		function viewPlayer(num)
 		{
 			goTo({view:<?php echo VIEW_PLAYER; ?>,player_num:num});

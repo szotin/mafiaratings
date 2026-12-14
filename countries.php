@@ -73,7 +73,7 @@ class Page extends GeneralPageBase
 		echo '<table class="bordered light" width="100%">';
 		echo '<tr class="darker">';
 		echo '<td width="56">';
-		echo '<button class="icon" onclick="mr.createCountry()" title="' . get_label('Create country') . '"><img src="images/create.png" border="0"></button>';
+		echo '<button class="icon" onclick="createCountry()" title="' . get_label('Create country') . '"><img src="images/create.png" border="0"></button>';
 		echo '</td><td width="40">'.get_label('Flag').'</td>';
 		echo '<td>'.get_label('Country').'</td>';
 		echo '<td width="200">'.get_label('National currency').'</td>';
@@ -95,6 +95,17 @@ class Page extends GeneralPageBase
 		}
 		echo '</table>';
 		show_pages_navigation(PAGE_SIZE, $count);
+	}
+
+	protected function js()
+	{
+		parent::js();
+?>
+		function createCountry()
+		{
+			dlg.form("form/country_create.php", refr);
+		}
+<?php
 	}
 }
 

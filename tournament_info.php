@@ -266,7 +266,7 @@ class Page extends TournamentPageBase
 			if ($league_id > 0 && is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
 			{
 ?>
-				mr.approveTournament(<?php echo $this->id; ?>, <?php echo $league_id; ?>);
+				approveTournament(<?php echo $this->id; ?>, <?php echo $league_id; ?>);
 <?php
 			}
 		}
@@ -275,6 +275,15 @@ class Page extends TournamentPageBase
 	protected function js()
 	{
 		parent::js();
+?>
+		function approveTournament(id, leagueId)
+		{
+			dlg.form("form/tournament_approve.php?tournament_id=" + id + "&league_id=" + leagueId, function ()
+			{
+				goTo("tournament_info.php?id=" + id);
+			}, 600);
+		}
+<?php
 	}
 }
 

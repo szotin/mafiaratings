@@ -18,11 +18,6 @@ var mr = new function()
 		dlg.form("form/password_change.php", refr, 400);
 	}
 
-	this.mobileStyleChange = function()
-	{
-		json.post("api/ops/account.php", { op: "site_style", style: $('#mobile').val() }, refr);
-	}
-
 	this.browserLangChange = function(l)
 	{
 		json.post("api/ops/account.php", { op: "browser_lang", lang: l }, refr);
@@ -83,97 +78,6 @@ var mr = new function()
 			langs |= 4;
 		}
 		return langs;
-	}
-
-	this.setLangs = function(langs, prefix)
-	{
-		if (!isSet(prefix))
-		{
-			prefix = "";
-		}
-		
-		var elem = $('#' + prefix + 'en');
-		if (elem.length > 0)
-		{
-			elem.prop('checked', (langs & 1) != 0);
-		}
-		
-		elem = $('#' + prefix + 'ru');
-		if (elem.length > 0)
-		{
-			elem.prop('checked', (langs & 2) != 0);
-		}
-		
-		elem = $('#' + prefix + 'ua');
-		if (elem.length > 0)
-		{
-			elem.prop('checked', (langs & 4) != 0);
-		}
-	}
-
-	//--------------------------------------------------------------------------------------
-	// note
-	//--------------------------------------------------------------------------------------
-	this.editNote = function(id)
-	{
-		dlg.form("form/note_edit.php?note=" + id, refr);
-	}
-
-	this.deleteNote = function(id, confirmMessage)
-	{
-		function _delete()
-		{
-			json.post("api/ops/note.php", { op: 'delete', note_id: id }, refr);
-		}
-
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _delete);
-		}
-		else
-		{
-			_delete();
-		}
-	}
-
-	this.upNote = function(id)
-	{
-		json.post("api/ops/note.php", { op: 'up', note_id: id, up: "" }, refr);
-	}
-
-	this.createNote = function(clubId)
-	{
-		dlg.form("form/note_create.php?club=" + clubId, refr);
-	}
-
-	//--------------------------------------------------------------------------------------
-	// advert
-	//--------------------------------------------------------------------------------------
-	this.editAdvert = function(id)
-	{
-		dlg.form("form/advert_edit.php?advert=" + id, refr);
-	}
-
-	this.deleteAdvert = function(id, confirmMessage)
-	{
-		function _delete()
-		{
-			json.post("api/ops/advert.php", { op: 'delete', advert_id: id }, refr);
-		}
-
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _delete);
-		}
-		else
-		{
-			_delete();
-		}
-	}
-
-	this.createAdvert = function(clubId)
-	{
-		dlg.form("form/advert_create.php?club=" + clubId, refr);
 	}
 
 	//--------------------------------------------------------------------------------------
@@ -259,11 +163,6 @@ var mr = new function()
 	//--------------------------------------------------------------------------------------
 	// city
 	//--------------------------------------------------------------------------------------
-	this.createCity = function()
-	{
-		dlg.form("form/city_create.php", refr);
-	}
-
 	this.deleteCity = function(id)
 	{
 		dlg.form("form/city_delete.php?id=" + id, refr);
@@ -277,11 +176,6 @@ var mr = new function()
 	//--------------------------------------------------------------------------------------
 	// club
 	//--------------------------------------------------------------------------------------
-	this.createClub = function()
-	{
-		dlg.form("form/club_create.php", function(data) { goTo("club_main.php?bck=1&id=" + data.club_id); }, 600);
-	}
-
 	this.restoreClub = function(id)
 	{
 		json.post("api/ops/club.php", { op: "restore", club_id: id }, refr);
@@ -297,48 +191,9 @@ var mr = new function()
 		dlg.form("form/club_edit.php?id=" + id, refr, 600);
 	}
 
-	this.joinClub = function(id)
-	{
-		json.post("api/ops/club.php", { op: 'add_member', club_id: id }, refr);
-	}
-
-	this.quitClub = function(id, confirmMessage)
-	{
-		function proceed()
-		{
-			json.post("api/ops/club.php", { op: 'remove_member', club_id: id }, refr);
-		}
-		
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, proceed);
-		}
-		else
-		{
-			proceed();
-		}
-	}
-
-	this.addClubMember = function(id, onSuccess)
-	{
-		if (!isSet(onSuccess))
-			onSuccess = refr;
-		dlg.form("form/registration_create.php?club_id=" + id, onSuccess, 400);
-	}
-
-	this.removeClubMember = function(userId, clubId)
-	{
-		json.post("api/ops/club.php", { op: "remove_member", club_id: clubId, user_id: userId }, refr);
-	}
-	
 	//--------------------------------------------------------------------------------------
 	// league
 	//--------------------------------------------------------------------------------------
-	this.createLeague = function()
-	{
-		dlg.form("form/league_create.php", refr, 600);
-	}
-
 	this.restoreLeague = function(id)
 	{
 		json.post("api/ops/league.php", { op: "restore", league_id: id }, refr);
@@ -354,62 +209,6 @@ var mr = new function()
 		dlg.form("form/league_edit.php?id=" + id, refr, 600);
 	}
 
-	// A user and the roles they are given, in a league or in a series. Which roles are on offer
-	// is the dialog's business: a league has no players of its own.
-	this.addLeagueUser = function(leagueId)
-	{
-		dlg.form("form/add_permissions.php?league_id=" + leagueId, refr, 500);
-	}
-	
-	this.addSeriesUser = function(seriesId)
-	{
-		dlg.form("form/add_permissions.php?series_id=" + seriesId, refr, 500);
-	}
-	
-	this.editLeagueAccess = function(userId, leagueId)
-	{
-		dlg.form("form/user_access.php?user_id=" + userId + "&league_id=" + leagueId, refr, 400);
-	}
-	
-	this.editSeriesAccess = function(userId, seriesId)
-	{
-		dlg.form("form/user_access.php?user_id=" + userId + "&series_id=" + seriesId, refr, 400);
-	}
-	
-	this.removeSeriesUser = function(seriesId, userId, confirmMessage)
-	{
-		function _remove()
-		{
-			json.post("api/ops/series.php", { op: "remove_user", series_id: seriesId, user_id: userId }, refr);
-		}
-		
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _remove);
-		}
-		else
-		{
-			_remove();
-		}
-	}
-	
-	this.removeLeagueUser = function(leagueId, userId, confirmMessage)
-	{
-		function _remove()
-		{
-			json.post("api/ops/league.php", { op: "remove_user", league_id: leagueId, user_id: userId }, refr);
-		}
-		
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _remove);
-		}
-		else
-		{
-			_remove();
-		}
-	}
-	
 	this.editLeagueRules = function(leagueId)
 	{
 		dlg.form("form/league_rules_edit.php?league_id=" + leagueId, refr);
@@ -425,20 +224,9 @@ var mr = new function()
 		dlg.form("form/league_remove_club.php?league_id=" + leagueId + "&club_id=" + clubId, refr, 500);
 	}
 	
-	// A manager of a club adds it to a league - form/club_add_league.php.
-	this.addClubLeague = function(clubId)
-	{
-		dlg.form("form/club_add_league.php?club_id=" + clubId, refr, 500);
-	}
-	
 	//--------------------------------------------------------------------------------------
 	// country
 	//--------------------------------------------------------------------------------------
-	this.createCountry = function()
-	{
-		dlg.form("form/country_create.php", refr);
-	}
-
 	this.deleteCountry = function(id)
 	{
 		dlg.form("form/country_delete.php?id=" + id, refr);
@@ -492,42 +280,11 @@ var mr = new function()
 		dlg.form("form/event_edit.php?event_id=" + id, refr);
 	}
 
-	this.createEventMailing = function(events, mailingType)
-	{
-		var url = "form/event_mailing_create.php?events=" + events;
-		if (isNumber(mailingType))
-		{
-			url += '&type=' + mailingType;
-		}
-		dlg.form(url, refr, 640, refr, true);
-	}
-	
-	this.editEventMailing = function(mailingId)
-	{
-		dlg.form('form/event_mailing_edit.php?mailing_id=' + mailingId, refr, 640);
-	}
-	
-	this.deleteEventMailing = function(mailingId)
-	{
-		json.post("api/ops/event.php", { op: "delete_mailing", mailing_id: mailingId }, refr);
-	}
-
 	this.attendEvent = function(id, url)
 	{
 		dlg.form("form/event_attend.php?id=" + id, function()
 		{
 			goTo(url);
-		});
-	}
-
-	this.passEvent = function(id, url, message)
-	{
-		json.post("api/ops/event.php", { op: "attend", event_id: id, odds: 0 }, function()
-		{
-			if (isSet(message))
-				dlg.info(message, null, null, function() { goTo(url); });
-			else
-				goTo(url);
 		});
 	}
 
@@ -545,30 +302,6 @@ var mr = new function()
 		{
 			goTo("tournament_info.php?id=" + data.tournament_id);
 		}, 400);
-	}
-	
-	this.addEventReg = function(id, onSuccess)
-	{
-		if (!isSet(onSuccess))
-			onSuccess = refr;
-		dlg.form("form/registration_create.php?event_id=" + id, onSuccess, 400);
-	}
-
-	this.removeEventReg = function(userId, eventId, confirmMessage)
-	{
-		function _remove()
-		{
-			json.post("api/ops/event.php", { op: "remove_registration", event_id: eventId, user_id: userId }, refr);
-		}
-		
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _remove);
-		}
-		else
-		{
-			_remove();
-		}
 	}
 	
 	// Adding a recording to a round. Where the page showing this is the page of one table -
@@ -637,16 +370,6 @@ var mr = new function()
 	//--------------------------------------------------------------------------------------
 	// tournament
 	//--------------------------------------------------------------------------------------
-	this.createTournament = function(clubId, leagueId)
-	{
-		var formLink = "form/tournament_create.php?club_id=" + clubId;
-		if (isNumber(leagueId))
-		{
-			formLink += "&league_id=" + leagueId;
-		}
-		dlg.form(formLink, refr, 900);
-	}
-	
 	this.restoreTournament = function(id)
 	{
 		json.post("api/ops/tournament.php", { op: "restore", tournament_id: id }, refr);
@@ -689,46 +412,6 @@ var mr = new function()
 		dlg.form("form/tournament_edit.php?id=" + id, refr, 1000);
 	}
 	
-	this.approveTournament = function(id, leagueId)
-	{
-		dlg.form("form/tournament_approve.php?tournament_id=" + id + "&league_id=" + leagueId, function ()
-		{
-			goTo("tournament_info.php?id=" + id);
-		}, 600);
-	}
-	
-	this.addTournamentReg = function(tournamentId)
-	{
-		dlg.form("form/registration_create.php?tournament_id=" + tournamentId, refr, 400);
-	}
-
-	this.editTournamentReg = function(tournamentId, userId)
-	{
-		dlg.form("form/registration_edit.php?tournament_id=" + tournamentId + "&user_id=" + userId, refr, 400);
-	}
-
-	this.removeTournamentReg = function(tournamentId, userId, confirmMessage)
-	{
-		function _remove()
-		{
-			json.post("api/ops/tournament.php", { op: "remove_registration", tournament_id: tournamentId, user_id: userId }, refr);
-		}
-		
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _remove);
-		}
-		else
-		{
-			_remove();
-		}
-	}
-	
-	this.acceptTournamentReg = function(tournamentId, userId)
-	{
-		json.post("api/ops/tournament.php", { op: "accept_registration", tournament_id: tournamentId, user_id: userId }, refr);
-	}
-	
 	this.attendTournament = function(tournamentId, isTeam, noUser)
 	{
 		function _attend()
@@ -769,16 +452,6 @@ var mr = new function()
 	//--------------------------------------------------------------------------------------
 	// series
 	//--------------------------------------------------------------------------------------
-	this.createSeries = function(leagueId)
-	{
-		dlg.form("form/series_create.php?league_id=" + leagueId, refr, 900);
-	}
-
-	this.createClubSeries = function(clubId)
-	{
-		dlg.form("form/series_create.php?club_id=" + clubId, refr, 900);
-	}
-	
 	this.restoreSeries = function(id)
 	{
 		json.post("api/ops/series.php", { op: "restore", series_id: id }, refr);
@@ -806,38 +479,11 @@ var mr = new function()
 		dlg.form("form/series_edit.php?id=" + id, refr);
 	}
 
-	this.editSeriesRules = function(seriesId)
-	{
-		dlg.form("form/series_rules_edit.php?series_id=" + seriesId, refr);
-	}
-
 	this.transferSeries = function(seriesId)
 	{
 		dlg.form("form/series_transfer.php?series_id=" + seriesId, refr, 600);
 	}
 
-	this.addSeriesClub = function(seriesId)
-	{
-		dlg.form("form/series_add_club.php?series_id=" + seriesId, refr, 500);
-	}
-
-	this.removeSeriesClub = function(seriesId, clubId, confirmMessage)
-	{
-		function _remove()
-		{
-			json.post("api/ops/series.php", { op: "remove_club", series_id: seriesId, club_id: clubId }, refr);
-		}
-
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _remove);
-		}
-		else
-		{
-			_remove();
-		}
-	}
-	
 	this.finishSeries = function(id, confirmMessage, doneMessage)
 	{
 		function _finish()
@@ -919,15 +565,6 @@ var mr = new function()
 			"&nid=" + $('#' + name + '-norm-sel').val() + 
 			"&nver=" + $('#' + name + '-norm-ver').val() +
 			"&ops_flags=" + flags);
-	}
-	
-	this.showPlayerTournamentNorm = function(playerId, tournamentId)
-	{
-		dlg.infoForm("form/scoring_normalization_show.php" + 
-			"?nid=" + $('#' + name + '-norm-sel').val() + 
-			"&nver=" + $('#' + name + '-norm-ver').val() +
-			"&pid=" + playerId +
-			"&tid=" + tournamentId);
 	}
 	
 	this.onChangeScoring = function(name, version, changed)
@@ -1157,13 +794,6 @@ var mr = new function()
 		goTo("gaining.php?bck=1&id=" + id);
 	}
 	
-	this.showGaining = function(name)
-	{
-		dlg.infoForm("form/gaining_show.php" + 
-			"?id=" + $('#' + name + '-sel').val() + 
-			"&version=" + $('#' + name + '-ver').val());
-	}
-	
 	//--------------------------------------------------------------------------------------
 	// game
 	//--------------------------------------------------------------------------------------
@@ -1192,97 +822,6 @@ var mr = new function()
 		dlg.infoForm("form/game_video.php?game=" + gameId);
 	}
 	
-	this.fiimGameForm = function(gameId)
-	{
-		window.open('game_fiim_form.php?game_id=' + gameId, '_blank').focus();
-	}
-	
-	this.gameBonus = function(gameId, playerNum)
-	{
-		dlg.form("form/game_bonus.php?game_id=" + gameId + '&player_num=' + playerNum, refr, 500);
-	}
-	
-	this.currentGameBonus = function(eventId, tableNum, gameNum, playerNum)
-	{
-		dlg.form("form/game_bonus.php?event_id=" + eventId + '&table_num=' + tableNum + '&game_num=' + gameNum + '&player_num=' + playerNum, refr, 500);
-	}
-	
-	this.ownGame = function(eventId, tableNum, gameNum, userId, promptStr)
-	{
-		function _own()
-		{
-			// The game is opened once the site says it has been handed over, and not at the same
-			// moment as the asking. goTo() was being called here rather than passed along, so the
-			// browser set off for the game while the request to be given it was still in the air,
-			// and the two raced: when the page got there first it was told the game still belongs
-			// to somebody else and came up empty.
-			json.post(
-				"api/ops/game.php",
-				{op:'own_current', event_id: eventId, "table_num": tableNum, "game_num": gameNum},
-				function()
-				{
-					goTo('game.php?event_id=' + eventId + '&table_num=' + tableNum + '&game_num=' + gameNum);
-				});
-		}
-
-		if (isString(promptStr))
-		{
-			dlg.yesNo(promptStr, null, null, _own);
-		}
-		else
-		{
-			_own();
-		}
-	}
-	
-	//--------------------------------------------------------------------------------------
-	// game objections
-	//--------------------------------------------------------------------------------------
-	this.gotoObjections = function(gameId, back)
-	{
-		var url = "view_game_objections.php?auto&gametime=-1&id=" + gameId;
-		if (!isBool(back) || back)
-			url += "&bck=1";
-		goTo(url);
-	}
-	
-	this.createObjection = function(gameId)
-	{
-		dlg.form("form/objection_create.php?game_id=" + gameId, refr, 600);
-	}
-	
-	this.editObjection = function(objectionId)
-	{
-		dlg.form("form/objection_edit.php?objection_id=" + objectionId, refr, 600);
-	}
-	
-	this.replyObjection = function(objectionId)
-	{
-		dlg.form("form/objection_create.php?parent_id=" + objectionId, refr, 600);
-	}
-	
-	this.deleteObjection = function(objectionId, confirmMessage)
-	{
-		function _delete()
-		{
-			json.post("api/ops/objection.php", { op: 'delete', objection_id: objectionId }, refr);
-		}
-
-		if (isString(confirmMessage))
-		{
-			dlg.yesNo(confirmMessage, null, null, _delete);
-		}
-		else
-		{
-			_delete();
-		}
-	}
-	
-	this.respondObjection = function(objectionId)
-	{
-		dlg.form("form/objection_respond.php?objection_id=" + objectionId, refr, 600);
-	}
-	
 	//--------------------------------------------------------------------------------------
 	// find
 	//--------------------------------------------------------------------------------------
@@ -1294,21 +833,6 @@ var mr = new function()
 	//--------------------------------------------------------------------------------------
 	// user
 	//--------------------------------------------------------------------------------------
-	this.editUserAccess = function(userId)
-	{
-		dlg.form("form/user_access.php?user_id=" + userId, refr, 400);
-	}
-	
-	this.editClubAccess = function(userId, clubId)
-	{
-		dlg.form("form/user_access.php?user_id=" + userId + "&club_id=" + clubId, refr, 400);
-	}
-	
-	this.editEventAccess = function(userId, eventId)
-	{
-		dlg.form("form/user_access.php?user_id=" + userId + "&event_id=" + eventId, refr, 400);
-	}
-	
 	// The dialog that changes the set of pictures of an object - up to 16 of them, one of which it
 	// wears. The kind is named by the letter the pictures of that kind carry on the page - their
 	// PIC_CODE; the secondary id is the competition a photo of a player is for, and nothing at all
@@ -1404,11 +928,6 @@ var mr = new function()
 			url += '&tournament_id=' + tournamentId;
 		}
 		dlg.form(url, refr, 600);
-	}
-	
-	this.editVideo = function(videoId)
-	{
-		dlg.form("form/video_edit.php?id=" + videoId, refr, 600);
 	}
 	
 	this.deleteVideo = function(videoId, confirmMessage, urlToGo)

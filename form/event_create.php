@@ -185,6 +185,32 @@ try
 	echo '</td></tr></table>';
 ?>	
 	<script>
+		function setLangs(langs, prefix)
+		{
+			if (!isSet(prefix))
+			{
+				prefix = "";
+			}
+			
+			var elem = $('#' + prefix + 'en');
+			if (elem.length > 0)
+			{
+				elem.prop('checked', (langs & 1) != 0);
+			}
+			
+			elem = $('#' + prefix + 'ru');
+			if (elem.length > 0)
+			{
+				elem.prop('checked', (langs & 2) != 0);
+			}
+			
+			elem = $('#' + prefix + 'ua');
+			if (elem.length > 0)
+			{
+				elem.prop('checked', (langs & 4) != 0);
+			}
+		}
+
 	function onMinDateChange()
 	{
 		$('#form-date-to').attr("min", $('#form-date-from').val());
@@ -334,7 +360,7 @@ try
 				// here to copy them into - the new event starts with the club's and is set up on
 				// the Rules tab of its preparation.
 				$("#form-notes").val(e.notes);
-				mr.setLangs(e.langs, "form-");
+				setLangs(e.langs, "form-");
 				addressClick();
 				tournamentChange();
 			}

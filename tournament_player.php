@@ -243,7 +243,7 @@ class Page extends TournamentPageBase
 		echo '</a><b>' . $this->player->name . '</b>';
 		if ($this->player->normalization != 1)
 		{
-			echo '<button onclick="mr.showPlayerTournamentNorm(' . $this->player->id . ', ' . $this->id . ')" title="' . get_label('Click here to see how normalization rate is calculated for [0].', $this->player->name) . '">' . get_label('Normalization rate') . ': ' . format_coeff($this->player->normalization) . '</button>';
+			echo '<button onclick="showPlayerTournamentNorm(' . $this->player->id . ', ' . $this->id . ')" title="' . get_label('Click here to see how normalization rate is calculated for [0].', $this->player->name) . '">' . get_label('Normalization rate') . ': ' . format_coeff($this->player->normalization) . '</button>';
 		}
 		echo '</div>';
 
@@ -388,6 +388,15 @@ class Page extends TournamentPageBase
 	{
 		parent::js();
 ?>
+		function showPlayerTournamentNorm(playerId, tournamentId)
+		{
+			dlg.infoForm("form/scoring_normalization_show.php" + 
+				"?nid=" + $('#' + name + '-norm-sel').val() + 
+				"&nver=" + $('#' + name + '-norm-ver').val() +
+				"&pid=" + playerId +
+				"&tid=" + tournamentId);
+		}
+
 		function selectPlayer(data)
 		{
 			goTo({ 'user_id': data.id });

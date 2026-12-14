@@ -31,7 +31,7 @@ class Page extends SeriesPageBase
 		echo '<div class="toolbar"><span class="count">' . get_label('[0] users', number_format($count)) . '</span>';
 		if ($is_manager)
 		{
-			echo '<a class="btn tb-create" href="#" onclick="mr.addSeriesUser(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Add user') . '</span></a>';
+			echo '<a class="btn tb-create" href="#" onclick="addSeriesUser(' . $this->id . '); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Add user') . '</span></a>';
 		}
 		echo '</div>';
 		show_pages_navigation(PAGE_SIZE, $count);
@@ -73,8 +73,8 @@ class Page extends SeriesPageBase
 				// The actions of the row under "≡" - see card_row_menu(): the same two words as the
 				// registrations of a tournament, an event and a club.
 				echo '<td class="tb-btns">' . card_row_menu(array(
-					array('mr.editSeriesAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')),
-					array('mr.removeSeriesUser(' . $this->id . ', ' . $id . ', ' . json_encode(get_label('Are you sure you want to remove [0] from [1]?', $name, $this->name)) . ')', 'delete.png', get_label('Unregister'))),
+					array('editSeriesAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')),
+					array('removeSeriesUser(' . $this->id . ', ' . $id . ', ' . json_encode(get_label('Are you sure you want to remove [0] from [1]?', $name, $this->name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
 			}
 
@@ -114,6 +114,39 @@ class Page extends SeriesPageBase
 		}
 		echo '</tbody></table></div>';
 		show_pages_navigation(PAGE_SIZE, $count);
+	}
+
+	protected function js()
+	{
+		parent::js();
+?>
+		function addSeriesUser(seriesId)
+		{
+			dlg.form("form/add_permissions.php?series_id=" + seriesId, refr, 500);
+		}
+
+		function editSeriesAccess(userId, seriesId)
+		{
+			dlg.form("form/user_access.php?user_id=" + userId + "&series_id=" + seriesId, refr, 400);
+		}
+
+		function removeSeriesUser(seriesId, userId, confirmMessage)
+		{
+			function _remove()
+			{
+				json.post("api/ops/series.php", { op: "remove_user", series_id: seriesId, user_id: userId }, refr);
+			}
+			
+			if (isString(confirmMessage))
+			{
+				dlg.yesNo(confirmMessage, null, null, _remove);
+			}
+			else
+			{
+				_remove();
+			}
+		}
+<?php
 	}
 }
 

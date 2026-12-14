@@ -410,7 +410,7 @@ class Page extends TournamentPageBase
 				list($user_id, $name, $email, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city, $club_id, $club_name, $club_flags, $club_icon) = $row;
 				echo '<tr>';
 				echo '<td class="tb-btns">';
-				echo '<button onclick="mr.acceptTournamentReg(' . $this->id . ',' . $user_id . ')">' . get_label('Accept application') . '</button>';
+				echo '<button onclick="acceptTournamentReg(' . $this->id . ',' . $user_id . ')">' . get_label('Accept application') . '</button>';
 				echo '</td>';
 				echo $this->numberCell($i + 1);
 				echo '<td>' . $this->personCell($pic, $user_id, $name, $user_icon, $tr_flags, $tr_icon, $club_reg_icon, $city) . '</td>';
@@ -566,7 +566,7 @@ class Page extends TournamentPageBase
 				// The actions of the row under "≡" - see card_row_menu().
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
 				$items = array(
-					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')));
+					array('editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')));
 				if ($with_rollback)
 				{
 					$items[] = array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed'));
@@ -651,7 +651,7 @@ class Page extends TournamentPageBase
 				// The actions of the row under "≡" - see card_row_menu().
 				$new_flags = ($tr_flags & USER_PERM_MASK) & ~$default_flags;
 				echo '<td class="tb-btns">' . card_row_menu(array(
-					array('mr.editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
+					array('editTournamentReg(' . $this->id . ', ' . $user_id . ')', 'edit.png', get_label('Change registration')),
 					array('rollbackTournamentReg(' . $user_id . ')', 'undo.png', get_label('Back to not confirmed')),
 					array('removeTournamentRegFlag(' . $user_id . ', ' . $new_flags . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
@@ -1209,6 +1209,16 @@ class Page extends TournamentPageBase
 	{
 		$this->prepScripts();
 ?>
+		function editTournamentReg(tournamentId, userId)
+		{
+			dlg.form("form/registration_edit.php?tournament_id=" + tournamentId + "&user_id=" + userId, refr, 400);
+		}
+
+		function acceptTournamentReg(tournamentId, userId)
+		{
+			json.post("api/ops/tournament.php", { op: "accept_registration", tournament_id: tournamentId, user_id: userId }, refr);
+		}
+
 		function moveRegistration(userId, flagsFilter)
 		{
 			json.post('api/ops/tournament.php',

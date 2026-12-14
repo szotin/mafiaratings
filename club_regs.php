@@ -122,7 +122,7 @@ class Page extends ClubPageBase
 			{
 				// The actions of the row under "≡" - see card_row_menu(). The profile is the club's to
 				// edit only for the members it is the main club of.
-				$items = array(array('mr.editClubAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')));
+				$items = array(array('editClubAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')));
 				if ($club_id == $this->id)
 				{
 					$items[] = array('mr.editUser(' . $id . ')', 'user.png', get_label('Edit profile'));
@@ -189,9 +189,21 @@ class Page extends ClubPageBase
 	protected function js()
 	{
 ?>		
+		function addClubMember(id, onSuccess)
+		{
+			if (!isSet(onSuccess))
+				onSuccess = refr;
+			dlg.form("form/registration_create.php?club_id=" + id, onSuccess, 400);
+		}
+
+		function editClubAccess(userId, clubId)
+		{
+			dlg.form("form/user_access.php?user_id=" + userId + "&club_id=" + clubId, refr, 400);
+		}
+
 		function addMember()
 		{
-			mr.addClubMember(<?php echo $this->id; ?>, function(data)
+			addClubMember(<?php echo $this->id; ?>, function(data)
 			{
 				goTo({ id: data.club_id, page: -data.user_id });
 			});

@@ -291,6 +291,17 @@ class Page extends EventPageBase
 	{
 		parent::js();
 ?>
+		function passEvent(id, url, message)
+		{
+			json.post("api/ops/event.php", { op: "attend", event_id: id, odds: 0 }, function()
+			{
+				if (isSet(message))
+					dlg.info(message, null, null, function() { goTo(url); });
+				else
+					goTo(url);
+			});
+		}
+
 		function attend()
 		{
 			mr.attendEvent(<?php echo $this->id; ?>, "event_info.php?id=<?php echo $this->id; ?>");
@@ -298,7 +309,7 @@ class Page extends EventPageBase
 
 		function decline()
 		{
-			mr.passEvent(<?php echo $this->id; ?>, "event_info.php?id=<?php echo $this->id; ?>", "<?php echo get_label('Thank you for letting us know. See you next time.'); ?>");
+			passEvent(<?php echo $this->id; ?>, "event_info.php?id=<?php echo $this->id; ?>", "<?php echo get_label('Thank you for letting us know. See you next time.'); ?>");
 		}
 <?php
 	}

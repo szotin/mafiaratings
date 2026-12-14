@@ -262,7 +262,7 @@ class Page extends EventPageBase
 		// in a toolbar, the table in a sheet.
 		if ($this->can_edit)
 		{
-			echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="mr.addEventReg(' . $this->id . '); return false;" title="' . get_label('Add registration to [0].', $this->name) . '">' . PageBase::icon('plus') . '<span>' . get_label('Add registration') . '</span></a></div>';
+			echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="addEventReg(' . $this->id . '); return false;" title="' . get_label('Add registration to [0].', $this->name) . '">' . PageBase::icon('plus') . '<span>' . get_label('Add registration') . '</span></a></div>';
 		}
 		echo '<div class="sheet"><table class="tbl th-wrap">';
 		echo '<thead><tr>';
@@ -303,8 +303,8 @@ class Page extends EventPageBase
 			{
 				// The actions of the row under "≡" - see card_row_menu().
 				echo '<td class="tb-btns">' . card_row_menu(array(
-					array('mr.editEventAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')),
-					array('mr.removeEventReg(' . $id . ', ' . $this->id . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
+					array('editEventAccess(' . $id . ', ' . $this->id . ')', 'edit.png', get_label('Change registration')),
+					array('removeEventReg(' . $id . ', ' . $this->id . ', ' . json_encode(get_label('Are you sure you want to unregister [0]?', $name)) . ')', 'delete.png', get_label('Unregister'))),
 					$name) . '</td>';
 			}
 
@@ -360,7 +360,7 @@ class Page extends EventPageBase
 		$this->navBar();
 
 		// Over the table on the right, in words - the way the seating has its buttons over it.
-		echo '<div class="seat-bar"><div></div><button onclick="mr.createEventMailing(' . $this->id . ')">' . get_label('Create mailing') . '</button></div>';
+		echo '<div class="seat-bar"><div></div><button onclick="createEventMailing(' . $this->id . ')">' . get_label('Create mailing') . '</button></div>';
 		echo '<table class="bordered light" width="100%">';
 		if (isset($_REQUEST['msg']) && $_REQUEST['msg'] == 0)
 		{
@@ -386,7 +386,7 @@ class Page extends EventPageBase
 			{
 				case MAILING_WAITING:
 					echo '<td class="dark">';
-					echo '<button class="icon" onclick="mr.editEventMailing(' . $mail_id . ')" title="' . get_label('Edit mailing') . '"><img src="images/edit.png" border="0"></button>';
+					echo '<button class="icon" onclick="editEventMailing(' . $mail_id . ')" title="' . get_label('Edit mailing') . '"><img src="images/edit.png" border="0"></button>';
 					echo '<button class="icon" onclick="deleteMailing(' . $mail_id . ')" title="' . get_label('Delete mailing') . '"><img src="images/delete.png" border="0"></button>';
 					echo '</td>';
 					echo '<td>' . $when . '</td>';
@@ -531,6 +531,55 @@ class Page extends EventPageBase
 	{
 		$this->prepScripts();
 ?>
+		function createEventMailing(events, mailingType)
+		{
+			var url = "form/event_mailing_create.php?events=" + events;
+			if (isNumber(mailingType))
+			{
+				url += '&type=' + mailingType;
+			}
+			dlg.form(url, refr, 640, refr, true);
+		}
+
+		function editEventMailing(mailingId)
+		{
+			dlg.form('form/event_mailing_edit.php?mailing_id=' + mailingId, refr, 640);
+		}
+
+		function deleteEventMailing(mailingId)
+		{
+			json.post("api/ops/event.php", { op: "delete_mailing", mailing_id: mailingId }, refr);
+		}
+
+		function addEventReg(id, onSuccess)
+		{
+			if (!isSet(onSuccess))
+				onSuccess = refr;
+			dlg.form("form/registration_create.php?event_id=" + id, onSuccess, 400);
+		}
+
+		function removeEventReg(userId, eventId, confirmMessage)
+		{
+			function _remove()
+			{
+				json.post("api/ops/event.php", { op: "remove_registration", event_id: eventId, user_id: userId }, refr);
+			}
+			
+			if (isString(confirmMessage))
+			{
+				dlg.yesNo(confirmMessage, null, null, _remove);
+			}
+			else
+			{
+				_remove();
+			}
+		}
+
+		function editEventAccess(userId, eventId)
+		{
+			dlg.form("form/user_access.php?user_id=" + userId + "&event_id=" + eventId, refr, 400);
+		}
+
 		function goToTab(tabIdx)
 		{
 			goTo({tab: tabIdx});
@@ -539,7 +588,7 @@ class Page extends EventPageBase
 		function deleteMailing(mailingId)
 		{
 			dlg.yesNo("<?php echo get_label('Are you sure you want to delete event mailing?'); ?>", null, null,
-				function() { mr.deleteEventMailing(mailingId) });
+				function() { deleteEventMailing(mailingId) });
 		}
 
 		function nextStep()

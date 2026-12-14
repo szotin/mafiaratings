@@ -101,7 +101,7 @@ class Page extends GeneralPageBase
 		$club_pic = new Picture(CLUB_PICTURE);
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.icon, c.id, nc.name, c.flags, c.icon, ni.name' .
+			'SELECT u.id, nu.name, u.email, u.icon, u.flags, c.id, nc.name, c.flags, c.icon, ni.name' .
 			', SUM(IF((uc.flags & ' . (USER_PERM_PLAYER | USER_PERM_REFEREE | USER_PERM_MANAGER) . ') = ' . USER_PERM_PLAYER . ', 1, 0))' . 
 			', SUM(IF((uc.flags & ' . (USER_PERM_REFEREE | USER_PERM_MANAGER) . ') = ' . USER_PERM_REFEREE . ', 1, 0))' . 
 			', SUM(IF((uc.flags & ' . USER_PERM_MANAGER . ') <> 0, 1, 0))' . 
@@ -115,11 +115,11 @@ class Page extends GeneralPageBase
 		$query->add(' GROUP BY u.id ORDER BY nu.name LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
 		while ($row = $query->next())
 		{
-			list($id, $name, $email, $icon, $club_id, $club_name, $club_flags, $club_icon, $city, $clubs_player, $clubs_moder, $clubs_manager) = $row;
+			list($id, $name, $email, $icon, $flags, $club_id, $club_name, $club_flags, $club_icon, $city, $clubs_player, $clubs_moder, $clubs_manager) = $row;
 		
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			echo '<td class="tb-btns">';
-			echo '<button class="icon" onclick="mr.editUserAccess(' . $id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
+			echo '<button class="icon" onclick="editUserAccess(' . $id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
 			echo '<button class="icon" onclick="mr.editUser(' . $id . ')" title="' . get_label('Edit [0] profile.', $name) . '"><img src="images/edit.png" border="0"></button>';
 			echo '<button class="icon" onclick="resetPassword(' . $id . ')" title="' . get_label('Reset [0] password.', $name) . '"><img src="images/password.png" width="24" border="0"></button>';
 			echo '</td>';
@@ -226,6 +226,11 @@ class Page extends GeneralPageBase
 	protected function js()
 	{
 ?>		
+		function editUserAccess(userId)
+		{
+			dlg.form("form/user_access.php?user_id=" + userId, refr, 400);
+		}
+
 		function resetPassword(userId)
 		{
 			json.post("api/ops/user.php",

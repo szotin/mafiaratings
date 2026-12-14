@@ -76,7 +76,7 @@ class Page extends GeneralPageBase
 		echo '<table class="bordered light" width="100%">';
 		echo '<tr class="darker">';
 		echo '<td width="56">';
-		echo '<button class="icon" onclick="mr.createCity()" title="' . get_label('Create [0]', get_label('city')) . '"><img src="images/create.png" border="0"></button>';
+		echo '<button class="icon" onclick="createCity()" title="' . get_label('Create [0]', get_label('city')) . '"><img src="images/create.png" border="0"></button>';
 		echo '<td>'.get_label('City').'</td><td width="180">'.get_label('Area').'</td><td width="180">'.get_label('Country').'</td><td width="180">'.get_label('Time zone').'</td></tr>';
 		while ($row = $query->next())
 		{
@@ -92,6 +92,17 @@ class Page extends GeneralPageBase
 		}
 		echo '</table>';
 		show_pages_navigation(PAGE_SIZE, $count);
+	}
+
+	protected function js()
+	{
+		parent::js();
+?>
+		function createCity()
+		{
+			dlg.form("form/city_create.php", refr);
+		}
+<?php
 	}
 }
 

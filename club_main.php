@@ -168,7 +168,7 @@ class Page extends ClubPageBase
 		echo '<section aria-labelledby="h-info"><div class="sec-hd"><h2 id="h-info">' . get_label('Information') . '</h2>';
 		if ($this->is_manager)
 		{
-			echo '<button type="button" class="btn" onclick="mr.createNote(' . $this->id . ')">' . PageBase::icon('plus') . '<span>' . get_label('Create [0]', get_label('note')) . '</span></button>';
+			echo '<button type="button" class="btn" onclick="createNote(' . $this->id . ')">' . PageBase::icon('plus') . '<span>' . get_label('Create [0]', get_label('note')) . '</span></button>';
 		}
 		echo '</div><div class="rail-box"><dl class="kv">';
 		echo '<dt>' . get_label('City') . '</dt><dd>' . $this->city . ', ' . $this->country . '</dd>';
@@ -200,11 +200,11 @@ class Page extends ClubPageBase
 			if ($this->is_manager)
 			{
 				$items = array(
-					array('mr.editNote(' . $note_id . ')', 'edit.png', get_label('Edit note [0]', $note_name)),
-					array('mr.deleteNote(' . $note_id . ', ' . json_encode(get_label('Are you sure you want to delete the note?')) . ')', 'delete.png', get_label('Delete note [0]', $note_name)));
+					array('editNote(' . $note_id . ')', 'edit.png', get_label('Edit note [0]', $note_name)),
+					array('deleteNote(' . $note_id . ', ' . json_encode(get_label('Are you sure you want to delete the note?')) . ')', 'delete.png', get_label('Delete note [0]', $note_name)));
 				if (!$first_note)
 				{
-					$items[] = array('mr.upNote(' . $note_id . ')', 'up.png', get_label('Move note [0] up', $note_name));
+					$items[] = array('upNote(' . $note_id . ')', 'up.png', get_label('Move note [0] up', $note_name));
 				}
 				echo card_row_menu($items);
 			}
@@ -381,6 +381,44 @@ class Page extends ClubPageBase
 		$this->show_best_players();
 		$this->show_stats();
 		echo '</aside></div>';
+	}
+
+	protected function js()
+	{
+		parent::js();
+?>
+		function editNote(id)
+		{
+			dlg.form("form/note_edit.php?note=" + id, refr);
+		}
+
+		function deleteNote(id, confirmMessage)
+		{
+			function _delete()
+			{
+				json.post("api/ops/note.php", { op: 'delete', note_id: id }, refr);
+			}
+
+			if (isString(confirmMessage))
+			{
+				dlg.yesNo(confirmMessage, null, null, _delete);
+			}
+			else
+			{
+				_delete();
+			}
+		}
+
+		function upNote(id)
+		{
+			json.post("api/ops/note.php", { op: 'up', note_id: id, up: "" }, refr);
+		}
+
+		function createNote(clubId)
+		{
+			dlg.form("form/note_create.php?club=" + clubId, refr);
+		}
+<?php
 	}
 }
 
