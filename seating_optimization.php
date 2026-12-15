@@ -2,8 +2,13 @@
 
 require_once 'include/updater.php';
 require_once 'include/seating.php';
+require_once 'include/notification.php';
 
 define('MAX_ITEMS_IN_RUN', 10000);
+// A manager told about a better seating for a tournament is not told about the next one sooner than
+// this, nor while the last notification about it is unread: a common shape can be bettered every
+// hour for days, and a bell ringing every hour about the same tournament would only be turned off.
+define('SEATING_NOTIFICATION_PERIOD', 86400);
 define('SEATING_PLAYERS_SKIP_RUNS', 20);
 define('SEATING_NUMBERS_SKIP_RUNS', 20);
 define('SEATING_SCORE_MIN_IMPROVEMENT', 0.001); // minimum score improvement to consider a real gain (avoids float rounding artifacts)
@@ -100,6 +105,119 @@ class SeatingOptimization extends Updater
 		if (isset($this->seatingDef))
 		{
 			unset($this->seatingDef);
+		}
+	}
+
+	// Called once a better seating of $this->vars->hash is stored. The rounds that took the seating
+	// keep the copy they took, and are not given the better one by themselves - a manager has to
+	// press "Update seating" on the seating of the tournament (tournament_seating.php), which
+	// reseats the round. Nobody looks at that page every day, so the managers of the tournament and
+	// of its club are told.
+	//
+	// Only by the background run, the one of the cron: a run asked for a seating (hash=) is the
+	// optimize dialog, and whoever opened it is watching, and has the result put into their round
+	// by the dialog. Only for a tournament that has not started yet: once it has, its seating is not
+	// changed any more, and the page offers nothing. And only for a round that would be offered
+	// the seating: one that noted the version it took and holds an older one, and that nobody has
+	// arranged by hand - an update would throw that away, so the page does not offer it.
+	//
+	// What fails here is logged and does not stop the run: the seating is stored by now.
+	private function _tell_about_better_seating()
+	{
+		$hash = $this->vars->hash;
+		if (is_null($hash) || !empty($this->getArg('hash')))
+		{
+			return;
+		}
+		try
+		{
+			$version = seating_version($hash);
+			if (is_null($version))
+			{
+				return;
+			}
+
+			// The rounds of each tournament in the order they are played: the notification opens the
+			// first of them that has the seating.
+			$query = new DbQuery(
+				'SELECT e.id, e.misc, t.id, t.name_id, t.club_id FROM events e' .
+				' JOIN tournaments t ON t.id = e.tournament_id' .
+				' WHERE e.misc LIKE ? AND t.start_time > UNIX_TIMESTAMP()' .
+				' AND (t.flags & ' . (TOURNAMENT_FLAG_CANCELED | TOURNAMENT_FLAG_FINISHED) . ') = 0' .
+				' AND (e.flags & ' . EVENT_FLAG_CANCELED . ') = 0' .
+				' AND NOT EXISTS (SELECT 1 FROM games g WHERE g.tournament_id = t.id)' .
+				' ORDER BY t.id, e.round, e.start_time, e.id',
+				'%"hash":"' . str_replace('_', '\_', $hash) . '"%');
+			$tournaments = array();
+			while ($row = $query->next())
+			{
+				list ($event_id, $misc, $tournament_id, $name_id, $club_id) = $row;
+				if (isset($tournaments[$tournament_id]))
+				{
+					continue;
+				}
+				$misc = json_decode($misc);
+				if (!isset($misc->seating->hash) || $misc->seating->hash !== $hash ||
+					!isset($misc->seating->version) || seating_version_is_current($misc->seating->version, $version) ||
+					(isset($misc->seating->manual) && $misc->seating->manual))
+				{
+					continue;
+				}
+				$t = new stdClass();
+				$t->event_id = (int)$event_id;
+				$t->name_id = (int)$name_id;
+				$t->club_id = (int)$club_id;
+				$tournaments[(int)$tournament_id] = $t;
+			}
+
+			foreach ($tournaments as $tournament_id => $t)
+			{
+				$this->_tell_managers_about_seating($tournament_id, $t);
+			}
+		}
+		catch (\Throwable $e)
+		{
+			$this->error('Could not tell the managers about the better seating ' . $hash . ': ' . $e->getMessage());
+		}
+	}
+
+	// The managers of the tournament and of its club, each once: a manager of both is one person. One
+	// who has an unread notification about this tournament's seating, or got one within
+	// SEATING_NOTIFICATION_PERIOD, is not told again - the one they have leads to the same button.
+	private function _tell_managers_about_seating($tournament_id, $t)
+	{
+		$query = new DbQuery(
+			'SELECT u.id, u.def_lang FROM users u' .
+			' WHERE u.email <> \'\' AND u.id IN (' .
+				'SELECT user_id FROM tournament_regs WHERE tournament_id = ? AND (flags & ' . USER_PERM_MANAGER . ') <> 0' .
+				' UNION SELECT user_id FROM club_regs WHERE club_id = ? AND (flags & ' . USER_PERM_MANAGER . ') <> 0)' .
+			' AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = u.id AND n.type = ? AND n.obj_id = ?' .
+				' AND (n.is_read = 0 OR n.time > UNIX_TIMESTAMP() - ' . SEATING_NOTIFICATION_PERIOD . '))',
+			$tournament_id, $t->club_id, NOTIFICATION_TOURNAMENT_SEATING, $tournament_id);
+		$managers = array();
+		while ($row = $query->next())
+		{
+			$managers[] = $row;
+		}
+
+		$url = 'tournament_seating.php?id=' . $tournament_id . '&round_id=' . $t->event_id;
+		$told = 0;
+		foreach ($managers as $manager)
+		{
+			list ($user_id, $user_lang) = $manager;
+			$text = in_lang($user_lang, function() use ($t)
+			{
+				global $_lang;
+				// The tournament is named in the language of the notification, and the button is
+				// called what the page calls it.
+				return get_label('The optimizer has found a better seating for the tournament [0]. To use it, open the seating of the tournament and press "[1]".',
+					notification_name(notification_name_of($t->name_id, $_lang)), get_label('Update seating'));
+			});
+			$told += notify($user_id, NOTIFICATION_TOURNAMENT_SEATING, $tournament_id, $text, $url);
+		}
+		if ($told > 0)
+		{
+			$this->log('Tournament ' . $tournament_id . ': ' . $told . ' manager(s) told about the better seating.');
 		}
 	}
 
@@ -398,6 +516,10 @@ class SeatingOptimization extends Updater
 				' WHERE hash = ?', $players_full_runs, $this->vars->hash);
 		}
 		Db::commit();
+		if ($improved)
+		{
+			$this->_tell_about_better_seating();
+		}
 
 		unset($this->vars->best);
 		if (isset($this->seatingDef))
@@ -651,7 +773,12 @@ class SeatingOptimization extends Updater
 				' WHERE hash = ?', $state, $players_full_runs, $this->vars->hash);
 		}
 		Db::commit();
-		
+		// A perfect seating is stored whether it is better or not; only a better one is news.
+		if ($save_seating && $improved)
+		{
+			$this->_tell_about_better_seating();
+		}
+
 		if (isset($this->seatingDef))
 		{
 			unset($this->seatingDef);
@@ -828,6 +955,10 @@ class SeatingOptimization extends Updater
 				' WHERE hash = ?', $numbers_full_runs, $this->vars->hash);
 		}
 		Db::commit();
+		if ($improved)
+		{
+			$this->_tell_about_better_seating();
+		}
 
 		unset($this->vars->mix);
 		if (isset($this->seatingDef))
@@ -1058,6 +1189,11 @@ class SeatingOptimization extends Updater
 				' WHERE hash = ?', $state, $numbers_full_runs, $this->vars->hash);
 		}
 		Db::commit();
+		// A perfect seating is stored whether it is better or not; only a better one is news.
+		if ($save_seating && $improved)
+		{
+			$this->_tell_about_better_seating();
+		}
 
 		if (isset($this->seatingDef))
 		{

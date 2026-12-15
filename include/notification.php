@@ -27,6 +27,7 @@ define('NOTIFICATION_TOURNAMENT_SERIES', 10); // obj_id - tournament
 define('NOTIFICATION_LEAGUE_CLUB', 11); // obj_id - league
 define('NOTIFICATION_CLUB_CLOSED', 12); // obj_id - club
 define('NOTIFICATION_ADMIN', 13); // obj_id - whatever it is about; for the administrators
+define('NOTIFICATION_TOURNAMENT_SEATING', 14); // obj_id - tournament; the background optimizer has found a better seating for it
 
 // How soon the daily email with a notification should go. The hosting lets a few dozen emails go in an
 // hour, and a mailing of a big club fills the queue for days: what is urgent goes first, and does not
