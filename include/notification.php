@@ -34,6 +34,12 @@ define('NOTIFICATION_ADMIN', 13); // obj_id - whatever it is about; for the admi
 define('NOTIFICATION_PRIORITY_LOW', 0); // can wait: comments, photos, news of a club or a league
 define('NOTIFICATION_PRIORITY_NORMAL', 1); // invitations, what managers and administrators have to look at
 define('NOTIFICATION_PRIORITY_URGENT', 2); // a registration accepted, an event canceled or moved
+// What the site tells the administrator who looks after it about itself - a bug report, a game saved with
+// consistency issues, a backup ready (notify_admins() with $main_only). These were emails that always
+// went, at once, whether the administrator wanted the emails or not. So it goes into the email even with
+// the daily email off, and waits neither NOTIFICATION_DIGEST_DELAY nor NOTIFICATION_DIGEST_PERIOD: it
+// goes with the next run of send_emails.php, within the hour - see send_notification_digests().
+define('NOTIFICATION_PRIORITY_ALERT', 3);
 
 // The priority of a notification of this type, when the one who makes it does not say.
 function notification_priority($type)
@@ -109,7 +115,8 @@ function in_lang($lang, $make)
 // when they turn it on again, the email tells what happens from then on, not about the invitations of
 // the last year - those stay on the site. And what was waiting for the email when they turned it off
 // is not touched: who unsubscribed by mistake and subscribed back at once loses nothing - not the email
-// that their application has been accepted.
+// that their application has been accepted. An alert (NOTIFICATION_PRIORITY_ALERT) is for the email
+// either way.
 //
 // Returns how many notifications it made: 1, or 0 - the user has no email, or is not there.
 function notify($user_id, $type, $obj_id, $text, $url, $priority = NULL)
@@ -120,8 +127,8 @@ function notify($user_id, $type, $obj_id, $text, $url, $priority = NULL)
 	}
 	Db::exec(get_label('notification'),
 		'INSERT INTO notifications (user_id, time, type, obj_id, text, url, priority, email_time)' .
-		' SELECT id, UNIX_TIMESTAMP(), ?, ?, ?, ?, ?, IF((flags & ' . USER_FLAG_NOTIFY . ') <> 0, NULL, 0) FROM users WHERE id = ? AND email <> \'\'',
-		$type, $obj_id, $text, $url, (int)$priority, $user_id);
+		' SELECT id, UNIX_TIMESTAMP(), ?, ?, ?, ?, ?, IF((flags & ' . USER_FLAG_NOTIFY . ') <> 0 OR ? >= ' . NOTIFICATION_PRIORITY_ALERT . ', NULL, 0) FROM users WHERE id = ? AND email <> \'\'',
+		$type, $obj_id, $text, $url, (int)$priority, (int)$priority, $user_id);
 	return Db::affected_rows();
 }
 
@@ -161,8 +168,9 @@ function notification_quote($message)
 // Whoever did it is not told about it, administrator or not - unless $even_me: what the site tells about
 // itself, not about what somebody did - a game saved with consistency issues, a backup ready - is for the
 // administrator whoever made it happen, them too. $main_only - only the administrator who looks after the
-// site (MAIN_ADMIN_ID): a bug report, a broken game, a backup. Returns how many were told: an
-// administrator without an email is not (notify()).
+// site (MAIN_ADMIN_ID): a bug report, a broken game, a backup - an alert, which goes by email within the
+// hour, wanted or not (NOTIFICATION_PRIORITY_ALERT). Returns how many were told: an administrator without
+// an email is not (notify()).
 function notify_admins($obj_id, $url, $make, $main_only = false, $even_me = false)
 {
 	global $_profile;
@@ -180,7 +188,7 @@ function notify_admins($obj_id, $url, $make, $main_only = false, $even_me = fals
 	while ($row = $query->next())
 	{
 		list($admin_id, $admin_lang) = $row;
-		$count += notify($admin_id, NOTIFICATION_ADMIN, $obj_id, in_lang($admin_lang, $make), $url);
+		$count += notify($admin_id, NOTIFICATION_ADMIN, $obj_id, in_lang($admin_lang, $make), $url, $main_only ? NOTIFICATION_PRIORITY_ALERT : NULL);
 	}
 	return $count;
 }
@@ -283,6 +291,10 @@ function _digest_text($html, $base, $notification_id)
 // $max is of the emails tried, sent or not: the hosting counts them. The users are read with some to
 // spare - those with an address that is not one (below) are not tried, and do not take the place of
 // those who can have theirs.
+//
+// An alert (NOTIFICATION_PRIORITY_ALERT) waits for nothing: not NOTIFICATION_DIGEST_DELAY, not the email
+// of today - only an email sent after it was made, which it was in, stops it. Nor for the daily email to
+// be on: with it off, the email has the alerts in it and nothing else.
 function send_notification_digests($max)
 {
 	if ($max <= 0)
@@ -291,13 +303,14 @@ function send_notification_digests($max)
 	}
 
 	$now = time();
+	$alert = 'n.priority >= ' . NOTIFICATION_PRIORITY_ALERT;
 	$query = new DbQuery(
 		'SELECT n.user_id FROM notifications n' .
 		' JOIN users u ON u.id = n.user_id' .
-		' WHERE n.is_read = 0 AND n.email_time IS NULL AND n.time <= ?' .
-		' AND (u.flags & ' . USER_FLAG_NOTIFY . ') <> 0 AND u.email <> \'\'' .
+		' WHERE n.is_read = 0 AND n.email_time IS NULL AND (n.time <= ? OR ' . $alert . ')' .
+		' AND ((u.flags & ' . USER_FLAG_NOTIFY . ') <> 0 OR ' . $alert . ') AND u.email <> \'\'' .
 		' AND NOT EXISTS (SELECT e.user_id FROM emails e WHERE e.user_id = n.user_id AND e.obj = ' . EMAIL_OBJ_DIGEST .
-			' AND e.send_time > GREATEST(?, IF(n.priority >= ' . NOTIFICATION_PRIORITY_URGENT . ', n.time + ' . (NOTIFICATION_DIGEST_DELAY - 1) . ', 0)))' .
+			' AND e.send_time > GREATEST(?, IF(' . $alert . ', n.time - 1, IF(n.priority >= ' . NOTIFICATION_PRIORITY_URGENT . ', n.time + ' . (NOTIFICATION_DIGEST_DELAY - 1) . ', 0))))' .
 		' GROUP BY n.user_id' .
 		' ORDER BY MAX(n.priority) DESC, MIN(n.time)' .
 		' LIMIT ' . ((int)$max * 2),
@@ -320,7 +333,7 @@ function send_notification_digests($max)
 		// What goes before the email: one that fails is logged, and the others get theirs.
 		try
 		{
-			list($user_name_id, $user_email, $user_lang) = Db::record(get_label('user'), 'SELECT name_id, email, def_lang FROM users WHERE id = ?', $user_id);
+			list($user_name_id, $user_email, $user_lang, $user_flags) = Db::record(get_label('user'), 'SELECT name_id, email, def_lang, flags FROM users WHERE id = ?', $user_id);
 			$user_email = trim($user_email);
 			// An address that is not one - stored before the addresses were checked as they are now:
 			// "a,b@c.com", a broken letter - is not tried. mail() would refuse it or send it somewhere
@@ -348,10 +361,15 @@ function send_notification_digests($max)
 			// above. One too new for this email - or made after they were read - is not in it, and
 			// this email does not stop it: it goes in an hour, when it is old enough.
 			$send_time = time();
-			// The newest first, but the urgent ones before them: the email lists only some.
+			// The alerts are in it at once; and only they, when the user has the daily email off - what
+			// was waiting for the email when they turned it off is not sent along with them.
+			$alerts_only = (($user_flags & USER_FLAG_NOTIFY) == 0) ? ' AND priority >= ' . NOTIFICATION_PRIORITY_ALERT : '';
+			// The newest first, but the alerts and the urgent ones before them: the email lists only some.
 			$query = new DbQuery(
-				'SELECT id, text, url FROM notifications WHERE user_id = ? AND is_read = 0 AND email_time IS NULL AND time <= ?' .
-				' ORDER BY priority >= ' . NOTIFICATION_PRIORITY_URGENT . ' DESC, id DESC', $user_id, $send_time - NOTIFICATION_DIGEST_DELAY);
+				'SELECT id, text, url FROM notifications WHERE user_id = ? AND is_read = 0 AND email_time IS NULL' .
+				' AND (time <= ? OR priority >= ' . NOTIFICATION_PRIORITY_ALERT . ')' . $alerts_only .
+				' ORDER BY priority >= ' . NOTIFICATION_PRIORITY_ALERT . ' DESC, priority >= ' . NOTIFICATION_PRIORITY_URGENT . ' DESC, id DESC',
+				$user_id, $send_time - NOTIFICATION_DIGEST_DELAY);
 			while ($row = $query->next())
 			{
 				$ids[] = (int)$row[0];

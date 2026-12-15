@@ -36,10 +36,12 @@ class Page extends EventPageBase
 		{
 			throw new FatalExc(get_label('Unknown [0]', get_label('mailing')));
 		}
-		$this->mailing_id = $_REQUEST['mailing_id'];
-		
-		list($event_id, $this->send_time, $this->mailing_type, $this->mailing_langs, $this->mailing_status) =
-			Db::record(get_label('email'), 'SELECT event_id, send_time, type, langs, status FROM event_mailings WHERE id = ?', $this->mailing_id);
+		$this->mailing_id = (int)$_REQUEST['mailing_id'];
+
+		// A mailing of this event only: the permission is checked for the club of the event (id), and a
+		// mailing of another club's event would show its recipients to a manager of this one.
+		list($this->send_time, $this->mailing_type, $this->mailing_langs, $this->mailing_status) =
+			Db::record(get_label('mailing'), 'SELECT send_time, type, langs, status FROM event_mailings WHERE id = ? AND event_id = ?', $this->mailing_id, $this->id);
 
 		$this->_title = get_label('Mailing for [0]', $this->get_full_name());
 		check_permissions(PERMISSION_CLUB_MANAGER, $this->club_id);

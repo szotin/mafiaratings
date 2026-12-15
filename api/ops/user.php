@@ -124,6 +124,13 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		Db::exec(get_label('game'), 'UPDATE games SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
+		// Not the history of the daily email of the source, nor the addresses of its links: the account that
+		// stays would read them as its own. Its daily email would wait a day after the one the source got
+		// an hour ago (send_notification_digests()), or an address would wait a day as one that failed
+		// (_digest_failures()); and a link of its own to confirm an address would be out of date by a newer
+		// one of the source, to an address that is not its own (email_request.php).
+		Db::exec(get_label('email'), 'DELETE FROM emails WHERE user_id = ? AND obj IN (' . EMAIL_OBJ_DIGEST . ', ' . EMAIL_OBJ_DIGEST_FAILED . ')', $src_id);
+		Db::exec(get_label('email'), 'UPDATE emails SET email = NULL WHERE user_id = ? AND obj = ' . EMAIL_OBJ_SIGN_IN, $src_id);
 		Db::exec(get_label('email'), 'UPDATE emails SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		// The notifications of the source account waiting for the email are not for it any more when either
 		// account has the email off. Off at the source: they came while it was off and would all go in the
@@ -703,6 +710,13 @@ class ApiPage extends OpsApiPageBase
 			if ($email != $old_email)
 			{
 				Db::exec(get_label('email'), 'UPDATE emails SET email = NULL WHERE user_id = ? AND obj = ' . EMAIL_OBJ_SIGN_IN, $user_id);
+				// Emptied: what is waiting for the email is not for it any more. When an address comes,
+				// months later, its first daily email must not bring all that piled up before (notify()).
+				// Not when one address is put in place of another: those were coming to the user anyway.
+				if ($email == '')
+				{
+					notifications_not_for_email($user_id);
+				}
 			}
 		}
 		
