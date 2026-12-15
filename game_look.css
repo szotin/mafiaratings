@@ -195,6 +195,10 @@ body.game-full button.icon { width: var(--g-ctl); height: var(--g-ctl); padding:
 body.game-full button.icon:hover { background: rgba(11,20,34,.14); }
 body.game-full button.icon img { width: 18px; height: 18px; }
 body.game-full .night-alive button.icon, body.game-full .night-dead button.icon, body.game-full .night-mark button.icon { background: rgba(255,255,255,.7); }
+/* only the putting on record (the thumbs) checks a round button: without this the checked one stayed
+   the faint grey of the others and could hardly be told from them */
+body.game-full button.icon[checked], body.game-full button.icon[checked]:hover { background: var(--red); }
+body.game-full button.icon[checked] img { filter: brightness(0) invert(1); }
 
 /* the numbers chosen at night and in the voting */
 body.game-full button.day-char, body.game-full button.night-char { width: var(--g-ctl); height: var(--g-ctl); margin: 0 1px; padding: 0 !important; border: 0 !important; border-radius: 50%; font: 700 14px var(--font); cursor: pointer; }
