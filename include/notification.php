@@ -295,7 +295,10 @@ function _digest_text($html, $base, $notification_id)
 // An alert (NOTIFICATION_PRIORITY_ALERT) waits for nothing: not NOTIFICATION_DIGEST_DELAY, not the email
 // of today - only an email sent after it was made, which it was in, stops it. Nor for the daily email to
 // be on: with it off, the email has the alerts in it and nothing else.
-function send_notification_digests($max)
+//
+// $on_error - if given, is told about every failure as well, by a line of text: send_emails.php writes
+// it to its log. Without it a failure is only in the log of the site (Exc::log()).
+function send_notification_digests($max, $on_error = NULL)
 {
 	if ($max <= 0)
 	{
@@ -420,7 +423,7 @@ function send_notification_digests($max)
 		catch (Throwable $e)
 		{
 			Db::rollback();
-			Exc::log($e, true);
+			_digest_error($e, $on_error, 'Daily email to user ' . $user_id);
 			continue;
 		}
 		++$tried;
@@ -430,7 +433,7 @@ function send_notification_digests($max)
 		}
 		catch (Throwable $e)
 		{
-			Exc::log($e, true);
+			_digest_error($e, $on_error, 'Daily email to user ' . $user_id . ' not sent');
 			// Its code is written already, and stops the next email for NOTIFICATION_DIGEST_PERIOD, as if it
 			// had gone. What becomes of it is told when the failures in a row end - see _digest_failures().
 			//
@@ -450,11 +453,11 @@ function send_notification_digests($max)
 		// addresses. They keep their codes and wait a day - they are not tried every hour.
 		$streak = array();
 		++$count;
-		_mark_emailed($user_id, $ids, $now);
+		_mark_emailed($user_id, $ids, $now, $on_error);
 	}
 	if (count($streak) > 0)
 	{
-		_digest_failures($streak, $now);
+		_digest_failures($streak, $now, $on_error);
 	}
 	return $count;
 }
@@ -478,7 +481,7 @@ function send_notification_digests($max)
 // lose a day.
 //
 // If this fails, it is logged: these users wait a day.
-function _digest_failures($streak, $now)
+function _digest_failures($streak, $now, $on_error = NULL)
 {
 	try
 	{
@@ -502,7 +505,7 @@ function _digest_failures($streak, $now)
 	catch (Throwable $e)
 	{
 		Db::rollback();
-		Exc::log($e, true);
+		_digest_error($e, $on_error, 'Failed daily emails of users ' . implode(', ', array_keys($streak)));
 	}
 }
 
@@ -519,7 +522,7 @@ function _digest_failures($streak, $now)
 //
 // A mark that an earlier email to the user failed goes too: it has an email now, and its address is not
 // one that fails run after run (_digest_failures()).
-function _mark_emailed($user_id, $ids, $now)
+function _mark_emailed($user_id, $ids, $now, $on_error = NULL)
 {
 	$attempts = 3;
 	for ($attempt = 1; $attempt <= $attempts; ++$attempt)
@@ -537,12 +540,23 @@ function _mark_emailed($user_id, $ids, $now)
 			Db::rollback();
 			if ($attempt >= $attempts)
 			{
-				Exc::log($e, true);
+				_digest_error($e, $on_error, 'Notifications of the daily email to user ' . $user_id . ' not marked as emailed');
 				return false;
 			}
 		}
 	}
 	return false;
+}
+
+// A failure of the daily emails: in the log of the site, and told to the caller if it asked
+// (send_notification_digests()).
+function _digest_error($e, $on_error, $what)
+{
+	Exc::log($e, true);
+	if (!is_null($on_error))
+	{
+		$on_error($what . ': ' . $e->getMessage());
+	}
 }
 
 ?>

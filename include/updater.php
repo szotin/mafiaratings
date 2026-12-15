@@ -124,6 +124,7 @@ class Updater
 	private $taskOnly;
 
 	protected $loopTasks = false; // if true, restarts from the first task when all tasks are done
+	protected $logLevel;
 	protected $vars; // vars class members keep their values during task execution, event in different runs
 	
 	public function __construct($file)
