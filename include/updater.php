@@ -298,8 +298,9 @@ class Updater
 			date_default_timezone_set('America/Vancouver');
 			if ($this->isWeb)
 			{
-				// Started already by a subclass that checks who runs it in its constructor (fix_plus_emails.php):
-				// a second session_start() is a notice on PHP 8, and the profile is read by then.
+				// Started already by a subclass that checks who runs it in its constructor - a one-off repair
+				// script open to the administrators only: a second session_start() is a notice on PHP 8, and
+				// the profile is read by then.
 				if (session_status() !== PHP_SESSION_ACTIVE)
 				{
 					initiate_session();
