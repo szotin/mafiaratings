@@ -148,14 +148,6 @@ class Page extends ClubPageBase
 			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 			
 			echo '<td class="num perms">';
-			if ($club_reg_flags & USER_CLUB_FLAG_SUBSCRIBED)
-			{	
-				echo '<img src="images/email.png" width="24" title="' . get_label('Subscribed') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="24">';
-			}
 			if ($club_reg_flags & USER_PERM_PLAYER)
 			{
 				echo '<img src="images/player.png" width="32" title="' . get_label('Player') . '">';

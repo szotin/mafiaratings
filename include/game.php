@@ -6,6 +6,7 @@ require_once __DIR__ . '/event.php';
 require_once __DIR__ . '/game_ratings.php';
 require_once __DIR__ . '/game_players_stats.php';
 require_once __DIR__ . '/names.php';
+require_once __DIR__ . '/notification.php';
 
 // GAME_CURRENT_VERSION must exactly match to the value of version var in js/game.js
 define('GAME_CURRENT_VERSION', '1.3'); // Major version means that the format of the game has been changed. Minor version means that the game client has been changed and need to be updated.
@@ -455,7 +456,7 @@ class Game
 				
 				switch ($death_type)
 				{
-					case '';
+					case '':
 					case DEATH_TYPE_WARNINGS:
 					case DEATH_TYPE_TECH_FOULS:
 						break;
@@ -4226,14 +4227,12 @@ class Game
 			Db::exec(get_label('game issue'), 'INSERT INTO game_issues (game_id, json, issues, feature_flags, new_feature_flags) VALUES (?, ?, ?, ?, ?)', $data->id, $json, $issues, $old_feature_flags, $this->flags);
 			$json = $new_json;
 			
-			$query = new DbQuery('SELECT id, email FROM users WHERE id = ' . MAIN_ADMIN_ID);
-			while ($row = $query->next())
+			// A number: the id comes from the JSON the client sent, and goes into the HTML of the notification.
+			$game_id = (int)$data->id;
+			notify_admins($game_id, 'game_issues.php', function() use ($game_id)
 			{
-				list($admin_id, $admin_email) = $row;
-				$body = '<p>Hi, Admin!</p><p>Game #' . $data->id . ' has consistency issues.</p><p><a href="' . get_server_url() . '/game_issues.php">Please check</a></p>';			
-				$text_body = "Hi, Admin!\r\n\r\nGame #" . $data->id . " has consistency issues.\r\nPlease check: " . get_server_url() . '/game_issues.php';
-				send_email($admin_email, $body, $text_body, 'Game issue');
-			}
+				return get_label('The game #[0] has consistency issues.', $game_id);
+			}, true, true); // even if the main administrator saved it: the site tells about the game, not about them
 		}
 		
 		$rebuild_ratings = false;

@@ -2,7 +2,7 @@
 
 require_once '../../include/api.php';
 require_once '../../include/club.php';
-require_once '../../include/email.php';
+require_once '../../include/notification.php';
 require_once '../../include/city.php';
 require_once '../../include/country.php';
 require_once '../../include/address.php';
@@ -159,10 +159,12 @@ class ApiPage extends OpsApiPageBase
 				$_profile->user_club_id = $club_id;
 			}
 		}
-		notify_admins('create_club', array(
-			'club_name' => new Tag($names->names[0]->name),
-			'club_id' => new Tag($club_id),
-			'city_name' => new Tag($city_name)));
+		$club_name = $names->names[0]->name;
+		notify_admins($club_id, 'club_main.php?id=' . $club_id, function() use ($club_name, $city_name)
+		{
+			global $_profile;
+			return get_label('[0] created the club [1] in [2].', notification_name($_profile->user_name), notification_name($club_name), notification_name($city_name));
+		});
 		$_profile->update_clubs();
 		Db::commit();
 		

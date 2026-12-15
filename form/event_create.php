@@ -417,14 +417,13 @@ try
 			langs: _langs,
 		};
 
-		// A copied event shares the names of the one it is copied from, unless they were changed.
+		// A copied event shares the names of the one it is copied from, unless they were changed. The
+		// names themselves go too: the set may be gone by now - the event copied was renamed, and the
+		// garbage collector deleted the set nothing used - and then the event is made with these.
+		nameControl.fillRequest(params);
 		if (copiedNames != null && nameControl.hasValues(copiedNames.values))
 		{
 			params['name_id'] = copiedNames.id;
-		}
-		else
-		{
-			nameControl.fillRequest(params);
 		}
 
 		if (_addr <= 0)

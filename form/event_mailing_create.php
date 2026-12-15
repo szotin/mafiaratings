@@ -69,9 +69,9 @@ try
 	
 	echo '<tr><td valign="top">' . get_label('Recipients') . ':</td><td>';
 	
-	echo '<input type="checkbox" id="form-attended" onclick="check()" checked> ' . get_label('players who attended the event');
-	echo '<br><input type="checkbox" id="form-declined" onclick="check()"> ' . get_label('players who declined the event');
-	echo '<br><input type="checkbox" id="form-others" onclick="check()" checked> ' . get_label('players who have not decided') . '</td></tr>';
+	echo '<input type="checkbox" id="form-attended" onclick="check()" checked> ' . get_label('club members who attended the event');
+	echo '<br><input type="checkbox" id="form-declined" onclick="check()"> ' . get_label('club members who declined the event');
+	echo '<br><input type="checkbox" id="form-others" onclick="check()" checked> ' . get_label('club members who have not decided') . '</td></tr>';
 
 	echo '<tr><td valign="top">' . get_label('Players who can speak:') . '</td><td>';
 	langs_checkboxes($langs, LANG_ALL, NULL, '<br>', 'form-', 'check()');

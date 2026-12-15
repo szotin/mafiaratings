@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/location.php';
+require_once __DIR__ . '/notification.php';
 
 define('UNDEFINED_COUNTRY', -1);
 define('ALL_COUNTRIES', 0);
@@ -66,33 +67,12 @@ function retrieve_country_id($country)
 		$log_details->flags = COUNTRY_FLAG_NOT_CONFIRMED;
 		db_log(LOG_OBJECT_COUNTRY, 'created', $log_details, $country_id);
 		
-		$user_name = 'new user';
-		if ($_profile != NULL)
+		notify_admins($country_id, 'countries.php', function() use ($country)
 		{
-			$user_name = $_profile->user_name;
-		}
-		
-		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.flags'.
-			' FROM users u'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-			' WHERE (u.flags & ' . USER_PERM_ADMIN . ') <> 0 and u.email <> \'\' AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0');
-		while ($row = $query->next())
-		{
-			list($admin_id, $admin_name, $admin_email, $admin_flags) = $row;
-			$body =
-				'<p>Hi, ' . $admin_name .
-				'!</p><p>' . $user_name .
-				' created new country <a href="' . get_server_url() . '/countries.php">' . $country .
-				'</a>.</p><p>Please confirm!</p>';
-			$text_body =
-				'Hi, ' . $admin_name .
-				'!\r\n\r\n' . $user_name .
-				' created new country ' . $country . 
-				' (' . get_server_url() . 
-				'/countries.php).\r\n\r\nPlease confirm!\r\n';
-			send_email($admin_email, $body, $text_body, 'New country', admin_unsubscribe_url($admin_id), LANG_ENGLISH);
-		}
+			global $_profile;
+			$who = $_profile ? notification_name($_profile->user_name) : get_label('A new user');
+			return get_label('[0] created the country [1]. Please confirm it.', $who, notification_name($country));
+		});
 	}
 	Db::commit();
 	return $country_id;

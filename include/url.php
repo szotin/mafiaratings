@@ -127,47 +127,43 @@ function is_url($str)
 	return IS_URL_NO;
 }
 
+// Whether it is an address to store and send to: one @ with something on either side, and no spaces,
+// control characters, angle brackets or double quotes - "<b>x</b>@gmail.com" is not an address to go into
+// the account and onto the pages. Nor the other characters that are something else in a header
+// - , ; : ( ) [ ] \ - mail() takes "root,me@example.com" for two addresses and sends to both, one of them
+// a mailbox on the hosting. Not filter_var(FILTER_VALIDATE_EMAIL): it refuses any letter that is not
+// Latin - "jörg@example.de", which was always taken here, could be registered no more.
+//
+// The domain: words with dots between them, the last one - the zone - two letters or more, any of them.
+// Not the zones of a list, as it was: the list knew the zones of up to six letters only, and
+// "name@studio.photography" could not be registered. Letters of any alphabet - "мафия.рф" - or the same
+// zone written in Latin, as the mail programs send it ("xn--p1ai").
 function is_email($str)
 {
-	global $URL_DETECTOR_DOMAINS, $URL_DETECTOR_DOMAINS2;
-	
-	$str = strtolower($str);
-	if (strpos($str, '@') === false)
+	// Not valid UTF-8 - anywhere, not only in the zone (/u below): MySQL refuses such a string, or cuts
+	// it where the bad byte is. Nor the spaces and the invisible characters that are not ASCII (\p{Z},
+	// \p{Cf}, \p{Cc}): a non-breaking space, a zero-width one, a soft hyphen - an address copied from a
+	// web page brings them along, it looks right, and no email gets there.
+	if (!is_string($str) || !mb_check_encoding($str, 'UTF-8') ||
+		preg_match('/[\x00-\x20\x7f<>"(),:;\[\]\\\\]|[\p{Z}\p{Cf}\p{Cc}]/u', $str) || substr_count($str, '@') != 1 ||
+		$str[0] == '@' || substr($str, -1) == '@')
 	{
 		return false;
 	}
-	
-	$dot_index = strrpos($str, '.');
+
+	$domain = substr($str, strpos($str, '@') + 1);
+	if ($domain[0] == '.' || strpos($domain, '..') !== false)
+	{
+		return false;
+	}
+
+	$dot_index = strrpos($domain, '.');
 	if ($dot_index === false)
 	{
 		return false;
 	}
-	
-	$domain = substr($str, $dot_index + 1);
-	$length = strlen($domain);
-	if ($length == 2)
-	{
-		$first_letter = substr($domain, 0, 1);
-		if (isset($URL_DETECTOR_DOMAINS2[$first_letter]))
-		{
-			$second_letter = substr($domain, 1, 1);
-			if (strpos($URL_DETECTOR_DOMAINS2[$first_letter], $second_letter) !== false)
-			{
-				return true;
-			}
-		}
-	}
-	else if ($length > 2 && $length <= 6)
-	{
-		foreach ($URL_DETECTOR_DOMAINS as $d)
-		{
-			if (strcmp($domain, $d) == 0)
-			{
-				return true;
-			}
-		}
-	}
-	return false;
+
+	return preg_match('/^(\p{L}{2,}|xn--[a-z0-9-]+)$/iu', substr($domain, $dot_index + 1)) === 1;
 }
 
 function check_url($url)

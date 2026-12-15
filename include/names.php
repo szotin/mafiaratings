@@ -326,7 +326,11 @@ class Names
 			list($id) = $row;
 			if (count($this->names) == 1)
 			{
-				return $this->id = $id;
+				if (Names::lock_existing($id))
+				{
+					return $this->id = $id;
+				}
+				continue;
 			}
 			
 			$match_count = 0;
@@ -343,7 +347,7 @@ class Names
 					}
 				}
 			}
-			if ($match_count == count($this->names))
+			if ($match_count == count($this->names) && Names::lock_existing($id))
 			{
 				return $this->id = $id;
 			}
@@ -361,6 +365,17 @@ class Names
 		return $this->id;
 	}
 	
+	// A name that is there already, taken for something new: it is locked till the transaction ends,
+	// so that the garbage collector does not delete it before the new thing refers to it - nothing
+	// refers to it yet, so it is unused for the collector (GarbageCollector::names_task()). A plain
+	// SELECT does not lock, even in a transaction. Returns false when it is gone already: the caller
+	// takes another one, or makes it anew. Without a transaction it only checks.
+	static function lock_existing($name_id)
+	{
+		list($count) = Db::record(get_label('name'), 'SELECT COUNT(*) FROM names WHERE id = ? LOCK IN SHARE MODE', $name_id);
+		return $count > 0;
+	}
+
 	function to_string($langs = LANG_ALL, $delimiter = '; ')
 	{
 		$str = '';

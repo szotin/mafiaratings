@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/session.php';
-require_once __DIR__ . '/email.php';
+require_once __DIR__ . '/notification.php';
 require_once __DIR__ . '/geo.php';
 require_once __DIR__ . '/location.php';
 
@@ -79,38 +79,16 @@ function retrieve_city_id($city, $country_id, $timezone = NULL)
 			$club_name = $_profile->clubs[$_profile->user_club_id]->name;
 		}
 
-		$user_name = 'new user';
-		if ($_profile)
+		notify_admins($city_id, 'cities.php', function() use ($city, $club_name)
 		{
-			$user_name = $_profile->user_name;
-		}
-		
-		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email'.
-			' FROM users u'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-			' WHERE (u.flags & ' . USER_PERM_ADMIN . ') <> 0 and u.email <> \'\' AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0');
-		while ($row = $query->next())
-		{
-			list($admin_id, $admin_name, $admin_email) = $row;
-			$body =
-				'<p>Hi, ' . $admin_name .
-				'!</p><p>' . $user_name;
+			global $_profile;
+			$who = $_profile ? notification_name($_profile->user_name) : get_label('A new user');
 			if ($club_name)
 			{
-				$body .=	' (' . $club_name . ')';
+				$who .= ' (' . notification_name($club_name) . ')';
 			}
-			$body .=	
-				' created new city <a href="' . get_server_url() . '/cities.php">' . $city .
-				'</a>.</p><p>Please confirm!</p>';
-			$text_body =
-				'Hi, ' . $admin_name .
-				"!\r\n\r\n" . $user_name .
-				' created new city ' . $city . 
-				' (' . get_server_url() . 
-				'/cities.php).\r\nPlease confirm!\r\n';
-			send_email($admin_email, $body, $text_body, 'New city', admin_unsubscribe_url($admin_id), LANG_ENGLISH);
-		}
+			return get_label('[0] created the city [1]. Please confirm it.', $who, notification_name($city));
+		});
 	}
 	Db::commit();
 	return $city_id;

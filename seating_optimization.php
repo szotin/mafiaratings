@@ -13,39 +13,32 @@ class SeatingOptimization extends Updater
 	function __construct()
 	{
 		parent::__construct(__FILE__);
-		$this->forgetOtherTask();
 	}
 
 	// A run asked for one task of one seating - the optimize dialog asks so, a few seconds at a
-	// time - is a run of that task of that seating. The updater resumes whatever task the last run
-	// left unfinished, whatever it is asked for, so a dialog opened on one seating used to spend
-	// its first slices finishing the background's work on another, and showed nothing for them.
-	// That unfinished task is dropped here: its seating keeps its counters, so the background
-	// comes back to it. The dialog's own task, carried from one slice to the next, is kept.
-	private function forgetOtherTask()
+	// time - is a run of that task of that seating. The updater goes on with a task from where the
+	// last run stopped in it: the dialog's own run, or the background when that stopped in the same
+	// task (Updater::readTask()). But what a task has done so far is one row in maintenance_tasks for
+	// both of them, and the hash of the seating is read only in players_task_start() /
+	// numbers_task_start(): gone on with, a row of another seating would be worked on until it was
+	// done, and the manager would see nothing happen to theirs. So when that row is of another
+	// seating, the dialog's task is started over, not continued on that seating.
+	//
+	// The files are left as they are. The background, if it stopped in the same task, then goes on
+	// with the dialog's seating - the row is the dialog's now - and the two agree. Dropping its file
+	// made it start from its first task and come to this one anew with a seating of its own, which
+	// made the dialog start over, which dropped the file again - for as long as the dialog was open.
+	// The seating the background left keeps its counters, so it comes back to it.
+	protected function mayContinueTask($task)
 	{
 		$hash = $this->getArg('hash');
-		$task = $this->getArg('task');
-		$file = 'seating_optimization.task.txt';
-		if (empty($hash) || empty($task) || !file_exists($file))
+		if (empty($hash))
 		{
-			return;
+			return true;
 		}
-		$current = trim((string)file_get_contents($file));
-		if ($current === '')
-		{
-			return;
-		}
-		if ($current == $task)
-		{
-			$row = (new DbQuery('SELECT vars FROM maintenance_tasks WHERE name = ? AND script_name = ?', $current, get_class($this)))->next();
-			$vars = $row ? json_decode($row[0]) : null;
-			if (isset($vars->hash) && $vars->hash === $hash)
-			{
-				return;
-			}
-		}
-		unlink($file);
+		$row = (new DbQuery('SELECT vars FROM maintenance_tasks WHERE name = ? AND script_name = ?', $task, get_class($this)))->next();
+		$vars = $row ? json_decode($row[0]) : null;
+		return isset($vars->hash) && $vars->hash === $hash;
 	}
 
 	// Failure isolation for the optimizer queue. The three optimizers each pick one hash

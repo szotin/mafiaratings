@@ -2,7 +2,7 @@
 
 require_once '../../include/api.php';
 require_once '../../include/event.php';
-require_once '../../include/email.php';
+require_once '../../include/notification.php';
 require_once '../../include/video.php';
 require_once '../../include/game.php';
 require_once '../../include/tournament.php';
@@ -252,60 +252,31 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		Db::exec(get_label('comment'), 'INSERT INTO game_comments (time, user_id, comment, game_id, lang) VALUES (UNIX_TIMESTAMP(), ?, ?, ?, ?)', $_profile->user_id, $comment, $game_id, $lang);
-		list($event_id, $event_name, $event_start_time, $event_timezone, $event_addr) = 
-			Db::record(get_label('game'), 
-				'SELECT e.id, ne.name, e.start_time, c.timezone, a.address FROM games g' .
-				' JOIN events e ON g.event_id = e.id' .
-				' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
-				' JOIN addresses a ON a.id = e.address_id' . 
-				' JOIN cities c ON c.id = a.city_id' . 
-				' WHERE g.id = ?', $game_id);
-		
+		// The players of the game and those who have commented on it, apart from the one who comments now.
 		$query = new DbQuery(
-			'(SELECT u.id, nu.name, u.email, u.flags, u.def_lang'.
+			'(SELECT u.id, u.def_lang'.
 			' FROM players p'.
 			' JOIN users u ON u.id = p.user_id'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 			' WHERE p.game_id = ?)' .
 			' UNION DISTINCT' .
-			' (SELECT DISTINCT u.id, nu.name, u.email, u.flags, u.def_lang'.
+			' (SELECT DISTINCT u.id, u.def_lang'.
 			' FROM game_comments c'.
 			' JOIN users u ON c.user_id = u.id'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 			' WHERE c.game_id = ?)',
 			$game_id, $game_id);
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_email, $user_flags, $user_lang) = $row;
-		
-			if ($user_id == $_profile->user_id || ($user_flags & USER_FLAG_NOTIFY) == 0 || empty($user_email))
+			list($user_id, $user_lang) = $row;
+			if ($user_id == $_profile->user_id)
 			{
 				continue;
 			}
-			
-			date_default_timezone_set($event_timezone);
-			$code = generate_email_code();
-			$request_base = get_server_url() . '/email_request.php?code=' . $code . '&user_id=' . $user_id;
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_id' => new Tag($user_id),
-				'gid' => new Tag($game_id),
-				'event_id' => new Tag($event_id),
-				'event_name' => new Tag($event_name),
-				'event_date' => new Tag(format_date($event_start_time, $event_timezone, false, $user_lang)),
-				'event_time' => new Tag(date('H:i', $event_start_time)),
-				'addr' => new Tag($event_addr),
-				'code' => new Tag($code),
-				'user_name' => new Tag($user_name),
-				'sender' => new Tag($_profile->user_name),
-				'message' => new Tag($comment),
-				'url' => new Tag($request_base),
-				'unsub' => new Tag('<a href="' . $request_base . '&unsub=1" target="_blank">', '</a>'));
-			
-			list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/comment_game.php';
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			send_notification($user_email, $body, $text_body, $subj, $user_id, $user_lang, EMAIL_OBJ_GAME, $game_id, $code);
+			$text = in_lang($user_lang, function() use ($game_id, $comment)
+			{
+				global $_profile;
+				return get_label('[0] commented on the game #[1]: [2]', notification_name($_profile->user_name), $game_id, notification_quote($comment));
+			});
+			notify($user_id, NOTIFICATION_COMMENT_GAME, $game_id, $text, 'view_game.php?id=' . $game_id);
 		}
 	}
 	
@@ -1090,18 +1061,13 @@ class ApiPage extends OpsApiPageBase
 		if ($count < 3) // allow only 3 bug reports per game
 		{
 			Db::exec(get_label('game'), 'INSERT INTO bug_reports (event_id, table_num, game_num, user_id, game, log, comment) SELECT event_id, table_num, game_num, user_id, game, log, ? FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?', $comment, $event_id, $table_num, $game_num);
+			notify_admins($event_id, 'game_bugs.php', function()
+			{
+				global $_profile;
+				return get_label('[0] reported a bug in the game.', notification_name($_profile->user_name));
+			}, true);
 		}
 		Db::commit();
-		
-		$query = new DbQuery('SELECT id, email FROM users WHERE id = ' . MAIN_ADMIN_ID);
-		while ($row = $query->next())
-		{
-			list($admin_id, $admin_email) = $row;
-			// We are not checking if admin is unsubscribed, because this is a dedicated admin. This email should always go.
-			$body = '<p>Hi, Admin!</p><p>' . $_profile->user_name . ' reported a bug.</p><p><a href="' . get_server_url() . '/game_bugs.php">Please check</a>.</p>';			
-			$text_body = "Hi, Admin!\r\n\r\n" . $_profile->user_name . " reported a bug.\r\nPlease check: " . get_server_url() . '/game_bugs.php';
-			send_email($admin_email, $body, $text_body, 'Bug report');
-		}
 	}
 	
 	function report_bug_op_help()

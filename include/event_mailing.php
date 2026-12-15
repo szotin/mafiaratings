@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/languages.php';
+require_once __DIR__ . '/notification.php';
 
 function get_event_email_lang($lang, $langs)
 {
@@ -16,28 +17,44 @@ function get_event_email_lang($lang, $langs)
 	return $lang;
 }
 
-function get_event_email($type, $lang)
+// The text of the notification a mailing of a club about its event makes, in the language of the
+// page (see in_lang()): the names are given in it already. A mailing that asks whether the user is
+// coming has the two answers as links.
+function event_mailing_text($mailing_type, $event_id, $event_name, $club_name, $start_time, $timezone, $address)
 {
-	$filename = '/email/event_invite.php';
-	switch ($type)
+	$event = notification_name($event_name);
+	$club = notification_name($club_name);
+	$when = format_date($start_time, $timezone, true);
+	$address = notification_name($address);
+	$ask = false;
+	switch ($mailing_type)
 	{
-		case EVENT_EMAIL_INVITE:
-			break;
 		case EVENT_EMAIL_CANCEL:
-			$filename = '/email/event_cancel.php';
+			$text = get_label('[0] canceled [1] on [2].', $club, $event, $when);
 			break;
 		case EVENT_EMAIL_CHANGE_ADDRESS:
-			$filename = '/email/event_address.php';
+			$text = get_label('[0] moved [1] on [2] to a new address: [3].', $club, $event, $when, $address);
 			break;
 		case EVENT_EMAIL_CHANGE_TIME:
-			$filename = '/email/event_time.php';
+			$text = get_label('[0] moved [1] to [2], [3].', $club, $event, $when, $address);
+			$ask = true;
 			break;
 		case EVENT_EMAIL_RESTORE:
-			$filename = '/email/event_restore.php';
+			$text = get_label('[0] restored [1] on [2], [3]: it is not canceled any more.', $club, $event, $when, $address);
+			$ask = true;
+			break;
+		default:
+			$text = get_label('[0] invites you to [1] on [2], [3].', $club, $event, $when, $address);
+			$ask = true;
 			break;
 	}
-	return include 'include/languages/' . get_lang_code($lang) . $filename;
+	if ($ask)
+	{
+		$text .= ' <a href="event_info.php?attend&id=' . $event_id . '">' . get_label('I am coming') . '</a> · <a href="event_info.php?decline&id=' . $event_id . '">' . get_label('Not this time') . '</a>';
+	}
+	return $text;
 }
+
 
 function get_email_recipients($flags, $langs)
 {
@@ -53,38 +70,38 @@ function get_email_recipients($flags, $langs)
 		{
 			return get_label('everybody');
 		}
-		return get_label('players who know [0]', get_langs_str($langs, get_label(', or ')));
+		return get_label('club members who know [0]', get_langs_str($langs, get_label(', or ')));
 	}
 	
 	if ($to_flags & MAILING_FLAG_TO_ATTENDED)
 	{
 		if ($to_flags & MAILING_FLAG_TO_DECLINED)
 		{
-			$row = get_label('players who attended/declined the event');
+			$row = get_label('club members who attended/declined the event');
 		}
 		else if ($to_flags & MAILING_FLAG_TO_DESIDING)
 		{
-			$row = get_label('players who did not decline the event');
+			$row = get_label('club members who did not decline the event');
 		}
 		else
 		{
-			$row = get_label('players who attended the event');
+			$row = get_label('club members who attended the event');
 		}
 	}
 	else if ($to_flags & MAILING_FLAG_TO_DECLINED)
 	{
 		if ($to_flags & MAILING_FLAG_TO_DESIDING)
 		{
-			$row = get_label('players who did not attend the event');
+			$row = get_label('club members who did not attend the event');
 		}
 		else
 		{
-			$row = get_label('players who declined the event');
+			$row = get_label('club members who declined the event');
 		}
 	}
 	else
 	{
-		$row = get_label('players who have not decided');
+		$row = get_label('club members who have not decided');
 	}
 
 	if (($langs & LANG_ALL) == LANG_ALL)

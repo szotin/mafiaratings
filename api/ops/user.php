@@ -9,6 +9,7 @@ require_once '../../include/image.php';
 require_once '../../include/game.php';
 require_once '../../include/tournament.php';
 require_once '../../include/series.php';
+require_once '../../include/notification.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -124,6 +125,19 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::exec(get_label('game'), 'UPDATE games SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('email'), 'UPDATE emails SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
+		// The notifications of the source account waiting for the email are not for it any more when either
+		// account has the email off. Off at the source: they came while it was off and would all go in the
+		// next daily email of the account it is merged into. Off at the account that stays: they would wait
+		// there and go in its first daily email when it turns the email on - which notify() never lets the
+		// notifications of an account without the email do.
+		list($dst_flags) = Db::record(get_label('user'), 'SELECT flags FROM users WHERE id = ?', $dst_id);
+		if ((($src_flags & $dst_flags) & USER_FLAG_NOTIFY) == 0)
+		{
+			notifications_not_for_email($src_id);
+		}
+		Db::exec(get_label('notification'), 'UPDATE notifications SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
+		Db::exec(get_label('mailing'), 'DELETE FROM event_mailing_recipients WHERE user_id = ? AND mailing_id IN (SELECT mailing_id FROM (SELECT mailing_id FROM event_mailing_recipients WHERE user_id = ?) x)', $src_id, $dst_id);
+		Db::exec(get_label('mailing'), 'UPDATE event_mailing_recipients SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('club'), 'DELETE FROM club_regs WHERE user_id = ? AND club_id IN (SELECT club_id FROM (SELECT club_id FROM club_regs WHERE user_id = ?) x)', $src_id, $dst_id);
 		Db::exec(get_label('club'), 'UPDATE club_regs SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('event'), 'DELETE FROM event_regs WHERE user_id = ? AND event_id IN (SELECT event_id FROM (SELECT event_id FROM event_regs WHERE user_id = ?) x)', $src_id, $dst_id);
@@ -201,6 +215,8 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		Db::exec(get_label('email'), 'DELETE FROM emails WHERE user_id = ?', $user_id);
+		Db::exec(get_label('notification'), 'DELETE FROM notifications WHERE user_id = ?', $user_id);
+		Db::exec(get_label('mailing'), 'DELETE FROM event_mailing_recipients WHERE user_id = ?', $user_id);
 		Db::exec(get_label('club'), 'DELETE FROM club_regs WHERE user_id = ?', $user_id);
 		Db::exec(get_label('event'), 'DELETE FROM event_regs WHERE user_id = ?', $user_id);
 		Db::exec(get_label('log'), 'DELETE FROM log WHERE user_id = ?', $user_id);
@@ -392,72 +408,6 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('manager', 'Manager permission. 1 to grant, 0 to revoke. Does not work when none of club_id, event_id, tournament_id, or series_id is set.', 'remains the same');
 		$help->request_param('exhibition', 'Exhibition player flag. 1 to mark, 0 to unmark. Excludes the player from standings and scoring while their games still count in overall statistics. Only accepted with event_id, tournament_id, or series_id.', 'remains the same');
 		$help->request_param('admin', 'Administrator permission for the site. 1 to grant, 0 to revoke. Does not work when club_id, event_id, tournament_id, or series_id is set.', 'remains the same');
-		return $help;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
-	// subscribe
-	//-------------------------------------------------------------------------------------------------------
-	function subscribe_op()
-	{
-		global $_profile;
-		check_permissions(PERMISSION_USER);
-		
-		$user_id = (int)get_optional_param('user_id', $_profile->user_id);
-		$club_id = (int)get_required_param('club_id', 0);
-		if ($user_id != $_profile->user_id)
-		{
-			check_permissions(PERMISSION_CLUB_MANAGER, $club_id);
-		}
-		
-		Db::begin();
-		Db::exec(get_label('user'), 'UPDATE club_regs SET flags = flags | ' . USER_CLUB_FLAG_SUBSCRIBED . ' WHERE user_id = ? AND club_id = ?', $user_id, $club_id);
-		if (Db::affected_rows() > 0)
-		{
-			$log_details = new stdClass();
-			db_log(LOG_OBJECT_USER, 'subscribed', $log_details, $user_id, $club_id);
-		}
-		Db::commit();
-	}
-
-	function subscribe_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, 'Subscribe to club emails.');
-		$help->request_param('user_id', 'User id.', 'the one who is making request is used.');
-		$help->request_param('club_id', 'Club id.');
-		return $help;
-	}
-	
-	//-------------------------------------------------------------------------------------------------------
-	// unsubscribe
-	//-------------------------------------------------------------------------------------------------------
-	function unsubscribe_op()
-	{
-		global $_profile;
-		check_permissions(PERMISSION_USER);
-		
-		$user_id = (int)get_optional_param('user_id', $_profile->user_id);
-		$club_id = (int)get_required_param('club_id', 0);
-		if ($user_id != $_profile->user_id)
-		{
-			check_permissions(PERMISSION_CLUB_MANAGER, $club_id);
-		}
-		
-		Db::begin();
-		Db::exec(get_label('user'), 'UPDATE club_regs SET flags = flags & ~' . USER_CLUB_FLAG_SUBSCRIBED . ' WHERE user_id = ? AND club_id = ?', $user_id, $club_id);
-		if (Db::affected_rows() > 0)
-		{
-			$log_details = new stdClass();
-			db_log(LOG_OBJECT_USER, 'unsubscribed', $log_details, $user_id, $club_id);
-		}
-		Db::commit();
-	}
-
-	function unsubscribe_op_help()
-	{
-		$help = new ApiHelp(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, 'Unsubscribe from club emails.');
-		$help->request_param('user_id', 'User id.', 'the one who is making request is used.');
-		$help->request_param('club_id', 'Club id.');
 		return $help;
 	}
 	
@@ -675,18 +625,8 @@ class ApiPage extends OpsApiPageBase
 				$flags &= ~USER_FLAG_NOTIFY;
 			}
 		}
-		
-		if (isset($_REQUEST['admin_notify']))
-		{
-			if ($_REQUEST['admin_notify'])
-			{
-				$flags |= USER_FLAG_ADMIN_NOTIFY;
-			}
-			else
-			{
-				$flags &= ~USER_FLAG_ADMIN_NOTIFY;
-			}
-		}
+		// Turned on again, the daily email does not bring what came while it was off: notify() made that
+		// not for the email from the start. What was waiting before it was turned off still goes.
 
 		Db::begin();
 		$names = new Names(0, get_label('user name'), 'users', $user_id, new SQL(' AND o.city_id = ?', $city_id));
@@ -754,6 +694,15 @@ class ApiPage extends OpsApiPageBase
 				send_activation_email($user_id, $name, $email);
 				echo get_label('You are trying to change your email address. Please check your email and click a link in it to finalize the change.');
 				$email = $old_email;
+			}
+
+			// Changed here, by whoever may edit the account: the links sent to confirm an address before
+			// (email_request.php) only sign in from now on. Unopened, a link of the activation would
+			// put back the address the account was made with, a week after a manager replaced it - it
+			// gives way only to a newer link, and this change sends none.
+			if ($email != $old_email)
+			{
+				Db::exec(get_label('email'), 'UPDATE emails SET email = NULL WHERE user_id = ? AND obj = ' . EMAIL_OBJ_SIGN_IN, $user_id);
 			}
 		}
 		
@@ -857,8 +806,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('langs', 'User languages. A bit combination language ids.' . valid_langs_help(), 'remains the same');
 		$help->request_param('pwd1', 'User password.', 'remains the same');
 		$help->request_param('pwd2', 'Password confirmation. Must be the same as <q>pwd1</q>. Must be set when <q>pwd1</q> is set. Ignored when <q>pwd1</q> is not set.', '-');
-		$help->request_param('notify', '1 to notify user when someone replies to their message, 0 to turn notificetions off.', 'remains the same');
-		$help->request_param('admin_notify', '1 to notify about administrative changes in the objects that this user is managing, 0 to turn notificetions off.', 'remains the same');
+		$help->request_param('notify', '1 to send the user a daily email with the notifications they have not read, 0 not to. The notifications are on the site either way.', 'remains the same');
 		$help->request_param('mwt_id', 'Id of this user on the MWT site. It can be either integer or MWT site URL for user profile (for example: <a href="https://mafiaworldtour.com/user/9715/show">https://mafiaworldtour.com/user/9715/show</a>).', "remains the same");
 
 		$help->response_param('message', 'Localized user message when there is something to tell user.');

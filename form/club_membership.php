@@ -45,15 +45,7 @@ try
 		$loses_rights = (!$keeps_rights && $c_id == $club_id) ? 1 : 0;
 		echo '<tr><td class="darker" width="60">';
 		echo '<button class="icon" onclick="quitClub(' . $c_id . ', ' . $loses_rights . ')" title="' . get_label('Quit club [0]', $c_name) . '"><img src="images/delete.png" border="0"></button>';
-		if ($uc_flags & USER_CLUB_FLAG_SUBSCRIBED)
-		{
-			echo '<button class="icon" onclick="subscribe(' . $c_id . ', 0)" title="' . get_label('Unsubscribe from [0] event notifications', $c_name) . '" checked';
-		}
-		else
-		{
-			echo '<button class="icon" onclick="subscribe(' . $c_id . ', 1)" title="' . get_label('Subscribe to [0] event notifications', $c_name) . '"';
-		}
-		echo '><img src="images/email.png"></button>';
+
 		echo '</td><td><table class="transp" width="100%"><tr><td width="48">';
 		$club_pic->set($c_id, $c_name, $c_flags, $c_icon);
 		$club_pic->show(ICONS_DIR, false, 36);

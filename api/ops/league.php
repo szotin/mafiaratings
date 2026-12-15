@@ -1,7 +1,7 @@
 <?php
 
 require_once '../../include/api.php';
-require_once '../../include/email.php';
+require_once '../../include/notification.php';
 require_once '../../include/address.php';
 require_once '../../include/event.php';
 require_once '../../include/url.php';
@@ -108,9 +108,11 @@ class ApiPage extends OpsApiPageBase
 				$league_id, $_profile->user_id, USER_PERM_MANAGER);
 			db_log(LOG_OBJECT_USER, 'becomes league manager', NULL, $_profile->user_id, NULL, $league_id);
 		}
-		notify_admins('create_league', array(
-			'league_name' => new Tag($name),
-			'league_id' => new Tag($league_id)));
+		notify_admins($league_id, 'league_main.php?id=' . $league_id, function() use ($name)
+		{
+			global $_profile;
+			return get_label('[0] created the league [1].', notification_name($_profile->user_name), notification_name($name));
+		});
 		$this->response['league_id'] = $league_id;
 		Db::commit();
 	}
@@ -479,59 +481,57 @@ class ApiPage extends OpsApiPageBase
 	}
 	
 	// Tells the managers of the other side that a club joined the league or left it - the managers of
-	// the league ($to_league) or of the club - those of them who want to be told (USER_FLAG_ADMIN_NOTIFY).
-	// $template is the name of a file in include/languages/<lang>/email/; every manager gets the club
-	// and the league named in their own language.
-	private static function notify_managers($to_league, $template, $league_id, $club_id, $message = '')
+	// the league ($to_league) or of the club. $what is what happened: club_add_league,
+	// league_add_club, league_remove_club, club_remove_league. Every manager gets the club and the
+	// league named in their own language.
+	private static function notify_managers($to_league, $what, $league_id, $club_id, $message = '')
 	{
 		global $_profile;
 
-		list($league_langs) = Db::record(get_label('league'), 'SELECT langs FROM leagues WHERE id = ?', $league_id);
 		if ($to_league)
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.email, u.def_lang'.
+				'SELECT u.id, u.def_lang'.
 				' FROM league_managers l'.
 				' JOIN users u ON u.id = l.user_id'.
-				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-				' WHERE l.league_id = ? AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0', $league_id);
+				// The managers, not the referees: a row of league_managers may give a referee only, who
+				// cannot add a club or remove it - and is not told that they can.
+				' WHERE l.league_id = ? AND (l.flags & ' . USER_PERM_MANAGER . ') <> 0 AND u.id <> ?', $league_id, $_profile->user_id);
 		}
 		else
 		{
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.email, u.def_lang'.
+				'SELECT u.id, u.def_lang'.
 				' FROM club_regs uc'.
 				' JOIN users u ON uc.user_id = u.id'.
-				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-				' WHERE uc.club_id = ? AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0 AND (uc.flags & ' . USER_PERM_MANAGER . ') <> 0', $club_id);
+				' WHERE uc.club_id = ? AND (uc.flags & ' . USER_PERM_MANAGER . ') <> 0 AND u.id <> ?', $club_id, $_profile->user_id);
 		}
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_email, $user_lang) = $row;
-			if (!is_valid_lang($user_lang))
+			list($user_id, $user_lang) = $row;
+			$text = in_lang($user_lang, function() use ($what, $league_id, $club_id, $message)
 			{
-				$user_lang = get_lang($league_langs);
-				if (!is_valid_lang($user_lang))
+				global $_profile, $_lang;
+				list($club_name_id) = Db::record(get_label('club'), 'SELECT name_id FROM clubs WHERE id = ?', $club_id);
+				list($league_name_id) = Db::record(get_label('league'), 'SELECT name_id FROM leagues WHERE id = ?', $league_id);
+				$sender = notification_name($_profile->user_name);
+				$club = notification_name(notification_name_of($club_name_id, $_lang));
+				$league = notification_name(notification_name_of($league_name_id, $_lang));
+				switch ($what)
 				{
-					$user_lang = LANG_RUSSIAN;
+					case 'club_add_league':
+						return get_label('[0] added their club [1] to the league [2]. If the club should not be in the league, you can remove it.', $sender, $club, $league);
+					case 'league_add_club':
+						return get_label('[0] added your club [1] to the league [2]. If your club should not be in the league, you can remove it.', $sender, $club, $league);
 				}
-			}
-			list($club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
-			list($league_name) = Db::record(get_label('league'), 'SELECT n.name FROM leagues l JOIN names n ON n.id = l.name_id AND (n.langs & ?) <> 0 WHERE l.id = ?', $user_lang, $league_id);
-			list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/' . $template . '.php';
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_id' => new Tag($user_id),
-				'user_name' => new Tag($user_name),
-				'league_id' => new Tag($league_id),
-				'league_name' => new Tag($league_name),
-				'club_id' => new Tag($club_id),
-				'club_name' => new Tag($club_name),
-				'message' => new Tag($message),
-				'sender' => new Tag($_profile->user_name));
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
+				$quote = empty($message) ? '' : ' ' . notification_quote($message);
+				if ($what == 'league_remove_club')
+				{
+					return get_label('[0] removed their club [1] from the league [2].', $sender, $club, $league) . $quote;
+				}
+				return get_label('[0] removed your club [1] from the league [2].', $sender, $club, $league) . $quote;
+			});
+			notify($user_id, NOTIFICATION_LEAGUE_CLUB, $league_id, $text, 'league_clubs.php?id=' . $league_id);
 		}
 	}
 

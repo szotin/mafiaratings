@@ -113,6 +113,7 @@ class Updater
 	private $logTask;
 	private $logFile;
 	private $taskFilename;
+	private $commonTaskFilename; // the file of the ordinary run - all tasks one by one
 	private $lockFilename;
 	
 	private $maxExecTime;
@@ -135,7 +136,7 @@ class Updater
 		$this->isWeb = isset($_SERVER['HTTP_HOST']);
 		$this->logTask = null;
 		$this->logFile = null;
-		$this->taskFilename = $this->name . '.task.txt';
+		$this->taskFilename = $this->commonTaskFilename = $this->name . '.task.txt';
 		$this->lockFilename = $this->name . '.lock';
 		$this->logLevel = LOG_LEVEL_INFO;
 		$this->task = null;
@@ -224,6 +225,23 @@ class Updater
 				}
 			}
 		}
+		// A run of one task keeps where it stopped in a file of its own. In the common one it would take
+		// the task an ordinary run stopped in for its own - and do that task, not the one asked - and,
+		// when done, delete the file, so the ordinary run would start over and never finish that task.
+		// What a task has done so far is kept for each task apart (maintenance_tasks), so only the file
+		// was shared. A name that is not a name of a task gets no file: nextTask() says there is no such.
+		if (!is_null($this->taskOnly))
+		{
+			if (is_string($this->taskOnly) && preg_match('/^\w+$/', $this->taskOnly))
+			{
+				$this->taskFilename = $this->name . '.' . $this->taskOnly . '.task.txt';
+			}
+			else
+			{
+				$this->taskOnly = '';
+			}
+		}
+
 		$this->maxExecTime = floor($whole_exec_time * 5 / 6); // Give a 1/6 time reserve
 		set_time_limit($whole_exec_time);
 		$_updater = $this;
@@ -280,7 +298,12 @@ class Updater
 			date_default_timezone_set('America/Vancouver');
 			if ($this->isWeb)
 			{
-				initiate_session();
+				// Started already by a subclass that checks who runs it in its constructor (fix_plus_emails.php):
+				// a second session_start() is a notice on PHP 8, and the profile is read by then.
+				if (session_status() !== PHP_SESSION_ACTIVE)
+				{
+					initiate_session();
+				}
 				echo '<!DOCTYPE HTML><html><head><META content="text/html; charset=utf-8" http-equiv=Content-Type><script src="js/common.js"></script></head><body>';
 			}
 			
@@ -383,16 +406,132 @@ class Updater
 			throw new Exc('Wrong order of operations');
 		}
 		
+		// A run of one task looks at its own file, and then at the one of the ordinary run: when that
+		// one is in the middle of the same task, this run goes on from where it is. What a task has done
+		// so far is one row of maintenance_tasks for both runs; started anew here, it would be wiped -
+		// an ordinary run in the middle of a backup would begin the backup again, its archive left half
+		// written. The common file is not written or deleted by this run - but marked, when this run
+		// finishes the task it is in the middle of (markCommonTaskDone()).
+		//
+		// Either file is gone on with only if the subclass agrees (mayContinueTask()): what is saved may
+		// be the task done on something else than this run is asked for. Then that task is started anew,
+		// right here - and the other file is not looked at: it can only name the same task.
+		$filenames = array($this->taskFilename);
+		if (!is_null($this->taskOnly) && $this->commonTaskFilename != $this->taskFilename)
+		{
+			$filenames[] = $this->commonTaskFilename;
+		}
+		foreach ($filenames as $filename)
+		{
+			if ($this->readTaskFile($filename, $done))
+			{
+				if (!$done)
+				{
+					if ($this->mayContinueTask($this->task))
+					{
+						$this->onTaskStart(false);
+						return $this->task;
+					}
+					// The same task, anew: not the next one, and not the first one of the script, as
+					// nextTask() would take with no task - an ordinary run would lose the place in its
+					// tasks. Not the task's end either: it would be run on what is saved. A run of one
+					// task reads only files of that task (readTaskFile()), so it is the one asked.
+					$this->writeTask();
+					$this->onTaskStart(true);
+					return $this->task;
+				}
+				if (is_null($this->taskOnly))
+				{
+					// A run of one task has finished it: the ordinary run goes on with the next one, as
+					// if it had finished it itself - not with the same one again, its progress wiped.
+					// Its end is not run again (onTaskEnd()): it has been run by that run.
+					return $this->nextTask(false);
+				}
+				// Finished already: nothing to go on with here.
+				$this->task = null;
+			}
+		}
+		return $this->nextTask();
+	}
+
+	// Whether this run may go on with $task from where a run stopped in it - its own earlier run
+	// or the ordinary one (readTask()). What the task has done so far is in maintenance_tasks, and a
+	// subclass whose runs are asked to do a task on something particular overrides this to say no when
+	// that is not what the saved task is doing: the task is then started anew, its _task_start() run.
+	protected function mayContinueTask($task)
+	{
+		return true;
+	}
+
+	// Written after the name of a task in the file of the ordinary run by a run of one task that has
+	// finished that task.
+	const TASK_DONE_MARK = ' done';
+
+	// When a run of one task finishes the task the ordinary run is in the middle of, it says so in the
+	// file of the ordinary run, which then goes on with the next task (readTask()). Otherwise it would
+	// go on with this one, which has its variables cleared by now: it would do it all again from the
+	// start - without its _task_start(). The file is rewritten only if it still names this task.
+	private function markCommonTaskDone()
+	{
+		if (is_null($this->taskOnly) || $this->commonTaskFilename == $this->taskFilename)
+		{
+			return;
+		}
+		$task = $this->task;
+		if ($this->readTaskFile($this->commonTaskFilename, $done) && !$done && $this->task == $task)
+		{
+			$file = fopen($this->commonTaskFilename, 'w');
+			if ($file === false)
+			{
+				$this->error('Unable to write state.');
+			}
+			else
+			{
+				fwrite($file, $task . Updater::TASK_DONE_MARK);
+				fclose($file);
+			}
+		}
+		$this->task = $task;
+	}
+
+	// And the other way round: when the ordinary run finishes a task, a run of that one task that stopped
+	// in the middle of it has nothing left to go on with - the variables are cleared. Its file is deleted,
+	// or the next run of that task would read it and go on with the task - without its _task_start(), on
+	// empty variables. Without the file it starts the task anew.
+	private function forgetTaskOnlyFile()
+	{
+		if (!is_null($this->taskOnly) || !preg_match('/^\w+$/', $this->task))
+		{
+			return;
+		}
+		$filename = $this->name . '.' . $this->task . '.task.txt';
+		if (file_exists($filename) && !unlink($filename))
+		{
+			$this->error('Unable to delete ' . $filename . '.');
+		}
+	}
+
+	// Whether the file names a task this run can go on with; if it does, it is $this->task. $done -
+	// whether a run of one task has finished it (TASK_DONE_MARK).
+	private function readTaskFile($filename, &$done)
+	{
+		$done = false;
 		// An empty file names no task - a run that died while writing it leaves one. It is taken
 		// as no file at all: fread() of nothing is a fatal error since PHP 8, and stopped the
 		// script on every run until somebody deleted the file by hand.
-		if (file_exists($this->taskFilename) && filesize($this->taskFilename) > 0)
+		if (file_exists($filename) && filesize($filename) > 0)
 		{
-			$file = fopen($this->taskFilename, 'r');
+			$file = fopen($filename, 'r');
 			if ($file !== false)
 			{
-				$this->task = trim(fread($file, filesize($this->taskFilename)));
+				$this->task = trim(fread($file, filesize($filename)));
 				fclose($file);
+				$mark_len = strlen(Updater::TASK_DONE_MARK);
+				if (strlen($this->task) > $mark_len && substr($this->task, -$mark_len) === Updater::TASK_DONE_MARK)
+				{
+					$this->task = substr($this->task, 0, -$mark_len);
+					$done = true;
+				}
 				// The file names the task a run stopped in, and the script may have lost that
 				// task since - one taken out of it between two runs. Called anyway it is a call
 				// to a method that is not there, which is an Error rather than an Exception and
@@ -400,15 +539,15 @@ class Updater
 				// that gets further than this, every run after would die the same way until
 				// somebody deleted the file by hand. Such a task is forgotten and the next one
 				// taken.
-				if ($this->task != '' && method_exists($this, $this->task . '_task'))
+				if ($this->task != '' && method_exists($this, $this->task . '_task') &&
+					(is_null($this->taskOnly) || $this->task == $this->taskOnly))
 				{
-					$this->onTaskStart(false);
-					return $this->task;
+					return true;
 				}
 				$this->task = null;
 			}
 		}
-		return $this->nextTask();
+		return false;
 	}
 
 	private function writeTask()
@@ -434,15 +573,18 @@ class Updater
 		}
 	}
 	
-	private function nextTask()
+	// $end_current - false when the current task has been ended by another run (readTask()).
+	private function nextTask($end_current = true)
 	{
 		if ($this->task == END_RUNNING)
 		{
 			return $this->task;
 		}
-		else if (!is_null($this->task))
+		else if (!is_null($this->task) && $end_current)
 		{
 			$this->onTaskEnd(true);
+			$this->markCommonTaskDone();
+			$this->forgetTaskOnlyFile();
 		}
 
 		if (is_null($this->taskOnly))
@@ -480,7 +622,7 @@ class Updater
 				return $this->task;
 			}
 		}
-		else if ($this->taskOnly != $this->task)
+		else if ($this->taskOnly !== $this->task)
 		{
 			if (!method_exists($this, $this->taskOnly . '_task'))
 			{

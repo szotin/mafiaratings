@@ -3,7 +3,7 @@
 require_once '../../include/api.php';
 require_once '../../include/tournament.php';
 require_once '../../include/series.php';
-require_once '../../include/email.php';
+require_once '../../include/notification.php';
 require_once '../../include/message.php';
 require_once '../../include/datetime.php';
 require_once '../../include/scoring.php';
@@ -19,62 +19,63 @@ require_once '../../include/country.php';
 
 define('CURRENT_VERSION', 0);
 
-// $tournament_names is the Names of the tournament: the names it is being saved with, which the database
-// may not have yet. Every recipient gets the tournament and the club named in their own language.
-function send_series_notification($filename, $tournament_id, $tournament_names, $club_id, $series)
+// $tournament_names is the Names of the tournament: the names it is being saved with. The tournament may
+// have the old ones in the database still, but its new name is there by get_id(), and is read by that.
+// Every recipient gets the tournament and the club named in their own language - or in another one,
+// when the name has none in it or their language is none (notification_name_of()), never empty.
+// $stars - as they are kept: series_membership_stars() of what was asked. Not what came in the request;
+// that goes into the text of the notification, which is HTML.
+function send_series_notification($filename, $tournament_id, $tournament_names, $club_id, $series_id, $stars)
 {
 	global $_profile;
+
+	$stars = (int)$stars;
 	
-	// Send emails to the managers of the league owning the series, notifying about the tournament
-	// participating in it. A league manager needs to know: the stars are assigned by the
-	// organizers of the tournament, not by them.
+	// Tells the managers of the league owning the series about the tournament participating in it.
+	// A league manager needs to know: the stars are assigned by the organizers of the tournament,
+	// not by them. Whoever did it is not told, even if they manage the league too.
 	//
 	// A series of a club notifies nobody. Its managers are all equal and none of them is being
 	// told about a decision somebody else made - they look when they want to know. The query
 	// returns no rows for such a series, because its league_id is null.
 	$query = new DbQuery(
-		'SELECT u.id, nu.name, u.email, u.def_lang, ns.name, l.id, nl.name, nc.name'.
+		'SELECT u.id, u.def_lang, s.name_id, l.name_id, c.name_id'.
 		' FROM series s' .
 		' JOIN leagues l ON l.id = s.league_id' .
-		' JOIN league_managers lm ON lm.league_id = s.league_id' .
+		// The managers of the league, not its referees: they cannot correct the stars.
+		' JOIN league_managers lm ON lm.league_id = s.league_id AND (lm.flags & ' . USER_PERM_MANAGER . ') <> 0' .
 		' JOIN users u ON u.id = lm.user_id' .
-		' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0 AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0'.
-		' JOIN names nl ON nl.id = l.name_id AND (nl.langs & u.def_lang) <> 0'.
-		' JOIN names ns ON ns.id = s.name_id AND (ns.langs & u.def_lang) <> 0'.
 		' JOIN clubs c ON c.id = ?'.
-		' JOIN names nc ON nc.id = c.name_id AND (nc.langs & u.def_lang) <> 0'.
-		' WHERE s.id = ?', $club_id, $series->id);
+		' WHERE s.id = ? AND u.id <> ?', $club_id, $series_id, $_profile->user_id);
 	while ($row = $query->next())
 	{
-		list($user_id, $user_name, $user_email, $user_lang, $series_name, $league_id, $league_name, $club_name) = $row;
-		$tournament_name = $tournament_names->get_name($user_lang);
-		if (!is_valid_lang($user_lang))
+		list($user_id, $user_lang, $series_name_id, $league_name_id, $club_name_id) = $row;
+		// In the language of the manager - or in another one, when a name has none in it.
+		$series_name = notification_name_of($series_name_id, $user_lang);
+		$league_name = notification_name_of($league_name_id, $user_lang);
+		$club_name = notification_name_of($club_name_id, $user_lang);
+		$tournament_name = notification_name_of($tournament_names->get_id(), $user_lang);
+		$text = in_lang($user_lang, function() use ($filename, $tournament_name, $series_name, $league_name, $club_name, $stars)
 		{
-			$user_lang = get_lang($league_langs);
-			if (!is_valid_lang($user_lang))
+			global $_profile;
+			$sender = notification_name($_profile->user_name);
+			$tournament = notification_name($tournament_name);
+			$series_str = notification_name($series_name) . ' (' . notification_name($league_name) . ')';
+			$club = notification_name($club_name);
+			if ($filename == 'tournament_series_remove')
 			{
-				$user_lang = LANG_RUSSIAN;
+				return get_label('[0] from [1] removed the tournament [2] from [3].', $sender, $club, $tournament, $series_str);
 			}
-		}
-		list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/' . $filename . '.php';
-		$tags = array(
-			'root' => new Tag(get_server_url()),
-			'user_id' => new Tag($user_id),
-			'user_name' => new Tag($user_name),
-			'league_id' => new Tag($league_id),
-			'league_name' => new Tag($league_name),
-			'series_id' => new Tag($series->id),
-			'series_name' => new Tag($series_name),
-			'tournament_id' => new Tag($tournament_id),
-			'tournament_name' => new Tag($tournament_name),
-			'stars' => new Tag($series->stars),
-			'stars_str' => new Tag(tournament_stars_str($series->stars, false)),
-			'club_id' => new Tag($club_id),
-			'club_name' => new Tag($club_name),
-			'sender' => new Tag($_profile->user_name));
-		$body = parse_tags($body, $tags);
-		$text_body = parse_tags($text_body, $tags);
-		send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
+			// A series that gives no stars (series_membership_stars() is 0) is not "with 0 stars".
+			if ($stars <= 0)
+			{
+				return get_label('[0] from [1] requested to hold the tournament [2] in [3]. Check and correct it if it is not right.',
+					$sender, $club, $tournament, $series_str);
+			}
+			return get_label('[0] from [1] requested to hold the tournament [2] in [3] with [4] stars. Check and correct it if it is not right.',
+				$sender, $club, $tournament, $series_str, $stars . ' ' . tournament_stars_str($stars, false));
+		});
+		notify($user_id, NOTIFICATION_TOURNAMENT_SERIES, $tournament_id, $text, 'tournament_info.php?id=' . $tournament_id);
 	}
 }
 
@@ -358,7 +359,7 @@ class ApiPage extends OpsApiPageBase
 		foreach ($parent_series as $s)
 		{
 			list($sflags, $smax_stars, $sstages, $sleague_id, $sclub_id) = Db::record(
-				get_label('sеriеs'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
+				get_label('series~accusative'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
 			if ((series_plays($sflags) & SERIES_FLAG_PLAYS_TOURNAMENTS) == 0)
 			{
 				throw new Exc(get_label('This series does not take [0].', get_series_plays_name(SERIES_FLAG_PLAYS_TOURNAMENTS)));
@@ -368,11 +369,11 @@ class ApiPage extends OpsApiPageBase
 				throw new Exc(get_label('Only the people who run this series may enter a tournament or a subseries into it.'));
 			}
 			Db::exec(
-				get_label('sеriеs'),
+				get_label('series~accusative'),
 				'INSERT INTO series_tournaments (tournament_id, series_id, stars, stage) values (?, ?, ?, ?)',
 				$tournament_id, $s->id, series_membership_stars($smax_stars, $s->stars),
 				series_requested_stage(new SeriesOwner($sleague_id, $sclub_id), $s->id, $sstages, $s, SERIES_STAGE_BASE));
-			send_series_notification('tournament_series_add', $tournament_id, $names, $club_id, $s);
+			send_series_notification('tournament_series_add', $tournament_id, $names, $club_id, $s->id, series_membership_stars($smax_stars, $s->stars));
 		}
 		
 		Db::commit();
@@ -644,20 +645,20 @@ class ApiPage extends OpsApiPageBase
 					if ($os->stars != $stars)
 					{
 						Db::exec(
-							get_label('sеriеs'), 
+							get_label('series~accusative'), 
 							'UPDATE series_tournaments SET stars = ? WHERE series_id = ? AND tournament_id = ?', $stars, $s->id, $tournament_id);
 						if ($flags & TOURNAMENT_FLAG_FINISHED)
 						{
 							Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $s->id);
 						}
-						send_series_notification('tournament_series_change', $tournament_id, $names, $club_id, $s);
+						send_series_notification('tournament_series_change', $tournament_id, $names, $club_id, $s->id, $stars);
 						$changed = true;
 					}
 					$stage = series_requested_stage(new SeriesOwner($os->league_id, $os->club_id), $s->id, $os->stages, $s, $os->stage);
 					if ($os->stage != $stage)
 					{
 						Db::exec(
-							get_label('sеriеs'),
+							get_label('series~accusative'),
 							'UPDATE series_tournaments SET stage = ? WHERE series_id = ? AND tournament_id = ?',
 							$stage, $s->id, $tournament_id);
 						$changed = true;
@@ -667,7 +668,7 @@ class ApiPage extends OpsApiPageBase
 				else
 				{
 					list($sflags, $smax_stars, $sstages, $sleague_id, $sclub_id) = Db::record(
-						get_label('sеriеs'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
+						get_label('series~accusative'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
 					if ((series_plays($sflags) & SERIES_FLAG_PLAYS_TOURNAMENTS) == 0)
 					{
 						throw new Exc(get_label('This series does not take [0].', get_series_plays_name(SERIES_FLAG_PLAYS_TOURNAMENTS)));
@@ -677,11 +678,11 @@ class ApiPage extends OpsApiPageBase
 						throw new Exc(get_label('Only the people who run this series may enter a tournament or a subseries into it.'));
 					}
 					Db::exec(
-						get_label('sеriеs'),
+						get_label('series~accusative'),
 						'INSERT INTO series_tournaments (tournament_id, series_id, stars, stage) values (?, ?, ?, ?)',
 						$tournament_id, $s->id, series_membership_stars($smax_stars, $s->stars),
 						series_requested_stage(new SeriesOwner($sleague_id, $sclub_id), $s->id, $sstages, $s, SERIES_STAGE_BASE));
-					send_series_notification('tournament_series_add', $tournament_id, $names, $club_id, $s);
+					send_series_notification('tournament_series_add', $tournament_id, $names, $club_id, $s->id, series_membership_stars($smax_stars, $s->stars));
 					$changed = true;
 				}
 				
@@ -710,9 +711,9 @@ class ApiPage extends OpsApiPageBase
 					continue;
 				}
 				Db::exec(
-					get_label('sеriеs'), 
+					get_label('series~accusative'), 
 					'DELETE FROM series_tournaments WHERE tournament_id = ? AND series_id = ?', $tournament_id, $parent_series_id);
-				send_series_notification('tournament_series_remove', $tournament_id, $names, $club_id, $s);
+				send_series_notification('tournament_series_remove', $tournament_id, $names, $club_id, $parent_series_id, $s->stars);
 			}
 		}
 			
@@ -1552,7 +1553,7 @@ class ApiPage extends OpsApiPageBase
 	{
 		$tournament_id = (int)get_required_param('tournament_id');
 		$user_id = (int)get_required_param('user_id');
-		$points = (double)get_optional_param('points', 0);
+		$points = (float)get_optional_param('points', 0);
 		$bonus_points = get_optional_param('bonus_points', null);
 		$shot_points = get_optional_param('shot_points', null);
 		$games_count = get_optional_param('games_count', null);
@@ -1683,48 +1684,34 @@ class ApiPage extends OpsApiPageBase
 				' JOIN cities c ON c.id = a.city_id' . 
 				' WHERE e.id = ?', $tournament_id);
 		
+		// The players registered for the tournament and those who have commented on it, apart from the
+		// one who comments now.
 		$query = new DbQuery(
-			'(SELECT u.id, nu.name, u.email, u.flags, u.def_lang'.
+			'(SELECT u.id, u.def_lang'.
 			' FROM users u' .
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-			' JOIN tournament_invitations ti ON u.id = ti.user_id' .
-			' WHERE ti.status <> ' . TOURNAMENT_INVITATION_STATUS_DECLINED . ')' .
+			' JOIN tournament_regs tr ON u.id = tr.user_id' .
+			' WHERE tr.tournament_id = ?)' .
 			' UNION DISTINCT ' .
-			' (SELECT DISTINCT u.id, nu.name, u.email, u.flags, u.def_lang'.
+			' (SELECT DISTINCT u.id, u.def_lang'.
 			' FROM users u' .
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 			' JOIN tournament_comments c ON c.user_id = u.id' .
 			' WHERE c.tournament_id = ?)', $tournament_id, $tournament_id);
-		$tournament_names = new Names($tournament_name_id, get_label('tournament name'));
-		//echo $query->get_parsed_sql();
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_email, $user_flags, $user_lang) = $row;
-			if ($user_id == $_profile->user_id || ($user_flags & USER_FLAG_NOTIFY) == 0 || empty($user_email))
+			list($user_id, $user_lang) = $row;
+			if ($user_id == $_profile->user_id)
 			{
 				continue;
 			}
-		
-			$code = generate_email_code();
-			$request_base = get_server_url() . '/email_request.php?code=' . $code . '&user_id=' . $user_id;
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_id' => new Tag($user_id),
-				'user_name' => new Tag($user_name),
-				'tournament_id' => new Tag($tournament_id),
-				'tournament_name' => new Tag($tournament_names->get_name($user_lang)),
-				'tournament_date' => new Tag(format_date_period($tournament_start_time, $tournament_timezone, false, $user_lang)),
-				'addr' => new Tag($tournament_addr),
-				'code' => new Tag($code),
-				'sender' => new Tag($_profile->user_name),
-				'message' => new Tag($comment),
-				'url' => new Tag($request_base),
-				'unsub' => new Tag('<a href="' . $request_base . '&unsub=1" target="_blank">', '</a>'));
-			
-			list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/comment_tournament.php';
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			send_notification($user_email, $body, $text_body, $subj, $user_id, $user_lang, EMAIL_OBJ_TOURNAMENT, $tournament_id, $code);
+			$text = in_lang($user_lang, function() use ($tournament_name_id, $user_lang, $comment)
+			{
+				global $_profile;
+				return get_label('[0] commented on [1]: [2]',
+					notification_name($_profile->user_name),
+					notification_name(notification_name_of($tournament_name_id, $user_lang)),
+					notification_quote($comment));
+			});
+			notify($user_id, NOTIFICATION_COMMENT_TOURNAMENT, $tournament_id, $text, 'tournament_info.php?id=' . $tournament_id);
 		}
 	}
 	
@@ -2236,11 +2223,9 @@ class ApiPage extends OpsApiPageBase
 		list($club_id, $tournament_name_id, $lat, $lon, $tournament_flags) = Db::record(get_label('tournament'), 'SELECT t.club_id, t.name_id, a.lat, a.lon, t.flags FROM tournaments t JOIN addresses a ON a.id = t.address_id WHERE t.id = ?', $tournament_id);
 		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
 		
-		list ($user_id, $user_name, $user_email, $user_lang, $user_flags) = db::record(get_label('user'), 
-			'SELECT u.id, nu.name, u.email, u.def_lang, u.flags'.
-			' FROM users u'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-			' WHERE u.id = ?', $user_id);
+		// Not joined with the name in the user's def_lang: a user whose def_lang is no one language (0)
+		// has none in it, and the query found nobody - their application could not be accepted at all.
+		list ($user_id, $user_name_id, $user_lang) = Db::record(get_label('user'), 'SELECT id, name_id, def_lang FROM users WHERE id = ?', $user_id);
 		
 		Db::exec(get_label('registration'), 'UPDATE tournament_regs SET flags = flags & '.~USER_TOURNAMENT_FLAG_NOT_ACCEPTED.' WHERE user_id = ? AND tournament_id = ?', $user_id, $tournament_id);
 		if (Db::affected_rows() > 0)
@@ -2253,25 +2238,17 @@ class ApiPage extends OpsApiPageBase
 		}
 		else
 		{
-			throw new Exc(get_label('User [0] did not apply for the tournament.', $user_name));
+			throw new Exc(get_label('User [0] did not apply for the tournament.', notification_name_of($user_name_id, $_lang)));
 		}
 		sync_seating_mapping($tournament_id);
-		Db::commit();
 
-		if ($user_flags & USER_FLAG_NOTIFY)
+		$tournament_name = notification_name_of($tournament_name_id, $user_lang);
+		$text = in_lang($user_lang, function() use ($tournament_name)
 		{
-			$lang = get_lang_code($user_lang);
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_id' => new Tag($user_id),
-				'user_name' => new Tag($user_name),
-				'tournament_id' => new Tag($tournament_id),
-				'tournament_name' => new Tag((new Names($tournament_name_id, get_label('tournament name')))->get_name($user_lang)));
-			list($subj, $body, $text_body) = include '../../include/languages/' . $lang . '/email/tournament_reg_accept.php';
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			send_email($user_email, $body, $text_body, $subj, user_unsubscribe_url($user_id), $user_lang);
-		}
+			return get_label('Your application for [0] has been accepted.', notification_name($tournament_name));
+		});
+		notify($user_id, NOTIFICATION_TOURNAMENT_REG_ACCEPTED, $tournament_id, $text, 'tournament_info.php?id=' . $tournament_id);
+		Db::commit();
 		
 		$this->response['tournament_id'] = $tournament_id;
 		$this->response['user_id'] = $user_id;

@@ -320,14 +320,13 @@ try
 			params['city'] = $("#form-city").val();
 		}
 		
-		// Unchanged names stay the set the event has - one it may share with other events.
+		// Unchanged names stay the set the event has - one it may share with other events. The names
+		// themselves go too: the set may be gone by now - the event was renamed meanwhile in another
+		// window, and the garbage collector deleted the set nothing used - and then they are taken.
+		nameControl.fillRequest(params);
 		if (nameControl.hasValues(eventNames))
 		{
 			params['name_id'] = <?php echo (int)$name_id; ?>;
-		}
-		else
-		{
-			nameControl.fillRequest(params);
 		}
 		
 		json.post("api/ops/event.php", params, onSuccess);

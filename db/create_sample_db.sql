@@ -184,7 +184,8 @@ CREATE TABLE `emails` (
   `code` varchar(32) NOT NULL,
   `send_time` int(11) NOT NULL,
   `obj` tinyint(2) NOT NULL,
-  `obj_id` int(11) NOT NULL
+  `obj_id` int(11) NOT NULL,
+  `email` varchar(256) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `events`;
@@ -269,6 +270,13 @@ CREATE TABLE `event_mailings` (
   `flags` int(11) NOT NULL,
   `langs` int(11) NOT NULL,
   `type` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `event_mailing_recipients`;
+CREATE TABLE `event_mailing_recipients` (
+  `mailing_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `time` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `event_places`;
@@ -525,6 +533,35 @@ CREATE TABLE `news` (
   `lang` int(11) NOT NULL,
   `expires` int(11) NOT NULL,
   `raw_message` text NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `notifications`;
+CREATE TABLE `notifications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `time` int(11) NOT NULL,
+  `type` tinyint(2) NOT NULL,
+  `obj_id` int(11) NOT NULL,
+  `text` text NOT NULL,
+  `url` varchar(512) NOT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `email_time` int(11) DEFAULT NULL,
+  `priority` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+-- What alter243 overwrote, kept to put it back; empty here. A later migration drops them.
+DROP TABLE IF EXISTS `alter243_users_backup`;
+CREATE TABLE `alter243_users_backup` (
+  `id` int(11) NOT NULL DEFAULT '0',
+  `flags` int(11) NOT NULL,
+  `email` varchar(256) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `alter243_club_regs_backup`;
+CREATE TABLE `alter243_club_regs_backup` (
+  `user_id` int(11) NOT NULL,
+  `club_id` int(11) NOT NULL,
+  `flags` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `normalizers`;
@@ -1157,30 +1194,30 @@ INSERT INTO `users` (`id`, `password`, `auth_key`, `email`, `games_moderated`, `
 (22, 'c4ca4238a0b923820dcc509a6f75849b', MD5(CONCAT('auth', 22)), 'user22@example.com', 0, 64, 7, 1284784660, 1, 1, '', 1, 0, 0, 1000, 220, NULL, '', 1000, 1000, NULL, '', NULL, ''),
 (25, 'c4ca4238a0b923820dcc509a6f75849b', MD5(CONCAT('auth', 25)), 'user25@example.com', 0, 64, 7, 1284784660, 1, 1, '', 1, 0, 0, 1000, 250, NULL, '', 1000, 1000, NULL, '', NULL, '');
 
--- Club membership (0x11 = player|subscribed; admin also gets manager 0x4)
+-- Club membership (0x1 = player; 0x5 adds manager, for the admin)
 INSERT INTO `club_regs` (`user_id`, `club_id`, `flags`) VALUES
-(1, 1, 21),
-(3, 1, 17),
-(4, 1, 17),
-(5, 1, 17),
-(6, 1, 17),
-(7, 1, 17),
-(8, 1, 17),
-(9, 1, 17),
-(10, 1, 17),
-(11, 1, 17),
-(12, 1, 17),
-(13, 1, 17),
-(14, 1, 17),
-(15, 1, 17),
-(16, 1, 17),
-(17, 1, 17),
-(18, 1, 17),
-(19, 1, 17),
-(20, 1, 17),
-(21, 1, 17),
-(22, 1, 17),
-(25, 1, 17);
+(1, 1, 5),
+(3, 1, 1),
+(4, 1, 1),
+(5, 1, 1),
+(6, 1, 1),
+(7, 1, 1),
+(8, 1, 1),
+(9, 1, 1),
+(10, 1, 1),
+(11, 1, 1),
+(12, 1, 1),
+(13, 1, 1),
+(14, 1, 1),
+(15, 1, 1),
+(16, 1, 1),
+(17, 1, 1),
+(18, 1, 1),
+(19, 1, 1),
+(20, 1, 1),
+(21, 1, 1),
+(22, 1, 1),
+(25, 1, 1);
 
 -- Club, league, season(series), their links
 INSERT INTO `clubs` (`id`, `name_id`, `langs`, `flags`, `web_site`, `city_id`, `email`, `phone`, `scoring_id`, `parent_id`, `rules`, `prompt_sound_id`, `end_sound_id`, `normalizer_id`, `activated`, `fee`, `currency_id`, `gaining_id`) VALUES (1, 4, 7, 0, '', 1, 'club@example.com', '', 1, NULL, '0002000010000', NULL, NULL, 2, 1284784660, NULL, NULL, 2);
@@ -1318,29 +1355,29 @@ INSERT INTO `users` (`id`, `password`, `auth_key`, `email`, `games_moderated`, `
 (1954, 'c4ca4238a0b923820dcc509a6f75849b', MD5(CONCAT('auth', 1954)), 'user1954@example.com', 0, 64, 7, 1284784660, 1, 1, '', 1, 0, 0, 1000, 3954, NULL, '', 1000, 1000, NULL, '', NULL, ''),
 (1959, 'c4ca4238a0b923820dcc509a6f75849b', MD5(CONCAT('auth', 1959)), 'user1959@example.com', 0, 64, 7, 1284784660, 1, 1, '', 1, 0, 0, 1000, 3959, NULL, '', 1000, 1000, NULL, '', NULL, '');
 
--- Club membership for the extra users (0x11 player|subscribed; 0x13 adds referee for moderators)
+-- Club membership for the extra users (0x1 = player; 0x3 adds referee, for moderators)
 INSERT INTO `club_regs` (`user_id`, `club_id`, `flags`) VALUES
-(761, 1, 17),
-(805, 1, 19),
-(815, 1, 17),
-(826, 1, 17),
-(832, 1, 17),
-(838, 1, 17),
-(895, 1, 17),
-(1020, 1, 17),
-(1043, 1, 17),
-(1139, 1, 19),
-(1141, 1, 17),
-(1143, 1, 17),
-(1147, 1, 17),
-(1200, 1, 17),
-(1577, 1, 17),
-(1797, 1, 17),
-(1837, 1, 17),
-(1860, 1, 17),
-(1862, 1, 17),
-(1954, 1, 17),
-(1959, 1, 17);
+(761, 1, 1),
+(805, 1, 3),
+(815, 1, 1),
+(826, 1, 1),
+(832, 1, 1),
+(838, 1, 1),
+(895, 1, 1),
+(1020, 1, 1),
+(1043, 1, 1),
+(1139, 1, 3),
+(1141, 1, 1),
+(1143, 1, 1),
+(1147, 1, 1),
+(1200, 1, 1),
+(1577, 1, 1),
+(1797, 1, 1),
+(1837, 1, 1),
+(1860, 1, 1),
+(1862, 1, 1),
+(1954, 1, 1),
+(1959, 1, 1);
 
 -- Register the extra players in the event, tournament and season
 INSERT INTO `event_regs` (`event_id`, `user_id`, `coming_odds`, `people_with_me`, `late`, `nickname`, `flags`) VALUES
@@ -1757,6 +1794,13 @@ ALTER TABLE `event_incomers`
   ADD UNIQUE KEY `event_id` (`event_id`,`name`);
 
 --
+-- Indexes for table `event_mailing_recipients`
+--
+ALTER TABLE `event_mailing_recipients`
+  ADD PRIMARY KEY (`mailing_id`,`user_id`),
+  ADD KEY `event_mailing_recipient_user` (`user_id`);
+
+--
 -- Indexes for table `event_mailings`
 --
 ALTER TABLE `event_mailings`
@@ -1944,6 +1988,14 @@ ALTER TABLE `names`
 ALTER TABLE `news`
   ADD PRIMARY KEY (`id`),
   ADD KEY `club_id` (`club_id`);
+
+--
+-- Indexes for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `notification_user_read` (`user_id`,`is_read`),
+  ADD KEY `notification_digest` (`is_read`,`email_time`);
 
 --
 -- Indexes for table `normalizers`
@@ -2409,6 +2461,12 @@ ALTER TABLE `news`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `notifications`
+--
+ALTER TABLE `notifications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `normalizers`
 --
 ALTER TABLE `normalizers`
@@ -2663,6 +2721,13 @@ ALTER TABLE `event_incomers`
   ADD CONSTRAINT `incomer_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`);
 
 --
+-- Constraints for table `event_mailing_recipients`
+--
+ALTER TABLE `event_mailing_recipients`
+  ADD CONSTRAINT `event_mailing_recipient_mailing` FOREIGN KEY (`mailing_id`) REFERENCES `event_mailings` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `event_mailing_recipient_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+--
 -- Constraints for table `event_mailings`
 --
 ALTER TABLE `event_mailings`
@@ -2820,6 +2885,12 @@ ALTER TABLE `mwt_games`
 --
 ALTER TABLE `news`
   ADD CONSTRAINT `news_club` FOREIGN KEY (`club_id`) REFERENCES `clubs` (`id`);
+
+--
+-- Constraints for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD CONSTRAINT `notification_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `normalizers`

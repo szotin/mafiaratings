@@ -2,6 +2,7 @@
 
 require_once '../../include/api.php';
 require_once '../../include/message.php';
+require_once '../../include/notification.php';
 require_once '../../include/photo_album.php';
 require_once '../../include/image.php';
 
@@ -60,48 +61,31 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::exec(get_label('comment'), 'INSERT INTO photo_comments (time, user_id, comment, photo_id, lang) VALUES (UNIX_TIMESTAMP(), ?, ?, ?, ?)', $_profile->user_id, $comment, $photo_id, $lang);
 		
+		// Those who are on the photo and those who have commented on it, apart from the one who comments now.
 		$query = new DbQuery(
-			'(SELECT u.id, nu.name, u.email, u.flags, u.def_lang'.
+			'(SELECT u.id, u.def_lang'.
 			' FROM user_photos p'.
 			' JOIN users u ON u.id = p.user_id'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 			' WHERE p.tag > 0 AND p.photo_id = ?)' .
 			' UNION DISTINCT' .
-			' (SELECT DISTINCT u.id, nu.name, u.email, u.flags, u.def_lang'.
+			' (SELECT DISTINCT u.id, u.def_lang'.
 			' FROM photo_comments c'.
 			' JOIN users u ON c.user_id = u.id'.
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
 			' WHERE c.photo_id = ?)',
 			$photo_id, $photo_id);
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_email, $user_flags, $user_lang) = $row;
-		
-			if ($user_id == $_profile->user_id || ($user_flags & USER_FLAG_NOTIFY) == 0 || empty($user_email))
+			list($user_id, $user_lang) = $row;
+			if ($user_id == $_profile->user_id)
 			{
 				continue;
 			}
-			
-			$code = generate_email_code();
-			$server = get_server_url() . '/';
-			$request_base = $server . 'email_request.php?code=' . $code . '&user_id=' . $user_id;
-			$image_url = $server . PHOTOS_DIR . TNAILS_DIR . $photo_id . '.jpg';
-			
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_id' => new Tag($user_id),
-				'user_name' => new Tag($user_name),
-				'code' => new Tag($code),
-				'sender' => new Tag($_profile->user_name),
-				'message' => new Tag($comment),
-				'url' => new Tag($request_base . '/email_request.php?code=' . $code . '&user_id=' . $user_id),
-				'photo' => new Tag('<a href="' . $request_base . '&pid=' . $photo_id . '"><img src="' . $image_url . '" border="0" width="' . EVENT_PHOTO_WIDTH . '"></a>'),
-				'unsub' => new Tag('<a href="' . $request_base . '/email_request.php?code=' . $code . '&user_id=' . $user_id . '&unsub=1" target="_blank">', '</a>'));
-			
-			list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/comment_photo.php';
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			send_notification($user_email, $body, $text_body, $subj, $user_id, $user_lang, EMAIL_OBJ_PHOTO, $photo_id, $code);
+			$text = in_lang($user_lang, function() use ($comment)
+			{
+				global $_profile;
+				return get_label('[0] commented on the photo: [1]', notification_name($_profile->user_name), notification_quote($comment));
+			});
+			notify($user_id, NOTIFICATION_COMMENT_PHOTO, $photo_id, $text, 'photo.php?id=' . $photo_id);
 		}
 	}
 	

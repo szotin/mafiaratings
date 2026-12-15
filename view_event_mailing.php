@@ -9,51 +9,21 @@ define('PAGE_SIZE', USERS_PAGE_SIZE);
 
 class Page extends EventPageBase
 {
-	private function parse_sample_email()
+	// What the players get: the notification the mailing makes, in the language most of them will see it in.
+	private function sample_text()
 	{
-		global $_profile, $_lang;
-		$code = generate_email_code();
-		$base_url = get_server_url() . '/email_request.php?user_id=' . $_profile->user_id . '&code=' . $code;
-		
+		global $_lang;
 		$lang = get_event_email_lang($_lang, $this->mailing_langs);
-		list($subj, $body, $text_body) = get_event_email($this->mailing_type, $lang);
-
-		$tags = get_bbcode_tags();
-		$tags['root'] = new Tag(get_server_url());
-		$tags['event_name'] = new Tag($this->name);
-		$tags['event_id'] = new Tag($this->id);
-		$tags['event_date'] = new Tag(format_date($this->start_time, $this->timezone, false, $lang));
-		$tags['event_time'] = new Tag(date('H:i', $this->start_time));
-		$tags['notes'] = new Tag($this->notes);
-		$tags['langs'] = new Tag(get_langs_str($this->langs, ', ', LOWERCASE, $lang));
-		$tags['address'] = new Tag($this->address);
-		$tags['address_url'] = new Tag($this->address_url);
-		$tags['address_id'] = new Tag($this->address_id);
-		if ($this->id > 0)
+		// The names in that language too, as send_emails.php writes them.
+		list($event_name_id, $club_name_id) = Db::record(get_label('event'), 'SELECT e.name_id, c.name_id FROM events e JOIN clubs c ON c.id = e.club_id WHERE e.id = ?', $this->id);
+		$text = in_lang($lang, function() use ($event_name_id, $club_name_id)
 		{
-			$tags['address_image'] = new Tag('<img src="' . get_server_url() . '/' . ADDRESS_PICS_DIR . TNAILS_DIR . $this->address_id . '.jpg">');
-		}
-		else
-		{
-			$tags['address_image'] = new Tag('<img src="images/sample_address.jpg">');
-		}
-		$tags['user_name'] = new Tag($_profile->user_name);
-		$tags['user_id'] = new Tag($_profile->user_id);
-		$tags['email'] = new Tag($_profile->user_email);
-		$tags['club_name'] = new Tag($this->club_name);
-		$tags['club_id'] = new Tag($this->club_id);
-		$tags['code'] = new Tag($code);
-		$tags['accept'] = new Tag('<a href="' . $base_url . '&accept=1" target="_blank">', '</a>');
-		$tags['decline'] = new Tag('<a href="' . $base_url . '&decline=1" target="_blank">', '</a>');
-		$tags['unsub'] = new Tag('<a href="' . $base_url . '&unsub=1" target="_blank">', '</a>');
-		$tags['accept_btn'] = new Tag('<input type="submit" name="accept" value="#">');
-		$tags['decline_btn'] = new Tag('<input type="submit" name="decline" value="#">');
-		$tags['unsub_btn'] = new Tag('<input type="submit" name="unsub" value="#">');
-	
-		return array(
-			parse_tags($body, $tags),
-			parse_tags($subj, $tags),
-			$lang);
+			global $_lang;
+			return event_mailing_text($this->mailing_type, $this->id,
+				notification_name_of($event_name_id, $_lang), notification_name_of($club_name_id, $_lang),
+				$this->start_time, $this->timezone, $this->address);
+		});
+		return array($text, $lang);
 	}
 	
 	protected function prepare()
@@ -79,19 +49,21 @@ class Page extends EventPageBase
 	{
 		global $_profile, $_page, $_lang;
 		
-		list($p_body, $p_subj, $this->lang) = $this->parse_sample_email();
+		list($text, $this->lang) = $this->sample_text();
 		
 		$timezone = get_timezone();
 		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="th darker"><td>' . $p_subj . '</td>';
+		echo '<tr class="th darker"><td>' . get_label('Notification') . '</td>';
 		echo '<td width="100">' . get_lang_str($this->lang) . '</td>';
 		echo '<td width="160">' . format_date($this->send_time, $timezone, true) . '</td></tr>';
-		echo '<tr><td colspan="3">' . $p_body . '</td></tr>';
+		// Without its links: "I am coming" and "Not this time" would change the participation of the
+		// manager who looks at it, in the event itself. Their words stay, to show what the players get.
+		echo '<tr><td colspan="3">' . strip_tags($text, '<b>') . '</td></tr>';
 		echo '</table>';
 
 		if ($this->mailing_status == MAILING_SENDING || $this->mailing_status == MAILING_COMPLETE)
 		{
-			list ($count) = Db::record(get_label('email'), 'SELECT count(*) FROM emails WHERE obj = ' . EMAIL_OBJ_EVENT_INVITATION . ' AND obj_id = ?', $this->mailing_id);
+			list ($count) = Db::record(get_label('email'), 'SELECT count(*) FROM event_mailing_recipients WHERE mailing_id = ?', $this->mailing_id);
 			show_pages_navigation(PAGE_SIZE, $count);
 		
 			// The people it was sent to: a list of players of the v3 design, after ratings.php.
@@ -99,11 +71,11 @@ class Page extends EventPageBase
 			echo '<thead><tr><th scope="col">' . get_label('Sent to') . '</th><th class="num" scope="col">' . get_label('Send time') . '</th></tr></thead><tbody>';
 			
 			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.icon, e.send_time'.
-				' FROM emails e'.
-				' JOIN users u ON e.user_id = u.id'.
+				'SELECT u.id, nu.name, u.icon, r.time'.
+				' FROM event_mailing_recipients r'.
+				' JOIN users u ON r.user_id = u.id'.
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
-				' WHERE e.obj = ' . EMAIL_OBJ_EVENT_INVITATION . ' AND e.obj_id = ?'.
+				' WHERE r.mailing_id = ?'.
 				' ORDER BY nu.name'.
 				' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE, 
 				$this->mailing_id);

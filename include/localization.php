@@ -303,8 +303,8 @@ function format_date($timestamp, $timezone, $with_time = false, $lang = LANG_NO)
 	global $_lang;
 	if (!is_bool($with_time))
 	{
-		$with_time = false;
 		$lang = (int)$with_time;
+		$with_time = false;
 	}
 	
 	if (!is_valid_lang($lang))
@@ -337,8 +337,8 @@ function format_date_period($start, $duration, $timezone, $with_time = false, $l
 	global $_lang;
 	if (!is_bool($with_time))
 	{
-		$with_time = false;
 		$lang = (int)$with_time;
+		$with_time = false;
 	}
 	
 	if (!is_valid_lang($lang))

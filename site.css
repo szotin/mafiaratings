@@ -1984,6 +1984,38 @@ table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; f
 @media (max-width: 479px) { .hd .btn-new { display: none; } }
 .drawer-create.ghost .ic { fill: none; stroke: currentColor; stroke-width: 2.4; }
 
+/* the bell of the notifications in the header, beside the avatar - notifications.php - and on it the
+   number of those not read yet */
+.hd-bell { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid transparent; border-radius: 50%;
+  background: var(--sky); color: var(--slate); }
+.hd-bell:hover { color: var(--ink); border-color: var(--rule-strong); }
+.hd-bell .ic { width: 19px; height: 19px; }
+.hd-badge { position: absolute; top: -4px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff;
+  font: 700 11px/18px var(--font); text-align: center; box-shadow: 0 0 0 2px var(--paper); }
+@media (max-width: 419px) { .hd-bell { width: 36px; height: 36px; } }
+@media (max-width: 359px) { .hd-bell { width: 32px; height: 32px; } }
+
+/* notifications.php: what happened, newest first; those not read before this visit are marked */
+.ntf-list { list-style: none; margin: 0; padding: 0; }
+.ntf { display: flex; align-items: flex-start; gap: 10px; padding: 14px 10px 14px 18px; border-bottom: 1px solid var(--rule-soft); }
+.ntf-body { flex: 1; min-width: 0; }
+.ntf:last-child { border-bottom: 0; }
+.ntf.unread { background: var(--frost); box-shadow: inset 3px 0 0 var(--red); }
+.ntf-text { color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.ntf-text q { color: var(--slate); }
+.ntf-text a, .ntf-meta a { font-weight: 600; }
+.ntf-text a, .site-look .ntf-text a:link, .site-look .ntf-text a:visited,
+.ntf-meta a, .site-look .ntf-meta a:link, .site-look .ntf-meta a:visited { color: var(--link); }
+.ntf-text a:hover, .ntf-meta a:hover { text-decoration: underline; }
+.ntf-meta { margin-top: 4px; font-size: 13px; color: var(--mist); }
+.ntf-meta a { margin-left: 10px; }
+/* the cross that deletes a notification: quiet until the pointer is on it */
+.ntf-del { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -4px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--mist); cursor: pointer; }
+.ntf-del .ic { width: 16px; height: 16px; }
+.ntf-del:hover, .ntf-del:focus-visible { background: var(--sky); color: var(--red); }
+.ntf-empty { padding: 32px 18px; text-align: center; color: var(--slate); }
+
 /* create.php: what can be made, a tile each - its icon, its name, a line of what it is. The row
    that does not fill up - the last one, when the kinds do not divide by the columns - stands in the
    middle: a row of flex centres what is in it, where the grid this was left it hanging at the left

@@ -16,7 +16,8 @@ function send_activation_email($user_id, $name, $email)
 		$tags = array(
 			'root' => new Tag(get_server_url()),
 			'user_name' => new Tag($name),
-			'url' => new Tag(get_server_url() . '/email_request.php?user_id=' . $user_id . '&code=' . $email_code . '&email=' . urlencode($email)));
+			// No address in the link: email_request.php takes it from the code (send_notification() writes it).
+			'url' => new Tag(get_server_url() . '/email_request.php?user_id=' . $user_id . '&code=' . $email_code));
 		
 		list($subj, $body, $text_body) = include __DIR__ .  '/languages/' . get_lang_code($_lang) . '/email/user_activation.php';
 		$body = parse_tags($body, $tags);

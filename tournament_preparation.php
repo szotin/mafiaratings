@@ -30,8 +30,9 @@ define('PREP_TAB_RULES', 2);
 // What the scoring table hides until the tournament ends. It is decided once the rounds are
 // known, and long before any of them is played: the table hides itself when the moment comes.
 define('PREP_TAB_TABLE', 3);
-// The new-registration email links straight here, by number - see
-// include/languages/*/email/tournament_new_reg.php. Renumbering the tabs means fixing that link.
+// The notification of the new registrations links straight here, by this number as the kind of the
+// tab (kind=4, not tab=4) - see sendTournamentRegNotification() in send_emails.php. Renumbering the
+// kinds means fixing that link.
 define('PREP_TAB_REGISTRATIONS', 4);
 // The broadcasts are set up before anybody is paired or seated: the addresses have to be in
 // before the games are played, or there is nothing for a game to be tied to as it is written
@@ -59,15 +60,17 @@ class Page extends TournamentPageBase
 	private $prep_tournament_id;   // see the trait: these rounds all belong to this tournament
 	private $scheme_valid;
 
-	// Which tab is being shown, as one of the PREP_TAB_* kinds. NULL where there is none - the
-	// tabs of the fields of the tournament itself are numbered below zero and are not in the list.
+	// Which tab is being shown, as one of the PREP_TAB_* kinds. The tabs of the fields of the
+	// tournament itself are numbered below zero and are not in the list: they are their own kind,
+	// PREP_TAB_DETAILS or PREP_TAB_SERIES. Not NULL - NULL == PREP_TAB_SOURCE, which is 0, so
+	// "Basics" and "Series" took themselves for the first tab and held Next back until it was answered.
 	private function kind($tab = NULL)
 	{
 		if (is_null($tab))
 		{
 			$tab = $this->tab;
 		}
-		return isset($this->tab_kinds[$tab]) ? $this->tab_kinds[$tab] : NULL;
+		return isset($this->tab_kinds[$tab]) ? $this->tab_kinds[$tab] : $tab;
 	}
 
 	// Which tabs the tournament has, in their order - see include/tournament_source.php. How it is
@@ -231,6 +234,27 @@ class Page extends TournamentPageBase
 		}
 		$this->tab_kinds = $this->tabKinds();
 		$this->tab_count = count($this->tab_kinds);
+		// kind - which tab, not where it is (PREP_TAB_*): a link from outside, a notification, cannot
+		// know the place - it depends on how the tournament is entered. It goes on as the place, tab,
+		// and kind is not kept in the address: the tabs switch by goTo({tab: ...}), which keeps the
+		// rest of it, and kind would bring every one of them back here. A tournament without that tab
+		// opens where it would anyway.
+		//
+		// Not bck either: initiate_session() has done what it is for already - the page it came from is on
+		// the list of the way back - and its own redirect, without it, is replaced by this one. Kept, it
+		// would be done again on the page this goes to, and put this address on the list: "Back" would come
+		// here, be sent on to the tab, and never get back to where the link was (notifications.php).
+		if (isset($_GET['kind']))
+		{
+			$params = $_GET;
+			unset($params['kind'], $params['bck']);
+			$kind_tab = array_search((int)$_GET['kind'], $this->tab_kinds, true);
+			if ($kind_tab !== false)
+			{
+				$params['tab'] = $kind_tab;
+			}
+			throw new RedirectExc('tournament_preparation.php?' . http_build_query($params));
+		}
 		$this->prepareSource();
 
 		$this->scheme_players = 0;

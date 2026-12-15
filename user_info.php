@@ -120,12 +120,6 @@ class Page extends UserPageBase
 		{
 			echo '<dt>' . get_label('Email') . '</dt><dd><a href="mailto:' . $this->email . '">' . $this->email . '</a></dd>';
 			$status = ($this->flags & USER_FLAG_NO_PASSWORD) ? get_label('not activated') : get_label('activated');
-			$query = new DbQuery('SELECT flags FROM club_regs WHERE user_id = ? AND club_id = ?', $this->id, $this->club_id);
-			if ($row = $query->next())
-			{
-				list($club_flags) = $row;
-				$status .= '; ' . (($club_flags & USER_CLUB_FLAG_SUBSCRIBED) ? get_label('subscribed') : get_label('not subscribed'));
-			}
 			echo '<dt>' . get_label('Account status') . '</dt><dd>' . $status . '</dd>';
 		}
 		echo '</dl></section>';

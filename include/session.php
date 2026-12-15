@@ -504,13 +504,29 @@ function remember_user($remember = 1)
 	Db::exec(get_label('user'), 'UPDATE users SET auth_key = ? WHERE id = ?', $auth_key, $_profile->user_id);
 }
 
-// $remember: 0 - do not remember; >0 - remember; <0 - leave as is
+// $remember: 0 - do not remember; >0 - remember; <0 - leave as is; NULL - the session only.
+//
+// NULL is for a sign-in by a link of an email (email_request.php): the key that keeps the user signed
+// in is left alone. Any other way it is a new one (remember_user()), and the browsers remembered with
+// the old one are signed out when their sessions end - and the daily email has some twenty links,
+// opened on a phone, or by a mail gateway that opens the links of the emails it lets through. This
+// browser is not remembered by it either. If it is remembered already - for this user, it has signed
+// in by its key before this (initiate_session()) and stays so; for somebody else, it is not any more:
+// it would be them again when the session ends.
 function login($user_id, $remember = 1)
 {
 	global $_profile, $_lang;
 
+	$previous_id = is_null($_profile) ? 0 : $_profile->user_id;
 	$_profile = new Profile($user_id);
-	remember_user($remember);
+	if (!is_null($remember))
+	{
+		remember_user($remember);
+	}
+	else if ($previous_id != $user_id && isset($_COOKIE['auth_key']) && $_COOKIE['auth_key'] != '')
+	{
+		set_auth_key_cookie('', time() - 3600);
+	}
 	
 	session_unset();
 	// A new session id for the one who logged in, the old one thrown away. Throwing it away can

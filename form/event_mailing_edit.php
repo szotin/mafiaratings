@@ -44,21 +44,21 @@ try
 	{
 		echo ' checked';
 	}
-	echo '> ' . get_label('players who attended the event');
+	echo '> ' . get_label('club members who attended the event');
 	
 	echo '<br><input type="checkbox" id="form-declined" onclick="check()"';
 	if ($flags & MAILING_FLAG_TO_DECLINED)
 	{
 		echo ' checked';
 	}
-	echo '> ' . get_label('players who declined the event');
+	echo '> ' . get_label('club members who declined the event');
 	
 	echo '<br><input type="checkbox" id="form-others" onclick="check()"';
 	if ($flags & MAILING_FLAG_TO_DESIDING)
 	{
 		echo ' checked';
 	}
-	echo '> ' . get_label('players who have not decided') . '</td></tr>';
+	echo '> ' . get_label('club members who have not decided') . '</td></tr>';
 
 	echo '<tr><td valign="top">' . get_label('Players who can speak:') . '</td><td>';
 	langs_checkboxes($langs, LANG_ALL, NULL, '<br>', 'form-', 'check()');

@@ -20,7 +20,12 @@ function get_mwt_user($mwt_id)
 	}
 	
 	$name = 'MWT_' . $mwt_id;
-	$email = 'user@mafiaworldtour.com';
+	// No email: we do not know the address of this player. They used to get a common made-up one,
+	// user@mafiaworldtour.com, and that is somebody's mailbox - a comment on a game of ten of them
+	// would send ten daily emails there. Without an email they get no notifications (notify()), and
+	// cannot sign in - nobody can into these accounts; the player gets theirs when they set the
+	// same MWT ID in their own profile, which merges this one into it.
+	$email = '';
 	Db::exec(get_label('name'), 'INSERT INTO names (langs, name) VALUES (?, ?)', DB_ALL_LANGS, $name);
 	list ($name_id) = Db::record(get_label('name'), 'SELECT LAST_INSERT_ID()');
 	

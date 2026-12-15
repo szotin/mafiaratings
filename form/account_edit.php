@@ -91,13 +91,7 @@ try
 	{
 		echo ' checked';
 	}
-	echo '>'.get_label('I would like to receive emails when someone replies to me or sends me a private message.');
-	echo '<br><input type="checkbox" id="form-admin_notify"';
-	if (($user_flags & USER_FLAG_ADMIN_NOTIFY) != 0)
-	{
-		echo ' checked';
-	}
-	echo '>'.get_label('I would like to receive emails when someone makes changes in the competitions or organizations that I\'m managing.').'</p>';
+	echo '>'.get_label('Send me a daily email with the notifications I have not read.').'</p>';
 	
 ?>
 	<script>
@@ -161,18 +155,7 @@ try
 		}
 	}
 	
-	function subscribe(clubId, subs)
-	{
-		var o = subs ? "subscribe" : "unsubscribe";
-		json.post("api/ops/user.php",
-		{
-			op: o
-			, user_id: <?php echo $user_id; ?>
-			, club_id: clubId
-		},
-		refreshClubMembership);
-	}
-	
+
 	function setMainClub()
 	{
 		var select = $("#form-main-club");
@@ -208,7 +191,6 @@ try
 			, mwt_id: $("#form-mwt").val()
 			, langs: languages
 			, notify: ($("#form-notify").attr("checked") ? 1 : 0)
-			, admin_notify: ($("#form-admin_notify").attr('checked') ? 1 : 0)
 		};
 		nameControl.fillRequest(request);
 		return request;

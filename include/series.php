@@ -1024,7 +1024,7 @@ class SeriesPageBase extends PageBase
 
 		if (!isset($_REQUEST['id']))
 		{
-			throw new FatalExc(get_label('Unknown [0]', get_label('sеriеs')));
+			throw new FatalExc(get_label('Unknown [0]', get_label('series~accusative')));
 		}
 		$this->id = (int)$_REQUEST['id'];
 		
@@ -1034,7 +1034,7 @@ class SeriesPageBase extends PageBase
 			$this->start_time, $this->duration, $this->max_stars, $this->stages, $this->langs, $this->notes, $this->flags, $this->icon, $this->rules, $this->gaining_id, $this->gaining_version,
 			$this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff) =
 		Db::record(
-			get_label('sеriеs'),
+			get_label('series~accusative'),
 			'SELECT ns.name, ' . series_owner_fields() . ', s.start_time, s.duration, s.max_stars, s.stages, s.langs, s.notes, s.flags, s.icon, s.rules, s.gaining_id, s.gaining_version,' .
 				' s.rating_sum, s.rating_sum_20, s.traveling_distance, s.guest_coeff FROM series s' .
 				' JOIN names ns ON ns.id = s.name_id AND (ns.langs & '.$_lang.') <> 0' .

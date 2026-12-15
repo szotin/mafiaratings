@@ -4,7 +4,7 @@ require_once '../../include/api.php';
 require_once '../../include/event.php';
 require_once '../../include/broadcast.php';
 require_once '../../include/tournament.php';
-require_once '../../include/email.php';
+require_once '../../include/notification.php';
 require_once '../../include/message.php';
 require_once '../../include/datetime.php';
 require_once '../../include/image.php';
@@ -35,12 +35,18 @@ class ApiPage extends OpsApiPageBase
 		$name_id = (int)get_optional_param('name_id', 0);
 		if ($name_id > 0)
 		{
-			list ($count) = Db::record(get_label('event name'), 'SELECT COUNT(*) FROM names WHERE id = ?', $name_id);
-			if ($count <= 0)
+			// Locked: the garbage collector must not delete it before the event refers to it.
+			if (Names::lock_existing($name_id))
+			{
+				return $name_id;
+			}
+			// The form read the set some time ago, and it may be gone since: the event it came from was
+			// renamed, and the garbage collector deleted the set nothing used any more (names_task). The
+			// forms send the names themselves with it, and the event gets the set of these.
+			if (!isset($_REQUEST['name']))
 			{
 				throw new Exc(get_label('Unknown [0]', get_label('event name')));
 			}
-			return $name_id;
 		}
 		
 		if ($round_num >= 0 && isset($_REQUEST['name']) && trim($_REQUEST['name']) == get_round_name($round_num))
@@ -396,7 +402,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('tournament_id', 'Tournament id. When set the event becomes a tournament round.', 'club_id must be set.');
 		$help->request_param('round_num', 'Round number: 0 for main round; 1 - final; 2 - semi-final; 3 - quoter-final; etc.', 'tournament_id must be set.');
 		Names::help($help, 'Event', false);
-		$help->request_param('name_id', 'The names of another event, taken as they are instead of <q>name</q> - to copy an event.', '<q>name</q> is used.');
+		$help->request_param('name_id', 'The names of another event, taken as they are instead of <q>name</q> - to copy an event. If the set is gone (an unused set is deleted by the garbage collector), <q>name</q> is used when it is sent.', '<q>name</q> is used.');
 		$help->request_param('month', 'Month of the event.');
 		$help->request_param('day', 'Day of the month of the event.');
 		$help->request_param('year', 'Year of the event.');
@@ -802,7 +808,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('tournament_id', 'Tournament id. When set the event becomes a tournament round.', 'remains the same.');
 		$help->request_param('round_num', 'Round number: 0 for main round; 1 - final; 2 - semi-final; 3 - quoter-final; etc.', 'remains the same.');
 		Names::help($help, 'Event', true);
-		$help->request_param('name_id', 'The names of another event, taken as they are instead of <q>name</q>.', '<q>name</q> is used.');
+		$help->request_param('name_id', 'The names of another event, taken as they are instead of <q>name</q>. If the set is gone (an unused set is deleted by the garbage collector), <q>name</q> is used when it is sent.', '<q>name</q> is used.');
 		$help->request_param('start', 'Event start time. It is either unix timestamp or datetime in the format "yyyy-mm-dd hh:00". Timezone of the address is used.', 'remains the same.');
 		$help->request_param('duration', 'Event duration in seconds.', 'remains the same.');
 		$help->request_param('fee', 'Admission rate.', 'remains the same.');
@@ -1601,8 +1607,8 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('events', 'Coma separated array of ids of the events. Mailings will be created for all these events. Examples: "1123,1124,1125", "1123", "1123, 1124".');
 		$help->request_param('type', 'Mailing type. Possible values are:<ol><li value="0">invitation email.</li><li>notifiaction that the event has been canceled.</li><li>notification that start time has been changed.</li><li>notification that address has been changed.</li></ol>', '0 (invitation) is used');
 		$help->request_param('time', 'When the emails should be sent. In seconds before the event start.');
-		$help->request_param('flags', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="2">to players who are attending the event.</li><li value="4">to players who declined to attend the event.</li><li value="8">to players who are still deciding whether to attend.</li></ol>', '10 (attanded & deciding) is used');
-		$help->request_param('langs', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="1">to players who speak English.</li><li value="2">to players who speak Russian.</li></ol>', 'event languages are used');
+		$help->request_param('flags', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="2">to the club members who are attending the event.</li><li value="4">to the club members who declined to attend the event.</li><li value="8">to the club members who are still deciding whether to attend.</li></ol>', '10 (attanded & deciding) is used');
+		$help->request_param('langs', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="1">to the club members who speak English.</li><li value="2">to the club members who speak Russian.</li></ol>', 'event languages are used');
 		$help->response_param('mailings', 'Array of ids of the newly created mailings.');
 		return $help;
 	}
@@ -1676,8 +1682,8 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('mailing_id', 'Id of the event mailing.');
 		$help->request_param('type', 'Mailing type. Possible values are:<ol><li value="0">invitation email.</li><li>notifiaction that the event has been canceled.</li><li>notification that start time has been changed.</li><li>notification that address has been changed.</li></ol>', 'remains the same.');
 		$help->request_param('time', 'When the emails should be sent. In seconds before the event start.', 'remains the same.');
-		$help->request_param('flags', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="2">to players who are attending the event.</li><li value="4">to players who declined to attend the event.</li><li value="8">to players who are still deciding whether to attend.</li></ol>', 'remains the same.');
-		$help->request_param('langs', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="1">to players who speak English.</li><li value="2">to players who speak Russian.</li></ol>', 'remains the same.');
+		$help->request_param('flags', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="2">to the club members who are attending the event.</li><li value="4">to the club members who declined to attend the event.</li><li value="8">to the club members who are still deciding whether to attend.</li></ol>', 'remains the same.');
+		$help->request_param('langs', 'To whom the emails should be sent. An integer containing bit combination of:<ol><li value="1">to the club members who speak English.</li><li value="2">to the club members who speak Russian.</li></ol>', 'remains the same.');
 		return $help;
 	}
 	
@@ -2038,56 +2044,40 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::exec(get_label('comment'), 'INSERT INTO event_comments (time, user_id, comment, event_id, lang) VALUES (UNIX_TIMESTAMP(), ?, ?, ?, ?)', $_profile->user_id, $comment, $event_id, $lang);
 		
-		list($event_id, $event_name_id, $event_start_time, $event_timezone, $event_addr) = 
-			Db::record(get_label('event'), 
-				'SELECT e.id, e.name_id, e.start_time, c.timezone, a.address FROM events e' .
-				' JOIN addresses a ON a.id = e.address_id' . 
-				' JOIN cities c ON c.id = a.city_id' . 
+		list($event_id, $event_name_id, $event_start_time, $event_timezone) =
+			Db::record(get_label('event'),
+				'SELECT e.id, e.name_id, e.start_time, c.timezone FROM events e' .
+				' JOIN addresses a ON a.id = e.address_id' .
+				' JOIN cities c ON c.id = a.city_id' .
 				' WHERE e.id = ?', $event_id);
-		
+
+		// Those who are coming and those who have commented, apart from the one who comments now.
 		$query = new DbQuery(
-			'(SELECT u.id, nu.name, u.email, u.flags, u.def_lang FROM users u' .
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
+			'(SELECT u.id, u.def_lang FROM users u' .
 			' JOIN event_regs eu ON u.id = eu.user_id' .
 			' WHERE eu.coming_odds > 0 AND eu.event_id = ?)' .
 			' UNION DISTINCT ' .
-			' (SELECT DISTINCT u.id, nu.name, u.email, u.flags, u.def_lang FROM users u' .
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
+			' (SELECT DISTINCT u.id, u.def_lang FROM users u' .
 			' JOIN event_comments c ON c.user_id = u.id' .
 			' WHERE c.event_id = ?)', $event_id, $event_id);
-		// The name of the event in each email is in the language of the email.
-		$event_names = new Names($event_name_id, get_label('event name'));
-		// echo $query->get_parsed_sql();
+		// The name of the event in each notification is in the language of the notification.
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_email, $user_flags, $user_lang) = $row;
-			if ($user_id == $_profile->user_id || ($user_flags & USER_FLAG_NOTIFY) == 0 || empty($user_email))
+			list($user_id, $user_lang) = $row;
+			if ($user_id == $_profile->user_id)
 			{
 				continue;
 			}
-		
-			date_default_timezone_set($event_timezone);
-			$code = generate_email_code();
-			$request_base = get_server_url() . '/email_request.php?code=' . $code . '&user_id=' . $user_id;
-			$tags = array(
-				'root' => new Tag(get_server_url()),
-				'user_id' => new Tag($user_id),
-				'event_id' => new Tag($event_id),
-				'event_name' => new Tag($event_names->get_name($user_lang)),
-				'event_date' => new Tag(format_date($event_start_time, $event_timezone, false, $user_lang)),
-				'event_time' => new Tag(date('H:i', $event_start_time)),
-				'addr' => new Tag($event_addr),
-				'code' => new Tag($code),
-				'user_name' => new Tag($user_name),
-				'sender' => new Tag($_profile->user_name),
-				'message' => new Tag($comment),
-				'url' => new Tag($request_base),
-				'unsub' => new Tag('<a href="' . $request_base . '&unsub=1" target="_blank">', '</a>'));
-			
-			list($subj, $body, $text_body) = include '../../include/languages/' . get_lang_code($user_lang) . '/email/comment_event.php';
-			$body = parse_tags($body, $tags);
-			$text_body = parse_tags($text_body, $tags);
-			send_notification($user_email, $body, $text_body, $subj, $user_id, $user_lang, EMAIL_OBJ_EVENT, $event_id, $code);
+			$text = in_lang($user_lang, function() use ($event_name_id, $user_lang, $event_start_time, $event_timezone, $comment)
+			{
+				global $_profile;
+				return get_label('[0] commented on [1] on [2]: [3]',
+					notification_name($_profile->user_name),
+					notification_name(notification_name_of($event_name_id, $user_lang)),
+					format_date($event_start_time, $event_timezone, true),
+					notification_quote($comment));
+			});
+			notify($user_id, NOTIFICATION_COMMENT_EVENT, $event_id, $text, 'event_info.php?id=' . $event_id);
 		}
 	}
 	

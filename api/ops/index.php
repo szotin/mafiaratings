@@ -210,6 +210,14 @@ require_once '../../include/api.php';
 </tr>
 
 <tr>
+	<td>Notification Operations</td>
+	<td><a href="notification.php?help"><?php echo PRODUCT_URL; ?>/api/ops/notification.php</a></td>
+	<td>
+		<p>What the site tells a user: comments on their games, invitations of their clubs, news of their tournaments. A user marks their notifications as read - one, opened from the daily email, or all of them - and deletes them one by one or all at once.</p>
+	</td>
+</tr>
+
+<tr>
 	<td>Video Operations</td>
 	<td><a href="video.php?help"><?php echo PRODUCT_URL; ?>/api/ops/video.php</a></td>
 	<td>

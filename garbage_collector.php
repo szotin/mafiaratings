@@ -2,6 +2,8 @@
 
 require_once 'include/updater.php';
 require_once 'include/game.php';
+require_once 'include/notification.php';
+require_once 'include/names.php';
 
 define('ONE_YEAR', 31536000);
 define('ONE_WEEK', 604800);
@@ -277,6 +279,148 @@ class GarbageCollector extends Updater
 	}
 	
 	//-------------------------------------------------------------------------------------------------------
+	// GarbageCollector.notifications
+	//-------------------------------------------------------------------------------------------------------
+	// A notification that was read is kept for three months, one that was not - for a year.
+	function notifications_task($items_count)
+	{
+		Db::begin();
+		Db::exec(get_label('notification'),
+			'DELETE FROM notifications WHERE time < UNIX_TIMESTAMP() - ' . ONE_YEAR . ' OR (is_read <> 0 AND time < UNIX_TIMESTAMP() - ' . THREE_MONTHS . ') LIMIT ' . (int)$items_count);
+		$count = Db::affected_rows();
+		Db::commit();
+		return $count;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// GarbageCollector.names
+	//-------------------------------------------------------------------------------------------------------
+	// The names of the table names: first those that nothing uses are deleted - a club or a tournament
+	// renamed leaves its old name behind - and then the languages of the rest are checked.
+	//
+	// The rows of a name together cover every language (DB_ALL_LANGS): Names gives its first one all the
+	// languages the others do not have. So a name is always found in the language asked - a query joins
+	// names by the language of the page. A name written some other way, long ago, may miss some; they
+	// are given to its main row - the one Names reads first (ORDER BY langs DESC), as Names itself would
+	// give them. Not to the English row, though English would be read by more: the set of rows would
+	// then differ from the one Names::get_id() looks for when the same names are saved again, a copy
+	// would be made, and this one deleted as unused (see _fix_name_langs()). Which name is shown where
+	// a language has none is for the reader: notification_name_of() prefers English.
+	function names_task($items_count)
+	{
+		if (!isset($this->vars->phase))
+		{
+			$this->vars->phase = 'unused';
+			$this->vars->name_id = 0;
+		}
+
+		if ($this->vars->phase == 'unused')
+		{
+			$count = $this->_delete_unused_names($items_count);
+			if ($count > 0)
+			{
+				return $count;
+			}
+			$this->vars->phase = 'langs';
+			$this->vars->name_id = 0;
+		}
+		return $this->_fix_name_langs($items_count);
+	}
+
+	// Every column that holds a name. Each has a foreign key to names, so a table added later and
+	// forgotten here does not lose its names: deleting one it uses fails, and is only written to the log.
+	private static $name_columns = array(
+		'addresses', 'cities', 'clubs', 'countries', 'currencies', 'events', 'gainings', 'league_tournament_schemas',
+		'leagues', 'normalizers', 'rules', 'scorings', 'series', 'tournaments', 'users');
+
+	private function _unused_name_condition()
+	{
+		$condition = '';
+		foreach (GarbageCollector::$name_columns as $table)
+		{
+			$condition .= ' AND NOT EXISTS (SELECT 1 FROM ' . $table . ' x WHERE x.name_id = names.id)';
+		}
+		return $condition;
+	}
+
+	// Returns how many names it looked at; 0 - there are no more.
+	private function _delete_unused_names($items_count)
+	{
+		$unused = $this->_unused_name_condition();
+		$count = 0;
+		$query = new DbQuery(
+			'SELECT id, GROUP_CONCAT(name ORDER BY langs DESC SEPARATOR \' / \') FROM names WHERE id > ?' . $unused .
+			' GROUP BY id ORDER BY id LIMIT ' . (int)$items_count,
+			$this->vars->name_id);
+		while ($row = $query->next())
+		{
+			list($name_id, $name) = $row;
+			$this->vars->name_id = (int)$name_id;
+			++$count;
+			// Checked again: Names may have given this name to something new since - it takes a name
+			// that is there already rather than make the same one again.
+			//
+			// Each in a transaction of its own. The checks of the 15 tables lock what they read till the
+			// transaction ends - the gaps of their name_id too - and a club or an event made with a name
+			// meanwhile would wait for the whole batch, not for one name.
+			Db::begin();
+			try
+			{
+				Db::exec(get_label('name'), 'DELETE FROM names WHERE id = ?' . $unused, $name_id);
+				$deleted = Db::affected_rows();
+				Db::commit();
+				if ($deleted > 0)
+				{
+					$this->log('Deleted the unused name ' . $name_id . ': ' . $name);
+				}
+			}
+			catch (Exception $e)
+			{
+				Db::rollback();
+				$this->log('The name ' . $name_id . ' (' . $name . ') is not used by the tables known here, but could not be deleted: ' . $e->getMessage());
+			}
+		}
+		return $count;
+	}
+
+	private function _fix_name_langs($items_count)
+	{
+		Db::begin();
+		$count = 0;
+		$query = new DbQuery(
+			'SELECT id, BIT_OR(langs) FROM names WHERE id > ?' .
+			// Only the languages there are: a name with a bit of no language in it (a language taken out,
+			// say) is not missing any for that, and would be "mended" with nothing on every pass.
+			' GROUP BY id HAVING (BIT_OR(langs) & ' . DB_ALL_LANGS . ') <> ' . DB_ALL_LANGS .
+			' ORDER BY id LIMIT ' . (int)$items_count,
+			$this->vars->name_id);
+		while ($row = $query->next())
+		{
+			list($name_id, $langs) = $row;
+			$this->vars->name_id = (int)$name_id;
+			$missing = DB_ALL_LANGS & ~(int)$langs;
+			++$count;
+			if ($missing == 0)
+			{
+				continue; // not chosen by the query above; only so that nothing is logged for nothing
+			}
+			// No row has any of these languages, so the new langs of the row is not taken by another.
+			// They go to the main row - the one Names reads first (ORDER BY langs DESC): it is the "name"
+			// of the form, and a Names made from the form gives it every language that has no name of its
+			// own. So the set in the database is the one Names::get_id() looks for when the same names come
+			// again; given to another row, it would not be found, a copy would be made, and this one
+			// deleted as unused. A name missing in a language is shown in English by
+			// notification_name_of(), not by its rows.
+			Db::exec(get_label('name'),
+				'UPDATE names SET langs = langs | ? WHERE id = ? ORDER BY langs DESC LIMIT 1',
+				$missing, $name_id);
+			$this->log('The name ' . $name_id . ' had no languages 0x' . dechex($missing) . '; they are given to its main row.');
+		}
+		Db::commit();
+		return $count;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// GarbageCollector.events
 	//-------------------------------------------------------------------------------------------------------
 	function events_task($items_count)
@@ -349,36 +493,22 @@ class GarbageCollector extends Updater
 			Db::exec(get_label('club'), 'UPDATE clubs SET flags = flags | ' . CLUB_FLAG_CLOSED . ' WHERE id = ?', $club_id);
 			$this->log('Club "' . $club_name . '" is closed due to more than one year of inactivity (id='.$club_id.')');
 			
-			// Send notifications
+			// Tell its managers
 			$query1 = new DbQuery(
-				'SELECT u.id, nu.name, u.email, u.def_lang'.
+				'SELECT u.id, u.def_lang'.
 				' FROM club_regs cr'.
 				' JOIN users u ON u.id = cr.user_id'.
-				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-				' WHERE cr.club_id = ? AND (cr.flags & '.USER_PERM_MANAGER.') <> 0 AND (u.flags & '.USER_FLAG_ADMIN_NOTIFY.') <> 0', $club_id);
+				' WHERE cr.club_id = ? AND (cr.flags & '.USER_PERM_MANAGER.') <> 0', $club_id);
 			while ($row1 = $query1->next())
 			{
-				list($user_id, $user_name, $user_email, $user_lang) = $row1;
-				if (!is_valid_lang($user_lang))
+				list($user_id, $user_lang) = $row1;
+				$text = in_lang($user_lang, function() use ($club_id)
 				{
-					$user_lang = get_lang($league_langs);
-					if (!is_valid_lang($user_lang))
-					{
-						$user_lang = LANG_RUSSIAN;
-					}
-				}
-				list($subj, $body, $text_body) = include 'include/languages/' . get_lang_code($user_lang) . '/email/club_closed.php';
-				list($user_club_name) = Db::record(get_label('club'), 'SELECT n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & ?) <> 0 WHERE c.id = ?', $user_lang, $club_id);
-
-				$tags = array(
-					'root' => new Tag(get_server_url()),
-					'user_id' => new Tag($user_id),
-					'user_name' => new Tag($user_name),
-					'club_id' => new Tag($club_id),
-					'club_name' => new Tag($user_club_name));
-				$body = parse_tags($body, $tags);
-				$text_body = parse_tags($text_body, $tags);
-				send_email($user_email, $body, $text_body, $subj, admin_unsubscribe_url($user_id), $user_lang);
+					global $_lang;
+					list($club_name_id) = Db::record(get_label('club'), 'SELECT name_id FROM clubs WHERE id = ?', $club_id);
+					return get_label('The club you are managing [0] is closed because there was no activity in it for more than a year. You can reopen it on its page.', notification_name(notification_name_of($club_name_id, $_lang)));
+				});
+				notify($user_id, NOTIFICATION_CLUB_CLOSED, $club_id, $text, 'club_main.php?id=' . $club_id);
 			}
 			++$count;
 		}
@@ -688,38 +818,20 @@ class GarbageCollector extends Updater
 		$this->log('Log backup complete: ' . $this->vars->lb_zip . ' (' . $this->vars->lb_rows . ' log rows, ' . count($log_files) . ' updater log files, ' . count($error_logs) . ' PHP error logs).');
 	}
 
-	// Emails the main admin that the backup is ready. English only, sent to the dedicated
-	// admin address, so no unsubscribe handling.
+	// Tells the main admin that the backup is ready.
 	private function _log_backup_email($zip_name, $row_count, $log_count, $error_log_count)
 	{
-		$query = new DbQuery('SELECT email FROM users WHERE id = ' . MAIN_ADMIN_ID);
-		if ($row = $query->next())
+		try
 		{
-			list ($admin_email) = $row;
-			if (trim($admin_email) == '')
+			notify_admins(0, '', function() use ($zip_name, $row_count, $log_count, $error_log_count)
 			{
-				return;
-			}
-			$body =
-				'<p>Hi, Admin!</p>' .
-				'<p>The quarterly log backup is ready.</p>' .
-				'<p>Archive: <b>' . $zip_name . '</b> (in the <b>bak</b> directory).<br>' .
-				'Backed up ' . $row_count . ' log record(s), ' . $log_count . ' updater log file(s) and ' . $error_log_count . ' PHP error log(s).<br>' .
-				'The <b>log</b> table has been cleared.</p>';
-			$text_body =
-				"Hi, Admin!\r\n\r\n" .
-				"The quarterly log backup is ready.\r\n" .
-				"Archive: " . $zip_name . " (in the bak directory).\r\n" .
-				"Backed up " . $row_count . " log record(s), " . $log_count . " updater log file(s) and " . $error_log_count . " PHP error log(s).\r\n" .
-				"The log table has been cleared.\r\n";
-			try
-			{
-				send_email($admin_email, $body, $text_body, 'Log backup ready');
-			}
-			catch (\Throwable $e)
-			{
-				$this->error('Failed to email admin about log backup: ' . $e->getMessage());
-			}
+				return get_label('The quarterly log backup is ready: [0] in the bak directory - [1] log records, [2] updater log files and [3] PHP error logs. The log table has been cleared.',
+					notification_name($zip_name), $row_count, $log_count, $error_log_count);
+			}, true, true); // even if the main administrator ran the collector from the browser
+		}
+		catch (\Throwable $e)
+		{
+			$this->error('Failed to notify admin about log backup: ' . $e->getMessage());
 		}
 	}
 }

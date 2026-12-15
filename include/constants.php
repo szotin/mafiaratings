@@ -35,14 +35,13 @@ define('USER_LEAGUE_PERM_MASK', 0x8000); // USER_LEAGUE_PERM_MANAGER
 // 02 - 0x0002 -      2 - perm mod
 // 03 - 0x0004 -      4 - perm manager
 // 04 - 0x0008 -      8 - reserved (not to interfere with user perm flag admin)
-// 05 - 0x0010 -     16 - subscribed
+// 05 - 0x0010 -     16 - available (was: subscribed to the mailings of the club; cleared by alter243)
 // 06 - 0x0020 -     32 - available
 // 07 - 0x0040 -     64 - available
 // 08 - 0x0080 -    128 - available
 // 09 - 0x0100 -    256 - available
 // 16 - 0x8000 -  32768 - reserved (not to interfere with user-league perm flag manager)
-define('USER_CLUB_FLAG_SUBSCRIBED', 0x10);
-define('USER_CLUB_NEW_PLAYER_FLAGS', 0x10); // USER_CLUB_FLAG_SUBSCRIBED
+define('USER_CLUB_NEW_PLAYER_FLAGS', 0);
 
 // Shared across event_regs, tournament_regs, and series_regs. Bit 0x400 is reserved in all three
 // flag sets so the same constant can be used regardless of registration type.
@@ -109,8 +108,8 @@ define('USER_SERIES_NEW_PLAYER_FLAGS', 0x1); // USER_PERM_PLAYER
 // 06 - 0x00020 -     32 - user never logged in so the password is not set. Account is not activated.
 // 07 - 0x00040 -     64 - available (was male; the site no longer asks for the gender, alter228 cleared it)
 // 08 - 0x00080 -    128 - available
-// 09 - 0x00100 -    256 - notify on comments
-// 10 - 0x00200 -    512 - notify on changes in managed objects
+// 09 - 0x00100 -    256 - the daily email of the notifications (see include/notification.php)
+// 10 - 0x00200 -    512 - available (was the emails about changes in what the user manages; alter243 joined it with 0x100)
 // 11 - 0x00400 -   1024 - immunity
 // 12 - 0x00800 -   2048 - available
 // 13 - 0x01000 -   4096 - available
@@ -123,7 +122,6 @@ define('USER_SERIES_NEW_PLAYER_FLAGS', 0x1); // USER_PERM_PLAYER
 // 20 - 0x80000 - 524288 - a flag used in rebuilding ratings for limiting the query. MySQL does not support LIMIT in complicated update queries. This flag is used to simplify the query.
 define('USER_FLAG_NO_PASSWORD', 0x20);
 define('USER_FLAG_NOTIFY', 0x100);
-define('USER_FLAG_ADMIN_NOTIFY', 0x200);
 define('USER_FLAG_IMMUNITY', 0x400);
 define('USER_FLAG_NAME_CHANGED', 0x4000);
 define('USER_FLAG_IMPORTED', 0x10000);
@@ -133,7 +131,7 @@ define('USER_FLAG_RESET_TMP_RATING', 0x80000);
 
 define('USER_INITIAL_RATING', 1000);
 
-define('NEW_USER_FLAGS', 0x320); // USER_FLAG_NOTIFY | USER_FLAG_ADMIN_NOTIFY | USER_FLAG_NO_PASSWORD
+define('NEW_USER_FLAGS', 0x120); // USER_FLAG_NOTIFY | USER_FLAG_NO_PASSWORD
 
 define('INCOMER_FLAGS_EXISTING', 0x80);
 
@@ -487,10 +485,10 @@ define('MAILING_WAITING', 0);
 define('MAILING_SENDING', 1);
 define('MAILING_COMPLETE', 2);
 
-define('MAILING_FLAG_TO_ATTENDED', 2); // when set the mailer sends emails to attended players
-define('MAILING_FLAG_TO_DECLINED', 4); // when set the mailer sends emails to declined players
-define('MAILING_FLAG_TO_DESIDING', 8); // when set the mailer sends emails to players who did not attend or decline yet.
-define('MAILING_FLAG_TO_ALL', 14); // Combination of ATTENDED, DECLINED and DECIDING. When set the mailer sends emails to all players of the club.
+define('MAILING_FLAG_TO_ATTENDED', 2); // when set the mailer notifies the club members who attend the event
+define('MAILING_FLAG_TO_DECLINED', 4); // when set the mailer notifies the club members who declined it
+define('MAILING_FLAG_TO_DESIDING', 8); // when set the mailer notifies the club members who did not attend or decline yet.
+define('MAILING_FLAG_TO_ALL', 14); // Combination of ATTENDED, DECLINED and DECIDING. When set the mailer notifies all members of the club, whatever their role.
 
 define('EVENT_EMAIL_INVITE', 0);
 define('EVENT_EMAIL_CANCEL', 1);

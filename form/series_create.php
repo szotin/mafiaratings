@@ -16,7 +16,7 @@ initiate_session();
 
 try
 {
-	dialog_title(get_label('Create [0]', get_label('sеriеs')));
+	dialog_title(get_label('Create [0]', get_label('series~accusative')));
 	
 	// A series belongs either to a league or to a club. Everything below is the same for both -
 	// only the owner the defaults come from differs.

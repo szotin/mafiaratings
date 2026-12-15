@@ -175,10 +175,10 @@ class ApiPage extends OpsApiPageBase
 		}
 
 		Db::exec(
-			get_label('sеriеs'),
+			get_label('series~accusative'),
 			'INSERT INTO series (name_id, league_id, club_id, start_time, duration, max_stars, stages, langs, notes, fee, currency_id, flags, rules, gaining_id, gaining_version) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 			$names->get_id(), $league_id, $club_id, $start, $duration, $max_stars, $stages, $langs, $notes, $fee, $currency_id, $flags, $owner_rules, $gaining_id, $gaining_version);
-		list ($series_id) = Db::record(get_label('sеriеs'), 'SELECT LAST_INSERT_ID()');
+		list ($series_id) = Db::record(get_label('series~accusative'), 'SELECT LAST_INSERT_ID()');
 
 		$log_details = new stdClass();
 		$log_details->name = $names->to_string();
@@ -204,7 +204,7 @@ class ApiPage extends OpsApiPageBase
 		foreach ($parent_series as $s)
 		{
 			list($sflags, $sleague_id, $sclub_id) = Db::record(
-				get_label('sеriеs'), 'SELECT flags, league_id, club_id FROM series WHERE id = ?', $s->id);
+				get_label('series~accusative'), 'SELECT flags, league_id, club_id FROM series WHERE id = ?', $s->id);
 			if ((series_plays($sflags) & SERIES_FLAG_PLAYS_SERIES) == 0)
 			{
 				throw new Exc(get_label('This series does not take [0].', get_series_plays_name(SERIES_FLAG_PLAYS_SERIES)));
@@ -214,7 +214,7 @@ class ApiPage extends OpsApiPageBase
 				throw new Exc(get_label('Only the people who run this series may enter a tournament or a subseries into it.'));
 			}
 			Db::exec(
-				get_label('sеriеs'), 
+				get_label('series~accusative'), 
 				'INSERT INTO series_series (child_id, parent_id, stars) values (?, ?, ?)',
 				$series_id, $s->id, $s->stars);
 			// todo send notification for series too:
@@ -270,7 +270,7 @@ class ApiPage extends OpsApiPageBase
 		Db::begin();
 		
 		list ($league_id, $club_id, $old_name_id, $old_start, $old_duration, $old_max_stars, $old_stages, $old_langs, $old_notes, $old_fee, $old_currency_id, $old_flags, $old_gaining_id, $old_gaining_version) =
-			Db::record(get_label('sеriеs'), 'SELECT league_id, club_id, name_id, start_time, duration, max_stars, stages, langs, notes, fee, currency_id, flags, gaining_id, gaining_version FROM series WHERE id = ?', $series_id);
+			Db::record(get_label('series~accusative'), 'SELECT league_id, club_id, name_id, start_time, duration, max_stars, stages, langs, notes, fee, currency_id, flags, gaining_id, gaining_version FROM series WHERE id = ?', $series_id);
 		$old_max_stars = (int)$old_max_stars;
 		$old_stages = (int)$old_stages;
 
@@ -330,7 +330,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		if (($flags & SERIES_FLAG_PLAYS_SERIES) == 0)
 		{
-			list ($held) = Db::record(get_label('sеriеs'), 'SELECT count(*) FROM series_series WHERE parent_id = ?', $series_id);
+			list ($held) = Db::record(get_label('series~accusative'), 'SELECT count(*) FROM series_series WHERE parent_id = ?', $series_id);
 			if ($held > 0)
 			{
 				throw new Exc(get_label('There are [0] in the series already. Take them off it before saying that it does not take them.', get_series_plays_name(SERIES_FLAG_PLAYS_SERIES)));
@@ -467,7 +467,7 @@ class ApiPage extends OpsApiPageBase
 					if ($os->stars != $s->stars)
 					{
 						Db::exec(
-							get_label('sеriеs'), 
+							get_label('series~accusative'), 
 							'UPDATE series_series SET stars = ? WHERE parent_id = ? AND child_id = ?', $s->stars, $s->id, $series_id);
 						// todo send notification for series too:
 						// send_series_notification('tournament_series_change', $tournament_id, $name, $club_id, $club->name, $s);
@@ -478,7 +478,7 @@ class ApiPage extends OpsApiPageBase
 				else
 				{
 					list($sflags, $sleague_id, $sclub_id) = Db::record(
-						get_label('sеriеs'), 'SELECT flags, league_id, club_id FROM series WHERE id = ?', $s->id);
+						get_label('series~accusative'), 'SELECT flags, league_id, club_id FROM series WHERE id = ?', $s->id);
 					if ((series_plays($sflags) & SERIES_FLAG_PLAYS_SERIES) == 0)
 					{
 						throw new Exc(get_label('This series does not take [0].', get_series_plays_name(SERIES_FLAG_PLAYS_SERIES)));
@@ -488,7 +488,7 @@ class ApiPage extends OpsApiPageBase
 						throw new Exc(get_label('Only the people who run this series may enter a tournament or a subseries into it.'));
 					}
 					Db::exec(
-						get_label('sеriеs'), 
+						get_label('series~accusative'), 
 						'INSERT INTO series_series (child_id, parent_id, stars) values (?, ?, ?)',
 						$series_id, $s->id, $s->stars);
 					// todo send notification for series too:
@@ -506,7 +506,7 @@ class ApiPage extends OpsApiPageBase
 					continue;
 				}
 				Db::exec(
-					get_label('sеriеs'), 
+					get_label('series~accusative'), 
 					'DELETE FROM series_series WHERE child_id = ? AND parent_id = ?', $series_id, $parent_id);
 				// todo send notification for series too:
 				// send_series_notification('tournament_series_remove', $tournament_id, $name, $club_id, $club->name, $s);
@@ -571,7 +571,7 @@ class ApiPage extends OpsApiPageBase
 		}
 			
 		Db::exec(
-			get_label('sеriеs'), 
+			get_label('series~accusative'), 
 			'UPDATE series SET name_id = ?, start_time = ?, duration = ?, max_stars = ?, stages = ?, langs = ?, notes = ?, fee = ?, currency_id = ?, flags = ?, gaining_id = ?, gaining_version = ? WHERE id = ?',
 			$name_id, $start, $duration, $max_stars, $stages, $langs, $notes, $fee, $currency_id, $flags, $gaining_id, $gaining_version, $series_id);
 		if (Db::affected_rows() > 0 || $parent_series_changed)
@@ -671,7 +671,7 @@ class ApiPage extends OpsApiPageBase
 		$series_id = (int)get_required_param('series_id');
 		
 		Db::begin();
-		list($league_id, $club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list($league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $club_id);
 		check_series_permissions($owner, $series_id);
 		
@@ -688,7 +688,7 @@ class ApiPage extends OpsApiPageBase
 		// that allows everything, not one that means to leave the filter alone. This operation
 		// changes nothing else, so there is nothing else for it to mean.
 		$rules = rules_filter_to_json(get_optional_param('rules', '{}'));
-		Db::exec(get_label('sеriеs'), 'UPDATE series SET rules = ? WHERE id = ?', $rules, $series_id);
+		Db::exec(get_label('series~accusative'), 'UPDATE series SET rules = ? WHERE id = ?', $rules, $series_id);
 		if (Db::affected_rows() > 0)
 		{
 			$log_details = new stdClass();
@@ -714,11 +714,11 @@ class ApiPage extends OpsApiPageBase
 		$series_id = (int)get_required_param('series_id');
 		
 		Db::begin();
-		list($league_id, $club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list($league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $club_id);
 		check_series_permissions($owner, $series_id);
 
-		Db::exec(get_label('sеriеs'), 'UPDATE series SET flags = (flags | ' . SERIES_FLAG_CANCELED . ') WHERE id = ?', $series_id);
+		Db::exec(get_label('series~accusative'), 'UPDATE series SET flags = (flags | ' . SERIES_FLAG_CANCELED . ') WHERE id = ?', $series_id);
 		if (Db::affected_rows() > 0)
 		{
 			db_log(LOG_OBJECT_SERIES, 'canceled', NULL, $series_id, $club_id, $league_id);
@@ -741,11 +741,11 @@ class ApiPage extends OpsApiPageBase
 		$series_id = (int)get_required_param('series_id');
 		
 		Db::begin();
-		list($league_id, $club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list($league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $club_id);
 		check_series_permissions($owner, $series_id);
 
-		Db::exec(get_label('sеriеs'), 'UPDATE series SET flags = (flags & ~' . SERIES_FLAG_CANCELED . ') WHERE id = ?', $series_id);
+		Db::exec(get_label('series~accusative'), 'UPDATE series SET flags = (flags & ~' . SERIES_FLAG_CANCELED . ') WHERE id = ?', $series_id);
 		if (Db::affected_rows() > 0)
 		{
 			db_log(LOG_OBJECT_SERIES, 'restored', NULL, $series_id, $club_id, $league_id);
@@ -771,7 +771,7 @@ class ApiPage extends OpsApiPageBase
 		
 		if ($series_id > 0)
 		{
-			list($league_id, $club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+			list($league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 			$owner = new SeriesOwner($league_id, $club_id);
 			check_series_permissions($owner, $series_id);
 			Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $series_id);
@@ -853,7 +853,7 @@ class ApiPage extends OpsApiPageBase
 		}
 
 		Db::begin();
-		list ($league_id, $club_id, $flags) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id, flags FROM series WHERE id = ?', $series_id);
+		list ($league_id, $club_id, $flags) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id, flags FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $club_id);
 
 		// Authorized against the owner it is leaving. Whoever can manage the series can give it
@@ -889,7 +889,7 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('This is an elite series. Turn the elite flag off before giving it to [0].', $new_owner_name));
 		}
 
-		Db::exec(get_label('sеriеs'), 'UPDATE series SET league_id = ?, club_id = ? WHERE id = ?', $new_league_id, $new_club_id, $series_id);
+		Db::exec(get_label('series~accusative'), 'UPDATE series SET league_id = ?, club_id = ? WHERE id = ?', $new_league_id, $new_club_id, $series_id);
 
 		// Whatever the new owner brings with it is no longer an invitation.
 		$permanent_clubs = array_keys(get_series_permanent_clubs($new_owner));
@@ -925,7 +925,7 @@ class ApiPage extends OpsApiPageBase
 		$series_id = (int)get_required_param('series_id');
 		$user_id = (int)get_required_param('user_id');
 		
-		list ($league_id, $club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list ($league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		check_series_permissions(new SeriesOwner($league_id, $club_id), $series_id);
 		
 		$flags = (int)get_optional_param('access_flags', USER_PERM_REFEREE) & USER_PERM_MASK;
@@ -969,7 +969,7 @@ class ApiPage extends OpsApiPageBase
 		$series_id = (int)get_required_param('series_id');
 		$user_id = (int)get_required_param('user_id');
 		
-		list ($league_id, $club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list ($league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		check_series_permissions(new SeriesOwner($league_id, $club_id), $series_id);
 		
 		Db::begin();
@@ -1010,7 +1010,7 @@ class ApiPage extends OpsApiPageBase
 		$club_id = (int)get_required_param('club_id');
 
 		Db::begin();
-		list ($league_id, $owner_club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list ($league_id, $owner_club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $owner_club_id);
 		check_series_permissions($owner, $series_id);
 
@@ -1051,7 +1051,7 @@ class ApiPage extends OpsApiPageBase
 		$club_id = (int)get_required_param('club_id');
 
 		Db::begin();
-		list ($league_id, $owner_club_id) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
+		list ($league_id, $owner_club_id) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $owner_club_id);
 		check_series_permissions($owner, $series_id);
 
@@ -1095,7 +1095,7 @@ class ApiPage extends OpsApiPageBase
 		// Db::exec(get_label('comment'), 'INSERT INTO series_comments (time, user_id, comment, series_id, lang) VALUES (UNIX_TIMESTAMP(), ?, ?, ?, ?)', $_profile->user_id, $comment, $series_id, $lang);
 		
 		// $timezone = get_timezone();
-		// list($series_id, $series_name, $series_start_time, $series_duration) = Db::record(get_label('sеriеs'), 'SELECT id, name, start_time, duration FROM series WHERE id = ?', $series_id);
+		// list($series_id, $series_name, $series_start_time, $series_duration) = Db::record(get_label('series~accusative'), 'SELECT id, name, start_time, duration FROM series WHERE id = ?', $series_id);
 		
 		// $query = new DbQuery(
 			// '(SELECT u.id, nu.name, u.email, u.flags, u.def_lang'.
@@ -1170,7 +1170,7 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::begin();
 		
-		list($league_id, $club_id, $stages) = Db::record(get_label('sеriеs'), 'SELECT league_id, club_id, stages FROM series WHERE id = ?', $series_id);
+		list($league_id, $club_id, $stages) = Db::record(get_label('series~accusative'), 'SELECT league_id, club_id, stages FROM series WHERE id = ?', $series_id);
 		$owner = new SeriesOwner($league_id, $club_id);
 		check_series_permissions($owner, $series_id);
 

@@ -12,8 +12,9 @@ define('EMAIL_OBJ_PHOTO', 2);
 define('EMAIL_OBJ_SIGN_IN', 3);
 define('EMAIL_OBJ_TOURNAMENT', 4);
 define('EMAIL_OBJ_EVENT_INVITATION', 5);
-// define('EMAIL_OBJ_EVENT_NO_USER', 6); // 6 is available
+define('EMAIL_OBJ_DIGEST', 6); // the daily email of the notifications - see include/notification.php
 define('EMAIL_OBJ_VIDEO', 7);
+define('EMAIL_OBJ_DIGEST_FAILED', 8); // a daily email that could not be sent: no email, only a mark that it failed - see send_notification_digests()
 
 $_unsubs_strings = array(
 	LANG_ENGLISH => array(
@@ -27,15 +28,7 @@ $_unsubs_strings = array(
 		'Зайдіть на сторінку [url], якщо ви більше не хочете отримувати ці електронні листи.')
 );
 
-function user_unsubscribe_url($user_id)
-{
-	return get_server_url() . '/unsubscribe.php?user_id=' . $user_id;
-}
 
-function admin_unsubscribe_url($user_id)
-{
-	return get_server_url() . '/unsubscribe.php?user_id=a' . $user_id;
-}
 
 function show_email_tags($event_tags)
 {
@@ -102,32 +95,49 @@ function send_email($email, $body, $text_body, $subject, $unsubs_url = NULL, $la
 		if ($unsubs_url != NULL)
 		{
 			$headers .= "List-Unsubscribe: <" . $unsubs_url . ">\r\n";
-			$headers .= "List-Unsubscribe-Post: <" . $unsubs_url . ">\r\n";
+			// One-click unsubscribe (RFC 8058): the value is this exact text, the mail program then posts
+			// it to the URL above. A URL here, as there was, is not understood, and there was no one click.
+			$headers .= "List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n";
 		}
 
+		// Every part goes quoted-printable: it keeps the lines of the email shorter than 76 characters,
+		// whatever the HTML is - a line longer than 998 bytes (RFC 5322) is returned by a mail server
+		// that keeps to it ("message has lines too long for transport"), and mail() has said true by
+		// then: nobody would know. And it says that the text is not ASCII, which it is not: UTF-8 sent
+		// as 7bit is a sign of spam as well. The text is still read as it is - =XX only for what is not
+		// ASCII, and a soft break at the end of a long line.
+		$qp = "Content-Transfer-Encoding: quoted-printable\r\n";
 		if ($body == NULL)
 		{
-			$headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
-			$body = $text_body;
+			$headers .= "Content-Type: text/plain; charset=UTF-8\r\n" . $qp;
+			$body = quoted_printable_encode($text_body);
 		}
 		else if ($text_body == NULL)
 		{
-			$headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-			$body = '<html><body>' . $body . '</body></html>';
+			$headers .= "Content-Type: text/html; charset=UTF-8\r\n" . $qp;
+			$body = quoted_printable_encode('<html><body>' . $body . '</body></html>');
 		}
 		else
 		{
 			$headers .= "Content-Type: multipart/alternative; boundary=c4d5d00c4725d9ed0b3c8b\r\n";
-			$body = 
-				"--c4d5d00c4725d9ed0b3c8b\r\n" . 
-				"Content-Type: text/plain; charset=UTF-8\r\n\r\n" . $text_body . "\r\n\r\n" .
-				"--c4d5d00c4725d9ed0b3c8b\r\n" . 
-				"Content-Type: text/html; charset=UTF-8\r\n\r\n" . 
-				"<html><body>" . $body . "</body></html>\r\n\r\n" . 
+			$body =
+				"--c4d5d00c4725d9ed0b3c8b\r\n" .
+				"Content-Type: text/plain; charset=UTF-8\r\n" . $qp . "\r\n" . quoted_printable_encode($text_body) . "\r\n\r\n" .
+				"--c4d5d00c4725d9ed0b3c8b\r\n" .
+				"Content-Type: text/html; charset=UTF-8\r\n" . $qp . "\r\n" .
+				quoted_printable_encode("<html><body>" . $body . "</body></html>") . "\r\n\r\n" .
 				"--c4d5d00c4725d9ed0b3c8b--\r\n";
 		}
 			
-		if (!mail($email, $subject, $body, $headers))
+		// A header is ASCII: a subject in Russian or Ukrainian goes encoded (RFC 2047), or the mail server
+		// shows it garbled, or counts it as a sign of spam. An ASCII one stays as it is.
+		// mb_encode_mimeheader() reads the text in mb_internal_encoding(), which is whatever php.ini of
+		// the hosting says: it is set to UTF-8 for the call - the subject is UTF-8 - and back after.
+		$internal_encoding = mb_internal_encoding();
+		mb_internal_encoding('UTF-8');
+		$encoded_subject = mb_encode_mimeheader($subject, 'UTF-8', 'B');
+		mb_internal_encoding($internal_encoding);
+		if (!mail($email, $encoded_subject, $body, $headers))
 		{
 			throw new Exc(get_label('Failed to send email "[1]" to [0]', $email, $subject));
 		}
@@ -185,47 +195,39 @@ function send_notification($email, $body, $text_body, $subject, $user_id, $user_
 		return false;
 	}
 
-	$base_url = get_server_url();
-	$unsubs_url = $base_url . '/unsubscribe.php?code=' . $code;
-	$body =
-		'<form method="get" action="' . $base_url . '/email_request.php">' . 
+	add_email_code($user_id, $code, $obj, $obj_id, NULL, $email);
+	Db::add_commiter(new EmailCommiter($email, email_form($body, $user_id, $code), $text_body, $subject, email_unsubscribe_url($code), $user_lang));
+}
+
+// The code of an email to a user: email_request.php lets the links of the email in by it. The time
+// of the email is now, unless the caller says when it was made (send_notification_digests()).
+// $email - the address it was sent to: the link that confirms a new address (EMAIL_OBJ_SIGN_IN)
+// takes the address from here, not from the link, which can be edited.
+function add_email_code($user_id, $code, $obj, $obj_id, $send_time = NULL, $email = NULL)
+{
+	if (is_null($send_time))
+	{
+		$send_time = time();
+	}
+	Db::exec(
+		get_label('email'),
+		'INSERT INTO emails (user_id, code, send_time, obj, obj_id, email) VALUES (?, ?, ?, ?, ?, ?)',
+		$user_id, $code, $send_time, $obj, $obj_id, $email);
+}
+
+// The body of an email with a code: its buttons go to email_request.php with the code.
+function email_form($body, $user_id, $code)
+{
+	return
+		'<form method="get" action="' . get_server_url() . '/email_request.php">' . 
 		'<input type="hidden" name="user_id" value="' . $user_id . '">' .
 		'<input type="hidden" name="code" value="' . $code . '">' . $body .
 		'</form>';
-		
-	Db::exec(
-		get_label('email'), 
-		'INSERT INTO emails (user_id, code, send_time, obj, obj_id) VALUES (?, ?, ?, ?, ?)', 
-		$user_id, $code, time(), $obj, $obj_id);
-	
-	Db::add_commiter(new EmailCommiter($email, $body, $text_body, $subject, $unsubs_url, $user_lang));
 }
 
-// Tells the administrators who want to be told (USER_FLAG_ADMIN_NOTIFY) that something was made - a
-// club, a league. Nothing waits for them: it is made already, and the email is only news. Whoever made
-// it is not told about it, administrator or not. $template is the name of a file in
-// include/languages/<lang>/email/ returning array(subject, html, text); $tags are put into it along
-// with root, user_id and user_name of the administrator, and sender - whoever made it.
-function notify_admins($template, $tags)
+function email_unsubscribe_url($code)
 {
-	global $_profile;
-
-	$query = new DbQuery(
-		'SELECT u.id, nu.name, u.email, u.def_lang'.
-		' FROM users u'.
-		' JOIN names nu ON nu.id = u.name_id AND (nu.langs & u.def_lang) <> 0'.
-		' WHERE (u.flags & ' . USER_PERM_ADMIN . ') <> 0 AND u.email <> \'\' AND (u.flags & ' . USER_FLAG_ADMIN_NOTIFY . ') <> 0 AND u.id <> ?', $_profile->user_id);
-	while ($row = $query->next())
-	{
-		list($admin_id, $admin_name, $admin_email, $admin_def_lang) = $row;
-		list($subj, $body, $text_body) = include __DIR__ . '/languages/' . get_lang_code($admin_def_lang) . '/email/' . $template . '.php';
-		$all = $tags;
-		$all['root'] = new Tag(get_server_url());
-		$all['user_id'] = new Tag($admin_id);
-		$all['user_name'] = new Tag($admin_name);
-		$all['sender'] = new Tag($_profile->user_name);
-		send_email($admin_email, parse_tags($body, $all), parse_tags($text_body, $all), $subj, admin_unsubscribe_url($admin_id), $admin_def_lang);
-	}
+	return get_server_url() . '/unsubscribe.php?code=' . $code;
 }
 
 ?>

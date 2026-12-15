@@ -7,6 +7,7 @@ require_once __DIR__ . '/picture.php';
 // card_art() builds the picture of an entity on its band - see show_entity_header().
 require_once __DIR__ . '/cards.php';
 require_once __DIR__ . '/oauth.php';
+require_once __DIR__ . '/notification.php';
 
 define('PROMPT_TYPE_NONE', 0);
 define('PROMPT_TYPE_INFO', 1);
@@ -367,6 +368,15 @@ class PageBase
 		}
 		else
 		{
+			// The bell of the notifications (notifications.php), with the number of those not read yet.
+			$unread = $this->bell_unread();
+			$bell_title = $unread > 0 ? get_label('Notifications') . ': ' . $unread : get_label('Notifications');
+			echo '<a class="hd-bell" href="notifications.php" title="' . $bell_title . '" aria-label="' . $bell_title . '">' . PageBase::icon('bell');
+			if ($unread > 0)
+			{
+				echo '<span class="hd-badge">' . ($unread > 99 ? '99+' : $unread) . '</span>';
+			}
+			echo '</a>';
 			echo '<div class="nav-more hd-user">';
 			echo '<button type="button" class="hd-avatar" aria-expanded="false" title="' . $_profile->user_name . '">';
 			// A player with no picture of their own wears their initials here as they do everywhere
@@ -754,6 +764,9 @@ class PageBase
 		{
 		case 'search':
 			$path = '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>';
+			break;
+		case 'bell':
+			$path = '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/>';
 			break;
 		case 'play':
 			$path = '<path d="M7 5v14l11-7z"/>';
@@ -1255,7 +1268,7 @@ class PageBase
 				$text = get_label('Create league');
 				break;
 			case 'series':
-				$text = get_label('Create [0]', get_label('sеriеs'));
+				$text = get_label('Create [0]', get_label('series~accusative'));
 				break;
 			default:
 				$text = get_label('Create [0]', get_label($type));
@@ -1604,6 +1617,14 @@ class PageBase
 	
 	protected function js_on_load()
 	{
+	}
+
+	// How many notifications the bell in the header counts: those not read yet. notifications.php does
+	// not count the ones it shows - they are read, by its script.
+	protected function bell_unread()
+	{
+		global $_profile;
+		return unread_notifications_count($_profile->user_id);
 	}
 	
 	protected function js()

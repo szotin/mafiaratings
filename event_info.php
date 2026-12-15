@@ -307,9 +307,14 @@ class Page extends EventPageBase
 			mr.attendEvent(<?php echo $this->id; ?>, "event_info.php?id=<?php echo $this->id; ?>");
 		}
 
+		// Asked first, as attend() asks with its form: the link of an invitation is opened by mail
+		// gateways too, and one that runs the scripts of the page would answer for the player.
 		function decline()
 		{
-			passEvent(<?php echo $this->id; ?>, "event_info.php?id=<?php echo $this->id; ?>", "<?php echo get_label('Thank you for letting us know. See you next time.'); ?>");
+			dlg.yesNo("<?php echo get_label('Let the organizers know that you are not coming?'); ?>", null, null, function()
+			{
+				passEvent(<?php echo $this->id; ?>, "event_info.php?id=<?php echo $this->id; ?>", "<?php echo get_label('Thank you for letting us know. See you next time.'); ?>");
+			});
 		}
 <?php
 	}

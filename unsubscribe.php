@@ -4,6 +4,7 @@
 // session cannot be started once the page has begun - on PHP 8 the title was a fatal error.
 require_once 'include/session.php';
 require_once 'include/email.php';
+require_once 'include/notification.php';
 
 initiate_session();
 
@@ -19,137 +20,102 @@ initiate_session();
 
 try
 {
-	Db::begin();
-	
-	$is_admin = false;
-	$obj = EMAIL_OBJ_SIGN_IN;
-	if (isset($_REQUEST['user_id']))
+	if (!isset($_REQUEST['code']))
 	{
-		$user_id = $_REQUEST['user_id'];
-		if (substr($user_id, 0, 1) == 'a')
+		if (!isset($_REQUEST['user_id']))
 		{
-			$is_admin = true;
-			$user_id = substr($user_id, 1);
+			throw new Exc(get_label('Unknown [0]', get_label('user')));
 		}
-		$user_id = (int)$user_id;
-		list ($user_name) = Db::record(get_label('user'), 'SELECT n.name FROM users u JOIN names n ON n.id = u.name_id AND (n.langs & '.$_lang.') <> 0 WHERE u.id = ?', $user_id);
-	}
-	else if (isset($_REQUEST['code']))
-	{
-		$code = $_REQUEST['code'];
-		list ($obj, $obj_id, $flags, $user_id, $user_name) = Db::record(get_label('email'),
-			'SELECT e.obj, e.obj_id, u.flags, u.id, n.name'.
-			' FROM emails e'.
-			' JOIN users u ON u.id = e.user_id'.
-			' JOIN names n ON n.id = u.name_id AND (n.langs & '.$_lang.') <> 0'.
-			' WHERE e.code = ?', $code);
-	}
-	else
-	{
-		throw new Exc(get_label('Unknown [0]', get_label('user')));
+		// The links of the older emails: unsubscribe.php?user_id=N ("a" before the id was the link of the
+		// administrative emails, which are notifications now, like everything else). They change nothing:
+		// there is no code in them, anybody can write one, and a form posted by another site to the
+		// session of the user - its cookie goes with it - would turn the email off or on. The user is told
+		// where the switch is: in the dialog "My account", opened from the menu under their picture in the
+		// header (include/page_base.php). There is no page of its own to send them to.
+		echo '<h2>' . get_label('This link is from an older email and does not unsubscribe any more. Sign in to [0], click your picture at the top of the page, choose [1] and turn the daily email off there.',
+			'<a href="' . get_server_url() . '">' . PRODUCT_NAME . '</a>',
+			'<b>' . get_label('My account') . '</b>') . '</h2>';
+		echo '</body></html>';
+		exit();
 	}
 
+	Db::begin();
+	$code = is_string($_REQUEST['code']) ? $_REQUEST['code'] : '';
+	list ($user_id, $user_name_id) = Db::record(get_label('email'),
+		'SELECT u.id, u.name_id FROM emails e JOIN users u ON u.id = e.user_id WHERE e.code = ?', $code);
+	// The name in the language of the page, or in another one: the one-click unsubscribe of List-Unsubscribe
+	// comes with no session, in English, and a name may have no English at all. Escaped once, whether it is
+	// in the database escaped or not.
+	$user_name = htmlspecialchars(notification_name_of($user_name_id, $_lang), ENT_QUOTES, 'UTF-8', false);
 
-	if ($is_admin)
+	// Every link turns the daily email of the notifications off (or on again, with undo) - it is the only
+	// email there is, and the notifications themselves stay on the site. The links of the older emails of
+	// the mailings of the clubs did that for one club; there is no subscription to a club any more.
+	//
+	// Only by POST. The link is in every email, and a mail gateway that opens the links of the emails it
+	// lets through would turn the email off for whoever got one - a manager of a club too - without a
+	// single click: a GET only asks, with a button. The mail programs post to it by themselves - the
+	// one-click unsubscribe of List-Unsubscribe (RFC 8058) - and that turns it off at once.
+	$action = 'unsubscribe.php?code=' . urlencode($code);
+	if ($_SERVER['REQUEST_METHOD'] == 'POST')
 	{
-		if (isset($_REQUEST['undo']))
+		$subscribe = isset($_POST['undo']);
+		if ($subscribe)
 		{
-			Db::exec(get_label('user'), 'UPDATE users SET flags = (flags | ' . USER_FLAG_ADMIN_NOTIFY . ') WHERE id = ?', $user_id);
-			if (!is_null($_profile) && $_profile->user_id == $user_id)
-			{
-				$_profile->user_flags |= USER_FLAG_ADMIN_NOTIFY;
-			}
+			Db::exec(get_label('user'), 'UPDATE users SET flags = (flags | ' . USER_FLAG_NOTIFY . ') WHERE id = ?', $user_id);
+			// What came while it was off is not for the email already (notify()); what was waiting
+			// before goes - whoever unsubscribed by mistake loses nothing.
 			if (Db::affected_rows() > 0)
 			{
 				db_log(LOG_OBJECT_USER, 'subscribed to notifications', NULL, $user_id);
 			}
-			echo '<h2>' . get_label('Hello, [0]. Your subscription to administrative notifications from [1] is restored.', $user_name, PRODUCT_NAME) . '</h2>';
+			if (!is_null($_profile) && $_profile->user_id == $user_id)
+			{
+				$_profile->user_flags |= USER_FLAG_NOTIFY;
+			}
+			echo '<h2>' . get_label('Hello, [0]. You will get the daily email of your notifications from [1] again.', $user_name, PRODUCT_NAME) . '</h2>';
 		}
 		else
 		{
-			Db::exec(get_label('user'), 'UPDATE users SET flags = (flags & ~' . USER_FLAG_ADMIN_NOTIFY . ') WHERE id = ?', $user_id);
-			if (!is_null($_profile) && $_profile->user_id == $user_id)
-			{
-				$_profile->user_flags &= ~USER_FLAG_ADMIN_NOTIFY;
-			}
+			Db::exec(get_label('user'), 'UPDATE users SET flags = (flags & ~' . USER_FLAG_NOTIFY . ') WHERE id = ?', $user_id);
 			if (Db::affected_rows() > 0)
 			{
 				db_log(LOG_OBJECT_USER, 'unsubscribed from notifications', NULL, $user_id);
 			}
-			echo '<h2>' . get_label('Hello, [0]. You will no longer recieve administrative notifications from [1].', $user_name, PRODUCT_NAME) . '</h2>';
-		}			
-	}
-	else if ($obj == EMAIL_OBJ_EVENT_INVITATION)
-	{
-		list ($club_id, $club_name) = Db::record(get_label('email'), 'SELECT c.id, nc.name FROM event_mailings em JOIN events e ON e.id = em.event_id JOIN clubs c ON c.id = e.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 WHERE em.id = ?', $obj_id);
-		if (isset($_REQUEST['undo']))
-		{
-			Db::exec(get_label('user'), 'UPDATE club_regs SET flags = (flags | ' . USER_CLUB_FLAG_SUBSCRIBED . ') WHERE user_id = ? AND club_id = ?', $user_id, $club_id);
-			if (Db::affected_rows() > 0)
+			if (!is_null($_profile) && $_profile->user_id == $user_id)
 			{
-				db_log(LOG_OBJECT_USER, 'subscribed', NULL, $user_id, $club_id);
+				$_profile->user_flags &= ~USER_FLAG_NOTIFY;
 			}
-			
-			if (!is_null($_profile) && $_profile->user_id == $user_id && isset($_profile->clubs) && array_key_exists($club_id, $_profile->clubs))
-			{
-				$_profile->clubs[$club_id]->flags |= USER_CLUB_FLAG_SUBSCRIBED;
-			}
-			echo '<h2>' . get_label('Hello, [0]. Your subscription to [1] is restored.', $user_name, $club_name) . '</h2>';
+			echo '<h2>' . get_label('Hello, [0]. You will no longer get the daily email of your notifications from [1]. You can still see them on the site.', $user_name, PRODUCT_NAME) . '</h2>';
 		}
-		else
-		{
-			Db::exec(get_label('user'), 'UPDATE club_regs SET flags = (flags & ~' . USER_CLUB_FLAG_SUBSCRIBED . ') WHERE user_id = ? AND club_id = ?', $user_id, $club_id);
-			if (Db::affected_rows() > 0)
-			{
-				db_log(LOG_OBJECT_USER, 'unsubscribed', NULL, $user_id, $club_id);
-			}
-			
-			if (!is_null($_profile) && $_profile->user_id == $user_id && isset($_profile->clubs) && array_key_exists($club_id, $_profile->clubs))
-			{
-				$_profile->clubs[$club_id]->flags &= ~USER_CLUB_FLAG_SUBSCRIBED;
-			}
-			echo '<h2>' . get_label('Hello, [0]. You will no longer recieve emails from [1].', $user_name, $club_name) . '</h2>';
-		}
+		// And the way back.
+		$offer_subscribe = !$subscribe;
 	}
 	else
 	{
-		if (isset($_REQUEST['undo']))
+		list($user_flags) = Db::record(get_label('user'), 'SELECT flags FROM users WHERE id = ?', $user_id);
+		$offer_subscribe = (($user_flags & USER_FLAG_NOTIFY) == 0);
+		if ($offer_subscribe)
 		{
-			Db::exec(get_label('user'), 'UPDATE users SET flags = (flags & ~' . USER_FLAG_NOTIFY . ') WHERE id = ?', $user_id);
-			if (!is_null($_profile) && $_profile->user_id == $user_id)
-			{
-				$_profile->user_flags &= ~USER_FLAG_NOTIFY;
-			}
-			if (Db::affected_rows() > 0)
-			{
-				db_log(LOG_OBJECT_USER, 'unsubscribed from comments', NULL, $user_id);
-			}
-			echo '<h2>' . get_label('Hello, [0]. Your subscription to notifications from [1] is restored.', $user_name, PRODUCT_NAME) . '</h2>';
+			echo '<h2>' . get_label('Hello, [0]. You do not get the daily email of your notifications from [1].', $user_name, PRODUCT_NAME) . '</h2>';
 		}
 		else
 		{
-			Db::exec(get_label('user'), 'UPDATE users SET flags = (flags & ~' . USER_FLAG_NOTIFY . ') WHERE id = ?', $user_id);
-			if (!is_null($_profile) && $_profile->user_id == $user_id)
-			{
-				$_profile->user_flags &= ~USER_FLAG_NOTIFY;
-			}
-			if (Db::affected_rows() > 0)
-			{
-				db_log(LOG_OBJECT_USER, 'unsubscribed from comments', NULL, $user_id);
-			}
-			echo '<h2>' . get_label('Hello, [0]. You will no longer recieve notifications from [1].', $user_name, PRODUCT_NAME) . '</h2>';
+			echo '<h2>' . get_label('Hello, [0]. Do you want to stop getting the daily email of your notifications from [1]? You can still see them on the site.', $user_name, PRODUCT_NAME) . '</h2>';
 		}
 	}
 	Db::commit();
-	
-	if (isset($_REQUEST['undo']))
+
+	echo '<form method="post" action="' . htmlspecialchars($action, ENT_QUOTES, 'UTF-8') . '">';
+	if ($offer_subscribe)
 	{
-		echo '<p><a href="#" onclick="goTo({undo:undefined})">' . get_label('Click here to unsubscribe') . '</a></p>';
+		echo '<input type="hidden" name="undo" value="1"><button type="submit">' . get_label('Subscribe back') . '</button>';
 	}
 	else
 	{
-		echo '<p><a href="#" onclick="goTo({undo:1})">' . get_label('Click here to subscribe back') . '</a></p>';
+		echo '<button type="submit">' . get_label('Unsubscribe') . '</button>';
 	}
+	echo '</form>';
 }
 catch (Exception $e)
 {
