@@ -1,0 +1,10 @@
+# Cloudflare puts its own rules (content signals, AI crawlers) in front of this file.
+
+# The login page only sends a visitor on to Google, Facebook or the login form, and every page
+# a guest sees links to it. Crawlers followed those links by the hundred thousand a day.
+User-agent: *
+Disallow: /oauth_login.php
+
+# Refused by .htaccess as well; this is for the case it reads the rules before it is refused.
+User-agent: ShapBot
+Disallow: /
