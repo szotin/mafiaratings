@@ -281,15 +281,34 @@ class GarbageCollector extends Updater
 	//-------------------------------------------------------------------------------------------------------
 	// GarbageCollector.notifications
 	//-------------------------------------------------------------------------------------------------------
-	// A notification that was read is kept for three months, one that was not - for a year.
+	// A notification is kept for three months, read or not: older than that it tells nothing anybody
+	// would still act on.
+	//
+	// The oldest first, by id: there is no index on time, and a DELETE by time would read the whole
+	// table every batch - and once more at the end, to find there is nothing left. The time of a
+	// notification is when it was made (notify()), so the ids go in the order of the times: the first
+	// one that is not old enough ends the task.
 	function notifications_task($items_count)
 	{
+		$query = new DbQuery('SELECT id, time FROM notifications ORDER BY id LIMIT ' . (int)$items_count);
+		$ids = array();
+		while ($row = $query->next())
+		{
+			list ($id, $time) = $row;
+			if ($time >= time() - THREE_MONTHS)
+			{
+				break;
+			}
+			$ids[] = (int)$id;
+		}
+		if (count($ids) == 0)
+		{
+			return 0;
+		}
 		Db::begin();
-		Db::exec(get_label('notification'),
-			'DELETE FROM notifications WHERE time < UNIX_TIMESTAMP() - ' . ONE_YEAR . ' OR (is_read <> 0 AND time < UNIX_TIMESTAMP() - ' . THREE_MONTHS . ') LIMIT ' . (int)$items_count);
-		$count = Db::affected_rows();
+		Db::exec(get_label('notification'), 'DELETE FROM notifications WHERE id IN (' . implode(',', $ids) . ')');
 		Db::commit();
-		return $count;
+		return count($ids);
 	}
 
 	//-------------------------------------------------------------------------------------------------------
