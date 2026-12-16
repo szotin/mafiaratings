@@ -752,6 +752,14 @@ function stream_obs_is_fresh($settings)
 	return $settings->seen_time > 0 && time() - $settings->seen_time < STREAM_SEEN_FRESH;
 }
 
+// Past this, how long a table has been silent stops being a number and becomes "more than a
+// day". A stopwatch is what somebody wants while a stream is on and has just stopped - it says
+// whether this began a moment ago or half an hour ago, and whether to run to the machine. A
+// table that went quiet when the tournament ended is not being timed by anybody, and counting
+// its silence to the second only said things like 193:51:10, which is eight days read aloud
+// the hard way.
+define('STREAM_SEEN_LONG', 24 * 60 * 60);
+
 // Level of control a browser source needs before it may change a scene. The numbers are
 // obs-browser's own; 4 is ADVANCED, which is the Page permissions setting of the same name.
 define('STREAM_CONTROL_ADVANCED', 4);

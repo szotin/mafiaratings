@@ -1864,6 +1864,7 @@ $labelMenu = array (
 'On the air' => 'В эфире с', // include/broadcast_table.php
 'On the air~now' => 'В эфире', // streams.php
 'Nothing heard from this table for [0].' => 'От этого стола ничего не слышно уже [0].', // streams.php
+'Nothing heard from this table for more than a day.' => 'От этого стола ничего не слышно уже более суток.', // streams.php
 'Interruptions' => 'Обрывы', // include/broadcast_table.php
 'No broadcasts yet.' => 'Трансляций пока нет.', // streams.php, include/broadcast.php, include/broadcast.php, include/broadcast_table.php
 'Change game [0] video' => 'Изменить видео игры [0]', // event_games.php, tournament_games.php, view_game.php, include/game_rows.php

@@ -409,8 +409,13 @@ class Page extends StreamsPageBase
 				// Said about the table rather than as the answer to anything, so it is given
 				// both columns: "On the air: nothing is heard from this table" would be an
 				// answer to a question nobody can answer just now.
-				$this->show_note('',
-					get_label('Nothing heard from this table for [0].', format_lost_time(time() - $stored->seen_time)));
+				//
+				// To the second while that is worth knowing, and past a day only that it has
+				// been more than one - see STREAM_SEEN_LONG.
+				$silent = time() - $stored->seen_time;
+				$this->show_note('', $silent >= STREAM_SEEN_LONG
+					? get_label('Nothing heard from this table for more than a day.')
+					: get_label('Nothing heard from this table for [0].', format_lost_time($silent)));
 			}
 			else if ($stored->obs_live >= 0)
 			{
