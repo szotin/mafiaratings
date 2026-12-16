@@ -394,13 +394,58 @@ class Page extends StreamsPageBase
 		// tab, under the automatic switching, which is where somebody looking for the scenes
 		// goes.
 		$stored = ($table == VIEW_ALL_TABLES) ? NULL : stream_settings($this->owner, $table);
+
+		// Whether the table is on the air, as the source standing in its OBS last said. Only
+		// for a table that has ever reported: a table nobody streams has no OBS to be silent,
+		// and a row saying so on every tab of every tournament would say nothing at all.
+		//
+		// A table that has stopped reporting is not a table that has gone off the air - it is
+		// a table we have no word from, and the difference matters: the first is something to
+		// go and fix at the machine, the second may be the network between us.
+		if (!is_null($stored) && $stored->seen_time > 0)
+		{
+			if (!stream_obs_is_fresh($stored))
+			{
+				// Said about the table rather than as the answer to anything, so it is given
+				// both columns: "On the air: nothing is heard from this table" would be an
+				// answer to a question nobody can answer just now.
+				$this->show_note('',
+					get_label('Nothing heard from this table for [0].', format_lost_time(time() - $stored->seen_time)));
+			}
+			else if ($stored->obs_live >= 0)
+			{
+				$this->show_setting(get_label('On the air~now'),
+					$stored->obs_live > 0 ? get_label('Yes') : get_label('No'));
+			}
+		}
+
 		if (!is_null($stored) && !empty($stored->scenes))
 		{
+			// What is selected is the scene OBS says it is on, not the one somebody asked for.
+			// They are usually the same, and where they are not it is the asking that was
+			// wrong - a scene since renamed, a source not allowed to switch, somebody switching
+			// at the machine - so showing the order would be showing something that is not on
+			// any screen. Where the table has gone quiet, or is running an OBS too old to say,
+			// the standing order is all we have and it stands.
+			$showing = $stored->scene;
+			if (stream_obs_is_fresh($stored) && $stored->obs_scene !== '' && in_array($stored->obs_scene, $stored->scenes))
+			{
+				$showing = $stored->obs_scene;
+			}
+
 			$html = '<select id="scene" onchange="sceneChanged()">';
+			// A list always shows something, and with nothing chosen it shows whichever scene
+			// happens to be first - which reads as the table being on it. So where we do not
+			// know, a dash is what stands there, and it cannot be chosen: an empty scene is
+			// not an order anybody can give.
+			if ($showing === '')
+			{
+				$html .= '<option value="" selected disabled>&mdash;</option>';
+			}
 			foreach ($stored->scenes as $name)
 			{
 				$html .= '<option value="' . htmlspecialchars($name) . '"' .
-					($stored->scene === $name ? ' selected' : '') . '>' . htmlspecialchars($name) . '</option>';
+					($showing === $name ? ' selected' : '') . '>' . htmlspecialchars($name) . '</option>';
 			}
 			$html .= '</select>';
 			$this->show_setting(get_label('Current scene in OBS Studio'), $html);

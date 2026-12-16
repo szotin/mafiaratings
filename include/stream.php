@@ -668,11 +668,18 @@ function stream_settings($owner, $table_num)
 	$settings->scene_events = array(); // the scene the game asks for in each of its phases
 	$settings->time_shift = 0;      // how long the stream of this table is delayed, once known
 
-	$query = new DbQuery('SELECT lang, delay, screens, flags, scene, scene_time, scenes, scene_events, control_level, time_shift FROM ' . $owner->table .
+	// And what that OBS is actually doing, which is a different thing from what was asked of
+	// it: the scene it says it is on, and whether it was streaming when it last reported.
+	// How old both are is seen_time - see stream_note_obs().
+	$settings->obs_scene = '';
+	$settings->obs_live = -1;       // 1 on the air, 0 off it, -1 it has not said
+	$settings->seen_time = 0;
+
+	$query = new DbQuery('SELECT lang, delay, screens, flags, scene, scene_time, scenes, scene_events, control_level, time_shift, obs_scene, obs_live, seen_time FROM ' . $owner->table .
 		' WHERE ' . $owner->column . ' = ? AND table_num = ?', $owner->id, $table_num);
 	if ($row = $query->next())
 	{
-		list ($lang, $delay, $screens, $flags, $scene, $scene_time, $scene_names, $scene_events, $control_level, $time_shift) = $row;
+		list ($lang, $delay, $screens, $flags, $scene, $scene_time, $scene_names, $scene_events, $control_level, $time_shift, $obs_scene, $obs_live, $seen_time) = $row;
 		$settings->lang = (int)$lang;
 		$settings->delay = (int)$delay;
 		$settings->flags = (int)$flags;
@@ -680,6 +687,9 @@ function stream_settings($owner, $table_num)
 		$settings->scene_time = (int)$scene_time;
 		$settings->control_level = (int)$control_level;
 		$settings->time_shift = (int)$time_shift;
+		$settings->obs_scene = is_null($obs_scene) ? '' : $obs_scene;
+		$settings->obs_live = (int)$obs_live;
+		$settings->seen_time = (int)$seen_time;
 
 		$scene_names = is_null($scene_names) ? NULL : json_decode($scene_names);
 		if (is_array($scene_names))
@@ -701,6 +711,45 @@ function stream_settings($owner, $table_num)
 	$settings->lang_resolved = ($settings->lang > 0) ? $settings->lang : stream_default_lang($owner);
 	$settings->delay = min(max($settings->delay, STREAM_MIN_DELAY), STREAM_MAX_DELAY);
 	return $settings;
+}
+
+// What the OBS at a table is doing, as the browser source standing in it reports every few
+// seconds along with its heartbeat: the scene OBS says it is on, and whether it is streaming.
+//
+// The source has always known both - it asks OBS for them every time round, to know whether an
+// order of ours was carried out and to keep the account of when the stream was down. It just
+// had nowhere to put them, so the settings page could only show what had been asked for. The
+// two are written down separately from `scene` on purpose: that one is an order somebody gave,
+// and an order and what came of it are not the same thing.
+//
+// Nothing is written where the source said nothing - an OBS too old to answer, or a source that
+// has not had an answer yet. The row itself is made by the heartbeat, which runs first.
+function stream_note_obs($owner, $table_num, $scene, $live)
+{
+	$scene = is_string($scene) ? substr(trim($scene), 0, 128) : NULL;
+	$live = (is_string($live) && ($live === '0' || $live === '1')) ? (int)$live : NULL;
+	if (is_null($scene) && is_null($live))
+	{
+		return;
+	}
+
+	// A thing the source did not say leaves what it said last time alone: an OBS that answers
+	// about its scene but not about its stream must not be read as having gone off the air.
+	Db::exec(get_label('event'),
+		'UPDATE ' . $owner->table . ' SET obs_scene = COALESCE(?, obs_scene), obs_live = COALESCE(?, obs_live)' .
+		' WHERE ' . $owner->column . ' = ? AND table_num = ?',
+		$scene, $live, $owner->id, $table_num);
+}
+
+// How long after its last word a table is still taken to be there. The sources report every few
+// seconds; three times the longest delay a table can be set to is long enough that a slow
+// network does not make a table look dead, and short enough to notice one that is.
+define('STREAM_SEEN_FRESH', STREAM_MAX_DELAY * 3);
+
+// Whether what the OBS at a table last said is still worth showing.
+function stream_obs_is_fresh($settings)
+{
+	return $settings->seen_time > 0 && time() - $settings->seen_time < STREAM_SEEN_FRESH;
 }
 
 // Level of control a browser source needs before it may change a scene. The numbers are

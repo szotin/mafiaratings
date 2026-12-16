@@ -61,6 +61,11 @@ var obsScenes = new function()
 	var startedAt = null;
 	var DOWN_EVIDENCE = 30000; // how long we must have watched it being off before we believe
 
+	// Whether OBS was streaming when it last said, or null before it has said anything. The
+	// runs above are the account of what happened and are read long afterwards; this is the
+	// one state the site shows while the tournament is on.
+	var liveNow = null;
+
 	this.start = function(url, tableParams, delay)
 	{
 		if (!window.obsstudio)
@@ -77,6 +82,7 @@ var obsScenes = new function()
 		wantedAt = 0;
 		settled = false;
 		current = null;
+		liveNow = null;
 
 		report();
 		sampleStream();
@@ -142,6 +148,7 @@ var obsScenes = new function()
 	// we know, not something to paper over.
 	function note(up)
 	{
+		liveNow = up;
 		var now = Date.now();
 		var last = runs.length > 0 ? runs[runs.length - 1] : null;
 		if (last && last.up === up && now - last.to <= interval * 3)
@@ -207,6 +214,25 @@ var obsScenes = new function()
 				query += '&started=' + age;
 			}
 		}
+
+		// What this OBS is doing at this moment: the scene it is on, and whether it is on the
+		// air. Both are already asked of OBS every time round for our own purposes - the scene
+		// to know whether an order of ours was carried out, the stream to keep the account
+		// above - so saying them costs nothing but the few characters they take.
+		//
+		// They ride along with the heartbeat rather than going in the report() below, which is
+		// sent only when it changes. How old this is matters: the settings page shows it as
+		// what is happening now, and it may say so only for as long as we are still here. The
+		// heartbeat is what says we are, so this travels with it and is as fresh as it is.
+		if (current !== null)
+		{
+			query += '&now=' + encodeURIComponent(current);
+		}
+		if (liveNow !== null)
+		{
+			query += '&live=' + (liveNow ? '1' : '0');
+		}
+
 		fetch(query + '&' + new URLSearchParams(params)).
 			then(function(response) { return response.ok ? response.json() : Promise.reject(response.status); }).
 			then(function(answer)

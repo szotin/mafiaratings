@@ -39,6 +39,12 @@ class ApiPage extends GetApiPageBase
 			// it did. That is where the recording begins, and the broadcast's own start is that
 			// same moment plus however long the stream is delayed - see include/broadcast.php.
 			broadcast_note_stream_start($owner, $table_num, get_optional_param('started', ''));
+
+			// And what that OBS is doing right now - the scene it is on, and whether it is on
+			// the air. The source asks OBS for both every time round anyway; writing them down
+			// is what lets the stream settings page show what is happening at a table rather
+			// than only what was asked of it. See stream_note_obs().
+			stream_note_obs($owner, $table_num, get_optional_param('now', NULL), get_optional_param('live', NULL));
 		}
 		// Somebody watching is not asked to keep anything fresh. The text broadcast shows
 		// these very pages, and reading a broadcast must not send the site out to YouTube or
@@ -147,6 +153,8 @@ class ApiPage extends GetApiPageBase
 		$help->request_param('obs', 'Set to 1 by a browser source running inside the OBS that is streaming this table. It is what tells the site the machine is on the air.', 'the request is not counted as word from the streaming machine.');
 		$help->request_param('started', 'How long ago, in seconds, OBS went on the air at this table. Sent together with obs=1, and only for a start the overlay watched happen: it is what the delay of the stream is measured from.', 'nothing is said about when the stream began.');
 		$help->request_param('seen', 'What OBS has been saying about its stream, as a comma separated list of &lt;started&gt;-&lt;ended&gt;:&lt;on the air&gt;, where the first two are ages in seconds and the last is 1 or 0. Sent together with obs=1, and carrying whatever could not be delivered earlier.', 'nothing is known beyond the request itself.');
+		$help->request_param('now', 'The name of the scene OBS says it is on. Sent together with obs=1. It is what the table is showing, which is not the same as the scene somebody asked it to show.', 'the scene last reported is left as it is.');
+		$help->request_param('live', '1 when OBS is streaming at this moment, 0 when it is not. Sent together with obs=1.', 'what was last reported is left as it is.');
 		$param = $help->response_param('stream', 'How the screens at this table are set up.');
 			$param->sub_param('screens', 'The screens to show, in the order they are shown, as the pages they are fetched from.');
 			$param->sub_param('fallback', 'The page to put up when every screen had nothing to say.');
