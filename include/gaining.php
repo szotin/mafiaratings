@@ -367,6 +367,111 @@ function get_gaining_function_flags($gaining)
 	return $flags;
 }
 
+// Which of the values of a competition a gaining system reads: an array whose keys are the names
+// the formulas use - stars, numPlayers, ratingSum, ratingSum20, travelingDistance, guestCoef, score.
+// A page showing the system asks only for these. The globals and vars are looked through too,
+// because a value can be hidden in them: the system of the AML reads the ratings only through a
+// global. Looked for as words in the text of the formulas, so that a formula the evaluator would
+// refuse still says what it reads.
+//
+// With $is_series given, only the formula that counts that kind of competition is looked at - the
+// same choice get_gaining_points() makes; without it, both.
+function gaining_params($gaining, $is_series = NULL)
+{
+	if (is_null($is_series))
+	{
+		$keys = array('points', 'seriesPoints');
+	}
+	else if ($is_series && isset($gaining->seriesPoints))
+	{
+		$keys = array('seriesPoints');
+	}
+	else
+	{
+		$keys = array('points');
+	}
+	$text = '';
+	foreach ($keys as $key)
+	{
+		if (isset($gaining->$key) && is_scalar($gaining->$key))
+		{
+			$text .= ' ' . $gaining->$key;
+		}
+	}
+	foreach (array('globals', 'vars') as $key)
+	{
+		if (isset($gaining->$key) && (is_object($gaining->$key) || is_array($gaining->$key)))
+		{
+			foreach ($gaining->$key as $value)
+			{
+				if (is_scalar($value))
+				{
+					$text .= ' ' . $value;
+				}
+			}
+		}
+	}
+	$params = array();
+	foreach (array('stars', 'numPlayers', 'ratingSum', 'ratingSum20', 'travelingDistance', 'guestCoef', 'score') as $name)
+	{
+		if (preg_match('/(^|[^A-Za-z0-9_])' . $name . '([^A-Za-z0-9_]|$)/', $text))
+		{
+			$params[$name] = true;
+		}
+	}
+	return $params;
+}
+
+// The field of a typical competition, per player: the average rating, the average rating of the
+// twenty strongest, the average distance travelled to it in miles and the average guest
+// coefficient - the medians over the recent tournaments of the series counting with this system,
+// or of all series when none of them has been played yet. A table of the points of a system shown
+// with nothing to show it for is shown for this, and not for numbers somebody made up.
+function gaining_typical_field($gaining_id = 0)
+{
+	$field = new stdClass();
+	$field->rating = 0;
+	$field->rating20 = 0;
+	$field->distance = 0;
+	$field->guest = 0;
+
+	$ratings = array();
+	$ratings20 = array();
+	$distances = array();
+	$guests = array();
+	$query = new DbQuery(
+		'SELECT DISTINCT t.id, t.num_players, t.rating_sum, t.rating_sum_20, t.traveling_distance, t.guest_coeff, t.start_time FROM tournaments t' .
+		' JOIN series_tournaments st ON st.tournament_id = t.id' .
+		' JOIN series s ON s.id = st.series_id' .
+		' WHERE t.num_players > 0 AND t.rating_sum <> 0' . ($gaining_id > 0 ? ' AND s.gaining_id = ' . (int)$gaining_id : '') .
+		' ORDER BY t.start_time DESC LIMIT 200');
+	while ($row = $query->next())
+	{
+		list($id, $num_players, $rating_sum, $rating_sum20, $distance, $guest) = $row;
+		$ratings[] = $rating_sum / $num_players;
+		$ratings20[] = $rating_sum20 / min($num_players, 20);
+		$distances[] = $distance / $num_players;
+		$guests[] = $guest / $num_players;
+	}
+	if (count($ratings) == 0)
+	{
+		return $gaining_id > 0 ? gaining_typical_field(0) : $field;
+	}
+
+	$median = function($values)
+	{
+		sort($values);
+		$count = count($values);
+		$middle = (int)floor($count / 2);
+		return ($count % 2) ? $values[$middle] : ($values[$middle - 1] + $values[$middle]) / 2;
+	};
+	$field->rating = $median($ratings);
+	$field->rating20 = $median($ratings20);
+	$field->distance = $median($distances);
+	$field->guest = $median($guests);
+	return $field;
+}
+
 function api_gaining_help($param)
 {
 	$param->sub_param('Help on gaining json structure is not implemented yet.', '', '-');

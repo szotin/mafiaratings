@@ -48,7 +48,7 @@ try
 	$stars = 2;
 	if (isset($_REQUEST['stars']))
 	{
-		$stars = (double)$_REQUEST['stars'];
+		$stars = (float)$_REQUEST['stars'];
 	}
 	
 	$place = 0;
@@ -71,43 +71,77 @@ try
 		set_gaining_series_type($gaining, (int)$_REQUEST['series_type']);
 	}
 
-	// One row per place means every row is a different player, so there is no single result to hand
-	// them all. It stays at zero, and a formula that reads it is previewed on that footing.
+	// The results the players brought from the competition - [place, result] each, see
+	// form/gaining_show.php - when the table is of a real one. A formula that reads the result
+	// gives every player of it their own points, and it is these the table shows then. Without them
+	// such a formula has no table by place to show: the first place and the last one do not share a
+	// result.
+	$results = NULL;
+	if (isset($_REQUEST['scores']))
+	{
+		$results = json_decode($_REQUEST['scores']);
+		if (!is_array($results) || count($results) == 0)
+		{
+			$results = NULL;
+		}
+	}
+	$params = gaining_params($gaining, $series);
 	$score = 0;
 
-	$rating_sum = 500 * $players;
-	if (isset($_REQUEST['rating_sum']))
+	// The field the table is for. A caller that knows a competition sends its numbers - see
+	// form/gaining_show.php; for one that does not, the field is a typical one of the series
+	// counting with this system, sized to the players asked for, rather than a made-up one.
+	if (!isset($_REQUEST['rating_sum']) || !isset($_REQUEST['rating_sum20']) || !isset($_REQUEST['trav_dist']) || !isset($_REQUEST['guest_coef']))
 	{
-		$rating_sum = (bool)$_REQUEST['rating_sum'];
+		$field = gaining_typical_field(isset($gaining_id) ? $gaining_id : 0);
 	}
-	
-	$rating_sum20 = 500 * 20;
-	if (isset($_REQUEST['rating_sum20']))
-	{
-		$rating_sum20 = (bool)$_REQUEST['rating_sum20'];
-	}
-	
-	$trav_dist = 0;
-	if (isset($_REQUEST['trav_dist']))
-	{
-		$trav_dist = (bool)$_REQUEST['trav_dist'];
-	}
-	
-	// The guest coefficient of a real tournament is a sum over its players (see
-	// complete_competitions.php), and this preview has no players - so it is simply a request
-	// parameter like the ones above, defaulting to zero when the caller omits it.
-	$guest_coef = 0;
-	if (isset($_REQUEST['guest_coef']))
-	{
-		$guest_coef = (bool)$_REQUEST['guest_coef'];
-	}
+	$rating_sum = isset($_REQUEST['rating_sum']) ? (float)$_REQUEST['rating_sum'] : $field->rating * $players;
+	$rating_sum20 = isset($_REQUEST['rating_sum20']) ? (float)$_REQUEST['rating_sum20'] : $field->rating20 * min($players, 20);
+	$trav_dist = isset($_REQUEST['trav_dist']) ? (float)$_REQUEST['trav_dist'] : $field->distance * $players;
+	$guest_coef = isset($_REQUEST['guest_coef']) ? (float)$_REQUEST['guest_coef'] : $field->guest * $players;
 	
 	// Says in one readable sentence what is wrong with the formula before the table below tries to
 	// evaluate it thirty times over.
 	check_gaining($gaining);
 
+	if (isset($params['score']))
+	{
+		// The plainest and the most common system of this kind is said in words, and a competition
+		// shows what it gave everybody; any other formula is shown only by what it gave.
+		$formula = ($series && isset($gaining->seriesPoints)) ? $gaining->seriesPoints : $gaining->points;
+		if (trim($formula) == 'score')
+		{
+			echo '<p>' . get_label('Every player gets as many points as they scored in the competition.') . '</p>';
+		}
+		else if (is_null($results))
+		{
+			echo '<p>' . get_label('The points depend on the result each player brought from the competition, so there is no table of them by place.') . '</p>';
+		}
+		
+		if (is_null($results))
+		{
+			if (isset($_REQUEST['in_series']))
+			{
+				echo '<p>' . get_label('Choose a competition of the series to see what every player got in it.') . '</p>';
+			}
+			return;
+		}
+		
+		usort($results, function($a, $b) { return $a[0] - $b[0]; });
+		echo '<p>';
+		echo '<table class="bordered gaining-view" width="100%">';
+		echo '<tr class="th"><td width="100">' . get_label('Place') . '</td><td>' . get_label('Result') . '</td><td>' . get_label('Points') . '</td></tr>';
+		foreach ($results as $result)
+		{
+			$p = (int)$result[0];
+			$gp = get_gaining_points(0, $gaining, $stars, $p, (float)$result[1], $players, $rating_sum, $rating_sum20, $trav_dist, $guest_coef, $series);
+			echo '<tr' . ($p == $place ? ' class="me"' : '') . '><td>' . $p . '</td><td>' . format_gain($result[1]) . '</td><td>' . format_gain($gp) . '</td></tr>';
+		}
+		echo '</table>';
+		echo '</p>';
+		return;
+	}
 	$points = array();
-	$message = false;
 	$all_the_same = true;
 	$points[] = get_gaining_points(0, $gaining, $stars, 1, $score, $players, $rating_sum, $rating_sum20, $trav_dist, $guest_coef, $series);
 	for ($p = 2; $p <= $players; ++$p)

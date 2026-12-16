@@ -621,7 +621,7 @@ class Page extends SeriesPageBase
 		
 		function showGaining()
 		{
-			dlg.infoForm('form/gaining_show.php?id=<?php echo $this->gaining_id; ?>&version=<?php echo $this->gaining_version; ?>');
+			dlg.infoForm('form/gaining_show.php?id=<?php echo $this->gaining_id; ?>&version=<?php echo $this->gaining_version; ?>&series_id=<?php echo $this->id; ?>');
 		}
 <?php
 	}

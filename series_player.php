@@ -514,7 +514,21 @@ class Page extends SeriesPageBase
 			echo format_date_period($tournament->time, $tournament->duration, $tournament->timezone) . '</td>';
 			echo '</tr></table></td>';
 			
-			echo '<td><a href="javascript:showGaining(' . $tournament->players_count . ', ' . $tournament->stars . ', ' . $tournament->place . ')">';
+			// The table of the points of this very competition, this player's place in it marked - see
+			// form/gaining_show.php. Extra points are no competition and open it on the latest one.
+			switch ($tournament->type)
+			{
+				case TYPE_TOURNAMENT:
+					$code = 't' . $tournament->id;
+					break;
+				case TYPE_SERIES:
+					$code = 's' . $tournament->id;
+					break;
+				default:
+					$code = '';
+					break;
+			}
+			echo '<td><a href="javascript:showGaining(\'' . $code . '\', ' . (int)$tournament->players_count . ', ' . (float)$tournament->stars . ', ' . (int)$tournament->place . ')">';
 			if ($tournament->place > 0 && $tournament->place < 4)
 			{
 				echo '<img src="images/' . $tournament->place . '-place.png" width="48" title="' . get_label('[0] place', $tournament->place) . '">';
@@ -842,9 +856,16 @@ class Page extends SeriesPageBase
 		parent::js();
 ?>
 	
-		function showGaining(players, stars, place)
+		// A competition the series does not pay for is not among the ones the dialog knows, so its own
+		// numbers come along to be shown instead.
+		function showGaining(code, players, stars, place)
 		{
-			dlg.infoForm('form/gaining_show.php?id=<?php echo $this->gaining_id; ?>&version=<?php echo $this->gaining_version; ?>&players=' + players + '&stars=' + stars + '&place=' + place);
+			var url = 'form/gaining_show.php?id=<?php echo $this->gaining_id; ?>&version=<?php echo $this->gaining_version; ?>&series_id=<?php echo $this->id; ?>&user_id=<?php echo $this->user_id; ?>';
+			if (code)
+			{
+				url += '&competition=' + code + '&players=' + players + '&stars=' + stars + '&place=' + place;
+			}
+			dlg.infoForm(url);
 		}
 		
 		function selectPlayer(data)
