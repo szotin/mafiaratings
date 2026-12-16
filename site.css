@@ -937,10 +937,6 @@ input[type="checkbox"].toggle::after { content: ""; position: absolute; top: 3px
   background: var(--paper); box-shadow: 0 1px 2px rgba(11, 20, 34, .35); transition: left .14s; }
 input[type="checkbox"].toggle:checked { background: var(--slate); box-shadow: none; }
 input[type="checkbox"].toggle:checked::after { left: 19px; }
-/* Neither on nor off: on the tab of all the tables at once (streams.php) a setting the tables do
-   not agree about. A track has a middle, so the knob stands in it and says so by itself. */
-input[type="checkbox"].toggle:indeterminate { background: var(--rule-strong); box-shadow: none; }
-input[type="checkbox"].toggle:indeterminate::after { left: 11px; }
 input[type="checkbox"].toggle:hover { box-shadow: inset 0 0 0 1px var(--mist); }
 input[type="checkbox"].toggle:checked:hover { box-shadow: none; }
 input[type="checkbox"].toggle:focus-visible { outline: 2.5px solid var(--link); outline-offset: 2px; }
@@ -1205,6 +1201,10 @@ a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
    put on the whole tab rather than on the sheets, so that the headings over them, the rules
    under the headings and the tables of broadcasts below all end where the sheets do. */
 .streams-page .tabcontent { max-width: 920px; }
+/* except the pult, which is a wall of cards rather than a column of settings: the narrow column
+   is there so that the name of a setting and what it stands at are taken in together, and the
+   pult has neither. Given the width, it puts another table or two on a line */
+.streams-page .tabcontent:has(> .pult) { max-width: none; }
 .site-look table.stream-settings col.stream-label { width: 320px; }
 .site-look table.stream-settings > tbody > tr > td { padding: 9px 16px; }
 .site-look table.stream-settings td.stream-name { text-align: left; }
@@ -1239,6 +1239,72 @@ a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
   .site-look table.stream-settings tr.stream-lvl2 > td.stream-name { padding-left: 40px; }
   .site-look table.stream-settings td.stream-value :is(select, input) { max-width: 100%; }
 }
+
+/* The pult: every table of a tournament on one page, what each of them is doing and the buttons
+   to change it - see show_pult() in streams.php. Cards and not a table, because what is read here is one
+   table at a time ("what is table 3 doing, press this") rather than a column down the page. */
+.streams-page .pult { display: grid; gap: var(--gutter); }
+/* the row that asks every table for the same phase, held apart from the tables themselves: it
+   acts on all of them, so standing it in among them would make it look like one more of them */
+/* a line to a thing, each named at its left, the names in a column of their own so that the rows
+   of buttons all begin at the same place and the panel is read down as well as across */
+.streams-page .pult-all { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 14px;
+  background: var(--frost); border: 1px solid var(--rule); border-radius: var(--r-sheet); padding: 12px 16px; }
+.streams-page .pult-all-name { font-family: var(--font-display); font-size: 15px; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--slate); }
+/* what the panel is, said once over both its lines: everything in it is an order to the whole
+   hall, and without saying so the second line reads as if it were showing where the hall stands */
+.streams-page .pult-all-head { grid-column: 1 / -1; font-family: var(--font-display); font-size: 13px;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--mist); }
+/* the roles of one table, under a line across its card: a scene is what OBS puts on the screen,
+   and this is what the site will tell anybody about the game - near enough to stand together,
+   different enough not to be mistaken for another scene */
+.streams-page .pult-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+.streams-page .pult-row-name { font-size: 13px; color: var(--mist); }
+.streams-page .pult-row button.scene-btn { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+/* on a narrow screen the name gives up its column and stands over its buttons: a column wide
+   enough for the name leaves too little beside it, and the buttons are what has to be hit */
+@media (max-width: 640px) {
+  .streams-page .pult-all { grid-template-columns: 1fr; gap: 6px; }
+  .streams-page .pult-all-name:not(:first-child) { margin-top: 8px; }
+}
+/* as many tables to a row as go in it with room to be read, and one to a row on a phone */
+.streams-page .pult-tables { display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.streams-page .pult-table { background: var(--paper); border-radius: var(--r-sheet); box-shadow: var(--shadow-card);
+  outline: 1px solid rgba(11, 20, 34, .06); outline-offset: -1px; padding: 14px 16px 16px; }
+.streams-page .pult-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+/* the name of a table is also the way to its tab, where everything the pult does not touch is
+   set. Left in the link colour rather than dressed down to look like the heading it also is:
+   something that can be pressed should say so, and a card has only this one place to press */
+.streams-page .pult-num { font-family: var(--font-display); font-size: 20px; color: var(--link); text-decoration: none; }
+.streams-page .pult-num:hover { text-decoration: underline; }
+/* what the table is doing, said in a colour as much as in words: a hall is watched from the far
+   side of the room, and a wall of cards is read by its colours before it is read by its words */
+.streams-page .pult-state { font-size: 12.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap;
+  padding: 3px 9px; border-radius: 999px; }
+.streams-page .pult-state.is-live { color: var(--up); background: var(--up-soft); }
+.streams-page .pult-state.is-off { color: var(--slate); background: var(--sky); }
+.streams-page .pult-state.is-quiet { color: var(--down); background: var(--down-soft); }
+/* a table nobody has ever pointed a source at is not a table in trouble, and is not coloured
+   like one: it is said quietly, in the colour of something not set up rather than something broken */
+.streams-page .pult-state.is-none { color: var(--mist); background: var(--frost); font-weight: 400; }
+.streams-page .pult-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+/* big enough to hit with a thumb without looking at it: the page is meant to be held in one hand
+   while the other hand is doing something else */
+.streams-page button.scene-btn { font: inherit; font-size: 14px; min-height: 40px; padding: 8px 14px;
+  border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper); color: var(--ink-soft);
+  cursor: pointer; transition: background-color .12s, color .12s, border-color .12s; }
+.streams-page button.scene-btn:hover { border-color: var(--mist); background: var(--frost); }
+/* the scene OBS says it is on. Filled in, so a glance at a card finds it without reading it */
+.streams-page button.scene-btn.current { border-color: var(--ink); background: var(--ink); color: #fff; }
+/* asked for and not reported yet: the press has gone, OBS has not said it did it. An outline and
+   not a fill, because a fill would be claiming something that has not happened */
+.streams-page button.scene-btn.asked { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.streams-page button.scene-btn:focus-visible { outline: 2.5px solid var(--link); outline-offset: 2px; }
+.streams-page .pult-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--mist); }
+.streams-page .pult-foot { margin-top: var(--gutter); font-size: 14px; }
+
 .site-look p { line-height: 1.55; }
 
 /* bordered tables are the data sheets */
@@ -1416,7 +1482,9 @@ button.upload .art-ini { display: grid; place-items: center; width: 56px; height
 .site-look .tabcontent { margin-top: 14px; padding: 16px; border: 0; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
 .site-look .tabcontent table.bordered { box-shadow: none; outline: 1px solid var(--rule-soft); }
 /* a table of the v3 design is a sheet of its own: the tab around it is not another one */
-.site-look .tabcontent:has(> .sheet) { padding: 0; background: none; box-shadow: none; border-radius: 0; }
+/* a tab whose content is sheets of its own is not itself a sheet: one white card inside another
+   says there are two things there when there is one. The pult is cards, so it is the same case */
+.site-look .tabcontent:has(> .sheet), .site-look .tabcontent:has(> .pult) { padding: 0; background: none; box-shadow: none; border-radius: 0; }
 .tab-menu { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px -18px rgba(19, 35, 58, 0.35); font-family: var(--font); }
 .tab-menu-item { border-radius: 8px; }
 .tab-menu-item:hover { background: var(--frost); }
@@ -1622,8 +1690,7 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 .ui-dialog input[type=checkbox], .ui-dialog input[type=radio] { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--red); cursor: pointer; }
 /* A dialog is a form waiting to be sent, so a switch in it (langs_checkboxes() makes one wherever it
    is given something to call on a click) is drawn as the box it is, like the boxes beside it. */
-.ui-dialog input[type=checkbox].toggle, .ui-dialog input[type=checkbox].toggle:checked, .ui-dialog input[type=checkbox].toggle:hover,
-.ui-dialog input[type=checkbox].toggle:indeterminate { appearance: auto; -webkit-appearance: checkbox; margin: 0 6px 0 0; border-radius: 0; background: none; box-shadow: none; transition: none; }
+.ui-dialog input[type=checkbox].toggle, .ui-dialog input[type=checkbox].toggle:checked, .ui-dialog input[type=checkbox].toggle:hover { appearance: auto; -webkit-appearance: checkbox; margin: 0 6px 0 0; border-radius: 0; background: none; box-shadow: none; transition: none; }
 .ui-dialog input[type=checkbox].toggle::after { content: none; }
 /* a checkbox on a line of its own, whose words wrap under themselves rather than under the box -
    form/game_settings.php; the box is lowered to stand by the first line of them */

@@ -13,7 +13,7 @@ require_once 'screens.php';
 //   tournament_id or event_id, together with table_num.
 //
 // Everything else - the language, how long a screen stays up, which of them are shown, what
-// ground they stand on - is set on the site, under Management / Stream settings, and is read
+// ground they stand on - is set on the site, under Management / Broadcasts, and is read
 // from tournament_streams by api/get/stream.php. between.js asks it again every few seconds,
 // so a change made on the site reaches a source that is already running: nobody has to retype
 // an address in OBS, or be at the machine the source is open on.

@@ -78,9 +78,9 @@ function tournament_manage_items($id, $name)
 	return array
 	(
 		new MenuItem('tournament_extra_points.php?id=' . $id, get_label('Extra points'), get_label('Add/remove extra points for players of [0]', $name), NULL, false, 'star'),
-		// Called by what it is about rather than by what the page is called: the menu is a list of
-		// things, and 'Stream settings' as an entry in it says the word Management twice over - it
-		// already stands under Management. The page keeps its own title.
+		// Called by what it is about rather than by what it does: the menu is a list of things, and
+		// 'Stream settings' as an entry in it says the word Management twice over - it already stands
+		// under Management. It is not only settings any more either; the first tab of it is the pult.
 		new MenuItem('streams.php?tournament_id=' . $id, get_label('Broadcasts'), get_label('Set up everything a stream needs at each table: the addresses to point OBS Studio at, which scene goes with which phase of the game, and what is shown between games.'), NULL, false, 'broadcast'),
 	);
 }

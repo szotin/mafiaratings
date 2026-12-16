@@ -660,7 +660,10 @@ function stream_settings($owner, $table_num)
 	$settings->lang = 0;
 	$settings->delay = STREAM_DEFAULT_DELAY;
 	$settings->screens = array_keys($all);
-	$settings->flags = 0;
+	// A table nobody has said anything about follows the round or the tournament it is played
+	// at - see STREAM_FLAG_HIDE_ROLES. Everything else starts at nothing; this one starts at
+	// what was decided a level up, because that is what it meant before a table could be asked.
+	$settings->flags = stream_owner_hides_roles($owner) ? STREAM_FLAG_HIDE_ROLES : 0;
 	$settings->scene = '';          // the standing order from a person, if there is one
 	$settings->scene_time = 0;
 	$settings->scenes = array();    // what the source reported about the OBS it runs in
@@ -759,6 +762,161 @@ function stream_obs_is_fresh($settings)
 // its silence to the second only said things like 193:51:10, which is eight days read aloud
 // the hard way.
 define('STREAM_SEEN_LONG', 24 * 60 * 60);
+
+// The scene a table is showing, as well as anything here can tell: what its OBS last said,
+// while that word is still fresh, and failing that the standing order - which is all there is
+// for a table that has gone quiet or runs an OBS too old to say which scene it is on. Empty
+// where neither is known, and an empty scene is not something to draw as though it were one.
+//
+// The order is checked against the scenes the table reported for a reason: a scene can be
+// renamed or taken out of OBS after somebody asked for it, and an order naming a scene that is
+// no longer there was never carried out and never will be.
+function stream_obs_scene_shown($settings)
+{
+	if (stream_obs_is_fresh($settings) && $settings->obs_scene !== '' && in_array($settings->obs_scene, $settings->scenes))
+	{
+		return $settings->obs_scene;
+	}
+	return $settings->scene;
+}
+
+// The phases worth asking every table for at once - see the pult in streams.php. A table's scenes
+// are its own, and no two tables need agree on what they are called, so the only language the
+// tables have in common is the phases each of them has a scene set against. These are the ones
+// somebody running a hall presses for all of them together; the rest are for one table at a
+// time, where its own scenes can be named.
+function stream_common_phases()
+{
+	return array('start', 'day', 'night', 'paused', 'end');
+}
+
+// What the round or the tournament says about the roles, which is the default a table that has
+// never been asked follows - see STREAM_FLAG_HIDE_ROLES. Asked once per owner and remembered,
+// because stream_settings() is called a table at a time and a hall of eight would otherwise ask
+// the same question eight times for one page.
+function stream_owner_hides_roles($owner)
+{
+	static $known = array();
+
+	$key = ($owner->is_tournament ? 't' : 'e') . $owner->id;
+	if (!isset($known[$key]))
+	{
+		if ($owner->is_tournament)
+		{
+			list ($flags) = Db::record(get_label('tournament'), 'SELECT flags FROM tournaments WHERE id = ?', $owner->id);
+			$known[$key] = (((int)$flags & TOURNAMENT_FLAG_HIDE_ROLES) != 0);
+		}
+		else
+		{
+			list ($flags) = Db::record(get_label('event'), 'SELECT flags FROM events WHERE id = ?', $owner->id);
+			$known[$key] = (((int)$flags & EVENT_FLAG_HIDE_ROLES) != 0);
+		}
+	}
+	return $known[$key];
+}
+
+// Whether this table sends the roles out. Read off the table and nothing else: the round and
+// the tournament have their say when they are changed, by being written down against every
+// table at that moment, and not by being consulted afterwards - see stream_set_table_roles().
+function stream_table_hides_roles($owner, $table_num)
+{
+	$settings = stream_settings($owner, $table_num);
+	return ($settings->flags & STREAM_FLAG_HIDE_ROLES) != 0;
+}
+
+// The roles turned over for every table at once, which is what changing the round's answer or
+// the tournament's means. Called wherever one of those two flags is written, so that the
+// default and the tables never come apart - a default that is consulted later rather than
+// handed down at the moment it changes is a default nobody can predict.
+//
+// A table with no row of its own needs none: stream_settings() starts it from the same two
+// flags, so it already says what this would have written.
+function stream_set_table_roles($owner, $hide)
+{
+	if (is_null($owner))
+	{
+		return;
+	}
+	Db::exec(get_label('event'),
+		'UPDATE ' . $owner->table . ' SET flags = flags ' .
+		($hide ? ('| ' . STREAM_FLAG_HIDE_ROLES) : ('& ~' . STREAM_FLAG_HIDE_ROLES)) .
+		' WHERE ' . $owner->column . ' = ?', $owner->id);
+}
+
+// Who may see what a table is doing and tell it what to show: whoever runs the thing the table
+// belongs to, and the referees with them. Running a stream is usually the referees' job, so
+// every page and every op that touches one is open to them.
+function stream_check_owner_permissions($owner)
+{
+	if ($owner->is_tournament)
+	{
+		list ($club_id) = Db::record(get_label('tournament'), 'SELECT club_id FROM tournaments WHERE id = ?', $owner->id);
+		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $owner->id);
+	}
+	else
+	{
+		list ($club_id) = Db::record(get_label('event'), 'SELECT club_id FROM events WHERE id = ?', $owner->id);
+		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $club_id, $owner->id);
+	}
+}
+
+// What every table of a tournament is doing, as the control page draws it - see
+// the pult in streams.php and api/get/stream_tables.php. One shape, built in one place, so that the
+// page it is first drawn from and the answers that refresh it cannot say different things.
+function stream_tables_state($owner, $count)
+{
+	$now = time();
+	$tables = array();
+	for ($table_num = 1; $table_num <= $count; ++$table_num)
+	{
+		$settings = stream_settings($owner, $table_num);
+		$fresh = stream_obs_is_fresh($settings);
+
+		$table = new stdClass();
+		$table->num = $table_num;
+		$table->scenes = $settings->scenes;
+		$table->current = stream_obs_scene_shown($settings);
+		// Whether that scene is a fact or only the last thing anybody asked for. A table that
+		// has gone quiet still has an order standing against it, and that order is worth
+		// showing - but showing it as though OBS had confirmed it would be saying something
+		// nobody has been told. The page draws the two differently.
+		$table->sure = ($fresh && $settings->obs_scene !== '' && $settings->obs_scene === $table->current) ? 1 : 0;
+		// Whether this table touches OBS at all. With it off the sources go on drawing and
+		// leave the program alone, so there is nothing here to press - see STREAM_FLAG_NO_OBS.
+		$table->obs = (($settings->flags & STREAM_FLAG_NO_OBS) == 0) ? 1 : 0;
+		// Whether what this table sends out names the roles. A table's own answer, so it is
+		// here with the rest of them rather than beside the list - see STREAM_FLAG_HIDE_ROLES.
+		$table->roles = (($settings->flags & STREAM_FLAG_HIDE_ROLES) == 0) ? 1 : 0;
+		// 1 on the air, 0 off it, -1 nothing said. Only worth anything while the word is
+		// fresh: what a table was doing an hour ago is not what it is doing.
+		$table->live = $fresh ? $settings->obs_live : -1;
+		// How long since the table last said anything: -1 where it never has, which is a table
+		// nobody streams rather than one that has fallen over.
+		$table->silent = ($settings->seen_time > 0) ? max(0, $now - $settings->seen_time) : -1;
+		// What the game at this table is asking for by itself, where it is switching: pressing
+		// a button over the top of that is allowed, and the game takes it back at the next
+		// phase, but it is worth saying which is going on.
+		$table->switching = ($table->obs && ($settings->flags & STREAM_FLAG_NO_AUTO_SCENE) == 0) ? 1 : 0;
+
+		// The scene each of the common phases comes to at this table, so that one press can
+		// ask every table for the same phase in its own words.
+		// The stored rows are a list of scene-and-phase pairs rather than a map, and one phase
+		// is kept once - see stream_parse_scene_events().
+		$common = stream_common_phases();
+		$table->phases = new stdClass();
+		foreach ($settings->scene_events as $pair)
+		{
+			if ($pair->scene !== '' && in_array($pair->event, $common))
+			{
+				$key = $pair->event;
+				$table->phases->$key = $pair->scene;
+			}
+		}
+
+		$tables[] = $table;
+	}
+	return $tables;
+}
 
 // Level of control a browser source needs before it may change a scene. The numbers are
 // obs-browser's own; 4 is ADVANCED, which is the Page permissions setting of the same name.

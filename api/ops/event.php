@@ -1,6 +1,7 @@
 <?php
 
 require_once '../../include/api.php';
+require_once '../../include/stream.php';
 require_once '../../include/event.php';
 require_once '../../include/broadcast.php';
 require_once '../../include/tournament.php';
@@ -721,6 +722,16 @@ class ApiPage extends OpsApiPageBase
 		// Taken before anything else queries, because affected_rows() reports the last statement
 		// and the seating clean-up below runs statements of its own.
 		$event_changed = Db::affected_rows();
+
+		// Whether the roles are shown is this event's default, and what a stream sends is read
+		// off the table, so the tables are written here rather than left to consult the event
+		// afterwards - see STREAM_FLAG_HIDE_ROLES and stream_set_table_roles(). A round keeps
+		// its settings on its tournament, so this reaches every table of it; that is what
+		// turning the answer over at a round has always meant.
+		if (($flags & EVENT_FLAG_HIDE_ROLES) != ($old_flags & EVENT_FLAG_HIDE_ROLES))
+		{
+			stream_set_table_roles(stream_owner($tournament_id, $event_id), ($flags & EVENT_FLAG_HIDE_ROLES) != 0);
+		}
 
 		// Editing the round's numbers leaves any seating it has describing the old ones - a
 		// seating for fifteen has nowhere to put a sixteenth player, and every page that reads

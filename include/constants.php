@@ -240,6 +240,17 @@ define('STREAM_FLAG_NO_AUTO_SCENE', 0x4);
 // round, as "do not", so that a table nobody has said anything about goes on as it did.
 define('STREAM_FLAG_NO_OBS', 0x20000);
 
+// Whether what this table sends out names the roles. The answer for a table and nothing wider:
+// one table of a hall may be shown with the roles while the next is not, which is what a club
+// doing a show table beside its ordinary ones wants.
+//
+// The round and the tournament have an answer of their own - EVENT_FLAG_HIDE_ROLES and
+// TOURNAMENT_FLAG_HIDE_ROLES - and it is the default here: a table nobody has said anything
+// about follows it, and turning it over up there turns every table over with it. What is
+// actually sent is read off the table and nowhere else, so the two can never disagree about a
+// table that has been set - see stream_table_hides_roles() and api/get/current_game.php.
+define('STREAM_FLAG_HIDE_ROLES', 0x40000);
+
 // Nothing at all shown at this table, by the browser sources that carry the cards over the
 // game and by the one that fills the time between games. They are set apart because they are
 // separate sources standing in separate scenes: a stream may want the table bare and the

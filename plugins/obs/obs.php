@@ -42,7 +42,7 @@ define('OBS_SETTINGS_DELAY', 10000);
 //                   bg-light in obs.css.
 //
 // The language is not among them. It is what the table is set to show, under Management /
-// Stream settings, like everything else about the table - see stream_request_lang(). A locale
+// Broadcasts, like everything else about the table - see stream_request_lang(). A locale
 // in the address is looked at only where the address names no table at all.
 function show_obs_page($view)
 {

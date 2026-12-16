@@ -562,7 +562,7 @@ trait PreparationTabs
 			: ('streams.php?bck=1&event_id=' . $this->id);
 		echo '<p>' . get_label(
 			'Everything else about a stream - the addresses to point OBS Studio at, the language, the scenes and what the cards show - is set up table by table on the [0] page.',
-			'<a href="' . $url . '">' . get_label('Stream settings') . '</a>') . '</p>';
+			'<a href="' . $url . '">' . get_label('Broadcasts') . '</a>') . '</p>';
 
 		foreach ($this->rounds as $round_row)
 		{

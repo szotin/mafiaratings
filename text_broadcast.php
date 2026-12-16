@@ -16,7 +16,7 @@ require_once 'include/stream.php'; // the language this table is set to show
 // The address names a table and nothing else:
 //   tournament_id or event_id, together with table_num.
 // Everything else - which cards are shown, which screens stand between games, whether the roles
-// are given away - is set on the site under Management / Stream settings, the same settings the
+// are given away - is set on the site under Management / Broadcasts, the same settings the
 // stream of that table uses, and reaches this page without anybody retyping a link.
 
 define('TB_DELAY', 2000); // how often (in milliseconds) the page asks what is happening

@@ -9,23 +9,10 @@ class ApiPage extends OpsApiPageBase
 {
 	//-------------------------------------------------------------------------------------------------------
 	// set
-	// Who may set a table up: whoever runs the thing the table belongs to.
-	// Who may set a stream up: the managers, and the referees with them. Running the stream is
-	// usually the referees' job, so the page and everything it writes through are open to them.
-	private function check_owner_permissions($owner)
-	{
-		if ($owner->is_tournament)
-		{
-			list ($club_id) = Db::record(get_label('tournament'), 'SELECT club_id FROM tournaments WHERE id = ?', $owner->id);
-			check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $owner->id);
-		}
-		else
-		{
-			list ($club_id) = Db::record(get_label('event'), 'SELECT club_id FROM events WHERE id = ?', $owner->id);
-			check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $club_id, $owner->id);
-		}
-	}
-
+	//-------------------------------------------------------------------------------------------------------
+	// Who may write any of this is stream_check_owner_permissions() in include/stream.php - the
+	// same answer the pages that show it go by.
+	//
 	// Whether the roles are shown is set where the page asking is standing. A page hanging
 	// under one event sets that event; a page hanging under a tournament sets the tournament
 	// and hands it down to every round of it, the same as api/ops/tournament.php does when
@@ -46,6 +33,12 @@ class ApiPage extends OpsApiPageBase
 		}
 		$hide = ((int)$_REQUEST['hide_roles'] != 0);
 		$set = $hide ? ('flags | ' . EVENT_FLAG_HIDE_ROLES) : ('flags & ~' . EVENT_FLAG_HIDE_ROLES);
+
+		// The tables themselves, which is where it is read back from. What the round and the
+		// tournament hold is the default a table starts from, so changing it here is changing
+		// it everywhere - see stream_set_table_roles() and STREAM_FLAG_HIDE_ROLES.
+		stream_set_table_roles($owner, $hide);
+
 		if ($event_id > 0)
 		{
 			Db::exec(get_label('event'), 'UPDATE events SET flags = ' . $set . ' WHERE id = ?', $event_id);
@@ -111,7 +104,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			throw new Exc(get_label('Unknown [0]', get_label('tournament')));
 		}
-		$this->check_owner_permissions($owner);
+		stream_check_owner_permissions($owner);
 
 		$settings = stream_settings($owner, $table_num);
 		Db::exec(get_label('event'),
@@ -148,7 +141,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			throw new Exc(get_label('Unknown [0]', get_label('tournament')));
 		}
-		$this->check_owner_permissions($owner);
+		stream_check_owner_permissions($owner);
 
 		// Read back through the same parser the settings are read with, so that whatever is
 		// stored is something we would hand to the game screen - a pair we would drop there is
@@ -281,7 +274,7 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('Unknown [0]', get_label('tournament')));
 		}
 
-		$this->check_owner_permissions($owner);
+		stream_check_owner_permissions($owner);
 		$this->set_roles($owner, $event_id);
 		$this->set_streaming($owner, $event_id);
 
@@ -380,6 +373,13 @@ class ApiPage extends OpsApiPageBase
 			if (isset($_REQUEST['obs']))
 			{
 				$flags = ((int)$_REQUEST['obs'] != 0) ? ($flags & ~STREAM_FLAG_NO_OBS) : ($flags | STREAM_FLAG_NO_OBS);
+			}
+			// This table alone, which is the one that is read when a game goes out. Not the
+			// same question as hide_roles above, which asks it of every table at once: one is
+			// a table being set apart from the rest, the other is the rest being set.
+			if (isset($_REQUEST['roles']))
+			{
+				$flags = ((int)$_REQUEST['roles'] != 0) ? ($flags & ~STREAM_FLAG_HIDE_ROLES) : ($flags | STREAM_FLAG_HIDE_ROLES);
 			}
 
 			Db::exec(get_label('event'),

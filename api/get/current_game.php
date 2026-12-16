@@ -20,10 +20,26 @@ class ApiPage extends GetApiPageBase
 		
 		// A game played with the roles hidden sends none of them, nor the checks. Saying so out
 		// loud as well lets an overlay leave out the places they would have gone, instead of
-		// showing empty ones for the whole game. The answer is the event's rather than the
-		// game's: it is turned over from the stream settings while the games are being played,
-		// and every table of the event follows it at once - see api/ops/stream.php.
-		$show_roles = (($this->event_flags & EVENT_FLAG_HIDE_ROLES) == 0);
+		// showing empty ones for the whole game.
+		//
+		// The answer belongs to the table rather than to the game: it is turned over from the
+		// stream settings while the games are being played, and one table of a hall may be shown
+		// with the roles while the next is not. Read off the table the game is at, not off the
+		// table the request asked about - a request that named no table was answered with
+		// whichever game was under way, and that game is the one being answered for.
+		//
+		// The round and the tournament are the default a table starts from and are written down
+		// against every table the moment either is changed, so they are not consulted here - see
+		// STREAM_FLAG_HIDE_ROLES and stream_set_table_roles().
+		$show_roles = true;
+		if (isset($g->tableNum))
+		{
+			$owner = stream_owner($this->tournament_id, $this->event_id);
+			if (!is_null($owner))
+			{
+				$show_roles = !stream_table_hides_roles($owner, (int)$g->tableNum);
+			}
+		}
 		$game->hideRoles = !$show_roles;
 
 		// The roles are handed out in the "start" time of round 0, and the game cannot leave it
@@ -789,7 +805,7 @@ class ApiPage extends GetApiPageBase
 				$moderator->sub_param('tnailUrl', 'URL of the moderator logo thumbnail. If user is missing - a link to a transparent image. (280x160 px).');
 				$moderator->sub_param('iconUrl', 'URL of the moderator logo icon. If user is missing - a link to a transparent image. (70x70 px).');
 				$moderator->sub_param('hasPhoto', 'True - if a moderator has custom photo. False - when moderator did not upload photo, or when id<=0, which means there is no moderator yet.');
-			$param->sub_param('hideRoles', 'True when the roles are kept off the overlays. The players then have no role, and nobody has a checkedByDon or a checkedBySheriff. It is the event\'s answer: a club manager turns it over from the stream settings, and every table of the event follows at once.');
+			$param->sub_param('hideRoles', 'True when the roles are kept off the overlays. The players then have no role, and nobody has a checkedByDon or a checkedBySheriff. It is the table\'s own answer: a club manager turns it over from the stream settings, and one table of a hall may be shown with the roles while the next is not.');
  			$param->sub_param('phase', 'Current game phase - "day" or "night".');
  			$param->sub_param('state', 'Contains more detailed information about the game phase - which part of the day or night. One of:<ul><li>"notStarted" - when the game is not started yet.</li><li>"starting" - night before shooting, or day before any speaches.</li><li>"arranging" - mafia is arranging in night 0.</li><li>"sitting" - the free seating of night 0, after the mafia have arranged.</li><li>"speaking" - normal day speaches.</li><li>"nightKillSpeaking" - a player gives their last speach after being night-shooted.</li><li>"voting" - voting phase.</li><li>"nomineeSpeaking" - 30-sec speach after splitting the table.</li><li>"shooting" - mafia is shooting.</li><li>"donChecking" - don is checking.</li><li>"sheriffChecking" - sheriff is checking.</li><li>"mafiaWon" - game over mafia won.</li><li>"townWon" - game over town won.</li><li>"unknown" - something strange happening.</li></ul>');
  			$param->sub_param('paused', 'True while the referee has the game paused. The phase and the state are still the ones the game was in when it was paused, and it goes on from them. Not set when the game is not paused.');

@@ -1,6 +1,7 @@
 <?php
 
 require_once '../../include/api.php';
+require_once '../../include/stream.php';
 require_once '../../include/tournament.php';
 require_once '../../include/series.php';
 require_once '../../include/notification.php';
@@ -815,19 +816,17 @@ class ApiPage extends OpsApiPageBase
 			}
 		}
 
-		// Whether the roles are shown is decided for the tournament as a whole, so turning it over
-		// here turns it over in every round. A round may still be set apart afterwards, and a game
-		// being played may still be set apart from its round - see EVENT_FLAG_HIDE_ROLES.
+		// Whether the roles are shown is the tournament's default, so turning it over here turns
+		// it over in every round and at every table. What a stream actually sends is read off
+		// the table, so the tables are written as well and not left to consult this afterwards -
+		// see STREAM_FLAG_HIDE_ROLES and stream_set_table_roles().
 		if (($flags & TOURNAMENT_FLAG_HIDE_ROLES) != ($old_flags & TOURNAMENT_FLAG_HIDE_ROLES))
 		{
-			if ($flags & TOURNAMENT_FLAG_HIDE_ROLES)
-			{
-				Db::exec(get_label('round'), 'UPDATE events SET flags = flags | ' . EVENT_FLAG_HIDE_ROLES . ' WHERE tournament_id = ?', $tournament_id);
-			}
-			else
-			{
-				Db::exec(get_label('round'), 'UPDATE events SET flags = flags & ~' . EVENT_FLAG_HIDE_ROLES . ' WHERE tournament_id = ?', $tournament_id);
-			}
+			$hide_roles = (($flags & TOURNAMENT_FLAG_HIDE_ROLES) != 0);
+			Db::exec(get_label('round'), 'UPDATE events SET flags = flags ' .
+				($hide_roles ? ('| ' . EVENT_FLAG_HIDE_ROLES) : ('& ~' . EVENT_FLAG_HIDE_ROLES)) .
+				' WHERE tournament_id = ?', $tournament_id);
+			stream_set_table_roles(stream_tournament($tournament_id), $hide_roles);
 		}
 
 		if ($tournament_changed || $parent_series_changed)

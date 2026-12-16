@@ -12,8 +12,9 @@ require_once 'include/table_hiding.php';
 // so what is set here reaches the screens by itself - they ask the site what to do every few
 // seconds. Nobody has to retype an address in OBS, or even be at the machine it runs on.
 //
-// The first tab is every table at once. Only the setting that is touched there is sent, and it
-// goes to every table; whatever else each table was set up with stays as it was.
+// The first tab is the pult: every table at once, what each of them is doing and the buttons to
+// change the scene it is showing. It is what the page is opened for while the tournament is
+// being played, so it is the tab the page opens on - see show_pult().
 //
 // The page hangs under a tournament or under an event, and should wear whatever it hangs
 // under. The body is the same either way, so the class it extends is the only thing that
@@ -40,7 +41,7 @@ define('VIEW_ALL_TABLES', 0);
 class Page extends StreamsPageBase
 {
 	private $owner;  // the tournament or the event the tables belong to
-	private $view;   // which tab is open: a table, or every table at once
+	private $view;   // which tab is open: a table, or the pult
 	private $tables; // how many tables are played at, as far as anything says so
 	private $spare;  // whether a tab is kept past them for a table nobody has counted yet
 	private $rounds; // the rounds whose broadcasts are set up at the bottom of a tab
@@ -115,11 +116,10 @@ class Page extends StreamsPageBase
 	}
 
 	// What the form shows for one table: one value per control rather than the flags word the
-	// settings are stored in, since the controls are told apart on the first tab one by one.
+	// settings are stored in, since each control is drawn and sent on its own.
 	//
 	// The language is the one the screens actually come up in, not whether it was named at the
-	// table or taken from the tournament - two tables speaking the same language agree,
-	// however each of them came by it.
+	// table or taken from the tournament.
 	private function form_settings($settings)
 	{
 		$form = new stdClass();
@@ -127,6 +127,11 @@ class Page extends StreamsPageBase
 		$form->delay = $settings->delay;
 		$form->screens = $settings->screens;
 		$form->dark = ($settings->flags & STREAM_FLAG_DARK) ? 1 : 0;
+		// Asked as a thing to show and kept as a thing to hide, like the rest of them, so that a
+		// table nobody has set up names the roles - which is what every table did before a table
+		// could be asked. Where the round or the tournament says otherwise, that is already in
+		// the flags by the time they get here - see stream_settings().
+		$form->roles = ($settings->flags & STREAM_FLAG_HIDE_ROLES) ? 0 : 1;
 		$form->transparent = ($settings->flags & STREAM_FLAG_TRANSPARENT) ? 1 : 0;
 		// Asked the way every other switch on the page is asked - as a thing to show - though
 		// they are kept the other way round, so that a table nobody has set up shows its
@@ -142,40 +147,6 @@ class Page extends StreamsPageBase
 			$form->$key = ($settings->flags & $part['flag']) ? 0 : 1;
 		}
 		return $form;
-	}
-
-	// The first tab has no table of its own, so what it shows is whatever every table agrees
-	// on, and nothing where they disagree. Each control is asked separately: tables that are
-	// set up differently in one thing may well agree in all the others, and saying so about
-	// every one of them would be no help to anybody.
-	private function all_tables_settings()
-	{
-		$all = NULL;
-		for ($table = 1; $table <= $this->tables; ++$table)
-		{
-			$form = $this->form_settings(stream_settings($this->owner, $table));
-			if (is_null($all))
-			{
-				$all = $form;
-				continue;
-			}
-
-			// NULL is "the tables do not agree", which the form shows as nothing chosen rather
-			// than as some table's answer standing in for the rest.
-			$named = array('lang', 'delay', 'screens', 'dark', 'transparent', 'show_glyphs', 'show_between');
-			foreach (array_keys(stream_glyph_parts()) as $part)
-			{
-				$named[] = 'show_' . $part;
-			}
-			foreach ($named as $name)
-			{
-				if (!is_null($all->$name) && $all->$name !== $form->$name)
-				{
-					$all->$name = NULL;
-				}
-			}
-		}
-		return $all;
 	}
 
 	// A section of settings. The columns are nailed down rather than worked out from what is
@@ -253,9 +224,7 @@ class Page extends StreamsPageBase
 		echo '</tr>';
 	}
 
-	// A yes or no that takes effect the moment it is touched. On the tab of all the tables it
-	// may be neither, because they do not agree; the browser has a state for exactly that and
-	// is put into it on load, and the first touch settles the question for every table.
+	// A yes or no that takes effect the moment it is touched.
 	//
 	// $hides names a group of rows that this switch puts away when it is on, and $shows a group
 	// it puts away when it is off - which of the two depends on which way round the switch is
@@ -265,20 +234,16 @@ class Page extends StreamsPageBase
 	private function toggle($name, $value, $hides = NULL, $shows = NULL)
 	{
 		return '<input type="checkbox" class="toggle" id="' . $name . '"' .
-			($value === 1 ? ' checked' : '') . (is_null($value) ? ' data-mixed="1"' : '') .
+			($value === 1 ? ' checked' : '') .
 			(is_null($hides) ? '' : ' data-hides="' . $hides . '"') .
 			(is_null($shows) ? '' : ' data-shows="' . $shows . '"') .
 			' onchange="streamToggled(\'' . $name . '\')">';
 	}
 
-	// One of two answers, or neither of them when the tables do not agree about it.
+	// One of two answers.
 	private function choice($name, $value, $off, $on)
 	{
 		$html = '<select id="' . $name . '" onchange="streamChanged(\'' . $name . '\')">';
-		if (is_null($value))
-		{
-			$html .= '<option value="" selected>&mdash;</option>';
-		}
 		$html .= '<option value="0"' . ($value === 0 ? ' selected' : '') . '>' . $off . '</option>';
 		$html .= '<option value="1"' . ($value === 1 ? ' selected' : '') . '>' . $on . '</option>';
 		return $html . '</select>';
@@ -324,17 +289,27 @@ class Page extends StreamsPageBase
 			: (PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE), $this->club_id, $this->id);
 
 		echo '<div class="tab">';
-		echo '<button ' . ($this->view == VIEW_ALL_TABLES ? 'class="active" ' : '') . 'onclick="goTo({view:' . VIEW_ALL_TABLES . '})">' . get_label('All tables') . '</button>';
+		echo '<button ' . ($this->view == VIEW_ALL_TABLES ? 'class="active" ' : '') . 'onclick="goTo({view:' . VIEW_ALL_TABLES . '})">' . get_label('Stream control') . '</button>';
 		for ($table = 1; $table <= $this->tables + ($this->spare ? 1 : 0); ++$table)
 		{
 			echo '<button ' . ($this->view == $table ? 'class="active" ' : '') . 'onclick="goTo({view:' . $table . '})">' . get_label('Table [0]', $table) . '</button>';
 		}
 		echo '</div>';
 
+		// The first tab is the pult, and the rest of this page is settings. The tab used to
+		// show the settings every table agreed about, with nothing where they disagreed, so
+		// that one touch could set the same thing everywhere; in practice a stream is set up
+		// table by table, because that is how the cameras and the scenes differ, and the tab
+		// was the one nobody opened. What is wanted at every table at once is not a setting
+		// but a scene, and that is what stands there now.
+		if ($this->view == VIEW_ALL_TABLES)
+		{
+			$this->show_pult();
+			return;
+		}
+
 		$table = $this->view;
-		$settings = ($table == VIEW_ALL_TABLES)
-			? $this->all_tables_settings()
-			: $this->form_settings(stream_settings($this->owner, $table));
+		$settings = $this->form_settings(stream_settings($this->owner, $table));
 		$langs = array(LANG_ENGLISH => 'English', LANG_RUSSIAN => 'Русский', LANG_UKRAINIAN => 'Українська');
 		$site = get_server_url();
 		$scope = (STREAMS_UNDER_EVENT ? 'event_id=' : 'tournament_id=') . $this->id . '&table_num=' . $table;
@@ -349,17 +324,16 @@ class Page extends StreamsPageBase
 		echo '<h3 class="stream-section">' . get_label('Broadcast') . '</h3>';
 		$this->open_settings_table();
 
-		// Whether the roles are shown is decided for the whole of what this page hangs under
-		// rather than at a table, so it reads the same on every tab and changing it on one tab
-		// changes it on all of them. Under a tournament that is the tournament and every round
-		// of it; under an event it is that event alone, which is also the flag the overlays
-		// read - see set_roles() in api/ops/stream.php, EVENT_FLAG_HIDE_ROLES and
-		// TOURNAMENT_FLAG_HIDE_ROLES.
-		$hide_roles = STREAMS_UNDER_EVENT ? EVENT_FLAG_HIDE_ROLES : TOURNAMENT_FLAG_HIDE_ROLES;
-		$show_roles = (($this->flags & $hide_roles) == 0);
-		$this->show_setting(get_label('Show roles'),
-			'<input type="checkbox" class="toggle" id="roles"' . ($show_roles ? ' checked' : '') .
-			' onchange="rolesChanged()">');
+		// Whether what this table sends out names the roles. This table and no other: a club
+		// running a show table beside its ordinary ones wants the roles on one of them and off
+		// the rest, and a stream that gives the roles away cannot be taken back.
+		//
+		// It used to be decided for the whole of what the page hangs under, so that it read the
+		// same on every tab and a change on one tab reached every table. The round and the
+		// tournament still hold an answer, and it is still what a table that has never been
+		// asked follows and what the pult sets every table to at once; what goes out is read
+		// off the table - see STREAM_FLAG_HIDE_ROLES.
+		$this->show_setting(get_label('Show roles'), $this->toggle('roles', $settings->roles));
 
 		// Whether the games are streamed, which belongs to the whole of what the page hangs
 		// under in the same way. All it changes is the game screen, which takes one more step at
@@ -387,13 +361,11 @@ class Page extends StreamsPageBase
 		// and somebody at the commentary desk or watching the tournament switches instead. It
 		// stands until the game asks for a different scene by itself.
 		//
-		// Only on the tab of one table: a scene belongs to the OBS standing beside it, and
-		// there is no sense in asking every table to show the same one. And only once that
-		// OBS has said what scenes it has - until then there is nothing to choose from, so
+		// Only once that OBS has said what scenes it has - until then there is nothing to choose from, so
 		// the row is not there at all. What to do about that is said at the bottom of the
 		// tab, under the automatic switching, which is where somebody looking for the scenes
 		// goes.
-		$stored = ($table == VIEW_ALL_TABLES) ? NULL : stream_settings($this->owner, $table);
+		$stored = stream_settings($this->owner, $table);
 
 		// Whether the table is on the air, as the source standing in its OBS last said. Only
 		// for a table that has ever reported: a table nobody streams has no OBS to be silent,
@@ -432,11 +404,7 @@ class Page extends StreamsPageBase
 			// at the machine - so showing the order would be showing something that is not on
 			// any screen. Where the table has gone quiet, or is running an OBS too old to say,
 			// the standing order is all we have and it stands.
-			$showing = $stored->scene;
-			if (stream_obs_is_fresh($stored) && $stored->obs_scene !== '' && in_array($stored->obs_scene, $stored->scenes))
-			{
-				$showing = $stored->obs_scene;
-			}
+			$showing = stream_obs_scene_shown($stored);
 
 			$html = '<select id="scene" onchange="sceneChanged()">';
 			// A list always shows something, and with nothing chosen it shows whichever scene
@@ -469,10 +437,6 @@ class Page extends StreamsPageBase
 		// tournament is played in, which is what its screens come up in anyway. There is no
 		// entry for "whichever the tournament is" - it is already the one standing there.
 		$html = '<select id="lang" onchange="streamChanged(\'lang\')">';
-		if (is_null($settings->lang))
-		{
-			$html .= '<option value="" selected>&mdash;</option>';
-		}
 		foreach ($langs as $lang => $lang_name)
 		{
 			$html .= '<option value="' . $lang . '"' . ($settings->lang === $lang ? ' selected' : '') . '>' . $lang_name . '</option>';
@@ -489,10 +453,7 @@ class Page extends StreamsPageBase
 		// they are; an address somebody already has in OBS goes on working.
 		echo '<h3 class="stream-section">' . get_label('Glyphs') . '</h3>';
 		$this->open_settings_table();
-		if ($table != VIEW_ALL_TABLES)
-		{
 			$this->show_url(get_label('URL'), 'url-overlay', $site . '/plugins/obs/overlay.php?' . $scope, '1920 x 1080');
-		}
 
 		// The switches of this source, as a tree: whether it shows anything at all, then the two
 		// halves of the drawing, then what each half is made of. Where a switch stands says what
@@ -536,10 +497,7 @@ class Page extends StreamsPageBase
 		// next, the tournament table and how it has been going.
 		echo '<h3 class="stream-section">' . get_label('Between games') . '</h3>';
 		$this->open_settings_table();
-		if ($table != VIEW_ALL_TABLES)
-		{
 			$this->show_url(get_label('URL'), 'url-between', $site . '/plugins/obs/between.php?' . $scope, '1920 x 1080');
-		}
 
 		// Asked the same way round as the switches of the cards above, so that the page reads
 		// one way throughout: a switch standing at yes is a thing that is shown.
@@ -547,7 +505,7 @@ class Page extends StreamsPageBase
 			$this->toggle('show_between', $settings->show_between, NULL, 'between-detail'));
 
 		$html = '<input id="delay" type="number" min="' . STREAM_MIN_DELAY . '" max="' . STREAM_MAX_DELAY . '"' .
-			(is_null($settings->delay) ? '' : ' value="' . $settings->delay . '"') .
+			' value="' . $settings->delay . '"' .
 			' style="width: 70px" onchange="streamChanged(\'delay\')"> ' . get_label('sec');
 		$this->show_setting(get_label('Delay'), $html, 'between-detail', 1);
 
@@ -555,7 +513,7 @@ class Page extends StreamsPageBase
 		// off keep a place in the list too - they have to stand somewhere, and where they stand
 		// is where they come back when they are switched on again.
 		$html = '<div class="stream-screens" id="screens">';
-		$shown = is_null($settings->screens) ? array() : $settings->screens;
+		$shown = $settings->screens;
 		foreach (stream_screen_order($shown) as $name)
 		{
 			$checked = in_array($name, $shown) ? ' checked' : '';
@@ -667,7 +625,7 @@ class Page extends StreamsPageBase
 		$listed = 0;
 		foreach ($this->rounds as $round)
 		{
-			if ($table != VIEW_ALL_TABLES && !$this->round_on_table($round, $table))
+			if (!$this->round_on_table($round, $table))
 			{
 				continue;
 			}
@@ -676,8 +634,7 @@ class Page extends StreamsPageBase
 			{
 				echo '<h4 class="stream-round">' . htmlspecialchars($round->name) . '</h4>';
 			}
-			show_broadcast_table($this->owner, $round->id, $round->name,
-				$table == VIEW_ALL_TABLES ? 0 : $table);
+			show_broadcast_table($this->owner, $round->id, $round->name, $table);
 		}
 		if ($listed == 0)
 		{
@@ -688,9 +645,40 @@ class Page extends StreamsPageBase
 		echo '</div>';
 	}
 
+	// The pult: every table at once, what each of them is doing and the buttons to change it.
+	// For whoever is running the hall rather than for whoever set it up.
+	//
+	// The tabs beside it have had a way of changing a scene by hand for a long time, but it is
+	// a list on the tab of one table, in the middle of two dozen settings. Watching three
+	// tables with it means walking the tabs, and the list said what had been asked for rather
+	// than what was showing. This is the other half: all the tables at once, buttons rather
+	// than a list, and what each table is actually doing beside them. It is meant to be opened
+	// on a phone and kept open.
+	//
+	// The moderator's own screen has the same buttons for the one table it is sitting at - see
+	// sceneButtonsShow() in game.php. This is that, for a hall.
+	//
+	// Drawn by the script and not here, even for the first time. Everything on it changes while
+	// it stands open, so there would be two drawings of the same thing to keep in step - and
+	// the one that is wrong is always the one nobody is looking at. What the tables are doing
+	// right now is handed to the script instead, so the tab is never blank while the first
+	// answer is on its way - see pult_js().
+	private function show_pult()
+	{
+		echo '<div class="tabcontent"><div class="pult" id="pult"></div></div>';
+	}
+
 	protected function js()
 	{
 		parent::js();
+
+		// The pult and the settings have nothing in common but the tabs above them, so each
+		// gets the script it needs and neither has to ask which tab it is standing on.
+		if ($this->view == VIEW_ALL_TABLES)
+		{
+			$this->pult_js();
+			return;
+		}
 ?>
 		// Which of the two the tables belong to, named the way the api asks for it.
 		var owner = { <?php echo STREAMS_UNDER_EVENT ? 'event_id' : 'tournament_id'; ?>: <?php echo $this->id; ?> };
@@ -718,7 +706,7 @@ class Page extends StreamsPageBase
 		// Everything below belongs to a tab that has the scene sections on it, which is the
 		// tab of one table whose OBS has said what scenes it has. Where they are not shown
 		// there is nothing here for them to work on either.
-		$stored = ($this->view == VIEW_ALL_TABLES) ? NULL : stream_settings($this->owner, $this->view);
+		$stored = stream_settings($this->owner, $this->view);
 		if (!is_null($stored) && !empty($stored->scenes))
 		{
 			$events = array();
@@ -985,17 +973,6 @@ class Page extends StreamsPageBase
 
 		// Whether the roles are shown belongs to what the page hangs under rather than to one
 		// table, so it goes there: to this event, or to the tournament with every round after it.
-		function rolesChanged()
-		{
-			json.post("api/ops/stream.php",
-			Object.assign({
-				op: "set"
-				, table_num: tableNum
-				, hide_roles: document.getElementById('roles').checked ? 0 : 1
-			}, owner),
-			saved);
-		}
-
 		function streamingChanged()
 		{
 			json.post("api/ops/stream.php",
@@ -1042,9 +1019,8 @@ class Page extends StreamsPageBase
 		// Saved as it is changed rather than on a button: there is nothing here that is only
 		// half said, and a manager watching the screens wants to see what a change does.
 		//
-		// Only the setting that was touched is sent. On the tab of one table that makes no
-		// difference, but on the first tab it is the whole point: it goes to every table, and
-		// a table keeps everything it was set up with apart from the one thing being changed.
+		// Only the setting that was touched is sent, so that a table keeps everything it was
+		// set up with apart from the one thing being changed.
 		function streamChanged(setting)
 		{
 			let params = Object.assign({ op: "set", table_num: tableNum }, owner);
@@ -1064,17 +1040,15 @@ class Page extends StreamsPageBase
 			{
 				let value = $('#' + setting).val();
 				if (value === '' || value === null)
-					return; // the tables do not agree and nothing has been chosen yet
+					return; // the box has been emptied; there is nothing to send
 				params[setting] = value;
 			}
 
 			json.post("api/ops/stream.php", params, saved);
 		}
 
-		// A switch says yes or no and nothing else, so what it sends is what it stands at. On
-		// the tab of all the tables one of these can start off neither - that is what the
-		// browser's third state is for - and touching it is what settles it; from then on it
-		// is an ordinary switch.
+		// A switch says yes or no and nothing else, so what it sends is what it stands at.
+
 		// What hangs under what, among the switches of the cards source. Only the ones that
 		// answer for others are in here, and only where the answer really follows: a half with
 		// nothing left in it draws nothing, and a source with both halves off is a source
@@ -1088,7 +1062,6 @@ class Page extends StreamsPageBase
 		function streamToggled(setting)
 		{
 			let box = document.getElementById(setting);
-			box.indeterminate = false;
 			let changed = {};
 			changed[setting] = box.checked ? 1 : 0;
 			follow(setting, changed);
@@ -1105,10 +1078,6 @@ class Page extends StreamsPageBase
 		// part switched back on with nothing inside it brings all of it back - it would draw
 		// nothing otherwise, and there would be no way to fill it again, since the rows inside
 		// a part only stand while that part is on.
-		//
-		// A switch standing at neither - the tab of all the tables, where they do not agree -
-		// counts as on. Some table has that part, and nothing here may turn it off behind
-		// their back.
 		function follow(setting, changed)
 		{
 			for (const group of settingTree)
@@ -1134,8 +1103,7 @@ class Page extends StreamsPageBase
 
 		function isOn(name)
 		{
-			let box = document.getElementById(name);
-			return box.checked || box.indeterminate;
+			return document.getElementById(name).checked;
 		}
 
 		function allOff(group)
@@ -1151,7 +1119,6 @@ class Page extends StreamsPageBase
 		function setSwitch(name, on, changed)
 		{
 			let box = document.getElementById(name);
-			box.indeterminate = false;
 			box.checked = on;
 			changed[name] = on ? 1 : 0;
 		}
@@ -1164,17 +1131,13 @@ class Page extends StreamsPageBase
 		// group is put away. Taken one switch at a time, a group inside a group would bring back
 		// rows that the group around it had just put away - the parts of the top bar would stand
 		// there after the whole source had been switched off.
-		//
-		// A switch standing at neither - the tab of all the tables, where they do not agree -
-		// leaves the rows where they are. Some table has that part on, and its rows are what
-		// somebody opened the tab to set.
 		function showDetails()
 		{
 			let off = [];
 			$('input[data-hides], input[data-shows]').each(function()
 			{
 				let group = this.dataset.hides ? this.dataset.hides : this.dataset.shows;
-				let on = this.indeterminate || (this.dataset.hides ? !this.checked : this.checked);
+				let on = this.dataset.hides ? !this.checked : this.checked;
 				$('tr.' + group).show();
 				if (!on)
 					off.push(group);
@@ -1185,7 +1148,6 @@ class Page extends StreamsPageBase
 
 		$(function()
 		{
-			$('input[data-mixed]').prop('indeterminate', true);
 			showDetails();
 		});
 
@@ -1197,9 +1159,358 @@ class Page extends StreamsPageBase
 		}
 <?php
 	}
+	// The script of the pult. What the tables are doing is handed over as it stands at the
+	// moment the page is built, and from then on the page asks for it again every few seconds.
+	private function pult_js()
+	{
+		// The names of the phases, short enough to stand on a button: the tabs beside this one
+		// say them in full ("During roles distribution"), which is the right length for a list
+		// of every phase there is and the wrong one for a row of five.
+		$phases = array();
+		foreach (stream_common_phases() as $phase)
+		{
+			switch ($phase)
+			{
+				case 'start': $phases[$phase] = get_label('Roles~phase'); break;
+				case 'day': $phases[$phase] = get_label('Day~phase'); break;
+				case 'night': $phases[$phase] = get_label('Night~phase'); break;
+				case 'paused': $phases[$phase] = get_label('Pause~phase'); break;
+				case 'end': $phases[$phase] = get_label('End~phase'); break;
+			}
+		}
+?>
+		var owner = { <?php echo STREAMS_UNDER_EVENT ? 'event_id' : 'tournament_id'; ?>: <?php echo $this->id; ?> };
+		var pultTables = <?php echo json_encode(stream_tables_state($this->owner, $this->tables)); ?>;
+		var pultPhases = <?php echo json_encode($phases); ?>;
+		var pultFresh = <?php echo STREAM_SEEN_FRESH; ?>;
+		// The tab of a table, so that a card can lead to the settings behind it - the addresses,
+		// the scenes against the phases, everything the pult does not touch.
+		var pultTab = 'streams.php?<?php echo STREAMS_UNDER_EVENT ? 'event_id' : 'tournament_id'; ?>=<?php echo $this->id; ?>&view=';
+		var pultLong = <?php echo STREAM_SEEN_LONG; ?>;
+		var pultSay = <?php echo json_encode(array(
+			'allTables' => get_label('All tables'),
+			'table' => get_label('Table [0]', '{0}'),
+			'live' => get_label('On the air~now'),
+			'notLive' => get_label('Not on the air'),
+			'quiet' => get_label('Silent for [0]', '{0}'),
+			'quietLong' => get_label('Silent for more than a day'),
+			'never' => get_label('Never been in touch'),
+			'noScenes' => get_label('This table has not said what scenes it has.'),
+			'noObs' => get_label('This table has been taken off OBS Studio.'),
+			'auto' => get_label('The game is switching the scenes by itself.'),
+			'sceneName' => get_label('Scene'),
+			'rolesName' => get_label('Roles'),
+			'withRoles' => get_label('With roles'),
+			'noRoles' => get_label('Without roles'),
+			'asked' => get_label('asked for'))); ?>;
+
+		// A scene somebody has just pressed, per table, and when. Until the table reports that
+		// scene the button is marked as asked for rather than as current: asking is one thing
+		// and OBS doing it is another, and this tab exists to keep the two apart. An ask that
+		// nothing comes of is dropped after a while - the scene may have been renamed, or the
+		// source may not be allowed to switch.
+		var pultAsked = {};
+		var PULT_ASK_LIMIT = 20000;
+
+		// When the roles were last set here. An answer already on its way when the button was
+		// pressed carries what was true before it, and letting that answer back in would put the
+		// button back where it was for a moment - as though the press had not taken.
+		var pultRolesAt = 0;
+		var PULT_ROLES_SETTLE = 3000;
+
+		function pultEsc(s)
+		{
+			return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+		}
+
+		// The same reading of a silence the tab of a table gives - see format_lost_time() and
+		// STREAM_SEEN_LONG. To the second while that is worth knowing, and past a day only
+		// that it has been more than one.
+		function pultSilence(seconds)
+		{
+			if (seconds >= pultLong)
+			{
+				return pultSay.quietLong;
+			}
+			var s = seconds % 60, m = Math.floor(seconds / 60) % 60, h = Math.floor(seconds / 3600);
+			var text = h > 0
+				? h + ':' + ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2)
+				: m + ':' + ('0' + s).slice(-2);
+			return pultSay.quiet.replace('{0}', text);
+		}
+
+		// What to say about a table, and which colour to say it in. A table that has never
+		// reported is not a table in trouble - nobody has ever pointed a source at it - so it
+		// is said quietly and without alarm.
+		function pultState(t)
+		{
+			if (t.silent < 0)
+			{
+				return { text: pultSay.never, kind: 'none' };
+			}
+			if (t.silent >= pultFresh)
+			{
+				return { text: pultSilence(t.silent), kind: 'quiet' };
+			}
+			if (t.live > 0)
+			{
+				return { text: pultSay.live, kind: 'live' };
+			}
+			if (t.live == 0)
+			{
+				return { text: pultSay.notLive, kind: 'off' };
+			}
+			return { text: '', kind: 'none' };
+		}
+
+		function pultDraw()
+		{
+			var html = '';
+
+			// What is pressed for the hall rather than for a table, gathered into one panel
+			// above the tables: a line to a thing, each named at its left. Two panels, one
+			// under the other, would be two sheets of the same shape saying two things that
+			// are not that different.
+			var bars = '';
+
+			// The line that asks every table for the same thing. Only the phases at least one
+			// table has a scene set against, and only where there is more than one table: with
+			// one table it would be the same buttons twice, named worse.
+			if (pultTables.length > 1)
+			{
+				var row = '';
+				for (var phase in pultPhases)
+				{
+					var any = false;
+					for (var i = 0; i < pultTables.length; ++i)
+					{
+						if (pultTables[i].obs && pultTables[i].phases[phase])
+						{
+							any = true;
+						}
+					}
+					if (any)
+					{
+						row += '<button class="scene-btn" onclick="pultPressAll(\'' + phase + '\')">' +
+							pultEsc(pultPhases[phase]) + '</button>';
+					}
+				}
+				if (row != '')
+				{
+					bars += '<span class="pult-all-name">' + pultEsc(pultSay.sceneName) +
+						'</span><span class="pult-btns">' + row + '</span>';
+				}
+			}
+
+			// Whether the cards name the roles. Not a scene and not a table's own, but the thing
+			// most often changed while a tournament is running after the scenes themselves - the
+			// roles go on the moment a game is over and the cards may be shown - so it belongs
+			// where the scenes are rather than three tabs away. Two buttons and not a switch: the
+			// pult is read from across a room, and the one standing in says which it is without
+			// anything beside it having to be read.
+			bars += '<span class="pult-all-name">' + pultEsc(pultSay.rolesName) +
+				'</span><span class="pult-btns">' +
+				'<button class="scene-btn" onclick="pultRolesAll(1)">' + pultEsc(pultSay.withRoles) + '</button>' +
+				'<button class="scene-btn" onclick="pultRolesAll(0)">' + pultEsc(pultSay.noRoles) + '</button></span>';
+
+			// Nothing in the panel is marked as standing anywhere: every line of it is an
+			// order to the whole hall, and the hall does not have to agree about any of it.
+			// Where each table stands is on the table's own card.
+			html += '<div class="pult-all"><span class="pult-all-head">' +
+				pultEsc(pultSay.allTables) + '</span>' + bars + '</div>';
+
+			html += '<div class="pult-tables">';
+			for (var i = 0; i < pultTables.length; ++i)
+			{
+				html += pultCard(pultTables[i]);
+			}
+			$('#pult').html(html + '</div>');
+		}
+
+		function pultCard(t)
+		{
+			var st = pultState(t);
+			var html = '<div class="pult-table"><div class="pult-head"><a class="pult-num" href="' +
+				pultTab + t.num + '">' + pultEsc(pultSay.table.replace('{0}', t.num)) + '</a>';
+			if (st.text != '')
+			{
+				html += '<span class="pult-state is-' + st.kind + '">' + pultEsc(st.text) + '</span>';
+			}
+			html += '</div>';
+
+			// What the scenes are for is OBS, and a table may have nothing to do with OBS and
+			// still be going out - the roles are about what the site sends, not about what is
+			// drawn over it - so the card says its piece about the scenes and goes on to them.
+			if (!t.obs)
+			{
+				return html + '<p class="pult-note">' + pultEsc(pultSay.noObs) + '</p>' + pultRolesRow(t) + '</div>';
+			}
+			if (!t.scenes.length)
+			{
+				return html + '<p class="pult-note">' + pultEsc(pultSay.noScenes) + '</p>' + pultRolesRow(t) + '</div>';
+			}
+
+			var want = pultAsked[t.num] ? pultAsked[t.num].scene : '';
+			html += '<div class="pult-btns">';
+			for (var i = 0; i < t.scenes.length; ++i)
+			{
+				var name = t.scenes[i];
+
+				// Filled in only where OBS has said so. The scene a quiet table was last asked
+				// for is drawn the same way a press waiting to be confirmed is, because that is
+				// what it is: something asked for that nothing has reported doing.
+				var mark = '';
+				if (name == t.current)
+				{
+					mark = t.sure ? ' current' : ' asked';
+				}
+				else if (name == want)
+				{
+					mark = ' asked';
+				}
+				html += '<button class="scene-btn' + mark + '" onclick="pultPress(' + t.num + ', ' +
+					JSON.stringify(name).replace(/"/g, '&quot;') + ')"' +
+					(mark == ' asked' ? ' title="' + pultEsc(pultSay.asked) + '"' : '') + '>' +
+					pultEsc(name) + '</button>';
+			}
+			html += '</div>';
+
+			// Worth saying, because a press made while the game is running the scenes stands
+			// only until the game moves on by itself - which is what it is for.
+			if (t.switching)
+			{
+				html += '<p class="pult-note">' + pultEsc(pultSay.auto) + '</p>';
+			}
+			return html + pultRolesRow(t) + '</div>';
+		}
+
+		// Whether this table sends the roles out, set here and nowhere else that matters -
+		// see STREAM_FLAG_HIDE_ROLES. Held apart from the scenes above it by a line, because
+		// the two are not the same kind of thing: a scene is what OBS puts on the screen,
+		// and this is what the site will tell anybody about the game being played.
+		function pultRolesRow(t)
+		{
+			return '<div class="pult-row"><span class="pult-row-name">' + pultEsc(pultSay.rolesName) +
+				'</span><span class="pult-btns">' +
+				'<button class="scene-btn' + (t.roles ? ' current' : '') + '" onclick="pultRolesSet(' + t.num + ', 1)">' +
+				pultEsc(pultSay.withRoles) + '</button>' +
+				'<button class="scene-btn' + (t.roles ? '' : ' current') + '" onclick="pultRolesSet(' + t.num + ', 0)">' +
+				pultEsc(pultSay.noRoles) + '</button></span></div>';
+		}
+
+		// Marked as asked at once rather than when the next answer comes back: the ask is on
+		// its way, and seconds of the button looking unpressed are seconds of wondering whether
+		// it worked.
+		function pultPress(num, scene)
+		{
+			pultAsked[num] = { scene: scene, at: Date.now() };
+			pultDraw();
+			json.post('api/ops/stream.php', Object.assign({ op: 'scene', table_num: num, scene: scene }, owner));
+		}
+
+		// Both buttons are there to be pressed, including the one already standing in: it is the
+		// one thing here that is set somewhere else as well - on the tab of any table, and on the
+		// preparation page - so pressing what the page already shows is somebody making sure, and
+		// saying it again costs nothing.
+		//
+		// table_num is wanted by the operation and ignored by the part of it that does this: what
+		// is being set belongs to the tournament and not to a table - see set_roles().
+		function pultRolesSet(num, on)
+		{
+			for (var i = 0; i < pultTables.length; ++i)
+			{
+				if (pultTables[i].num == num)
+				{
+					pultTables[i].roles = on;
+				}
+			}
+			pultRolesAt = Date.now();
+			pultDraw();
+			json.post('api/ops/stream.php', Object.assign({ op: 'set', table_num: num, roles: on }, owner));
+		}
+
+		// Every table at once, which is what the round and the tournament hold an answer for:
+		// hide_roles sets that answer and writes it down against every table - see set_roles()
+		// in api/ops/stream.php. table_num is wanted by the operation and ignored by the part
+		// of it that does this.
+		function pultRolesAll(on)
+		{
+			for (var i = 0; i < pultTables.length; ++i)
+			{
+				pultTables[i].roles = on;
+			}
+			pultRolesAt = Date.now();
+			pultDraw();
+			json.post('api/ops/stream.php', Object.assign({ op: 'set', table_num: 1, hide_roles: on ? 0 : 1 }, owner));
+		}
+
+		// One phase, every table, each in its own scene names. A table with nothing set against
+		// that phase is left alone rather than being asked for a scene it does not have.
+		function pultPressAll(phase)
+		{
+			for (var i = 0; i < pultTables.length; ++i)
+			{
+				var t = pultTables[i];
+				if (t.obs && t.phases[phase])
+				{
+					pultPress(t.num, t.phases[phase]);
+				}
+			}
+		}
+
+		function pultPoll()
+		{
+			fetch('api/get/stream_tables.php?' + new URLSearchParams(owner)).
+				then(function(response) { return response.ok ? response.json() : Promise.reject(response.status); }).
+				then(function(answer)
+				{
+					if (!answer || !answer.tables)
+					{
+						return;
+					}
+					var settling = (Date.now() - pultRolesAt < PULT_ROLES_SETTLE);
+					var was = {};
+					for (var i = 0; i < pultTables.length; ++i)
+					{
+						was[pultTables[i].num] = pultTables[i].roles;
+					}
+					pultTables = answer.tables;
+					for (var i = 0; settling && i < pultTables.length; ++i)
+					{
+						if (typeof was[pultTables[i].num] != 'undefined')
+						{
+							pultTables[i].roles = was[pultTables[i].num];
+						}
+					}
+
+					// An ask is over once the table reports that scene - it happened - and it
+					// is given up on after a while if it never does.
+					var now = Date.now();
+					for (var i = 0; i < pultTables.length; ++i)
+					{
+						var a = pultAsked[pultTables[i].num];
+						if (a && (a.scene == pultTables[i].current || now - a.at > PULT_ASK_LIMIT))
+						{
+							delete pultAsked[pultTables[i].num];
+						}
+					}
+					pultDraw();
+				}).
+				// Left as it was: a page that cannot reach the site knows nothing new, and
+				// blanking what it last knew would be saying something it has not been told.
+				catch(function(error) {});
+		}
+
+		$(function()
+		{
+			pultDraw();
+			setInterval(pultPoll, 5000);
+		});
+<?php
+	}
 }
 
 $page = new Page();
-$page->run(get_label('Stream settings'));
+$page->run(get_label('Broadcasts'));
 
 ?>

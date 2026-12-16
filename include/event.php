@@ -483,8 +483,8 @@ function event_manage_items($id, $name, $club_id, $tournament_id, $is_manager)
 		// With the extra points, without a line: two entries, each alone between lines, would be
 		// more lines than entries.
 		//
-		// Called by what it is about rather than by what the page is called - see the same entry in
-		// include/tournament.php. The page keeps its own title.
+		// Called by what it is about rather than by what it does - see the same entry in
+		// include/tournament.php.
 		//
 		// Opened on this round and not on the tournament it belongs to, even though the settings
 		// themselves belong to the tournament: that page works the owner out for itself, and what it
