@@ -95,10 +95,17 @@ define('DAMPING_COEFF', 0.7);
 define('SHOOTING_REDNESS_COEFF', 0.7);
 define('POINTS_TO_BE_FOUND_LATER', 1000000);
 define('DECIDING_VOTE_COEFF', 1.2);
+// The rules say in which speeches colours can be left on record and how many, since the client follows them
+// (753eea57, 2025-12-21). Before that it took them in any speech, and the rules had nothing to say about it.
+define('ON_RECORD_RULES_SINCE', 1766448000); // 2025-12-23 00:00 UTC
 
 class Game
 {
 	public $data;
+	
+	// false: update() keeps the issues of the game in game_issues, but does not tell the administrator about
+	// them - for a script that saves many games at once and reports them itself.
+	public $notify_admins = true;
 	
 	function __construct($g, $feature_flags = GAME_FEATURE_MASK_MAFIARATINGS)
 	{
@@ -187,7 +194,14 @@ class Game
 		}
 		return $fix;
 	}
-	
+
+	// An issue that can not be fixed without knowing what really happened at the table: it is reported, and the
+	// game is left as it is. The check goes on - nothing is changed, so there is nothing to check again.
+	private function report_issue($text)
+	{
+		$this->set_issue(false, $text . ' Nothing is changed: the game has to be corrected by hand.', '');
+	}
+
 	function check_game_result($fix = false)
 	{
 		$civ_count = 0;
@@ -283,11 +297,25 @@ class Game
 							return false;
 						}
 					}
-					if (isset($player->shooting) && count($player->shooting) > $death_round)
+					// The shots go by nights, and the night of a round is the first thing in it: shooting[0] is night 1.
+					// One who leaves the table in round r shoots in night r at the latest - it is $death_round - 1 here.
+					// Where the death has its time, the round of the time is the one to go by: the old client wrote
+					// the round of a kick out in a night as the one before it. Whether they left before or after the
+					// shooting of that night is for check_shooting().
+					$shooting_rounds = $death_round - 1;
+					if (is_object($player->death) && isset($player->death->time) && is_object($player->death->time) && isset($player->death->time->round) && is_numeric($player->death->time->round))
+					{
+						$shooting_rounds = max((int)$player->death->time->round, 0);
+					}
+					if (isset($player->shooting) && count($player->shooting) > $shooting_rounds)
 					{
 						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is shooting someone after they are dead.', ' Excess data is cut.'))
 						{
-							$player->shooting = array_slice($player->shooting, 0, $death_round);
+							$player->shooting = array_slice($player->shooting, 0, $shooting_rounds);
+							if (count($player->shooting) == 0)
+							{
+								unset($player->shooting);
+							}
 							return false;
 						}
 					}
@@ -355,7 +383,44 @@ class Game
 					return false;
 				}
 			}
-			
+
+			// A legacy names up to three players, each of them once (see gameSetLegacy() in js/src/game.js).
+			// Naming oneself is allowed: it is the player's mistake, not the record's.
+			if (isset($player->legacy) && is_array($player->legacy))
+			{
+				$legacy = array();
+				foreach ($player->legacy as $num)
+				{
+					if (is_numeric($num) && !is_bool($num) && $num >= 1 && $num <= 10 && !in_array((int)$num, $legacy))
+					{
+						$legacy[] = (int)$num;
+					}
+				}
+				if (count($legacy) != count($player->legacy))
+				{
+					if ($this->set_issue($fix, 'The legacy of player ' . ($i + 1) . ' ' . json_encode($player->legacy) . ' names a player twice or a number that is not a player.', ' Only the first of each player is kept.'))
+					{
+						if (count($legacy) > 0)
+						{
+							$player->legacy = $legacy;
+						}
+						else
+						{
+							unset($player->legacy);
+						}
+						return false;
+					}
+				}
+				else if (count($legacy) > 3)
+				{
+					if ($this->set_issue($fix, 'The legacy of player ' . ($i + 1) . ' names ' . count($legacy) . ' players.', ' The last three are kept.'))
+					{
+						$player->legacy = array_slice($legacy, -3);
+						return false;
+					}
+				}
+			}
+
 			if (
 				isset($player->shooting) &&
 				(!isset($player->role) || $player->role == 'civ' || $player->role == 'sheriff') &&
@@ -391,6 +456,71 @@ class Game
 			else if ($alive_maf_count >= $alive_civ_count)
 			{
 				$this->data->winner = 'maf';
+			}
+		}
+		return true;
+	}
+
+	// Whether the winner agrees with who is left at the table, and the winner made to agree where it does not. It is
+	// asked only where everybody who left the table was shot or voted out: a referee's decision - a kick out, four
+	// warnings, giving up - may come after the game is over, and then it does not change the result (see
+	// gamePlayerKickOut() in js/src/game.js). The town wins when no mafia is left; the mafia when they are as many as
+	// the town, or one fewer when the night falls and the rules have the mafia win before it.
+	private function check_winner($fix)
+	{
+		$needed = GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_TYPE;
+		if (!isset($this->data->winner) || ($this->flags & $needed) != $needed || ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY) != 0)
+		{
+			return true;
+		}
+		if ($this->data->winner != 'civ' && $this->data->winner != 'maf')
+		{
+			return true;
+		}
+		$alive_maf_count = 0;
+		$alive_civ_count = 0;
+		foreach ($this->data->players as $player)
+		{
+			if (!isset($player->death))
+			{
+				if (isset($player->role) && ($player->role == 'maf' || $player->role == 'don'))
+				{
+					++$alive_maf_count;
+				}
+				else
+				{
+					++$alive_civ_count;
+				}
+			}
+			else if (!is_object($player->death) || !isset($player->death->type) || ($player->death->type != DEATH_TYPE_DAY && $player->death->type != DEATH_TYPE_NIGHT))
+			{
+				return true;
+			}
+		}
+		
+		$winner = NULL;
+		if ($alive_maf_count == 0)
+		{
+			$winner = 'civ';
+		}
+		else if (
+			$alive_maf_count >= $alive_civ_count ||
+			($alive_civ_count == $alive_maf_count + 1 && get_rule($this->get_rules(), RULES_BLACK_WIN) == RULES_BLACK_WIN_BEFORE_NIGHT))
+		{
+			$winner = 'maf';
+		}
+		
+		$text = ($this->data->winner == 'civ' ? 'The town won' : 'The mafia won') . ', but ' . $alive_maf_count . ' of the mafia and ' . $alive_civ_count . ' of the town are left at the table.';
+		if (is_null($winner))
+		{
+			$this->report_issue($text);
+		}
+		else if ($winner != $this->data->winner)
+		{
+			if ($this->set_issue($fix, $text, ' The winner is set to ' . ($winner == 'civ' ? 'the town.' : 'the mafia.')))
+			{
+				$this->data->winner = $winner;
+				return false;
 			}
 		}
 		return true;
@@ -698,20 +828,22 @@ class Game
 				}
 			}
 			
+			// shooting[0] is the shot of night 1, which is in round 1 - see get_shots(). The one shot in a night still
+			// shoots in it: their death is at the shooting, not before it.
 			$death_time = $this->get_player_death_time($i + 1);
 			if ($death_time != NULL)
 			{
-				$shooting_time->round = count($player->shooting) - 1;
-				if ($shooting_time->round >= 0 && $this->compare_gametimes($death_time, $shooting_time) < 0)
+				$shooting_time->round = count($player->shooting);
+				if ($shooting_time->round > 0 && $this->compare_gametimes($death_time, $shooting_time) < 0)
 				{
-					if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' was dead when they shot player ' . $player->shooting[$shooting_time->round] . ' in round ' . $shooting_time->round . '.', ' Shot is removed.'))
+					if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' was dead when they shot' . (is_null($player->shooting[$shooting_time->round - 1]) ? '' : ' player ' . $player->shooting[$shooting_time->round - 1]) . ' in night ' . $shooting_time->round . '.', ' Shot is removed.'))
 					{
 						do
 						{
-							$player->shooting[$shooting_time->round] = NULL;
+							$player->shooting[$shooting_time->round - 1] = NULL;
 							--$shooting_time->round;
 						}
-						while ($shooting_time->round >= 0 && $this->compare_gametimes($death_time, $shooting_time) < 0);
+						while ($shooting_time->round > 0 && $this->compare_gametimes($death_time, $shooting_time) < 0);
 						$player->shooting = Game::cut_ending_nulls($player->shooting);
 						return false;
 					}
@@ -725,9 +857,9 @@ class Game
 	{
 		if ($this->is_voting_canceled($voting_time->round) == GAME_YES)
 		{
-			return;
+			return true; // not a bare return: NULL is taken for "fixed, check again", and the checks after this one were never made
 		}
-		
+
 		$voting_time->nominee = $voted_num;
 		// Check that voter was alive during voting
 		if ($voter_death_time != NULL && $this->compare_gametimes($voter_death_time, $voting_time) < 0)
@@ -861,6 +993,203 @@ class Game
 		return true;
 	}
 	
+	// The last nominee of the count $voting_round in the round, and the moment the hand is put up for them.
+	private function last_nominee_time($round, $voting_round)
+	{
+		$noms = $this->get_nominees($round, $voting_round);
+		if (count($noms) == 0)
+		{
+			return NULL;
+		}
+		$t = new stdClass();
+		$t->round = $round;
+		$t->time = GAMETIME_VOTING;
+		$t->votingRound = $voting_round;
+		$t->nominee = $noms[count($noms) - 1];
+		return $t;
+	}
+
+	// Who was voted out in the round: the players who died by the day in it. NULL when the deaths of
+	// the game do not tell it.
+	private function voted_out_players($round)
+	{
+		$need = GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE;
+		if (($this->flags & $need) != $need || ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY))
+		{
+			return NULL;
+		}
+		$result = array();
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$player = $this->data->players[$i];
+			if (!isset($player->death))
+			{
+				continue;
+			}
+			if (!is_object($player->death))
+			{
+				return NULL; // an old record: the round and the type are not both there
+			}
+			if (isset($player->death->type) && $player->death->type == DEATH_TYPE_DAY)
+			{
+				if (!isset($player->death->round))
+				{
+					return NULL;
+				}
+				if ($player->death->round == $round)
+				{
+					$result[] = $i + 1;
+				}
+			}
+			else if (
+				// voted out, and gave up or was kicked out in their own last speech
+				isset($player->death->time->time) && $player->death->time->time == GAMETIME_DAY_KILL_SPEAKING &&
+				isset($player->death->time->round) && $player->death->time->round == $round &&
+				isset($player->death->time->speaker) && $player->death->time->speaker == $i + 1)
+			{
+				$result[] = $i + 1;
+			}
+		}
+		return $result;
+	}
+
+	// The vote of a player who did not put their hand up in the round, in every count the others voted
+	// in while the player was still at the table. By the rules it goes to the last nominee, but only
+	// when that does not change the result written down: a revote after the count means a split; with
+	// no more counts the one voted out must win it, and when nobody was voted out it was a split again.
+	// If the last nominee breaks it, the vote goes to the one who was voted out, or to whoever keeps the
+	// split. Each count is worked out with this vote already in the counts before it, as at the table. A
+	// vote to raise all of the split players (true/false at the end) is given as false, against.
+	private function give_vote_to_last_nominee($player_index, $round, $death_time)
+	{
+		$text = ''; // who the votes went to, for the issue
+		$counts = 1;
+		$kill_all = false;
+		$next_votes = array(); // what the others voted for in each count
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$p = $this->data->players[$i];
+			if ($i == $player_index || !isset($p->voting) || $round >= count($p->voting) || is_null($p->voting[$round]))
+			{
+				continue;
+			}
+			$v = $p->voting[$round];
+			if (!is_array($v))
+			{
+				$v = array($v);
+			}
+			$n = count($v);
+			if ($n > 0 && is_bool($v[$n - 1]))
+			{
+				$kill_all = true;
+				--$n;
+			}
+			$counts = max($counts, $n);
+			for ($j = 0; $j < $n; ++$j)
+			{
+				if (is_numeric($v[$j]))
+				{
+					$next_votes[$j][] = (int)$v[$j];
+				}
+			}
+		}
+		$voted_out = $this->voted_out_players($round);
+
+		$player = $this->data->players[$player_index];
+		if (!isset($player->voting) || !is_array($player->voting))
+		{
+			$player->voting = array();
+		}
+		while (count($player->voting) <= $round)
+		{
+			$player->voting[] = NULL;
+		}
+
+		$votes = array();
+		for ($j = 0; $j < $counts; ++$j)
+		{
+			$t = $this->last_nominee_time($round, $j);
+			if (is_null($t) || ($death_time != NULL && $this->compare_gametimes($death_time, $t) < 0))
+			{
+				$kill_all = false; // they were not there to the end of the voting
+				break;
+			}
+
+			// What the count has to end in. $winner: the only one with most votes; $split: a split
+			// between these (all of them are among the split players). Neither: nothing is known.
+			$winner = NULL;
+			$split = NULL;
+			if ($j + 1 < $counts)
+			{
+				$split = isset($next_votes[$j + 1]) ? array_unique($next_votes[$j + 1]) : array();
+			}
+			else if ($kill_all)
+			{
+				$split = array();
+			}
+			else if (!is_null($voted_out))
+			{
+				if (count($voted_out) == 1)
+				{
+					$winner = $voted_out[0];
+				}
+				else
+				{
+					$split = $voted_out; // nobody, or several raised together
+				}
+			}
+
+			$noms = $this->get_nominees($round, $j);
+			$candidates = array($t->nominee);
+			if (!is_null($winner))
+			{
+				$candidates[] = $winner;
+			}
+			for ($k = count($noms) - 1; $k >= 0; --$k)
+			{
+				$candidates[] = $noms[$k];
+			}
+
+			$chosen = $t->nominee;
+			foreach ($candidates as $c)
+			{
+				$player->voting[$round] = array_merge($votes, array($c));
+				$result = $this->get_nominees($round, $j + 1);
+				if (!is_null($winner))
+				{
+					$ok = (count($result) == 1 && $result[0] == $winner);
+				}
+				else if (!is_null($split))
+				{
+					$ok = (count($result) > 1 && count(array_diff($split, $result)) == 0);
+				}
+				else
+				{
+					$ok = true;
+				}
+				if ($ok)
+				{
+					$chosen = $c;
+					break;
+				}
+			}
+			$votes[] = $chosen;
+			$player->voting[$round] = $votes;
+			$text .= ($j == 0 ? '' : ', ') . $chosen;
+			if ($chosen != $t->nominee)
+			{
+				$text .= ' (not the last nominee ' . $t->nominee . ': that would change the result written down)';
+			}
+		}
+		if ($kill_all)
+		{
+			$votes[] = false;
+			$text .= ', and against raising all';
+		}
+		$player->voting[$round] = (count($votes) == 1 && $counts == 1) ? $votes[0] : $votes;
+		return $text;
+	}
+
 	function check_voting($fix = false)
 	{
 		if (($this->flags & GAME_FEATURE_FLAG_VOTING) == 0)
@@ -904,13 +1233,18 @@ class Game
 					!$this->is_voting_canceled($voting_time->round))
 				{
 					$noms = count($this->get_nominees($voting_time->round, 0));
-					if ($noms > 0 && ($voting_time->round > 0 || $noms > 1))
+					$last_time = $this->last_nominee_time($voting_time->round, 0);
+					if (
+						$noms > 0 && ($voting_time->round > 0 || $noms > 1) &&
+						// left the table before the hands went up for the last nominee - there was no vote to give
+						($death_time == NULL || $this->compare_gametimes($death_time, $last_time) >= 0))
 					{
-						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' did not vote in round ' . $voting_time->round . '. Although they were alive and voting was not canceled.', ' All votings are removed.'))
+						// Player was alive, voting was not canceled, so they had to vote. A hand that is not put up goes to
+						// the last nominee - in every count of the round, the revotes too - unless that changes the result.
+						$given = $fix ? $this->give_vote_to_last_nominee($i, $voting_time->round, $death_time) : '';
+						if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' did not vote in round ' . $voting_time->round . '. Although they were alive and voting was not canceled.', ' By the rules the vote goes to the last nominee. The vote given: ' . $given . '.'))
 						{
-							// player was alive but did not vote in this round
-							// Voting was not canceled. Player had to vote.
-							$this->remove_flags(GAME_FEATURE_FLAG_VOTING);
+							$this->init_votings(true);
 							return false;
 						}
 					}
@@ -1674,9 +2008,459 @@ class Game
 		return true;
 	}
 	
+	// Whether a player had left the table before the given moment of the game. A player whose death is not known
+	// well enough to say is taken for one who had not.
+	private function left_before($player_num, $gametime)
+	{
+		$player = $this->data->players[$player_num - 1];
+		if (!isset($player->death) || !is_object($player->death) || !isset($player->death->round))
+		{
+			return false;
+		}
+		$death_time = $this->get_player_death_time($player_num);
+		return !is_null($death_time) && $this->compare_gametimes($death_time, $gametime) < 0;
+	}
+
+	// The checks of the don and the sheriff. player->don and player->sheriff are the round of the night the player
+	// was checked in (see gameDonCheck() in js/src/game.js). Nobody is checked in night 0, and nobody checks after
+	// they left the table - except the one shot this very night, who still checks in it.
+	function check_checks($fix)
+	{
+		$checks = array();
+		if ($this->flags & GAME_FEATURE_FLAG_DON_CHECKS)
+		{
+			$checks['don'] = GAMETIME_DON;
+		}
+		if ($this->flags & GAME_FEATURE_FLAG_SHERIFF_CHECKS)
+		{
+			$checks['sheriff'] = GAMETIME_SHERIFF;
+		}
+		$deaths = GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE;
+		$deaths_known = ($this->flags & $deaths) == $deaths && ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY) == 0;
+
+		foreach ($checks as $role => $time)
+		{
+			$checker = 0;
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (isset($player->role) && $player->role == $role)
+				{
+					$checker = $i + 1;
+				}
+			}
+
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (!isset($player->$role))
+				{
+					continue;
+				}
+
+				$round = $player->$role;
+				if (!is_numeric($round) || is_bool($round) || $round < 1 || $round != (int)$round)
+				{
+					if ($this->set_issue($fix, 'The ' . $role . ' checked player ' . ($i + 1) . ' in night ' . json_encode($round) . ', and there is no such night.', ' The check is removed.'))
+					{
+						unset($player->$role);
+						return false;
+					}
+					continue;
+				}
+
+				if ($checker <= 0 || !$deaths_known)
+				{
+					continue;
+				}
+				$c = $this->data->players[$checker - 1];
+				if (isset($c->death) && is_object($c->death) && isset($c->death->type) && isset($c->death->round) && $c->death->type == DEATH_TYPE_NIGHT && $c->death->round == $round)
+				{
+					continue; // shot this night, and still checking in it
+				}
+				$check_time = new stdClass();
+				$check_time->round = (int)$round;
+				$check_time->time = $time;
+				if ($this->left_before($checker, $check_time))
+				{
+					if ($this->set_issue($fix, 'The ' . $role . ' (player ' . $checker . ') checked player ' . ($i + 1) . ' in night ' . $round . ', after they had left the table.', ' The check is removed.'))
+					{
+						unset($player->$role);
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
+	// When everybody who shoots in a night shoots one and the same player, that player is killed - even if one
+	// of them leaves the table later that night, as the don kicked out during the shooting (see get_shots(): who
+	// shoots is who is still at the table when the shooting begins). A night like that where nobody was killed
+	// lost its kill. The kill is put back where it is the last thing that happened in the game; where the one who
+	// was shot played on afterwards, it is the shots that are wrong, and the night is made a miss. A player the referee took away
+	// later in the same night has their death already: the referee's word stands for it (see night_kill()).
+	function check_night_kills($fix)
+	{
+		$needed = GAME_FEATURE_FLAG_SHOOTING | GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE;
+		if (($this->flags & $needed) != $needed || ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY) != 0)
+		{
+			return true;
+		}
+
+		$last_round = $this->get_last_round();
+		for ($round = 1; $round <= $last_round; ++$round)
+		{
+			$target = $this->night_kill($round);
+			if ($target <= 0)
+			{
+				continue;
+			}
+
+			$killed = false;
+			foreach ($this->data->players as $p)
+			{
+				if (isset($p->death) && is_object($p->death) && isset($p->death->type) && isset($p->death->round) && $p->death->type == DEATH_TYPE_NIGHT && $p->death->round == $round)
+				{
+					$killed = true; // the shooting of whom check_deaths() looks after
+					break;
+				}
+			}
+			if ($killed)
+			{
+				continue;
+			}
+
+			$shooting_time = new stdClass();
+			$shooting_time->round = $round;
+			$shooting_time->time = GAMETIME_SHOOTING;
+			if ($this->left_before($target, $shooting_time))
+			{
+				continue; // shooting at one who is not at the table is a miss
+			}
+
+			$player = $this->data->players[$target - 1];
+			$text = NULL;
+			if (isset($player->death))
+			{
+				if (is_object($player->death) && isset($player->death->round) && $player->death->round == $round && isset($player->death->type) && $player->death->type != DEATH_TYPE_DAY)
+				{
+					continue; // taken away by the referee later this night
+				}
+				$text = 'Everybody who was shooting in night ' . $round . ' shot player ' . $target . ', but player ' . $target . ' was not killed - they played on.';
+			}
+			else if ($round < $last_round)
+			{
+				$text = 'Everybody who was shooting in night ' . $round . ' shot player ' . $target . ', but nobody was killed in this night, and player ' . $target . ' played on.';
+			}
+			if (!is_null($text))
+			{
+				// The game went on with them at the table, so it is the shots that are wrong: the night is a miss.
+				if ($this->set_issue($fix, $text, ' The shots of this night are removed: it is a miss.'))
+				{
+					foreach ($this->data->players as $p)
+					{
+						if (isset($p->shooting) && is_array($p->shooting) && $round <= count($p->shooting))
+						{
+							$p->shooting[$round - 1] = NULL;
+							$p->shooting = Game::cut_ending_nulls($p->shooting);
+							if (count($p->shooting) == 0)
+							{
+								unset($p->shooting);
+							}
+						}
+					}
+					return false;
+				}
+				continue;
+			}
+			
+			$text = 'Everybody who was shooting in night ' . $round . ' shot player ' . $target . ', but nobody was killed in this night.';
+			if ($this->set_issue($fix, $text, ' Player ' . $target . ' is killed in night ' . $round . '.'))
+			{
+				$player->death = new stdClass();
+				$player->death->type = DEATH_TYPE_NIGHT;
+				$player->death->round = $round;
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// Whether the rules let a player leave colours on record in the speech at this time - see gameCanLeaveOnRecord()
+	// in js/src/game.js.
+	private static function can_leave_on_record($time, $rule)
+	{
+		switch ($time)
+		{
+			case GAMETIME_NIGHT_KILL_SPEAKING:
+				return $rule > RULES_ON_RECORD_NONE;
+			case GAMETIME_DAY_KILL_SPEAKING:
+				return $rule > RULES_ON_RECORD_NIGHT_KILLED;
+			case GAMETIME_SPEAKING:
+				return $rule > RULES_ON_RECORD_KILLED;
+			case GAMETIME_VOTING:
+				return $rule > RULES_ON_RECORD_EXCEPT_SPLIT;
+		}
+		return false;
+	}
+
+	// Whether the player was the one speaking in the speech of this on-record entry: the last speech of the one shot
+	// in this night or voted out in this day, or a speech in the day of one who was still at the table.
+	private function spoke_in($player_num, $record)
+	{
+		$deaths = GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE;
+		if (($this->flags & $deaths) != $deaths || ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY) != 0)
+		{
+			return true; // who left the table when is not known
+		}
+
+		$player = $this->data->players[$player_num - 1];
+		$death = (isset($player->death) && is_object($player->death) && isset($player->death->type) && isset($player->death->round)) ? $player->death : NULL;
+		switch ($record->time)
+		{
+			case GAMETIME_NIGHT_KILL_SPEAKING:
+				return !is_null($death) && $death->type == DEATH_TYPE_NIGHT && $death->round == $record->round;
+			case GAMETIME_DAY_KILL_SPEAKING:
+				return !is_null($death) && $death->type == DEATH_TYPE_DAY && $death->round == $record->round;
+			case GAMETIME_SPEAKING:
+			case GAMETIME_VOTING:
+				$speech_time = new stdClass();
+				$speech_time->round = (int)$record->round;
+				$speech_time->time = $record->time;
+				$speech_time->speaker = $player_num;
+				if ($record->time == GAMETIME_VOTING)
+				{
+					$speech_time->votingRound = isset($record->votingRound) ? (int)$record->votingRound : 0;
+				}
+				return !$this->left_before($player_num, $speech_time);
+		}
+		return false;
+	}
+
+	// The colours players left on record (see gameSetOnRecord() in js/src/game.js). Each entry of player->record is
+	// one speech - its time and round - and the players named in it: a positive number is left as town, a negative
+	// one as mafia. The rules say in which speeches it can be done and how many players a speech can name.
 	function check_on_record($fix)
 	{
-		// todo: implement checking on-record records
+		if (($this->flags & GAME_FEATURE_FLAG_ON_RECORD) == 0)
+		{
+			return true;
+		}
+
+		$rules = $this->get_rules();
+		$rule = RULES_ON_RECORD_ALL;
+		$max = 0;
+		if (!isset($this->data->startTime) || $this->data->startTime >= ON_RECORD_RULES_SINCE)
+		{
+			$rule = get_rule($rules, RULES_ON_RECORD);
+			$max = get_rule($rules, RULES_ON_RECORD_COUNT);
+		}
+		$all_done = true;
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$player = $this->data->players[$i];
+			if (!isset($player->record))
+			{
+				continue;
+			}
+
+			if (!is_array($player->record))
+			{
+				if ($this->set_issue($fix, 'The on-record data of player ' . ($i + 1) . ' is not an array.', ' On-record data of all players is removed.'))
+				{
+					$this->remove_flags(GAME_FEATURE_FLAG_ON_RECORD);
+					return false;
+				}
+				continue;
+			}
+
+			$kept = array();
+			$changed = false;
+			foreach ($player->record as $j => $r)
+			{
+				if (!is_object($r) || !isset($r->time) || !isset($r->round) || !is_numeric($r->round) || $r->round < 0 || !isset($r->record) || !is_array($r->record))
+				{
+					if ($this->set_issue($fix, 'The on-record entry ' . ($j + 1) . ' of player ' . ($i + 1) . ' is incorrect.', ' On-record data of all players is removed.'))
+					{
+						$this->remove_flags(GAME_FEATURE_FLAG_ON_RECORD);
+						return false;
+					}
+					$kept[] = $r;
+					continue;
+				}
+				
+				// The entries are put right all at once: rules that forbid a speech may leave dozens of them to remove.
+				$text = NULL;
+				if (!Game::can_leave_on_record($r->time, $rule))
+				{
+					$text = 'Player ' . ($i + 1) . ' left colours on record at "' . $r->time . '" in round ' . $r->round . ', where the rules do not allow it.';
+				}
+				else if (!$this->spoke_in($i + 1, $r))
+				{
+					$text = 'Player ' . ($i + 1) . ' left colours on record at "' . $r->time . '" in round ' . $r->round . ', but it was not their speech.';
+				}
+				if (!is_null($text))
+				{
+					if ($this->set_issue($fix, $text, ' The record is removed.'))
+					{
+						$changed = true;
+						continue;
+					}
+					$kept[] = $r;
+					continue;
+				}
+				
+				$names = array();
+				$seen = array();
+				foreach ($r->record as $num)
+				{
+					if (is_numeric($num) && !is_bool($num) && $num == (int)$num && abs($num) >= 1 && abs($num) <= 10 && !isset($seen[abs($num)]))
+					{
+						$names[] = (int)$num;
+						$seen[abs($num)] = true;
+					}
+				}
+				if (count($names) != count($r->record))
+				{
+					if ($this->set_issue($fix, 'The colours player ' . ($i + 1) . ' left on record in round ' . $r->round . ' ' . json_encode($r->record) . ' name a player twice or a number that is not a player.', ' Only the first of each player is kept.'))
+					{
+						$changed = true;
+						$r->record = $names;
+					}
+				}
+				if ($max > 0 && count($names) > $max)
+				{
+					if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' left ' . count($names) . ' colours on record in round ' . $r->round . ', and the rules allow ' . $max . '.', ' The last ' . $max . ' are kept.'))
+					{
+						$changed = true;
+						$r->record = array_slice($names, -$max);
+					}
+				}
+				if (count($r->record) > 0)
+				{
+					$kept[] = $r;
+				}
+			}
+			
+			if ($changed)
+			{
+				if (count($kept) > 0)
+				{
+					$player->record = $kept;
+				}
+				else
+				{
+					unset($player->record);
+				}
+				$all_done = false;
+			}
+		}
+		return $all_done;
+	}
+
+	// Who sat at the table, and the technical fouls the rules do not have. A user sits at one seat at most, and the
+	// referee at none: a seat taken twice is left empty - the one with the greater number - and so is the seat of
+	// the referee, the way the client empties a seat when its user is put elsewhere (see gameSetPlayer() in
+	// js/src/game.js). The technical fouls of a game whose rules have none are removed; one who left the table for
+	// them was taken away by the referee.
+	//
+	// The bonuses are not checked: "bestMove" and "worstMove" there are the referee's marks of a move, which anybody
+	// can get. The best move of the one shot the first night - the three they name - is the legacy, see
+	// check_game_result().
+	private function check_players($fix)
+	{
+		$seats = array();
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$player = $this->data->players[$i];
+			if (isset($player->id) && is_numeric($player->id) && $player->id > 0)
+			{
+				$id = (int)$player->id;
+				if (isset($seats[$id]))
+				{
+					if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' is the same user ' . $id . ' as player ' . $seats[$id] . '.', ' The seat of player ' . ($i + 1) . ' is left empty.'))
+					{
+						$player->id = 0;
+						$player->name = '';
+						return false;
+					}
+				}
+				else
+				{
+					$seats[$id] = $i + 1;
+				}
+			}
+		}
+		
+		if (isset($this->data->moderator) && isset($this->data->moderator->id) && is_numeric($this->data->moderator->id) && isset($seats[(int)$this->data->moderator->id]))
+		{
+			$num = $seats[(int)$this->data->moderator->id];
+			if ($this->set_issue($fix, 'The referee is also player ' . $num . '.', ' The seat of player ' . $num . ' is left empty.'))
+			{
+				$player = $this->data->players[$num - 1];
+				$player->id = 0;
+				$player->name = '';
+				return false;
+			}
+		}
+		
+		if (get_rule($this->get_rules(), RULES_TECH_FAUL) == RULES_TECH_FAUL_NO)
+		{
+			$fouls = array();
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (isset($player->techFouls) && (is_array($player->techFouls) ? count($player->techFouls) : (int)$player->techFouls) > 0)
+				{
+					$fouls[] = $i + 1;
+				}
+			}
+			if (count($fouls) > 0 && $this->set_issue($fix, 'Player' . (count($fouls) > 1 ? 's ' : ' ') . implode(', ', $fouls) . ' got technical fouls, and the rules of the game have none.', ' The technical fouls are removed.'))
+			{
+				foreach ($this->data->players as $player)
+				{
+					if (isset($player->death) && is_object($player->death) && isset($player->death->type) && $player->death->type == DEATH_TYPE_TECH_FOULS)
+					{
+						$player->death->type = DEATH_TYPE_KICK_OUT;
+						if (!isset($player->death->time) && isset($player->techFouls) && is_array($player->techFouls) && count($player->techFouls) > 1 && is_object($player->techFouls[1]))
+						{
+							$player->death->time = clone $player->techFouls[1];
+						}
+					}
+				}
+				$this->remove_flags(GAME_FEATURE_FLAG_TECH_FOULS);
+				foreach ($this->data->players as $player)
+				{
+					unset($player->techFouls); // remove_flags() leaves them where the flag was not set
+				}
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// A game can not end before it starts. Which of the two times is wrong is not known, so the end is put at the
+	// start and the time of the game is marked as not known: it is shown without the hour and the length, and is
+	// not counted in how long the games last.
+	private function check_times($fix)
+	{
+		if (!isset($this->data->startTime) || !isset($this->data->endTime) || !is_numeric($this->data->startTime) || !is_numeric($this->data->endTime))
+		{
+			return true;
+		}
+		if ($this->data->endTime < $this->data->startTime)
+		{
+			if ($this->set_issue($fix,
+					'The game ends ' . round(($this->data->startTime - $this->data->endTime) / 60) . ' minutes before it starts.',
+					' The end is put at the start, and the time of the game is marked as not known.'))
+			{
+				$this->data->endTime = $this->data->startTime;
+				$this->flags |= GAME_FEATURE_FLAG_TIME_ESTIMATED;
+				$this->data->features = Game::feature_flags_to_leters($this->flags);
+				return false;
+			}
+		}
 		return true;
 	}
 	
@@ -1717,7 +2501,12 @@ class Game
 			$done = $done && $this->check_warnings($fix);
 			$done = $done && $this->check_tech_fouls($fix);
 			$done = $done && $this->check_splitting($fix);
+			$done = $done && $this->check_checks($fix);
+			$done = $done && $this->check_night_kills($fix);
 			$done = $done && $this->check_on_record($fix);
+			$done = $done && $this->check_times($fix);
+			$done = $done && $this->check_players($fix);
+			$done = $done && $this->check_winner($fix);
 		}
 	}
 	
@@ -2110,7 +2899,7 @@ class Game
 		$killed_index = -1;
 		foreach ($this->get_shots($round) as $s)
 		{
-			if ($s == null)
+			if (is_null($s)) // not == null: seat 1 is index 0
 			{
 				return -1;
 			}
@@ -2689,7 +3478,7 @@ class Game
 		}
 		if (!is_numeric($gt->round) || $gt->round < 0)
 		{
-			return 'incorrect round "' + $gt->round + '" - it must a number greater than 0.';
+			return 'incorrect round "' . $gt->round . '" - it must a number greater than 0.';
 		}
 		if (!isset($gt->time))
 		{
@@ -2723,7 +3512,7 @@ class Game
 				}
 				if (!is_numeric($gt->votingRound) || $gt->votingRound < 0)
 				{
-					return 'incorrect votingRound "' + $gt->votingRound + '" - it must a number greater than 0.';
+					return 'incorrect votingRound "' . $gt->votingRound . '" - it must a number greater than 0.';
 				}
 				if (isset($gt->speaker))
 				{
@@ -2752,7 +3541,7 @@ class Game
 				}
 				break;
 			default:
-				return 'incorrect time "' + $gt->time + '". Time must be one of: "' .
+				return 'incorrect time "' . $gt->time . '". Time must be one of: "' .
 					GAMETIME_START . '", "' . GAMETIME_ARRANGEMENT . '", "' . GAMETIME_RELAXED_SITTING . '", "' . GAMETIME_DAY_START . '", "' . GAMETIME_NIGHT_KILL_SPEAKING . '", "' . GAMETIME_SPEAKING . '", "' . GAMETIME_VOTING_START . '", "' . GAMETIME_VOTING . '", "' . GAMETIME_VOTING_KILL_ALL . '", "' . 
 					GAMETIME_DAY_KILL_SPEAKING . '", "' . GAMETIME_NIGHT_START . '", "' . GAMETIME_SHOOTING . '", "' . GAMETIME_DON . '", "' . GAMETIME_SHERIFF . '", "' . GAMETIME_NIGHT_END . '", or "' . GAMETIME_END . '".';
 		}
@@ -4532,10 +5321,13 @@ class Game
 			
 			// A number: the id comes from the JSON the client sent, and goes into the HTML of the notification.
 			$game_id = (int)$data->id;
-			notify_admins($game_id, 'game_issues.php', function() use ($game_id)
+			if ($this->notify_admins)
 			{
-				return get_label('The game #[0] has consistency issues.', $game_id);
-			}, true, true); // even if the main administrator saved it: the site tells about the game, not about them
+				notify_admins($game_id, 'game_issues.php', function() use ($game_id)
+				{
+					return get_label('The game #[0] has consistency issues.', $game_id);
+				}, true, true); // even if the main administrator saved it: the site tells about the game, not about them
+			}
 		}
 		
 		$rebuild_ratings = false;

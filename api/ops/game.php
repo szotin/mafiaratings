@@ -23,7 +23,7 @@ class ApiPage extends OpsApiPageBase
 			{
 				$text .= '<li>' . $issue . '</li>';
 			}
-			$text .= '</ul>' . get_label('They are all fixed but the original version of the game is also saved. Please check Game Issues in the management menu.');
+			$text .= '</ul>' . get_label('What could be fixed is fixed, and the original version of the game is also saved. What could not be fixed has to be corrected by hand. Please check Game Issues in the management menu.');
 			$this->response['message'] = $text;
 		}
 	}
@@ -87,14 +87,29 @@ class ApiPage extends OpsApiPageBase
 		else if ($game->data->id != $game_id)
 		{
 			throw new Exc(get_label('Game id does not match the one in the game'));
-		}	
-		
+		}
+
+		// A game edited by hand is not fixed and saved like the one the game screen sends: there the game
+		// must not be lost whatever the screen did wrong, here the one who edits is still at the json and
+		// can correct it. Nothing is saved until the game is free of issues.
+		$game->check(false);
+		if (isset($game->issues))
+		{
+			$text = get_label('The game is not saved, because it contains the next issues:') . '<ul>';
+			foreach ($game->issues as $issue)
+			{
+				$text .= '<li>' . htmlspecialchars($issue, ENT_QUOTES) . '</li>';
+			}
+			$text .= '</ul>' . get_label('Correct them and save again.');
+			throw new Exc($text);
+		}
+
 		$this->response['rebuild_ratings'] = $game->update();
 		Db::commit();
-		
+
 		$this->set_issues_text($game);
 	}
-	
+
 	function change_op_help()
 	{
 		$help = new ApiHelp(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, 'Change the game.');
