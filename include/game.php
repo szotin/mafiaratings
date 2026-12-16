@@ -1367,9 +1367,310 @@ class Game
 		return true;
 	}
 	
+	// The winners of one count of a day's voting: the players who got the most votes in it. $voting_round
+	// is 0 for the first count, 1 for the revote after the first split, and so on. A vote to lift all the
+	// winners (true or false at the end of the array) is not a count.
+	private function get_count_winners($round, $voting_round, &$voters)
+	{
+		$votes = array(0,0,0,0,0,0,0,0,0,0);
+		$voters = 0;
+		foreach ($this->data->players as $p)
+		{
+			if (!isset($p->voting) || $round >= count($p->voting) || is_null($p->voting[$round]))
+			{
+				continue;
+			}
+			$v = $p->voting[$round];
+			$vote = NULL;
+			if (is_array($v))
+			{
+				if ($voting_round < count($v))
+				{
+					$vote = $v[$voting_round];
+				}
+			}
+			else if ($voting_round == 0)
+			{
+				$vote = $v;
+			}
+			if (is_numeric($vote) && !is_bool($vote) && $vote >= 1 && $vote <= 10)
+			{
+				++$votes[$vote - 1];
+				++$voters;
+			}
+		}
+
+		$max = max($votes);
+		$winners = array();
+		if ($max > 0)
+		{
+			for ($i = 0; $i < 10; ++$i)
+			{
+				if ($votes[$i] == $max)
+				{
+					$winners[] = $i + 1;
+				}
+			}
+		}
+		return $winners;
+	}
+
+	// What a split leads to, the way the game client does it (see gameNext() in js/src/game.js): a split
+	// is followed by the speeches of the winners and a revote between them; a revote that splits
+	// between as many players as before is a repeated result, and is followed by the vote to lift them
+	// all. The exceptions are the first day with nobody leaving the table (the night falls after the
+	// speeches), and the repeated splits where lifting is not allowed: two of four, three of nine, the
+	// whole table.
 	function check_splitting($fix)
 	{
-		// todo: implement checking splitting
+		if (($this->flags & GAME_FEATURE_FLAG_VOTING) == 0)
+		{
+			return true;
+		}
+
+		$rules = $this->get_rules();
+		for ($round = 0; $round < count($this->votings); ++$round)
+		{
+			if ($this->is_voting_canceled($round) != GAME_NO)
+			{
+				continue;
+			}
+
+			$counts = 0;
+			$lift_vote = false;
+			foreach ($this->data->players as $p)
+			{
+				if (isset($p->voting) && $round < count($p->voting) && !is_null($p->voting[$round]))
+				{
+					$v = $p->voting[$round];
+					if (is_array($v))
+					{
+						$c = count($v);
+						if ($c > 0 && is_bool($v[$c - 1]))
+						{
+							$lift_vote = true;
+							--$c;
+						}
+						$counts = max($counts, $c);
+					}
+					else
+					{
+						$counts = max($counts, 1);
+					}
+				}
+			}
+			if ($counts == 0)
+			{
+				continue;
+			}
+
+			$winners = $this->get_count_winners($round, $counts - 1, $voters);
+			if (count($winners) < 2)
+			{
+				continue;
+			}
+
+			$repeated = false;
+			if ($counts > 1)
+			{
+				$prev_winners = $this->get_count_winners($round, $counts - 2, $prev_voters);
+				$repeated = (count($prev_winners) == count($winners));
+			}
+
+			if (!$repeated)
+			{
+				if ($round == 0 && get_rule($rules, RULES_FIRST_DAY_VOTING) == RULES_FIRST_DAY_VOTING_NO_KILLING)
+				{
+					continue; // nobody leaves the table on the first day: no revote
+				}
+				// The revote repeated the split; then either everybody voted to lift them, if they all left the table
+				// by the day in this round, or nobody did. When the votes can not be shared evenly between all
+				// of them (3:3:3:1), the revote split between the first of them (5:5), and so did the next revote.
+				$text = 'The voting in round ' . $round . ' ended in a split between ' . implode(', ', $winners) . ', but there was no revote.';
+				$revote = $this->get_repeating_revote($round, $counts - 1, $winners);
+				if (is_null($revote))
+				{
+					if ($this->set_issue($fix, $text, ' All votings are removed.'))
+					{
+						$this->remove_flags(GAME_FEATURE_FLAG_VOTING);
+						return false;
+					}
+					continue;
+				}
+				list($split, $votes) = $revote;
+				$revotes = (count($split) == count($winners) ? 1 : 2);
+				$add_lift = ($this->flags & GAME_FEATURE_FLAG_VOTING_KILL_ALL) && $this->can_lift_after_split($round, $split, $voters);
+				$lifted = $this->were_lifted($round, $split);
+				$fix_text = ($revotes == 1) ?
+					' A revote repeating the split is added' :
+					' Two revotes splitting between ' . implode(', ', $split) . ' are added';
+				$fix_text .= ($add_lift ? (', and a voting to lift them where ' . ($lifted ? 'everybody' : 'nobody') . ' votes for it.') : '.');
+				if ($this->set_issue($fix, $text, $fix_text))
+				{
+					foreach ($votes as $num => $vote)
+					{
+						$p = $this->data->players[$num - 1];
+						$v = $p->voting[$round];
+						if (!is_array($v))
+						{
+							$v = array($v);
+						}
+						$v = array_slice($v, 0, $counts);
+						for ($i = 0; $i < $revotes; ++$i)
+						{
+							$v[] = $vote;
+						}
+						if ($add_lift)
+						{
+							$v[] = $lifted;
+						}
+						$p->voting[$round] = $v;
+					}
+					return false;
+				}
+				continue;
+			}
+
+			// The result is repeated. Lift votes are entered only in the games with 'k'.
+			if (!$lift_vote && ($this->flags & GAME_FEATURE_FLAG_VOTING_KILL_ALL) && $this->can_lift_after_split($round, $winners, $voters))
+			{
+				// Everybody voted to lift them if they all left the table by the day in this round; nobody otherwise.
+				$lifted = $this->were_lifted($round, $winners);
+				if ($this->set_issue($fix, 'The revote in round ' . $round . ' repeated the split between ' . implode(', ', $winners) . ', but there was no voting to lift them all.', ' A voting to lift them is added, where ' . ($lifted ? 'everybody' : 'nobody') . ' votes for it.'))
+				{
+					foreach ($this->data->players as $p)
+					{
+						if (isset($p->voting) && $round < count($p->voting) && is_array($p->voting[$round]) && count($p->voting[$round]) >= $counts)
+						{
+							$v = array_slice($p->voting[$round], 0, $counts);
+							$v[] = $lifted;
+							$p->voting[$round] = $v;
+						}
+					}
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	// The revote that keeps a split, as array(the players it splits between, the votes by the numbers of
+	// the voters). It splits between all the winners when the votes can be shared between them evenly,
+	// otherwise between as many of the first of them as they can be shared between - the first by the
+	// order of the nominations, as the revote goes. A vote for one of them stays where it was; the
+	// other votes go to the ones short of the even share. NULL when there is no even share at all.
+	private function get_repeating_revote($round, $voting_round, $winners)
+	{
+		$ordered = $this->get_nominees($round, $voting_round + 1);
+		if (count($ordered) == count($winners) && count(array_diff($ordered, $winners)) == 0)
+		{
+			$winners = $ordered;
+		}
+
+		$voters = array();
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$p = $this->data->players[$i];
+			if (!isset($p->voting) || $round >= count($p->voting) || is_null($p->voting[$round]))
+			{
+				continue;
+			}
+			$v = $p->voting[$round];
+			$vote = NULL;
+			if (is_array($v))
+			{
+				if ($voting_round < count($v))
+				{
+					$vote = $v[$voting_round];
+				}
+			}
+			else if ($voting_round == 0)
+			{
+				$vote = $v;
+			}
+			if (is_numeric($vote) && !is_bool($vote))
+			{
+				$voters[$i + 1] = (int)$vote;
+			}
+		}
+
+		for ($k = count($winners); $k >= 2; --$k)
+		{
+			if (count($voters) % $k != 0)
+			{
+				continue;
+			}
+			$split = array_slice($winners, 0, $k);
+			$share = count($voters) / $k;
+			$got = array_fill_keys($split, 0);
+			$votes = array();
+			$others = array();
+			foreach ($voters as $num => $vote)
+			{
+				if (isset($got[$vote]) && $got[$vote] < $share)
+				{
+					$votes[$num] = $vote;
+					++$got[$vote];
+				}
+				else
+				{
+					$others[] = $num;
+				}
+			}
+			foreach ($others as $num)
+			{
+				foreach ($split as $w)
+				{
+					if ($got[$w] < $share)
+					{
+						$votes[$num] = $w;
+						++$got[$w];
+						break;
+					}
+				}
+			}
+			ksort($votes);
+			return array($split, $votes);
+		}
+		return NULL;
+	}
+
+	// Whether all the players of a split left the table by the day in this round - lifted together.
+	private function were_lifted($round, $winners)
+	{
+		foreach ($winners as $num)
+		{
+			$p = $this->data->players[$num - 1];
+			if (!isset($p->death) || !is_object($p->death) || !isset($p->death->round) || $p->death->round != $round || $p->death->type != DEATH_TYPE_DAY)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+	
+	// Whether the players of a repeated split can be lifted all together - see _gameCanKillAll() in
+	// js/src/game.js. The players at the table are the ones who voted.
+	private function can_lift_after_split($round, $winners, $voters)
+	{
+		$rules = $this->get_rules();
+		if ($round == 0 && get_rule($rules, RULES_FIRST_DAY_VOTING) == RULES_FIRST_DAY_VOTING_NO_KILLING)
+		{
+			return false;
+		}
+		if ($voters == 9 && count($winners) == 3)
+		{
+			$r = get_rule($rules, RULES_SPLIT_ON_NINE);
+			return $r != RULES_SPLIT_ON_NINE_NO && ($r != RULES_SPLIT_ON_NINE_AFTER1 || $round > 1);
+		}
+		if ($voters == 4 && count($winners) == 2)
+		{
+			return get_rule($rules, RULES_SPLIT_ON_FOUR) == RULES_SPLIT_ON_FOUR_ALLOWED;
+		}
+		if (count($winners) == $voters)
+		{
+			return get_rule($rules, RULES_KILL_ALL) == RULES_KILL_ALL_DRAW;
+		}
 		return true;
 	}
 	
@@ -2772,11 +3073,13 @@ class Game
 			case GAME_FEATURE_FLAG_WARNINGS_DETAILS:
 				foreach ($this->data->players as $player)
 				{
-					if (isset($player->warnings))
+					// Only the lists are counted: a game written down without the details has the numbers
+					// already, and count() of a number is a fatal error from PHP 8 on.
+					if (isset($player->warnings) && is_array($player->warnings))
 					{
 						$player->warnings = count($player->warnings);
 					}
-					if (isset($player->techFouls))
+					if (isset($player->techFouls) && is_array($player->techFouls))
 					{
 						$player->techFouls = count($player->techFouls);
 					}

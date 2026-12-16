@@ -13,7 +13,8 @@ define('VIEW_ROUND', 2);
 define('VIEW_PLAYER', 3);
 define('VIEW_MR_POINTS', 4);
 define('VIEW_MR_POINTS_LOG', 5);
-define('VIEW_COUNT', 6);
+define('VIEW_RULES', 6);
+define('VIEW_COUNT', 7);
 
 define('REDNESS_WIDTH', 150);
 
@@ -715,7 +716,8 @@ class Page extends PageBase
 			VIEW_GENERAL => get_label('General info'),
 			VIEW_LOG => get_label('Log'),
 			VIEW_ROUND => get_label('Per round'),
-			VIEW_PLAYER => get_label('Per player'));
+			VIEW_PLAYER => get_label('Per player'),
+			VIEW_RULES => get_label('Rules'));
 		echo '<nav class="tabs"><div class="tabs-inner">';
 		foreach ($views as $view => $text)
 		{
@@ -788,8 +790,28 @@ class Page extends PageBase
 		case VIEW_MR_POINTS_LOG:
 			$this->show_mr_points_log();
 			break;
+		case VIEW_RULES:
+			$this->show_game_rules();
+			break;
 		}
 		echo '<section class="comments-sec"><div id="comments"></div></section>';
+	}
+
+	// The rules the game was played by - those written into it, not the rules its event or club has
+	// now. Shorter by default: what a game is told apart by is the choice made in each option, not
+	// the whole text of the rules around it.
+	private function show_game_rules()
+	{
+		$view = RULES_VIEW_SHORT;
+		if (isset($_REQUEST['rules_view']))
+		{
+			$view = min(max((int)$_REQUEST['rules_view'], RULES_VIEW_FULL), RULES_VIEW_SHORTEST);
+		}
+		echo '<div class="toolbar">' . card_seg(array(
+			array(card_url(array('rules_view' => RULES_VIEW_FULL)), get_label('detailed'), $view == RULES_VIEW_FULL),
+			array(card_url(array('rules_view' => NULL)), get_label('shorter'), $view == RULES_VIEW_SHORT),
+			array(card_url(array('rules_view' => RULES_VIEW_SHORTEST)), get_label('shortest'), $view == RULES_VIEW_SHORTEST)), get_label('Game Rules')) . '</div>';
+		show_rules(upgrade_rules_code($this->game->get_rules()), $view);
 	}
 
 	// The bonus of a player as it is shown in the table: points with their sign, or the mark of the
