@@ -2266,6 +2266,7 @@ $labelMenu = array (
 'How long the games were, minutes' => 'Скільки тривали ігри, хвилин', // include/general_stats_view.php, include/general_stats_view.php
 'The time of this game is not known.' => 'Час цієї гри невідомий.', // view_game.php, view_game.php
 'Warnings per game' => 'Зауважень за гру', // include/by_numbers_view.php, include/by_numbers_view.php
+'Technical fouls per game' => 'Технічних фолів за гру', // include/by_numbers_view.php
 'average [0]' => 'в середньому [0]', // include/by_numbers_view.php, include/nominations_view.php, include/by_numbers_view.php, include/nominations_view.php
 'The line in the middle is the average of all the numbers; a column shows how far a number is from it.' => 'Лінія посередині — середнє по всіх номерах; стовпчик показує, наскільки номер від нього відрізняється.', // include/by_numbers_view.php, include/by_numbers_view.php
 'This was not entered in any of these games.' => 'Це не вводили в жодній з цих ігор.', // include/nominations_view.php, include/nominations_view.php

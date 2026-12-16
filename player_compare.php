@@ -26,16 +26,19 @@ define('CMP_TAB_OVERALL', 2);
 // without warnings entered is not a game without warnings.
 define('CMP_HAS_VOTING', '(g.feature_flags & ' . GAME_FEATURE_FLAG_VOTING . ') <> 0');
 define('CMP_HAS_WARNINGS', '(g.feature_flags & ' . GAME_FEATURE_FLAG_WARNINGS . ') <> 0');
+define('CMP_HAS_TECH_FOULS', '(g.feature_flags & ' . GAME_FEATURE_FLAG_TECH_FOULS . ') <> 0');
 define('CMP_HAS_DEATH', '(g.feature_flags & ' . GAME_FEATURE_FLAG_DEATH . ') <> 0');
 
-// The sums of the votes and warnings of the player aliased $p, over the games that have them: the
-// games with warnings, the warnings, the votes against blacks and all the votes.
+// The sums of the votes, warnings and technical fouls of the player aliased $p, over the games that
+// have them: the games with warnings, the warnings, the votes against blacks, all the votes, the games
+// with technical fouls and the technical fouls.
 function cmp_sums_sql($p)
 {
 	return
 		' IFNULL(SUM(' . CMP_HAS_WARNINGS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_WARNINGS . ', IFNULL(' . $p . '.warns, 0), 0)), 0),' .
 		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_mafia, 0), 0)), 0),' .
-		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_civil, 0) + IFNULL(' . $p . '.voted_mafia, 0) + IFNULL(' . $p . '.voted_sheriff, 0), 0)), 0)';
+		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_civil, 0) + IFNULL(' . $p . '.voted_mafia, 0) + IFNULL(' . $p . '.voted_sheriff, 0), 0)), 0),' .
+		' IFNULL(SUM(' . CMP_HAS_TECH_FOULS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_TECH_FOULS . ', IFNULL(' . $p . '.tech_fouls, 0), 0)), 0)';
 }
 
 define('CMP_TEAM_ANY', 0);
@@ -496,7 +499,7 @@ class Page extends PageBase
 		foreach (array($this->p1, $this->p2) as $p)
 		{
 			$st = new stdClass();
-			list ($st->games, $st->wins, $st->warn_games, $st->warns, $st->voted_black, $st->votes) = Db::record(get_label('player'),
+			list ($st->games, $st->wins, $st->warn_games, $st->warns, $st->voted_black, $st->votes, $st->tech_foul_games, $st->tech_fouls) = Db::record(get_label('player'),
 				'SELECT count(*), IFNULL(SUM(p.won > 0), 0),' . cmp_sums_sql('p') .
 				' FROM players p JOIN games g ON g.id = p.game_id' .
 				' WHERE p.user_id = ? AND g.result > 0 AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0' . $this->scope->sql . cmp_role_sql('p', $p->role), $p->id);
@@ -519,16 +522,32 @@ class Page extends PageBase
 		$max = max($a->wins, $b->wins, 1);
 		cmp_row(get_label('Wins'), $a->wins, $b->wins, cmp_format_percent($win_rate1), cmp_format_percent($win_rate2), $a->wins / $max, $b->wins / $max, 1, $a->wins, $b->wins);
 		$this->warnings_row($a, $b);
+		$this->tech_fouls_row($a, $b);
 		$this->voted_black_row($a, $b);
 		echo '</div>';
 	}
 
 	private function warnings_row($a, $b)
 	{
-		$per_game1 = $a->warn_games > 0 ? $a->warns / $a->warn_games : 0;
-		$per_game2 = $b->warn_games > 0 ? $b->warns / $b->warn_games : 0;
+		$this->per_game_row(get_label('Warnings'), $a->warns, $a->warn_games, $b->warns, $b->warn_games);
+	}
+
+	// Only where the technical fouls were entered for one of them at least: most games have none in their rules.
+	private function tech_fouls_row($a, $b)
+	{
+		if ($a->tech_foul_games > 0 || $b->tech_foul_games > 0)
+		{
+			$this->per_game_row(get_label('Technical fouls'), $a->tech_fouls, $a->tech_foul_games, $b->tech_fouls, $b->tech_foul_games);
+		}
+	}
+
+	// A row of something bad, counted per game over the games where it was entered: less is better.
+	private function per_game_row($label, $count1, $games1, $count2, $games2)
+	{
+		$per_game1 = $games1 > 0 ? $count1 / $games1 : 0;
+		$per_game2 = $games2 > 0 ? $count2 / $games2 : 0;
 		$max = max($per_game1, $per_game2);
-		cmp_row(get_label('Warnings'), $a->warns, $b->warns,
+		cmp_row($label, $count1, $count2,
 			get_label('[0] per game', number_format($per_game1, 2)), get_label('[0] per game', number_format($per_game2, 2)),
 			$max > 0 ? $per_game1 / $max : 0, $max > 0 ? $per_game2 / $max : 0, -1, $per_game1, $per_game2);
 	}
@@ -623,8 +642,8 @@ class Page extends PageBase
 		$a = new stdClass();
 		$b = new stdClass();
 		list ($games, $a->wins, $b->wins, $only1, $only2, $both,
-			$a->warn_games, $a->warns, $a->voted_black, $a->votes,
-			$b->warn_games, $b->warns, $b->voted_black, $b->votes,
+			$a->warn_games, $a->warns, $a->voted_black, $a->votes, $a->tech_foul_games, $a->tech_fouls,
+			$b->warn_games, $b->warns, $b->voted_black, $b->votes, $b->tech_foul_games, $b->tech_fouls,
 			$death_games, $a->survived, $b->survived) = Db::record(get_label('game'),
 			'SELECT count(*), IFNULL(SUM(p1.won > 0), 0), IFNULL(SUM(p2.won > 0), 0),' .
 			' IFNULL(SUM(p1.won > 0 AND p2.won = 0), 0), IFNULL(SUM(p2.won > 0 AND p1.won = 0), 0), IFNULL(SUM(p1.won > 0 AND p2.won > 0), 0),' .
@@ -695,6 +714,7 @@ class Page extends PageBase
 			get_label('[0] of [1] votes', $a->votes_other, $a->votes_all), get_label('[0] of [1] votes', $b->votes_other, $b->votes_all),
 			$percent1 / 100, $percent2 / 100, 0, 0, 0);
 		$this->warnings_row($a, $b);
+		$this->tech_fouls_row($a, $b);
 		$survived1 = cmp_percent($a->survived, $death_games);
 		$survived2 = cmp_percent($b->survived, $death_games);
 		cmp_row(get_label('Survived to the end'), $a->survived, $b->survived, cmp_format_percent($survived1), cmp_format_percent($survived2), $survived1 / 100, $survived2 / 100, 1, $a->survived, $b->survived);

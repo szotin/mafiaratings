@@ -2266,6 +2266,7 @@ $labelMenu = array (
 'How long the games were, minutes' => 'Сколько длились игры, минут', // include/general_stats_view.php
 'The time of this game is not known.' => 'Время этой игры неизвестно.', // view_game.php
 'Warnings per game' => 'Замечаний за игру', // include/by_numbers_view.php
+'Technical fouls per game' => 'Технических фолов за игру', // include/by_numbers_view.php
 'average [0]' => 'в среднем [0]', // include/by_numbers_view.php, include/nominations_view.php
 'The line in the middle is the average of all the numbers; a column shows how far a number is from it.' => 'Линия посередине — среднее по всем номерам; столбик показывает, насколько номер от него отличается.', // include/by_numbers_view.php
 'This was not entered in any of these games.' => 'Это не вводили ни в одной из этих игр.', // include/nominations_view.php
