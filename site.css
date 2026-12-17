@@ -1246,33 +1246,26 @@ a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 .streams-page .pult { display: grid; gap: var(--gutter); }
 /* the row that asks every table for the same phase, held apart from the tables themselves: it
    acts on all of them, so standing it in among them would make it look like one more of them */
-/* a line to a thing, each named at its left, the names in a column of their own so that the rows
-   of buttons all begin at the same place and the panel is read down as well as across */
-.streams-page .pult-all { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 14px;
+.streams-page .pult-all { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
   background: var(--frost); border: 1px solid var(--rule); border-radius: var(--r-sheet); padding: 12px 16px; }
 .streams-page .pult-all-name { font-family: var(--font-display); font-size: 15px; letter-spacing: .04em;
   text-transform: uppercase; color: var(--slate); }
-/* what the panel is, said once over both its lines: everything in it is an order to the whole
-   hall, and without saying so the second line reads as if it were showing where the hall stands */
-.streams-page .pult-all-head { grid-column: 1 / -1; font-family: var(--font-display); font-size: 13px;
-  letter-spacing: .08em; text-transform: uppercase; color: var(--mist); }
-/* the roles of one table, under a line across its card: a scene is what OBS puts on the screen,
-   and this is what the site will tell anybody about the game - near enough to stand together,
-   different enough not to be mistaken for another scene */
+/* the roles of one table, under a line across its card: a scene is what OBS puts on the
+   screen, and this is what the site will tell anybody about the game - near enough to stand
+   together, different enough to be told apart without either of them having to be named.
+   It sits at the foot of the card (the card is a column, this row takes the slack above it),
+   so that in a row of cards saying different amounts the roles still stand on one line */
 .streams-page .pult-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
-  margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
-.streams-page .pult-row-name { font-size: 13px; color: var(--mist); }
+  margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+/* and what stands above it keeps its own room, so that the line is not pressed against the
+   scenes in the card that has the most to say and sets the height of the row */
+.streams-page .pult-table > .pult-btns, .streams-page .pult-table > .pult-note { margin-bottom: 13px; }
 .streams-page .pult-row button.scene-btn { min-height: 34px; padding: 6px 12px; font-size: 13px; }
-/* on a narrow screen the name gives up its column and stands over its buttons: a column wide
-   enough for the name leaves too little beside it, and the buttons are what has to be hit */
-@media (max-width: 640px) {
-  .streams-page .pult-all { grid-template-columns: 1fr; gap: 6px; }
-  .streams-page .pult-all-name:not(:first-child) { margin-top: 8px; }
-}
 /* as many tables to a row as go in it with room to be read, and one to a row on a phone */
 .streams-page .pult-tables { display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .streams-page .pult-table { background: var(--paper); border-radius: var(--r-sheet); box-shadow: var(--shadow-card);
-  outline: 1px solid rgba(11, 20, 34, .06); outline-offset: -1px; padding: 14px 16px 16px; }
+  outline: 1px solid rgba(11, 20, 34, .06); outline-offset: -1px; padding: 14px 16px 16px;
+  display: flex; flex-direction: column; }
 .streams-page .pult-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 /* the name of a table is also the way to its tab, where everything the pult does not touch is
    set. Left in the link colour rather than dressed down to look like the heading it also is:

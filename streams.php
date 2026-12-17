@@ -1198,8 +1198,6 @@ class Page extends StreamsPageBase
 			'noScenes' => get_label('This table has not said what scenes it has.'),
 			'noObs' => get_label('This table has been taken off OBS Studio.'),
 			'auto' => get_label('The game is switching the scenes by itself.'),
-			'sceneName' => get_label('Scene'),
-			'rolesName' => get_label('Roles'),
 			'withRoles' => get_label('With roles'),
 			'noRoles' => get_label('Without roles'),
 			'asked' => get_label('asked for'))); ?>;
@@ -1267,12 +1265,6 @@ class Page extends StreamsPageBase
 		{
 			var html = '';
 
-			// What is pressed for the hall rather than for a table, gathered into one panel
-			// above the tables: a line to a thing, each named at its left. Two panels, one
-			// under the other, would be two sheets of the same shape saying two things that
-			// are not that different.
-			var bars = '';
-
 			// The line that asks every table for the same thing. Only the phases at least one
 			// table has a scene set against, and only where there is more than one table: with
 			// one table it would be the same buttons twice, named worse.
@@ -1297,27 +1289,10 @@ class Page extends StreamsPageBase
 				}
 				if (row != '')
 				{
-					bars += '<span class="pult-all-name">' + pultEsc(pultSay.sceneName) +
-						'</span><span class="pult-btns">' + row + '</span>';
+					html += '<div class="pult-all"><span class="pult-all-name">' +
+						pultEsc(pultSay.allTables) + '</span><span class="pult-btns">' + row + '</span></div>';
 				}
 			}
-
-			// Whether the cards name the roles. Not a scene and not a table's own, but the thing
-			// most often changed while a tournament is running after the scenes themselves - the
-			// roles go on the moment a game is over and the cards may be shown - so it belongs
-			// where the scenes are rather than three tabs away. Two buttons and not a switch: the
-			// pult is read from across a room, and the one standing in says which it is without
-			// anything beside it having to be read.
-			bars += '<span class="pult-all-name">' + pultEsc(pultSay.rolesName) +
-				'</span><span class="pult-btns">' +
-				'<button class="scene-btn" onclick="pultRolesAll(1)">' + pultEsc(pultSay.withRoles) + '</button>' +
-				'<button class="scene-btn" onclick="pultRolesAll(0)">' + pultEsc(pultSay.noRoles) + '</button></span>';
-
-			// Nothing in the panel is marked as standing anywhere: every line of it is an
-			// order to the whole hall, and the hall does not have to agree about any of it.
-			// Where each table stands is on the table's own card.
-			html += '<div class="pult-all"><span class="pult-all-head">' +
-				pultEsc(pultSay.allTables) + '</span>' + bars + '</div>';
 
 			html += '<div class="pult-tables">';
 			for (var i = 0; i < pultTables.length; ++i)
@@ -1390,8 +1365,7 @@ class Page extends StreamsPageBase
 		// and this is what the site will tell anybody about the game being played.
 		function pultRolesRow(t)
 		{
-			return '<div class="pult-row"><span class="pult-row-name">' + pultEsc(pultSay.rolesName) +
-				'</span><span class="pult-btns">' +
+			return '<div class="pult-row"><span class="pult-btns">' +
 				'<button class="scene-btn' + (t.roles ? ' current' : '') + '" onclick="pultRolesSet(' + t.num + ', 1)">' +
 				pultEsc(pultSay.withRoles) + '</button>' +
 				'<button class="scene-btn' + (t.roles ? '' : ' current') + '" onclick="pultRolesSet(' + t.num + ', 0)">' +
@@ -1413,8 +1387,9 @@ class Page extends StreamsPageBase
 		// preparation page - so pressing what the page already shows is somebody making sure, and
 		// saying it again costs nothing.
 		//
-		// table_num is wanted by the operation and ignored by the part of it that does this: what
-		// is being set belongs to the tournament and not to a table - see set_roles().
+		// It is the table and nothing above it that is written to - see STREAM_FLAG_HIDE_ROLES
+		// and set_op() in api/ops/stream.php. The round and the tournament hold the answer a
+		// table starts from, and setting it there is done on their own pages.
 		function pultRolesSet(num, on)
 		{
 			for (var i = 0; i < pultTables.length; ++i)
@@ -1427,21 +1402,6 @@ class Page extends StreamsPageBase
 			pultRolesAt = Date.now();
 			pultDraw();
 			json.post('api/ops/stream.php', Object.assign({ op: 'set', table_num: num, roles: on }, owner));
-		}
-
-		// Every table at once, which is what the round and the tournament hold an answer for:
-		// hide_roles sets that answer and writes it down against every table - see set_roles()
-		// in api/ops/stream.php. table_num is wanted by the operation and ignored by the part
-		// of it that does this.
-		function pultRolesAll(on)
-		{
-			for (var i = 0; i < pultTables.length; ++i)
-			{
-				pultTables[i].roles = on;
-			}
-			pultRolesAt = Date.now();
-			pultDraw();
-			json.post('api/ops/stream.php', Object.assign({ op: 'set', table_num: 1, hide_roles: on ? 0 : 1 }, owner));
 		}
 
 		// One phase, every table, each in its own scene names. A table with nothing set against
