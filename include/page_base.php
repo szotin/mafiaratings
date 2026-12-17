@@ -412,6 +412,9 @@ class PageBase
 			{
 				echo '<a href="merge_user.php?id=' . $_profile->user_id . '" title="' . get_label('Merge accounts with the same email to current account.') . '">' . PageBase::icon('merge') . '<span>' . get_label('Merge my accounts') . '</span></a>';
 			}
+			// Logging out with the account, over the clubs: under them it went as far down as a player had clubs.
+			echo '<div class="menu-sep"></div>';
+			echo '<a href="javascript:logout()">' . PageBase::icon('exit') . '<span>' . get_label('Log out') . '</span></a>';
 			$clubs_shown = false;
 			foreach ($_profile->clubs as $c)
 			{
@@ -429,8 +432,6 @@ class PageBase
 				$this->club_pic->show(ICONS_DIR, false, 22);
 				echo '<span>' . $c->name . '</span></a>';
 			}
-			echo '<div class="menu-sep"></div>';
-			echo '<a href="javascript:logout()">' . PageBase::icon('exit') . '<span>' . get_label('Log out') . '</span></a>';
 			echo '</div></div>';
 		}
 
