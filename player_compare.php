@@ -339,24 +339,29 @@ class Page extends PageBase
 		show_user_input('cmp-pick' . $num, '', $this->scope->user_input_condition(), get_label('Select player'), 'cmpPick' . $num);
 		echo '</div></div>';
 
-		// The role the games of this player are taken in.
-		$roles = array(
-			POINTS_ALL => '',
-			POINTS_RED => 'red_dot.png',
-			POINTS_BLACK => 'black_dot.png',
-			POINTS_CIVIL => 'civ.png',
-			POINTS_SHERIFF => 'sheriff.png',
-			POINTS_MAFIA => 'maf.png',
-			POINTS_DON => 'don.png');
+		// The role the games of this player are taken in: all of them, then the reds and the roles of the reds,
+		// then the blacks and theirs - a group each, so that what a role belongs to is seen at once: all of them
+		// beside the two, the reds over the blacks (see .cmp-roles in site.css). The colour is the dot of the
+		// first of a group.
+		$groups = array(
+			array('', array(POINTS_ALL)),
+			array('red', array(POINTS_RED, POINTS_CIVIL, POINTS_SHERIFF)),
+			array('black', array(POINTS_BLACK, POINTS_MAFIA, POINTS_DON)));
 		echo '<nav class="cmp-roles" aria-label="' . get_label('Use stats of a specific role.') . '">';
-		foreach ($roles as $role => $image)
+		foreach ($groups as $group)
 		{
-			echo '<a href="' . $this->url(array('role' . $num => $role)) . '"' . ($role == $p->role ? ' aria-current="true"' : '') . '>';
-			if ($image != '')
+			list($color, $roles) = $group;
+			echo '<span class="cmp-seg cmp-seg-' . ($color == '' ? 'all' : $color) . '">';
+			foreach ($roles as $i => $role)
 			{
-				echo '<img src="images/' . $image . '" alt="">';
+				echo '<a href="' . $this->url(array('role' . $num => $role)) . '"' . ($role == $p->role ? ' aria-current="true"' : '') . '>';
+				if ($color != '' && $i == 0)
+				{
+					echo '<i class="cmp-dot cmp-dot-' . $color . '"></i>';
+				}
+				echo get_role_name($role) . '</a>';
 			}
-			echo get_role_name($role) . '</a>';
+			echo '</span>';
 		}
 		echo '</nav>';
 		echo '</div>';
@@ -394,7 +399,7 @@ class Page extends PageBase
 				CMP_TEAM_OPPOSITE => get_label('Different colors'));
 			foreach ($teams as $team => $text)
 			{
-				echo '<a class="t' . $team . '" href="' . $this->url(array('team' => $team)) . '"' . ($team == $this->team ? ' aria-current="true"' : '') . '><span></span>' . $text . '</a>';
+				echo '<a class="t' . $team . '" href="' . $this->url(array('team' => $team)) . '"' . ($team == $this->team ? ' aria-current="true"' : '') . '><span><i></i><i></i></span>' . $text . '</a>';
 			}
 			echo '</nav>';
 		}
@@ -674,8 +679,7 @@ class Page extends PageBase
 			{
 				continue;
 			}
-			$this->count_votes($game, $num1, $num2, $a);
-			$this->count_votes($game, $num2, $num1, $b);
+			$this->count_votes($game, $num1, $num2, $a, $b);
 		}
 
 		echo '<div class="cmp-hero together">';
@@ -721,35 +725,54 @@ class Page extends PageBase
 		echo '</div>';
 	}
 
-	// Counts the votes of the player at $num for the one at $other into $stats.
-	private function count_votes($game, $num, $other, $stats)
+	// The votes of a player in a round: one for each voting of the day - more than one when the table was
+	// split and they voted again. The voting for killing all, at the end, is not a vote for anybody.
+	private static function round_votes($voting, $round)
 	{
-		if (!isset($game->players[$num - 1]->voting))
+		if (!isset($voting[$round]) || is_null($voting[$round]))
+		{
+			return array();
+		}
+		$votes = is_array($voting[$round]) ? $voting[$round] : array($voting[$round]);
+		$result = array();
+		foreach ($votes as $vote)
+		{
+			if (is_bool($vote))
+			{
+				break;
+			}
+			$result[] = $vote;
+		}
+		return $result;
+	}
+
+	// Counts the votes of the players at $num1 and $num2 for each other into $stats1 and $stats2: only in the
+	// votings both of them voted in - the same voting of the same day - since in the others one of them could
+	// not vote for the other, or the other could not vote at all.
+	private function count_votes($game, $num1, $num2, $stats1, $stats2)
+	{
+		if (!isset($game->players[$num1 - 1]->voting) || !isset($game->players[$num2 - 1]->voting))
 		{
 			return;
 		}
-		$voting = $game->players[$num - 1]->voting;
-		for ($i = 1; $i < count($voting); ++$i)
+		$voting1 = $game->players[$num1 - 1]->voting;
+		$voting2 = $game->players[$num2 - 1]->voting;
+		for ($i = 1; $i < max(count($voting1), count($voting2)); ++$i)
 		{
-			$votes = $voting[$i];
-			if (is_null($votes))
+			$votes1 = self::round_votes($voting1, $i);
+			$votes2 = self::round_votes($voting2, $i);
+			$both = min(count($votes1), count($votes2));
+			for ($j = 0; $j < $both; ++$j)
 			{
-				continue;
-			}
-			if (!is_array($votes))
-			{
-				$votes = array($votes);
-			}
-			foreach ($votes as $vote)
-			{
-				if (is_bool($vote))
+				++$stats1->votes_all;
+				++$stats2->votes_all;
+				if ($votes1[$j] == $num2)
 				{
-					break; // the voting for killing all
+					++$stats1->votes_other;
 				}
-				++$stats->votes_all;
-				if ($vote == $other)
+				if ($votes2[$j] == $num1)
 				{
-					++$stats->votes_other;
+					++$stats2->votes_other;
 				}
 			}
 		}

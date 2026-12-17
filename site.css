@@ -2619,15 +2619,31 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .cmp-pick button.small_icon { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); cursor: pointer; }
 .cmp-pick button.small_icon img { filter: invert(1); opacity: .8; vertical-align: middle; }
 
-/* the role of each, a row of chips under them */
-.cmp-roles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-.cmp-p.r .cmp-roles { justify-content: flex-end; }
-.cmp-roles a { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 999px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--night-line);
-  font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--night-dim); white-space: nowrap; }
-.cmp-roles a img { width: 18px; height: 18px; padding: 1px; border-radius: 50%; background: #fff; }
-.mast .cmp-roles a:hover { color: #fff; background: rgba(255,255,255,.14); }
-.mast .cmp-p.l .cmp-roles a[aria-current] { background: var(--cmp1); color: #fff; box-shadow: none; }
-.mast .cmp-p.r .cmp-roles a[aria-current] { background: var(--cmp2); color: #fff; box-shadow: none; }
+/* the role of each under them: all the roles, the reds and the blacks - a track each, the choices of it side
+   by side with a thin line between them. All the roles beside the two others, in the middle of their height,
+   and the reds over the blacks, their columns one under another (a subgrid): Red over Black, Civilian over
+   Mafia, Sheriff over Don. The player on the right has it the other way round. */
+.cmp-roles { grid-column: 1 / -1; display: grid; grid-template-columns: auto repeat(3, auto); justify-content: start; align-items: center; row-gap: 6px; }
+.cmp-p.r .cmp-roles { grid-template-columns: repeat(3, auto) auto; justify-content: end; }
+.cmp-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--night-line); }
+.cmp-seg-all { grid-column: 1; grid-row: 1 / span 2; margin-right: 8px; }
+.cmp-p.r .cmp-seg-all { grid-column: 4; margin: 0 0 0 8px; }
+.cmp-seg-red, .cmp-seg-black { grid-column: 2 / span 3; display: grid; grid-template-columns: subgrid; }
+.cmp-p.r .cmp-seg-red, .cmp-p.r .cmp-seg-black { grid-column: 1 / span 3; }
+.cmp-seg-red { grid-row: 1; }
+.cmp-seg-black { grid-row: 2; }
+.cmp-seg a { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px;
+  font: 500 14px var(--font-display); letter-spacing: .02em; color: var(--night-dim); white-space: nowrap; transition: background .15s, color .15s; }
+.cmp-seg a + a::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 1px; background: var(--night-line); }
+.cmp-seg a:hover::before, .cmp-seg a:hover + a::before, .cmp-seg a[aria-current]::before, .cmp-seg a[aria-current] + a::before { display: none; }
+.mast .cmp-seg a:hover { color: #fff; background: rgba(255,255,255,.08); }
+/* the chosen one in a tone of the player's colour, not filled with it: the colour is the frame of the picture's */
+.mast .cmp-p.l .cmp-seg a[aria-current] { color: #fff; background: rgba(47,111,214,.32); box-shadow: inset 0 0 0 1px var(--cmp1-hi); }
+.mast .cmp-p.r .cmp-seg a[aria-current] { color: #fff; background: rgba(224,52,60,.28); box-shadow: inset 0 0 0 1px var(--cmp2-hi); }
+.cmp-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+/* not .red and .black: common.css gives .red a frame */
+.cmp-dot-red { background: var(--red-hi); box-shadow: 0 0 6px rgba(224,52,60,.6); }
+.cmp-dot-black { background: #05080F; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55); }
 
 /* VS, the swap, and the colours of the two in their games together */
 .cmp-vs { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 18px; }
@@ -2635,14 +2651,16 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .cmp-swap { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--night-line); font-size: 18px; line-height: 1; }
 .mast a.cmp-swap:hover { color: #fff; background: rgba(255,255,255,.18); }
 .cmp-team { display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--night-line); }
-.cmp-team a { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 10px; font: 500 12.5px var(--font-display); text-transform: uppercase; letter-spacing: .05em; color: var(--night-dim); white-space: nowrap; }
-.mast .cmp-team a:hover { color: #fff; }
-.mast .cmp-team a[aria-current] { background: #fff; color: var(--ink); }
-/* the mark of each: two halves - any colours, red and red, red and black */
-.cmp-team a span { flex: none; width: 18px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--mist) 50%, var(--mist) 50%); box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
-.cmp-team a.t0 span { background: linear-gradient(90deg, #E0343C 0 25%, #05080F 25% 50%, #E0343C 50% 75%, #05080F 75%); }
-.cmp-team a.t1 span { background: linear-gradient(90deg, #E0343C 0 50%, #E0343C 50%); }
-.cmp-team a.t2 span { background: linear-gradient(90deg, #E0343C 0 50%, #05080F 50%); }
+.cmp-team a { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 12px; border-radius: 10px; font: 500 14px var(--font-display); letter-spacing: .02em; color: var(--night-dim); white-space: nowrap; transition: background .15s, color .15s; }
+.mast .cmp-team a:hover { color: #fff; background: rgba(255,255,255,.08); }
+/* the chosen one in the colours of VS: it is about the two of them, not either */
+.mast .cmp-team a[aria-current] { color: #fff; background: linear-gradient(90deg, rgba(47,111,214,.34), rgba(224,52,60,.30)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+/* the mark of each: the two players as two dots - any colours, the same colour, red and black */
+.cmp-team a span { flex: none; display: inline-flex; gap: 3px; }
+.cmp-team a span i { width: 9px; height: 9px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px var(--night-dim); }
+.cmp-team a.t1 span i { background: var(--red-hi); box-shadow: none; }
+.cmp-team a.t2 span i:first-child { background: var(--red-hi); box-shadow: none; }
+.cmp-team a.t2 span i:last-child { background: #05080F; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55); }
 
 @media (max-width: 759px) {
   .cmp-hd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -2654,8 +2672,13 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
   .cmp-ava { width: 72px; height: 72px; }
   .mast .cmp-who h2 { font-size: 22px; }
   .cmp-pick input { width: 140px; }
-  .cmp-roles, .cmp-p.r .cmp-roles { justify-content: center; }
-  .cmp-roles a { height: 26px; padding: 0 8px; font-size: 11.5px; }
+  /* no room beside the two: all the roles over them */
+  .cmp-roles, .cmp-p.r .cmp-roles { grid-template-columns: repeat(3, auto); justify-content: center; }
+  .cmp-seg-all, .cmp-p.r .cmp-seg-all { grid-column: 1 / -1; grid-row: 1; justify-self: center; margin: 0; }
+  .cmp-seg-red, .cmp-seg-black, .cmp-p.r .cmp-seg-red, .cmp-p.r .cmp-seg-black { grid-column: 1 / span 3; }
+  .cmp-seg-red, .cmp-p.r .cmp-seg-red { grid-row: 2; }
+  .cmp-seg-black, .cmp-p.r .cmp-seg-black { grid-row: 3; }
+  .cmp-seg a { height: 24px; padding: 0 8px; font-size: 13px; }
 }
 
 /* win rates as two rings, or the games together and how they ended */
