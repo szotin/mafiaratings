@@ -89,7 +89,8 @@ class PlayerStats
 
 	public $roles;
 
-	// in the games with the voting entered
+	// in the games with the voting entered, the votes as the stats count them (include/votings.php): not
+	// in round 0, not in a round where the votes were split
 	public $voting_games;
     public $voted_civil;
     public $voted_mafia;
@@ -97,6 +98,13 @@ class PlayerStats
     public $voted_by_mafia;
     public $voted_by_civil;
     public $voted_by_sheriff;
+	// of them, the deciding ones - against the one voted out - and the ones in the critical rounds
+	public $out_civil;
+	public $out_mafia;
+	public $out_sheriff;
+	public $crit_civil;
+	public $crit_mafia;
+	public $crit_sheriff;
 
 	// in the games with the nominations entered
 	public $nominating_games;
@@ -160,6 +168,12 @@ class PlayerStats
 		$this->voted_by_mafia = 0;
 		$this->voted_by_civil = 0;
 		$this->voted_by_sheriff = 0;
+		$this->out_civil = 0;
+		$this->out_mafia = 0;
+		$this->out_sheriff = 0;
+		$this->crit_civil = 0;
+		$this->crit_mafia = 0;
+		$this->crit_sheriff = 0;
 		$this->nominating_games = 0;
 		$this->nominated_civil = 0;
 		$this->nominated_mafia = 0;
@@ -230,8 +244,10 @@ class PlayerStats
 				'SUM(IF((p.flags & ' . SCORING_FLAG_BEST_MOVE . ') <> 0, 1, 0)), ' .
 				'SUM(IF((p.flags & ' . SCORING_FLAG_WORST_MOVE . ') <> 0, 1, 0)), ' .
 				'SUM(IF(' . $voting . ', 1, 0)), ' .
-				'SUM(IF(' . $voting . ', p.voted_civil, 0)), SUM(IF(' . $voting . ', p.voted_mafia, 0)), SUM(IF(' . $voting . ', p.voted_sheriff, 0)), ' .
-				'SUM(IF(' . $voting . ', p.voted_by_civil, 0)), SUM(IF(' . $voting . ', p.voted_by_mafia, 0)), SUM(IF(' . $voting . ', p.voted_by_sheriff, 0)), ' .
+				'SUM(IF(' . $voting . ', p.votes_civil, 0)), SUM(IF(' . $voting . ', p.votes_mafia, 0)), SUM(IF(' . $voting . ', p.votes_sheriff, 0)), ' .
+				'SUM(IF(' . $voting . ', p.votes_by_civil, 0)), SUM(IF(' . $voting . ', p.votes_by_mafia, 0)), SUM(IF(' . $voting . ', p.votes_by_sheriff, 0)), ' .
+				'SUM(IF(' . $voting . ', p.out_votes_civil, 0)), SUM(IF(' . $voting . ', p.out_votes_mafia, 0)), SUM(IF(' . $voting . ', p.out_votes_sheriff, 0)), ' .
+				'SUM(IF(' . $voting . ', p.crit_votes_civil, 0)), SUM(IF(' . $voting . ', p.crit_votes_mafia, 0)), SUM(IF(' . $voting . ', p.crit_votes_sheriff, 0)), ' .
 				'SUM(IF(' . $nominating . ', 1, 0)), ' .
 				'SUM(IF(' . $nominating . ', p.nominated_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_sheriff, 0)), ' .
 				'SUM(IF(' . $nominating . ', p.nominated_by_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_by_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_by_sheriff, 0)), ' .
@@ -257,6 +273,7 @@ class PlayerStats
 			list (, $this->games_won, $this->rating, $this->bonus,
 				$this->best_player, $this->best_move, $this->worst_move,
 				$this->voting_games, $this->voted_civil, $this->voted_mafia, $this->voted_sheriff, $this->voted_by_civil, $this->voted_by_mafia, $this->voted_by_sheriff,
+				$this->out_civil, $this->out_mafia, $this->out_sheriff, $this->crit_civil, $this->crit_mafia, $this->crit_sheriff,
 				$this->nominating_games, $this->nominated_civil, $this->nominated_mafia, $this->nominated_sheriff, $this->nominated_by_civil, $this->nominated_by_mafia, $this->nominated_by_sheriff,
 				$this->warning_games, $this->warnings,
 				$this->tech_foul_games, $this->tech_fouls,

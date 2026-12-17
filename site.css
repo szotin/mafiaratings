@@ -929,6 +929,24 @@ button.dropdown-btn .ic { width: 16px; height: 16px; }
 .seg a:hover, .site-look .seg a:hover { color: var(--ink); }
 .seg a[aria-current], .site-look .seg a[aria-current]:link, .site-look .seg a[aria-current]:visited { background: var(--night); color: #fff; }
 
+/* the roles in three groups (show_role_groups() in include/scoring.php): all of them, the reds, the blacks -
+   a track each, the choices of it side by side with a thin line between them; a dot marks the reds and the
+   blacks. On a page it is light, the chosen one filled like the one of .seg; the band of the comparison of
+   players has it dark (.cmp-roles). A group goes to the next line whole. */
+.rgroups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rgroup { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
+.rgroup a, .site-look .rgroup a:link, .site-look .rgroup a:visited { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px;
+  border-radius: 999px; font: 500 14px var(--font-display); letter-spacing: .02em; color: var(--slate); white-space: nowrap; text-decoration: none; transition: background .15s, color .15s; }
+.rgroup a + a::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--rule); }
+.rgroup a:hover::before, .rgroup a:hover + a::before, .rgroup a[aria-current]::before, .rgroup a[aria-current] + a::before { display: none; }
+.rgroup a:hover, .site-look .rgroup a:hover { color: var(--ink); background: var(--frost); }
+.rgroup a[aria-current], .site-look .rgroup a[aria-current]:link, .site-look .rgroup a[aria-current]:visited { color: #fff; background: var(--night); }
+/* not .red and .black: common.css gives .red a frame */
+.rdot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.rdot-red { background: var(--red-hi); box-shadow: 0 0 6px rgba(224,52,60,.5); }
+.rdot-black { background: #05080F; }
+.rgroup a[aria-current] .rdot-black { box-shadow: 0 0 0 1.5px rgba(255,255,255,.6); }
+
 /* A setting that takes effect the moment it is touched is a switch, not a box: the knob slides
    from one end of the track to the other, so which way the thing was just turned is plain without
    reading the words beside it. A box, ticked or not, says a form is waiting to be sent, and none of
@@ -2619,31 +2637,25 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .cmp-pick button.small_icon { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); cursor: pointer; }
 .cmp-pick button.small_icon img { filter: invert(1); opacity: .8; vertical-align: middle; }
 
-/* the role of each under them: all the roles, the reds and the blacks - a track each, the choices of it side
-   by side with a thin line between them. All the roles beside the two others, in the middle of their height,
-   and the reds over the blacks, their columns one under another (a subgrid): Red over Black, Civilian over
-   Mafia, Sheriff over Don. The player on the right has it the other way round. */
-.cmp-roles { grid-column: 1 / -1; display: grid; grid-template-columns: auto repeat(3, auto); justify-content: start; align-items: center; row-gap: 6px; }
+/* the role of each under them (.rgroups, dark here): all the roles beside the two groups, in the middle of
+   their height, and the reds over the blacks, their columns one under another (a subgrid): Red over Black,
+   Civilian over Mafia, Sheriff over Don. The player on the right has it the other way round. */
+.cmp-roles { grid-column: 1 / -1; display: grid; grid-template-columns: auto repeat(3, auto); justify-content: start; align-items: center; gap: 6px 0; }
 .cmp-p.r .cmp-roles { grid-template-columns: repeat(3, auto) auto; justify-content: end; }
-.cmp-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--night-line); }
-.cmp-seg-all { grid-column: 1; grid-row: 1 / span 2; margin-right: 8px; }
-.cmp-p.r .cmp-seg-all { grid-column: 4; margin: 0 0 0 8px; }
-.cmp-seg-red, .cmp-seg-black { grid-column: 2 / span 3; display: grid; grid-template-columns: subgrid; }
-.cmp-p.r .cmp-seg-red, .cmp-p.r .cmp-seg-black { grid-column: 1 / span 3; }
-.cmp-seg-red { grid-row: 1; }
-.cmp-seg-black { grid-row: 2; }
-.cmp-seg a { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px;
-  font: 500 14px var(--font-display); letter-spacing: .02em; color: var(--night-dim); white-space: nowrap; transition: background .15s, color .15s; }
-.cmp-seg a + a::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 1px; background: var(--night-line); }
-.cmp-seg a:hover::before, .cmp-seg a:hover + a::before, .cmp-seg a[aria-current]::before, .cmp-seg a[aria-current] + a::before { display: none; }
-.mast .cmp-seg a:hover { color: #fff; background: rgba(255,255,255,.08); }
+.cmp-roles .rgroup-all { grid-column: 1; grid-row: 1 / span 2; margin-right: 8px; }
+.cmp-p.r .cmp-roles .rgroup-all { grid-column: 4; margin: 0 0 0 8px; }
+.cmp-roles .rgroup-red, .cmp-roles .rgroup-black { grid-column: 2 / span 3; display: grid; grid-template-columns: subgrid; }
+.cmp-p.r .cmp-roles .rgroup-red, .cmp-p.r .cmp-roles .rgroup-black { grid-column: 1 / span 3; }
+.cmp-roles .rgroup-red { grid-row: 1; }
+.cmp-roles .rgroup-black { grid-row: 2; }
+.mast .rgroup { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--night-line); }
+.mast .rgroup a { height: 26px; padding: 0 11px; color: var(--night-dim); }
+.mast .rgroup a + a::before { background: var(--night-line); }
+.mast .rgroup a:hover { color: #fff; background: rgba(255,255,255,.08); }
 /* the chosen one in a tone of the player's colour, not filled with it: the colour is the frame of the picture's */
-.mast .cmp-p.l .cmp-seg a[aria-current] { color: #fff; background: rgba(47,111,214,.32); box-shadow: inset 0 0 0 1px var(--cmp1-hi); }
-.mast .cmp-p.r .cmp-seg a[aria-current] { color: #fff; background: rgba(224,52,60,.28); box-shadow: inset 0 0 0 1px var(--cmp2-hi); }
-.cmp-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
-/* not .red and .black: common.css gives .red a frame */
-.cmp-dot-red { background: var(--red-hi); box-shadow: 0 0 6px rgba(224,52,60,.6); }
-.cmp-dot-black { background: #05080F; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55); }
+.mast .cmp-p.l .rgroup a[aria-current] { color: #fff; background: rgba(47,111,214,.32); box-shadow: inset 0 0 0 1px var(--cmp1-hi); }
+.mast .cmp-p.r .rgroup a[aria-current] { color: #fff; background: rgba(224,52,60,.28); box-shadow: inset 0 0 0 1px var(--cmp2-hi); }
+.mast .rdot-black { box-shadow: 0 0 0 1.5px rgba(255,255,255,.55); }
 
 /* VS, the swap, and the colours of the two in their games together */
 .cmp-vs { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 18px; }
@@ -2674,11 +2686,11 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
   .cmp-pick input { width: 140px; }
   /* no room beside the two: all the roles over them */
   .cmp-roles, .cmp-p.r .cmp-roles { grid-template-columns: repeat(3, auto); justify-content: center; }
-  .cmp-seg-all, .cmp-p.r .cmp-seg-all { grid-column: 1 / -1; grid-row: 1; justify-self: center; margin: 0; }
-  .cmp-seg-red, .cmp-seg-black, .cmp-p.r .cmp-seg-red, .cmp-p.r .cmp-seg-black { grid-column: 1 / span 3; }
-  .cmp-seg-red, .cmp-p.r .cmp-seg-red { grid-row: 2; }
-  .cmp-seg-black, .cmp-p.r .cmp-seg-black { grid-row: 3; }
-  .cmp-seg a { height: 24px; padding: 0 8px; font-size: 13px; }
+  .cmp-roles .rgroup-all, .cmp-p.r .cmp-roles .rgroup-all { grid-column: 1 / -1; grid-row: 1; justify-self: center; margin: 0; }
+  .cmp-roles .rgroup-red, .cmp-roles .rgroup-black, .cmp-p.r .cmp-roles .rgroup-red, .cmp-p.r .cmp-roles .rgroup-black { grid-column: 1 / span 3; }
+  .cmp-roles .rgroup-red, .cmp-p.r .cmp-roles .rgroup-red { grid-row: 2; }
+  .cmp-roles .rgroup-black, .cmp-p.r .cmp-roles .rgroup-black { grid-row: 3; }
+  .mast .cmp-roles .rgroup a { height: 24px; padding: 0 8px; font-size: 13px; }
 }
 
 /* win rates as two rings, or the games together and how they ended */

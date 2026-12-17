@@ -24,11 +24,11 @@ class Page extends UserPageBase
 		$filter = isset($_REQUEST['filter']) ? (int)$_REQUEST['filter'] : 0;
 		$kinds = array('tournament', 'rating');
 		
-		// the toolbar of the stats pages, with the role whose stats these are
+		// the toolbar of the stats pages, with the role whose stats these are starting its second line
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		ob_start();
-		show_roles_select($roles, 'filterChanged()', get_label('Use stats of a specific role.'), ROLE_NAME_FLAG_SINGLE);
-		show_stats_toolbar($ccc_filter, $kinds, $filter, ob_get_clean(), 'filterChanged');
+		show_role_groups($roles, role_urls(), get_label('Use stats of a specific role.'));
+		show_stats_toolbar($ccc_filter, $kinds, $filter, '', 'filterChanged', ob_get_clean());
 		
 		$condition = new SQL(' AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0');
 		$condition->add(stats_ccc_condition($ccc_filter));
@@ -114,7 +114,7 @@ class Page extends UserPageBase
 ?>
 		function filterChanged()
 		{
-			goTo({filter: checkboxFilterFlags(), roles: $('#roles').val()});
+			goTo({filter: checkboxFilterFlags()});
 		}
 <?php
 	}

@@ -7,6 +7,7 @@ require_once 'include/scoring.php';
 require_once 'include/game_rows.php';
 require_once 'include/game.php';
 require_once 'include/series.php';
+require_once 'include/votings.php';
 
 define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
@@ -30,15 +31,31 @@ define('CMP_HAS_TECH_FOULS', '(g.feature_flags & ' . GAME_FEATURE_FLAG_TECH_FOUL
 define('CMP_HAS_DEATH', '(g.feature_flags & ' . GAME_FEATURE_FLAG_DEATH . ') <> 0');
 
 // The sums of the votes, warnings and technical fouls of the player aliased $p, over the games that
-// have them: the games with warnings, the warnings, the votes against blacks, all the votes, the games
-// with technical fouls and the technical fouls.
+// have them: the games with warnings, the warnings; the votes against blacks and all the votes, the
+// deciding ones of them against blacks and all of them, the ones in the critical rounds against blacks
+// and all of them; the games with technical fouls and the technical fouls. The votes are the ones the
+// stats count (include/votings.php): not in round 0, not where the votes were split.
+// cmp_read_sums() reads them back.
+function cmp_votes_sql($p, $prefix)
+{
+	return
+		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.' . $prefix . 'mafia, 0), 0)), 0),' .
+		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.' . $prefix . 'civil, 0) + IFNULL(' . $p . '.' . $prefix . 'mafia, 0) + IFNULL(' . $p . '.' . $prefix . 'sheriff, 0), 0)), 0),';
+}
+
 function cmp_sums_sql($p)
 {
 	return
 		' IFNULL(SUM(' . CMP_HAS_WARNINGS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_WARNINGS . ', IFNULL(' . $p . '.warns, 0), 0)), 0),' .
-		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_mafia, 0), 0)), 0),' .
-		' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.voted_civil, 0) + IFNULL(' . $p . '.voted_mafia, 0) + IFNULL(' . $p . '.voted_sheriff, 0), 0)), 0),' .
+		cmp_votes_sql($p, 'votes_') . cmp_votes_sql($p, 'out_votes_') . cmp_votes_sql($p, 'crit_votes_') .
 		' IFNULL(SUM(' . CMP_HAS_TECH_FOULS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_TECH_FOULS . ', IFNULL(' . $p . '.tech_fouls, 0), 0)), 0)';
+}
+
+// Puts the columns of cmp_sums_sql() from $row, starting at $i, into $st.
+function cmp_read_sums($st, $row, $i)
+{
+	list ($st->warn_games, $st->warns, $st->voted_black, $st->votes, $st->out_black, $st->out_votes, $st->crit_black, $st->crit_votes, $st->tech_foul_games, $st->tech_fouls) = array_slice($row, $i, 10);
+	return $i + 10;
 }
 
 define('CMP_TEAM_ANY', 0);
@@ -339,31 +356,14 @@ class Page extends PageBase
 		show_user_input('cmp-pick' . $num, '', $this->scope->user_input_condition(), get_label('Select player'), 'cmpPick' . $num);
 		echo '</div></div>';
 
-		// The role the games of this player are taken in: all of them, then the reds and the roles of the reds,
-		// then the blacks and theirs - a group each, so that what a role belongs to is seen at once: all of them
-		// beside the two, the reds over the blacks (see .cmp-roles in site.css). The colour is the dot of the
-		// first of a group.
-		$groups = array(
-			array('', array(POINTS_ALL)),
-			array('red', array(POINTS_RED, POINTS_CIVIL, POINTS_SHERIFF)),
-			array('black', array(POINTS_BLACK, POINTS_MAFIA, POINTS_DON)));
-		echo '<nav class="cmp-roles" aria-label="' . get_label('Use stats of a specific role.') . '">';
-		foreach ($groups as $group)
+		// The role the games of this player are taken in: all the roles beside the two groups, the reds over the
+		// blacks (see .cmp-roles in site.css).
+		$urls = array();
+		foreach (array(POINTS_ALL, POINTS_RED, POINTS_BLACK, POINTS_CIVIL, POINTS_SHERIFF, POINTS_MAFIA, POINTS_DON) as $role)
 		{
-			list($color, $roles) = $group;
-			echo '<span class="cmp-seg cmp-seg-' . ($color == '' ? 'all' : $color) . '">';
-			foreach ($roles as $i => $role)
-			{
-				echo '<a href="' . $this->url(array('role' . $num => $role)) . '"' . ($role == $p->role ? ' aria-current="true"' : '') . '>';
-				if ($color != '' && $i == 0)
-				{
-					echo '<i class="cmp-dot cmp-dot-' . $color . '"></i>';
-				}
-				echo get_role_name($role) . '</a>';
-			}
-			echo '</span>';
+			$urls[$role] = $this->url(array('role' . $num => $role));
 		}
-		echo '</nav>';
+		show_role_groups($p->role, $urls, get_label('Use stats of a specific role.'), 'cmp-roles');
 		echo '</div>';
 	}
 
@@ -504,10 +504,12 @@ class Page extends PageBase
 		foreach (array($this->p1, $this->p2) as $p)
 		{
 			$st = new stdClass();
-			list ($st->games, $st->wins, $st->warn_games, $st->warns, $st->voted_black, $st->votes, $st->tech_foul_games, $st->tech_fouls) = Db::record(get_label('player'),
+			$row = Db::record(get_label('player'),
 				'SELECT count(*), IFNULL(SUM(p.won > 0), 0),' . cmp_sums_sql('p') .
 				' FROM players p JOIN games g ON g.id = p.game_id' .
 				' WHERE p.user_id = ? AND g.result > 0 AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0' . $this->scope->sql . cmp_role_sql('p', $p->role), $p->id);
+			list ($st->games, $st->wins) = $row;
+			cmp_read_sums($st, $row, 2);
 			$s[] = $st;
 		}
 		list ($a, $b) = $s;
@@ -528,7 +530,7 @@ class Page extends PageBase
 		cmp_row(get_label('Wins'), $a->wins, $b->wins, cmp_format_percent($win_rate1), cmp_format_percent($win_rate2), $a->wins / $max, $b->wins / $max, 1, $a->wins, $b->wins);
 		$this->warnings_row($a, $b);
 		$this->tech_fouls_row($a, $b);
-		$this->voted_black_row($a, $b);
+		$this->black_votes_rows($a, $b);
 		echo '</div>';
 	}
 
@@ -557,12 +559,26 @@ class Page extends PageBase
 			$max > 0 ? $per_game1 / $max : 0, $max > 0 ? $per_game2 / $max : 0, -1, $per_game1, $per_game2);
 	}
 
-	private function voted_black_row($a, $b)
+	// The votes against blacks: of all the votes, of the ones in the critical rounds, of the deciding ones.
+	private function black_votes_rows($a, $b)
 	{
-		$percent1 = cmp_percent($a->voted_black, $a->votes);
-		$percent2 = cmp_percent($b->voted_black, $b->votes);
-		cmp_row(get_label('Votes against blacks'), cmp_format_percent($percent1), cmp_format_percent($percent2),
-			get_label('[0] of [1] votes', $a->voted_black, $a->votes), get_label('[0] of [1] votes', $b->voted_black, $b->votes),
+		$this->votes_row(get_label('Votes against blacks'), $a->voted_black, $a->votes, $b->voted_black, $b->votes);
+		$this->votes_row(get_label('Votes against blacks in critical rounds'), $a->crit_black, $a->crit_votes, $b->crit_black, $b->crit_votes);
+		$this->votes_row(get_label('Deciding votes against blacks'), $a->out_black, $a->out_votes, $b->out_black, $b->out_votes);
+	}
+
+	// A row of a share of votes: $n1 of the $d1 votes of the first, $n2 of the $d2 of the second. Neither
+	// is better: what a share of votes says depends on the role. Not shown when neither had such votes.
+	private function votes_row($label, $n1, $d1, $n2, $d2)
+	{
+		if ($d1 <= 0 && $d2 <= 0)
+		{
+			return;
+		}
+		$percent1 = cmp_percent($n1, $d1);
+		$percent2 = cmp_percent($n2, $d2);
+		cmp_row($label, cmp_format_percent($percent1), cmp_format_percent($percent2),
+			get_label('[0] of [1] votes', $n1, $d1), get_label('[0] of [1] votes', $n2, $d2),
 			$percent1 / 100, $percent2 / 100, 0, 0, 0);
 	}
 
@@ -646,10 +662,7 @@ class Page extends PageBase
 
 		$a = new stdClass();
 		$b = new stdClass();
-		list ($games, $a->wins, $b->wins, $only1, $only2, $both,
-			$a->warn_games, $a->warns, $a->voted_black, $a->votes, $a->tech_foul_games, $a->tech_fouls,
-			$b->warn_games, $b->warns, $b->voted_black, $b->votes, $b->tech_foul_games, $b->tech_fouls,
-			$death_games, $a->survived, $b->survived) = Db::record(get_label('game'),
+		$row = Db::record(get_label('game'),
 			'SELECT count(*), IFNULL(SUM(p1.won > 0), 0), IFNULL(SUM(p2.won > 0), 0),' .
 			' IFNULL(SUM(p1.won > 0 AND p2.won = 0), 0), IFNULL(SUM(p2.won > 0 AND p1.won = 0), 0), IFNULL(SUM(p1.won > 0 AND p2.won > 0), 0),' .
 			cmp_sums_sql('p1') . ',' . cmp_sums_sql('p2') . ',' .
@@ -657,6 +670,10 @@ class Page extends PageBase
 			' IFNULL(SUM(' . CMP_HAS_DEATH . ' AND p1.kill_type = ' . KILL_TYPE_SURVIVED . '), 0),' .
 			' IFNULL(SUM(' . CMP_HAS_DEATH . ' AND p2.kill_type = ' . KILL_TYPE_SURVIVED . '), 0)' .
 			$from, $condition);
+		list ($games, $a->wins, $b->wins, $only1, $only2, $both) = $row;
+		$i = cmp_read_sums($a, $row, 6);
+		$i = cmp_read_sums($b, $row, $i);
+		list ($death_games, $a->survived, $b->survived) = array_slice($row, $i, 3);
 		if ($games == 0)
 		{
 			echo '<p class="empty">' . get_label('They have not played together.') . '</p>';
@@ -665,10 +682,12 @@ class Page extends PageBase
 		$a->games = $b->games = $games;
 		$neither = $games - $only1 - $only2 - $both;
 
-		// The votes of each of them for the other, from the votings of the games. As in the stats of the
-		// players (include/game_players_stats.php), the votings of the first day are left out: they are
-		// mostly splitting.
-		$a->votes_other = $a->votes_all = $b->votes_other = $b->votes_all = 0;
+		// The votes of each of them against the other, from the votings of the games - the ones the stats count
+		// (include/votings.php), not in round 0 and not where the votes were split.
+		foreach (array($a, $b) as $st)
+		{
+			$st->each_other = $st->each_all = $st->crit_other = $st->crit_all = $st->out_other = 0;
+		}
 		$query = new DbQuery('SELECT g.json, p1.number, p2.number' . $from, $condition);
 		$query->add(' AND ' . CMP_HAS_VOTING);
 		while ($row = $query->next())
@@ -711,12 +730,11 @@ class Page extends PageBase
 		$win_rate1 = cmp_percent($a->wins, $games);
 		$win_rate2 = cmp_percent($b->wins, $games);
 		cmp_row(get_label('Wins'), $a->wins, $b->wins, cmp_format_percent($win_rate1), cmp_format_percent($win_rate2), $win_rate1 / 100, $win_rate2 / 100, 1, $a->wins, $b->wins);
-		$this->voted_black_row($a, $b);
-		$percent1 = cmp_percent($a->votes_other, $a->votes_all);
-		$percent2 = cmp_percent($b->votes_other, $b->votes_all);
-		cmp_row(get_label('Votes for each other'), cmp_format_percent($percent1), cmp_format_percent($percent2),
-			get_label('[0] of [1] votes', $a->votes_other, $a->votes_all), get_label('[0] of [1] votes', $b->votes_other, $b->votes_all),
-			$percent1 / 100, $percent2 / 100, 0, 0, 0);
+		$this->votes_row(get_label('Votes against each other'), $a->each_other, $a->each_all, $b->each_other, $b->each_all);
+		// of their votes against the other, how many voted the other out
+		$this->votes_row(get_label('Deciding votes against each other'), $a->out_other, $a->each_other, $b->out_other, $b->each_other);
+		$this->votes_row(get_label('Votes against each other in critical rounds'), $a->crit_other, $a->crit_all, $b->crit_other, $b->crit_all);
+		$this->black_votes_rows($a, $b);
 		$this->warnings_row($a, $b);
 		$this->tech_fouls_row($a, $b);
 		$survived1 = cmp_percent($a->survived, $death_games);
@@ -725,54 +743,39 @@ class Page extends PageBase
 		echo '</div>';
 	}
 
-	// The votes of a player in a round: one for each voting of the day - more than one when the table was
-	// split and they voted again. The voting for killing all, at the end, is not a vote for anybody.
-	private static function round_votes($voting, $round)
-	{
-		if (!isset($voting[$round]) || is_null($voting[$round]))
-		{
-			return array();
-		}
-		$votes = is_array($voting[$round]) ? $voting[$round] : array($voting[$round]);
-		$result = array();
-		foreach ($votes as $vote)
-		{
-			if (is_bool($vote))
-			{
-				break;
-			}
-			$result[] = $vote;
-		}
-		return $result;
-	}
-
-	// Counts the votes of the players at $num1 and $num2 for each other into $stats1 and $stats2: only in the
-	// votings both of them voted in - the same voting of the same day - since in the others one of them could
-	// not vote for the other, or the other could not vote at all.
+	// Counts the votes of the players at $num1 and $num2 against each other into $stats1 and $stats2, only in
+	// the votings both of them voted in - in the others one of them could not vote against the other:
+	//   each_all, each_other - all their votes, and the ones against the other;
+	//   crit_all, crit_other - the same in the critical rounds;
+	//   out_other            - the ones of each_other that were deciding: the other was voted out.
 	private function count_votes($game, $num1, $num2, $stats1, $stats2)
 	{
-		if (!isset($game->players[$num1 - 1]->voting) || !isset($game->players[$num2 - 1]->voting))
+		foreach (stats_votings($game->players) as $voting)
 		{
-			return;
-		}
-		$voting1 = $game->players[$num1 - 1]->voting;
-		$voting2 = $game->players[$num2 - 1]->voting;
-		for ($i = 1; $i < max(count($voting1), count($voting2)); ++$i)
-		{
-			$votes1 = self::round_votes($voting1, $i);
-			$votes2 = self::round_votes($voting2, $i);
-			$both = min(count($votes1), count($votes2));
-			for ($j = 0; $j < $both; ++$j)
+			if (!isset($voting->votes[$num1]) || !isset($voting->votes[$num2]))
 			{
-				++$stats1->votes_all;
-				++$stats2->votes_all;
-				if ($votes1[$j] == $num2)
+				continue;
+			}
+			foreach (array(array($num1, $num2, $stats1), array($num2, $num1, $stats2)) as $side)
+			{
+				list ($num, $other, $st) = $side;
+				$vote = $voting->votes[$num];
+				++$st->each_all;
+				if ($voting->critical)
 				{
-					++$stats1->votes_other;
+					++$st->crit_all;
 				}
-				if ($votes2[$j] == $num1)
+				if ($vote == $other)
 				{
-					++$stats2->votes_other;
+					++$st->each_other;
+					if ($voting->critical)
+					{
+						++$st->crit_other;
+					}
+					if ($vote == $voting->out)
+					{
+						++$st->out_other;
+					}
 				}
 			}
 		}

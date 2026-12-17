@@ -366,9 +366,9 @@ class Page extends TournamentPageBase
 			$roles = (int)$_REQUEST['roles'];
 		}
 		
-		echo '<p><table class="transp" width="100%"><tr><td>';
-		show_roles_select($roles, 'rolesChanged()', get_label('Use stats of a specific role.'), ROLE_NAME_FLAG_SINGLE);
-		echo '</td></tr></table></p>';
+		echo '<div class="toolbar">';
+		show_role_groups($roles, role_urls(), get_label('Use stats of a specific role.'));
+		echo '</div>';
 		
 		$condition = new SQL(' AND (g.flags & '.GAME_FLAG_COUNTED.') <> 0 AND (g.flags & '.GAME_FLAG_CANCELED.') = 0 AND g.tournament_id = ?', $this->id);
 		if ($this->user_id <= 0)
@@ -414,12 +414,7 @@ class Page extends TournamentPageBase
 				goTo({ 'user_id': r.user_id });
 			});
 		}
-		
-		function rolesChanged()
-		{
-			goTo({roles: $('#roles').val(), page: undefined});
-		}
-<?php	
+<?php
 	}
 }
 

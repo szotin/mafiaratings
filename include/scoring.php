@@ -1029,6 +1029,58 @@ function show_roles_select($roles, $on_change, $title, $flags = 0)
 	echo '</select>';
 }
 
+// The roles as links in three groups: all of them, the reds with the civilians and the sheriff, the blacks
+// with the mafiosi and the don - so that what a role belongs to is seen at once. A dot marks the reds and
+// the blacks. $urls is array(role => the address of the page with it), $current the role chosen, $class
+// one more class of the nav. The look is .rgroups in site.css: light on a page, dark in the band of the
+// comparison of players, where .cmp-roles puts the reds over the blacks.
+function show_role_groups($current, $urls, $label, $class = '')
+{
+	$groups = array(
+		array('all', array(POINTS_ALL)),
+		array('red', array(POINTS_RED, POINTS_CIVIL, POINTS_SHERIFF)),
+		array('black', array(POINTS_BLACK, POINTS_MAFIA, POINTS_DON)));
+	echo '<nav class="rgroups' . ($class == '' ? '' : ' ' . $class) . '" aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">';
+	foreach ($groups as $group)
+	{
+		list($color, $roles) = $group;
+		echo '<span class="rgroup rgroup-' . $color . '">';
+		foreach ($roles as $i => $role)
+		{
+			echo '<a href="' . htmlspecialchars($urls[$role], ENT_QUOTES, 'UTF-8') . '"' . ($role == $current ? ' aria-current="true"' : '') . '>';
+			if ($color != 'all' && $i == 0)
+			{
+				echo '<i class="rdot rdot-' . $color . '"></i>';
+			}
+			echo get_role_name($role) . '</a>';
+		}
+		echo '</span>';
+	}
+	echo '</nav>';
+}
+
+// The addresses of this page with each of the roles, for show_role_groups(): what else the page was asked
+// stays, the page of a list goes back to the first, and all the roles is no parameter at all.
+function role_urls($param = 'roles')
+{
+	$urls = array();
+	foreach (array(POINTS_ALL, POINTS_RED, POINTS_BLACK, POINTS_CIVIL, POINTS_SHERIFF, POINTS_MAFIA, POINTS_DON) as $role)
+	{
+		$query = $_GET;
+		unset($query['page'], $query['bck']);
+		if ($role == POINTS_ALL)
+		{
+			unset($query[$param]);
+		}
+		else
+		{
+			$query[$param] = $role;
+		}
+		$urls[$role] = '?' . http_build_query($query);
+	}
+	return $urls;
+}
+
 function get_roles_condition($roles)
 {
 	$role_condition = new SQL();

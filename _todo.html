@@ -8,7 +8,7 @@
 <h3>Features:</h3>
 <ul>
 
-<li>Разбить голосование и статы по нему по 24 категориям: (критика/не критика) (выводящее/попил/не выводящее) (в мафа/мирного/дона/шерифа). Показывать прямо в виде таблицы. <a href="#voting">См комментарии.</a></li>
+<li>Статистика по голосованиям за подъем.</li>
 <li>Сделать тестовую игру для турнира, чтобы на ней испытывать плагины к OBS. Игру можно сыграть до турнира, но регистрации сделанные на ней останутся.</li>
 <li>Сделать нормальный редактор игр</li>
 <li>Уменьшить все значения в полях sheriff_found и sheriff_arranged в таблице dons на единицу.</li>
@@ -128,67 +128,3 @@
 <li>Страница статистики среднего пользователя. Сколько усредненный пользователь сыграл игр, какой набрал рейтинг и тп.</li>
 <li>Игровые дни могут быть видимы не всем игрокам. Например, игровой день видный только членам клуба.</li>
 </ul>
-<hr><hr><hr>
-<h3 id="voting">Coding votes design.</h3>
-<pre>
------------------------------------- 1 letter
--- v - voted to
--- b - was voted by
------------------------------------- 2 letter
--- c - critical
--- n - non critical
------------------------------------- 3 letter
--- d - decisive
--- s - split
--- i - insufficient
------------------------------------- 4 letter
--- c - to civilian
--- s - to sheriff
--- m - to mafia
----------------------------------------------
-ALTER TABLE `players` ADD COLUMN `vcdc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcss` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcim` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcsc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcis` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcdm` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcic` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcds` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vcsm` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vndc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnss` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnim` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnsc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnis` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vndm` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnic` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnds` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `vnsm` TINYINT NOT NULL;
-
-ALTER TABLE `players` ADD COLUMN `bcdc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcss` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcim` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcsc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcis` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcdm` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcic` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcds` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bcsm` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bndc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnss` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnim` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnsc` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnis` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bndm` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnic` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnds` TINYINT NOT NULL;
-ALTER TABLE `players` ADD COLUMN `bnsm` TINYINT NOT NULL;
-
-ALTER TABLE `players` DROP COLUMN `voted_civil`;
-ALTER TABLE `players` DROP COLUMN `voted_mafia`;
-ALTER TABLE `players` DROP COLUMN `voted_sheriff`;
-ALTER TABLE `players` DROP COLUMN `voted_by_civil`;
-ALTER TABLE `players` DROP COLUMN `voted_by_mafia`;
-ALTER TABLE `players` DROP COLUMN `voted_by_sheriff`;
-</pre>
-</a>

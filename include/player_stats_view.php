@@ -158,6 +158,17 @@ function ps_per_game_sub($count, $games, $total)
 	return get_label('per game') . '<br>' . ps_in_games(ps_num($count), $games, $total);
 }
 
+// A share of votes: $n of the $d votes.
+function ps_vote_share($label, $n, $d)
+{
+	if ($d <= 0)
+	{
+		return;
+	}
+	$p = ps_percent($n, $d);
+	ps_meter($label, ps_format_percent($p), get_label('[0] of [1] votes', ps_num($n), ps_num($d)), $p);
+}
+
 // A share: $n games of the $d where it was entered.
 function ps_share($label, $n, $d)
 {
@@ -412,7 +423,30 @@ function show_player_stats($user_id, $roles, $condition)
 			array('ps-c-civ', $stats->voted_by_civil, get_label('Civilians')),
 			array('ps-c-maf', $stats->voted_by_mafia, get_label('Mafiosies')),
 			array('ps-c-sher', $stats->voted_by_sheriff, get_label('Sheriff'))));
+		// the deciding votes - against the one voted out: how many of all, and how many of them against the blacks
+		$votes = $stats->voted_civil + $stats->voted_mafia + $stats->voted_sheriff;
+		$out = $stats->out_civil + $stats->out_mafia + $stats->out_sheriff;
+		echo '<div class="ps-block">';
+		ps_vote_share(get_label('Deciding votes'), $out, $votes);
+		ps_vote_share(get_label('Deciding votes against blacks'), $stats->out_mafia, $out);
+		echo '</div>';
 		ps_card_end();
+
+		// the votes in the critical rounds, where the town loses by voting out a civilian
+		$crit = $stats->crit_civil + $stats->crit_mafia + $stats->crit_sheriff;
+		if ($crit > 0)
+		{
+			ps_card_begin(get_label('Votes in critical rounds'));
+			ps_stack(get_label('Voted against whom'), array(
+				array('ps-c-civ', $stats->crit_civil, get_label('Civilians')),
+				array('ps-c-maf', $stats->crit_mafia, get_label('Mafiosies')),
+				array('ps-c-sher', $stats->crit_sheriff, get_label('Sheriff'))));
+			echo '<div class="ps-block">';
+			ps_vote_share(get_label('Votes against blacks'), $stats->crit_mafia, $crit);
+			ps_vote_share(get_label('Of all the votes'), $crit, $votes);
+			echo '</div>';
+			ps_card_end();
+		}
 	}
 
 	if ($stats->nominating_games > 0)

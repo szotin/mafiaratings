@@ -2,12 +2,65 @@
 
 require_once __DIR__ . '/localization.php';
 require_once __DIR__ . '/scoring.php';
+require_once __DIR__ . '/votings.php';
 
 class GamePlayersStats
 {
     public $game;
 	public $players;
-	
+
+	// What the columns of a role end in: votes_civil, votes_mafia (the don too), votes_sheriff.
+	private static function role_column($role)
+	{
+		switch ($role)
+		{
+			case ROLE_SHERIFF:
+				return 'sheriff';
+			case ROLE_MAFIA:
+			case ROLE_DON:
+				return 'mafia';
+		}
+		return 'civil';
+	}
+
+	// The votes as the stats of the voting count them, from the votings that count (include/votings.php):
+	// votes_*, votes_by_*, out_votes_* and crit_votes_*. Not voted_*: the scoring gives points by those, and
+	// they are counted as they always were.
+	private function count_stats_votes($data)
+	{
+		$kinds = array('votes_', 'votes_by_', 'out_votes_', 'crit_votes_');
+		foreach ($this->players as $player)
+		{
+			foreach ($kinds as $kind)
+			{
+				foreach (array('civil', 'mafia', 'sheriff') as $role)
+				{
+					$player->{$kind . $role} = 0;
+				}
+			}
+		}
+
+		foreach (stats_votings($data->players) as $voting)
+		{
+			foreach ($voting->votes as $src => $dst)
+			{
+				$voter = $this->players[$src - 1];
+				$target = $this->players[$dst - 1];
+				$column = GamePlayersStats::role_column($target->role);
+				++$voter->{'votes_' . $column};
+				++$target->{'votes_by_' . GamePlayersStats::role_column($voter->role)};
+				if ($dst == $voting->out)
+				{
+					++$voter->{'out_votes_' . $column};
+				}
+				if ($voting->critical)
+				{
+					++$voter->{'crit_votes_' . $column};
+				}
+			}
+		}
+	}
+
 	private function calculate_scoring_flags()
 	{
 		$data = $this->game->data;
@@ -514,7 +567,9 @@ class GamePlayersStats
 
 			$this->players[] = $player;
 		}
-		
+
+		$this->count_stats_votes($data);
+
 		// Votings and nominations
 		for ($i = 0; $i < 10; ++$i)
 		{
@@ -879,12 +934,16 @@ class GamePlayersStats
 				get_label('player'),
 				'INSERT INTO players (game_id, user_id, nick_name, number, role, flags, ' .
 					'voted_civil, voted_mafia, voted_sheriff, voted_by_civil, voted_by_mafia, voted_by_sheriff, ' .
+					'votes_civil, votes_mafia, votes_sheriff, votes_by_civil, votes_by_mafia, votes_by_sheriff, ' .
+					'out_votes_civil, out_votes_mafia, out_votes_sheriff, crit_votes_civil, crit_votes_mafia, crit_votes_sheriff, ' .
 					'nominated_civil, nominated_mafia, nominated_sheriff, nominated_by_civil, nominated_by_mafia, nominated_by_sheriff, ' .
 					'kill_round, kill_type, warns, tech_fouls, was_arranged, checked_by_don, checked_by_sheriff, won, extra_points, extra_points_reason, game_end_time, is_rating, mr_points, ' .
 					'rating_before, rating_earned, role_rating_before, rating_lock_until) ' .
-					'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0)',
+					'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0)',
 				$data->id, $player->id, $game_player->name, $player->number, $player->role, $player->scoring_flags,
 				$player->voted_civil, $player->voted_mafia, $player->voted_sheriff, $player->voted_by_civil, $player->voted_by_mafia, $player->voted_by_sheriff,
+				$player->votes_civil, $player->votes_mafia, $player->votes_sheriff, $player->votes_by_civil, $player->votes_by_mafia, $player->votes_by_sheriff,
+				$player->out_votes_civil, $player->out_votes_mafia, $player->out_votes_sheriff, $player->crit_votes_civil, $player->crit_votes_mafia, $player->crit_votes_sheriff,
 				$player->nominated_civil, $player->nominated_mafia, $player->nominated_sheriff, $player->nominated_by_civil, $player->nominated_by_mafia, $player->nominated_by_sheriff,
 				$player->kill_round, $player->kill_type, $player->warnings, $player->techFouls, $player->arranged, $player->don_check, $player->sheriff_check, $player->won, $player->extra_points, $player->comment, $data->endTime, $is_rating, $player->mr_points);
 				

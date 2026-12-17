@@ -831,9 +831,9 @@ class Page extends SeriesPageBase
 			$roles = (int)$_REQUEST['roles'];
 		}
 		
-		echo '<p><table class="transp" width="100%"><tr><td>';
-		show_roles_select($roles, 'rolesChanged()', get_label('Use stats of a specific role.'), ROLE_NAME_FLAG_SINGLE);
-		echo '</td></tr></table></p>';
+		echo '<div class="toolbar">';
+		show_role_groups($roles, role_urls(), get_label('Use stats of a specific role.'));
+		echo '</div>';
 		
 		$subseries_csv = get_subseries_csv($this->id);
 		

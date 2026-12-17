@@ -10,7 +10,9 @@ require_once __DIR__ . '/datetime.php';
 
 // The toolbar (see site.css): where the games were - $ccc_filter, or NULL where the page is about one
 // place already - and the dates, then what the page adds ($extra, html), and on a line of its own the kinds.
-function show_stats_toolbar($ccc_filter, $kinds, $filter, $extra = '', $on_change = NULL)
+// $extra goes on the first line after the dates; $line starts the second one - the roles of a player - and
+// moves the kinds of games to its right end.
+function show_stats_toolbar($ccc_filter, $kinds, $filter, $extra = '', $on_change = NULL, $line = '')
 {
 	$labels = array('tournament' => get_label('tournament games'), 'rating' => get_label('rating games'));
 	$switches = array();
@@ -27,7 +29,8 @@ function show_stats_toolbar($ccc_filter, $kinds, $filter, $extra = '', $on_chang
 	show_date_filter();
 	echo '</div>';
 	echo $extra;
-	echo '<div class="tb-line tb-start">';
+	echo '<div class="tb-line' . ($line == '' ? ' tb-start' : '') . '">';
+	echo $line;
 	show_checkbox_filter($switches, $filter, $on_change);
 	echo '</div>';
 	echo '</div>';

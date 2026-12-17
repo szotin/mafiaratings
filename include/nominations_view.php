@@ -16,8 +16,11 @@ define('NOM_PER_GAME', 1);
 // The order is the "nom" of the address: a nomination is never taken out of the middle of it.
 function nominations()
 {
-	$voted = 'p.voted_civil + p.voted_mafia + p.voted_sheriff';
-	$voted_by = 'p.voted_by_civil + p.voted_by_mafia + p.voted_by_sheriff';
+	// the votes as the stats count them (include/votings.php): not in round 0, not where the votes split
+	$voted = 'p.votes_civil + p.votes_mafia + p.votes_sheriff';
+	$voted_by = 'p.votes_by_civil + p.votes_by_mafia + p.votes_by_sheriff';
+	$voted_out = 'p.out_votes_civil + p.out_votes_mafia + p.out_votes_sheriff';
+	$voted_crit = 'p.crit_votes_civil + p.crit_votes_mafia + p.crit_votes_sheriff';
 	$nominated = 'p.nominated_civil + p.nominated_mafia + p.nominated_sheriff';
 	$nominated_by = 'p.nominated_by_civil + p.nominated_by_mafia + p.nominated_by_sheriff';
 	$voting = stats_feature_sql(GAME_FEATURE_FLAG_VOTING);
@@ -28,12 +31,12 @@ function nominations()
 	return array(
 		array(get_label('Rating'), 'p.rating_earned', '1', NOM_PER_GAME, '(g.flags & ' . GAME_FLAG_RATING . ') <> 0'),
 		array(get_label('Number of wins'), 'p.won', '1', NOM_PERCENT, ''),
-		array(get_label('Voted against civilians'), 'p.voted_civil', $voted, NOM_PERCENT, $voting),
-		array(get_label('Voted against mafia'), 'p.voted_mafia', $voted, NOM_PERCENT, $voting),
-		array(get_label('Voted against sheriff'), 'p.voted_sheriff', $voted, NOM_PERCENT, $voting),
-		array(get_label('Voted by civilians'), 'p.voted_by_civil', $voted_by, NOM_PERCENT, $voting),
-		array(get_label('Voted by mafia'), 'p.voted_by_mafia', $voted_by, NOM_PERCENT, $voting),
-		array(get_label('Voted by sheriff'), 'p.voted_by_sheriff', $voted_by, NOM_PERCENT, $voting),
+		array(get_label('Voted against civilians'), 'p.votes_civil', $voted, NOM_PERCENT, $voting),
+		array(get_label('Voted against mafia'), 'p.votes_mafia', $voted, NOM_PERCENT, $voting),
+		array(get_label('Voted against sheriff'), 'p.votes_sheriff', $voted, NOM_PERCENT, $voting),
+		array(get_label('Voted by civilians'), 'p.votes_by_civil', $voted_by, NOM_PERCENT, $voting),
+		array(get_label('Voted by mafia'), 'p.votes_by_mafia', $voted_by, NOM_PERCENT, $voting),
+		array(get_label('Voted by sheriff'), 'p.votes_by_sheriff', $voted_by, NOM_PERCENT, $voting),
 		array(get_label('Nominated civilians'), 'p.nominated_civil', $nominated, NOM_PERCENT, $nominating),
 		array(get_label('Nominated mafia'), 'p.nominated_mafia', $nominated, NOM_PERCENT, $nominating),
 		array(get_label('Nominated sheriff'), 'p.nominated_sheriff', $nominated, NOM_PERCENT, $nominating),
@@ -50,7 +53,10 @@ function nominations()
 		array(get_label('Checked by don'), 'IF(p.checked_by_don >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS)),
 		array(get_label('Checked by sheriff'), 'IF(p.checked_by_sheriff >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS)),
 		// at the end, so that the addresses of the ones above keep meaning what they did
-		array(get_label('Technical fouls'), 'p.tech_fouls', '1', NOM_PER_GAME, stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS)));
+		array(get_label('Technical fouls'), 'p.tech_fouls', '1', NOM_PER_GAME, stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS)),
+		array(get_label('Deciding votes'), $voted_out, $voted, NOM_PERCENT, $voting),
+		array(get_label('Deciding votes against blacks'), 'p.out_votes_mafia', $voted_out, NOM_PERCENT, $voting),
+		array(get_label('Votes against blacks in critical rounds'), 'p.crit_votes_mafia', $voted_crit, NOM_PERCENT, $voting));
 }
 
 // The nomination asked for, by the address.
@@ -74,7 +80,7 @@ function nomination_groups()
 {
 	return array(
 		array(get_label('Result'), array(0, 1)),
-		array(get_label('Voting'), array(2, 3, 4, 5, 6, 7)),
+		array(get_label('Voting'), array(2, 3, 4, 5, 6, 7, 24, 25, 26)),
 		array(get_label('Nominating'), array(8, 9, 10, 11, 12, 13)),
 		array(get_label('Surviving'), array(14, 15, 16, 17)),
 		array(get_label('Night'), array(19, 20, 21, 22)),

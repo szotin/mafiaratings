@@ -2494,6 +2494,14 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
+'Deciding votes' => 'Выводящие голоса', // include/player_stats_view.php, include/nominations_view.php
+'Deciding votes against blacks' => 'Выводящие голоса в чёрных', // player_compare.php, include/player_stats_view.php, include/nominations_view.php
+'Votes against blacks in critical rounds' => 'Голоса в чёрных на критике', // player_compare.php, include/nominations_view.php
+'Votes in critical rounds' => 'Голоса на критике', // include/player_stats_view.php
+'Of all the votes' => 'От всех голосов', // include/player_stats_view.php
+'Votes against each other' => 'Голоса друг против друга', // player_compare.php
+'Votes against each other in critical rounds' => 'Голоса друг против друга на критике', // player_compare.php
+'Deciding votes against each other' => 'Выводящие голоса друг против друга', // player_compare.php
 );
 
 return $labelMenu;
