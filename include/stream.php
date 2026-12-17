@@ -1427,9 +1427,11 @@ function stream_obs_scene_collection($name, $overlay_url, $between_url, $system)
 		'resolution' => array('x' => STREAM_OBS_WIDTH, 'y' => STREAM_OBS_HEIGHT),
 		'sources' => array($camera, $mic, $glyphs, $between, $day, $night, $break),
 		'groups' => array(),
+		// The order they stand in in the scenes panel: the way an evening goes, a day and the
+		// night after it, and the break between games last.
 		'scene_order' => array(array('name' => 'Day'), array('name' => 'Night'), array('name' => 'Break')),
-		// The stream starts between games, which is where a table stands before the first one
-		// of the day is dealt.
+		// And the one the collection opens on - a table stands between games before the first
+		// game of the day is dealt.
 		'current_scene' => 'Break',
 		'current_program_scene' => 'Break',
 		'current_transition' => 'Fade',
