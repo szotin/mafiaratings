@@ -108,6 +108,7 @@ function show_general_stats($condition, $games_url)
 	$don_checks = stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS);
 	$warnings = stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS);
 	$tech_fouls = stats_feature_sql(GAME_FEATURE_FLAG_TECH_FOULS);
+	$voting = stats_feature_sql(GAME_FEATURE_FLAG_VOTING);
 	$first_night = $death . ' AND (p.flags & ' . SCORING_FLAG_KILLED_FIRST_NIGHT . ') <> 0';
 	$legacy = $first_night . ' AND ' . stats_legacy_sql();
 
@@ -142,8 +143,10 @@ function show_general_stats($condition, $games_url)
 		$condition);
 
 	// the players
-	list($people, $warns, $fouls, $legacy_count, $guess3, $guess2, $guess1, $sheriff_found_first_night) = Db::record(get_label('player'),
+	list($people, $warns, $fouls, $kill_all_0, $kill_all_yes_0, $kill_all, $kill_all_yes, $kill_all_4, $kill_all_yes_4, $legacy_count, $guess3, $guess2, $guess1, $sheriff_found_first_night) = Db::record(get_label('player'),
 		'SELECT COUNT(DISTINCT p.user_id), SUM(IF(' . $warnings . ', p.warns, 0)), SUM(IF(' . $tech_fouls . ', p.tech_fouls, 0)), ' .
+			'SUM(IF(' . $voting . ', p.kill_all_votes_0, 0)), SUM(IF(' . $voting . ', p.kill_all_yes_0, 0)), SUM(IF(' . $voting . ', p.kill_all_votes, 0)), SUM(IF(' . $voting . ', p.kill_all_yes, 0)), ' .
+			'SUM(IF(' . $voting . ', p.kill_all_votes_4, 0)), SUM(IF(' . $voting . ', p.kill_all_yes_4, 0)), ' .
 			'SUM(IF(' . $legacy . ', 1, 0)), ' .
 			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_3 . ') <> 0, 1, 0)), ' .
 			'SUM(IF(' . $legacy . ' AND (p.flags & ' . SCORING_FLAG_FIRST_LEGACY_2 . ') <> 0, 1, 0)), ' .
@@ -180,6 +183,19 @@ function show_general_stats($condition, $games_url)
 			}
 		}
 		ksort($rounds);
+	}
+
+	// round 0, in the games with all the deaths entered: the games where one was voted out in its day - the
+	// table was broken - and where two or more were, which only killing all does; and the blacks among them
+	$broken = $broken_blacks = $killed_all = $killed_all_players = $killed_all_blacks = 0;
+	if ($surviving_games > 0)
+	{
+		$query = new DbQuery(
+			'SELECT IFNULL(SUM(t.k = 1), 0), IFNULL(SUM(IF(t.k = 1, t.b, 0)), 0), IFNULL(SUM(t.k > 1), 0), IFNULL(SUM(IF(t.k > 1, t.k, 0)), 0), IFNULL(SUM(IF(t.k > 1, t.b, 0)), 0)' .
+			' FROM (SELECT COUNT(*) AS k, SUM(p.role >= ' . ROLE_MAFIA . ') AS b' . $players . ' AND ' . $all_deaths . ' AND p.kill_type = ' . KILL_TYPE_DAY . ' AND p.kill_round = 0',
+			$condition);
+		$query->add(' GROUP BY g.id) t');
+		list($broken, $broken_blacks, $killed_all, $killed_all_players, $killed_all_blacks) = $query->record(get_label('game'));
 	}
 
 	// how long the games were: the ones under 15 minutes or over five and a half hours were not timed right,
@@ -299,6 +315,22 @@ function show_general_stats($condition, $games_url)
 		ps_rounds(NULL, $rounds);
 		ps_card_end();
 	}
+
+	// how often round 0 killed all, and how often it was broken, and how many of those who left were blacks
+	if ($broken + $killed_all > 0)
+	{
+		ps_card_begin(get_label('Round 0'), $surviving_games, $games);
+		echo '<div class="ps-block">';
+		ps_share(get_label('Killed all in round 0'), $killed_all, $surviving_games);
+		ps_players_share(get_label('Blacks among those killed'), $killed_all_blacks, $killed_all_players);
+		echo '</div><div class="ps-block">';
+		ps_share(get_label('Broken in round 0'), $broken, $surviving_games);
+		ps_players_share(get_label('Blacks among those voted out'), $broken_blacks, $broken);		echo '</div>';
+		ps_card_end();
+	}
+
+	// of all the votes in the votings for killing all, how many were for it
+	ps_kill_all_card($kill_all_0, $kill_all_yes_0, $kill_all, $kill_all_yes, $kill_all_4, $kill_all_yes_4);
 
 	echo '</div></div>';
 }

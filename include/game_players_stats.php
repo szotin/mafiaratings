@@ -59,6 +59,15 @@ class GamePlayersStats
 				}
 			}
 		}
+
+		// how each voted for killing all, in round 0, in the others but with four left, and with four left:
+		// kill_all_votes_0, kill_all_yes_0, kill_all_votes, kill_all_yes, kill_all_votes_4, kill_all_yes_4
+		$kill_all = kill_all_votes($data->players);
+		foreach ($this->players as $i => $player)
+		{
+			list ($player->kill_all_votes_0, $player->kill_all_yes_0, $player->kill_all_votes, $player->kill_all_yes, $player->kill_all_votes_4, $player->kill_all_yes_4) =
+				isset($kill_all[$i]) ? $kill_all[$i] : array(0, 0, 0, 0, 0, 0);
+		}
 	}
 
 	private function calculate_scoring_flags()
@@ -936,14 +945,16 @@ class GamePlayersStats
 					'voted_civil, voted_mafia, voted_sheriff, voted_by_civil, voted_by_mafia, voted_by_sheriff, ' .
 					'votes_civil, votes_mafia, votes_sheriff, votes_by_civil, votes_by_mafia, votes_by_sheriff, ' .
 					'out_votes_civil, out_votes_mafia, out_votes_sheriff, crit_votes_civil, crit_votes_mafia, crit_votes_sheriff, ' .
+					'kill_all_votes_0, kill_all_yes_0, kill_all_votes, kill_all_yes, kill_all_votes_4, kill_all_yes_4, ' .
 					'nominated_civil, nominated_mafia, nominated_sheriff, nominated_by_civil, nominated_by_mafia, nominated_by_sheriff, ' .
 					'kill_round, kill_type, warns, tech_fouls, was_arranged, checked_by_don, checked_by_sheriff, won, extra_points, extra_points_reason, game_end_time, is_rating, mr_points, ' .
 					'rating_before, rating_earned, role_rating_before, rating_lock_until) ' .
-					'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0)',
+					'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0)',
 				$data->id, $player->id, $game_player->name, $player->number, $player->role, $player->scoring_flags,
 				$player->voted_civil, $player->voted_mafia, $player->voted_sheriff, $player->voted_by_civil, $player->voted_by_mafia, $player->voted_by_sheriff,
 				$player->votes_civil, $player->votes_mafia, $player->votes_sheriff, $player->votes_by_civil, $player->votes_by_mafia, $player->votes_by_sheriff,
 				$player->out_votes_civil, $player->out_votes_mafia, $player->out_votes_sheriff, $player->crit_votes_civil, $player->crit_votes_mafia, $player->crit_votes_sheriff,
+				$player->kill_all_votes_0, $player->kill_all_yes_0, $player->kill_all_votes, $player->kill_all_yes, $player->kill_all_votes_4, $player->kill_all_yes_4,
 				$player->nominated_civil, $player->nominated_mafia, $player->nominated_sheriff, $player->nominated_by_civil, $player->nominated_by_mafia, $player->nominated_by_sheriff,
 				$player->kill_round, $player->kill_type, $player->warnings, $player->techFouls, $player->arranged, $player->don_check, $player->sheriff_check, $player->won, $player->extra_points, $player->comment, $data->endTime, $is_rating, $player->mr_points);
 				

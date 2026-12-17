@@ -169,6 +169,35 @@ function ps_vote_share($label, $n, $d)
 	ps_meter($label, ps_format_percent($p), get_label('[0] of [1] votes', ps_num($n), ps_num($d)), $p);
 }
 
+// How the votings for killing all went - the voting a split ends with: of the votes in them, how many were
+// for killing all, in round 0, with four left and in the other rounds, apart. Only
+// the votings that were entered count: in many games they were not. Not shown when there was no such voting.
+function ps_kill_all_card($votes0, $yes0, $votes, $yes, $votes4, $yes4)
+{
+	if ($votes0 + $votes <= 0)
+	{
+		return;
+	}
+	ps_card_begin(get_label('Voting for killing all'));
+	echo '<div class="ps-block">';
+	ps_vote_share(get_label('For killing all in round 0'), $yes0, $votes0);
+	ps_vote_share(get_label('For killing all with four left'), $yes4, $votes4);
+	ps_vote_share(get_label('For killing all in other rounds'), $yes, $votes);
+	echo '</div>';
+	ps_card_end();
+}
+
+// A share of players: $n of the $d players.
+function ps_players_share($label, $n, $d)
+{
+	if ($d <= 0)
+	{
+		return;
+	}
+	$p = ps_percent($n, $d);
+	ps_meter($label, ps_format_percent($p), get_label('[0] of [1] players', ps_num($n), ps_num($d)), $p);
+}
+
 // A share: $n games of the $d where it was entered.
 function ps_share($label, $n, $d)
 {
@@ -447,6 +476,8 @@ function show_player_stats($user_id, $roles, $condition)
 			echo '</div>';
 			ps_card_end();
 		}
+
+		ps_kill_all_card($stats->kill_all_0, $stats->kill_all_yes_0, $stats->kill_all, $stats->kill_all_yes, $stats->kill_all_4, $stats->kill_all_yes_4);
 	}
 
 	if ($stats->nominating_games > 0)

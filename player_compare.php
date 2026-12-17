@@ -34,7 +34,9 @@ define('CMP_HAS_DEATH', '(g.feature_flags & ' . GAME_FEATURE_FLAG_DEATH . ') <> 
 // have them: the games with warnings, the warnings; the votes against blacks and all the votes, the
 // deciding ones of them against blacks and all of them, the ones in the critical rounds against blacks
 // and all of them; the games with technical fouls and the technical fouls. The votes are the ones the
-// stats count (include/votings.php): not in round 0, not where the votes were split.
+// stats count (include/votings.php): not in round 0, not where the votes were split. Then the votings
+// for killing all the player voted in and the yes ones of them, in round 0, in the other rounds but the
+// ones with four left, and with four left.
 // cmp_read_sums() reads them back.
 function cmp_votes_sql($p, $prefix)
 {
@@ -48,14 +50,23 @@ function cmp_sums_sql($p)
 	return
 		' IFNULL(SUM(' . CMP_HAS_WARNINGS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_WARNINGS . ', IFNULL(' . $p . '.warns, 0), 0)), 0),' .
 		cmp_votes_sql($p, 'votes_') . cmp_votes_sql($p, 'out_votes_') . cmp_votes_sql($p, 'crit_votes_') .
-		' IFNULL(SUM(' . CMP_HAS_TECH_FOULS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_TECH_FOULS . ', IFNULL(' . $p . '.tech_fouls, 0), 0)), 0)';
+		' IFNULL(SUM(' . CMP_HAS_TECH_FOULS . '), 0), IFNULL(SUM(IF(' . CMP_HAS_TECH_FOULS . ', IFNULL(' . $p . '.tech_fouls, 0), 0)), 0),' .
+		cmp_kill_all_sql($p, 'kill_all_votes_0') . ',' . cmp_kill_all_sql($p, 'kill_all_yes_0') . ',' .
+		cmp_kill_all_sql($p, 'kill_all_votes') . ',' . cmp_kill_all_sql($p, 'kill_all_yes') . ',' .
+		cmp_kill_all_sql($p, 'kill_all_votes_4') . ',' . cmp_kill_all_sql($p, 'kill_all_yes_4');
+}
+
+function cmp_kill_all_sql($p, $column)
+{
+	return ' IFNULL(SUM(IF(' . CMP_HAS_VOTING . ', IFNULL(' . $p . '.' . $column . ', 0), 0)), 0)';
 }
 
 // Puts the columns of cmp_sums_sql() from $row, starting at $i, into $st.
 function cmp_read_sums($st, $row, $i)
 {
-	list ($st->warn_games, $st->warns, $st->voted_black, $st->votes, $st->out_black, $st->out_votes, $st->crit_black, $st->crit_votes, $st->tech_foul_games, $st->tech_fouls) = array_slice($row, $i, 10);
-	return $i + 10;
+	list ($st->warn_games, $st->warns, $st->voted_black, $st->votes, $st->out_black, $st->out_votes, $st->crit_black, $st->crit_votes, $st->tech_foul_games, $st->tech_fouls,
+		$st->kill_all_0, $st->kill_all_yes_0, $st->kill_all, $st->kill_all_yes, $st->kill_all_4, $st->kill_all_yes_4) = array_slice($row, $i, 16);
+	return $i + 16;
 }
 
 define('CMP_TEAM_ANY', 0);
@@ -559,6 +570,10 @@ class Page extends PageBase
 		$this->votes_row(get_label('Votes against blacks'), $a->voted_black, $a->votes, $b->voted_black, $b->votes);
 		$this->votes_row(get_label('Votes against blacks in critical rounds'), $a->crit_black, $a->crit_votes, $b->crit_black, $b->crit_votes);
 		$this->votes_row(get_label('Deciding votes against blacks'), $a->out_black, $a->out_votes, $b->out_black, $b->out_votes);
+		// how they voted when a split came to killing all
+		$this->votes_row(get_label('For killing all in round 0'), $a->kill_all_yes_0, $a->kill_all_0, $b->kill_all_yes_0, $b->kill_all_0);
+		$this->votes_row(get_label('For killing all with four left'), $a->kill_all_yes_4, $a->kill_all_4, $b->kill_all_yes_4, $b->kill_all_4);
+		$this->votes_row(get_label('For killing all in other rounds'), $a->kill_all_yes, $a->kill_all, $b->kill_all_yes, $b->kill_all);
 	}
 
 	// A row of a share of votes: $n1 of the $d1 votes of the first, $n2 of the $d2 of the second. Neither

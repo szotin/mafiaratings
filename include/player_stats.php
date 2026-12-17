@@ -105,6 +105,14 @@ class PlayerStats
 	public $crit_civil;
 	public $crit_mafia;
 	public $crit_sheriff;
+	// how they voted for killing all: the votings of round 0 they voted in, the yes ones of them, the same in the other rounds
+	// but the ones with four left, and the same with four left
+	public $kill_all_0;
+	public $kill_all_yes_0;
+	public $kill_all;
+	public $kill_all_yes;
+	public $kill_all_4;
+	public $kill_all_yes_4;
 
 	// in the games with the nominations entered
 	public $nominating_games;
@@ -174,6 +182,12 @@ class PlayerStats
 		$this->crit_civil = 0;
 		$this->crit_mafia = 0;
 		$this->crit_sheriff = 0;
+		$this->kill_all_0 = 0;
+		$this->kill_all_yes_0 = 0;
+		$this->kill_all = 0;
+		$this->kill_all_yes = 0;
+		$this->kill_all_4 = 0;
+		$this->kill_all_yes_4 = 0;
 		$this->nominating_games = 0;
 		$this->nominated_civil = 0;
 		$this->nominated_mafia = 0;
@@ -248,6 +262,7 @@ class PlayerStats
 				'SUM(IF(' . $voting . ', p.votes_by_civil, 0)), SUM(IF(' . $voting . ', p.votes_by_mafia, 0)), SUM(IF(' . $voting . ', p.votes_by_sheriff, 0)), ' .
 				'SUM(IF(' . $voting . ', p.out_votes_civil, 0)), SUM(IF(' . $voting . ', p.out_votes_mafia, 0)), SUM(IF(' . $voting . ', p.out_votes_sheriff, 0)), ' .
 				'SUM(IF(' . $voting . ', p.crit_votes_civil, 0)), SUM(IF(' . $voting . ', p.crit_votes_mafia, 0)), SUM(IF(' . $voting . ', p.crit_votes_sheriff, 0)), ' .
+				'SUM(IF(' . $voting . ', p.kill_all_votes_0, 0)), SUM(IF(' . $voting . ', p.kill_all_yes_0, 0)), SUM(IF(' . $voting . ', p.kill_all_votes, 0)), SUM(IF(' . $voting . ', p.kill_all_yes, 0)), SUM(IF(' . $voting . ', p.kill_all_votes_4, 0)), SUM(IF(' . $voting . ', p.kill_all_yes_4, 0)), ' .
 				'SUM(IF(' . $nominating . ', 1, 0)), ' .
 				'SUM(IF(' . $nominating . ', p.nominated_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_sheriff, 0)), ' .
 				'SUM(IF(' . $nominating . ', p.nominated_by_civil, 0)), SUM(IF(' . $nominating . ', p.nominated_by_mafia, 0)), SUM(IF(' . $nominating . ', p.nominated_by_sheriff, 0)), ' .
@@ -274,6 +289,7 @@ class PlayerStats
 				$this->best_player, $this->best_move, $this->worst_move,
 				$this->voting_games, $this->voted_civil, $this->voted_mafia, $this->voted_sheriff, $this->voted_by_civil, $this->voted_by_mafia, $this->voted_by_sheriff,
 				$this->out_civil, $this->out_mafia, $this->out_sheriff, $this->crit_civil, $this->crit_mafia, $this->crit_sheriff,
+				$this->kill_all_0, $this->kill_all_yes_0, $this->kill_all, $this->kill_all_yes, $this->kill_all_4, $this->kill_all_yes_4,
 				$this->nominating_games, $this->nominated_civil, $this->nominated_mafia, $this->nominated_sheriff, $this->nominated_by_civil, $this->nominated_by_mafia, $this->nominated_by_sheriff,
 				$this->warning_games, $this->warnings,
 				$this->tech_foul_games, $this->tech_fouls,

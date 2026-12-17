@@ -2503,6 +2503,24 @@ $labelMenu = array (
 'Deciding votes against each other' => 'Выводящие голоса друг против друга', // player_compare.php
 'General~stats' => 'Общая', // include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
 'Please sign in to see this page.' => 'Чтобы посмотреть эту страницу, войдите на сайт.', // include/page_base.php
+'Voting for killing all' => 'Голосование за подъём', // include/player_stats_view.php
+'For killing all in round 0' => 'За подъём в нулевом раунде', // include/player_stats_view.php, player_compare.php
+'For killing all in other rounds' => 'За подъём в остальных раундах', // include/player_stats_view.php, player_compare.php
+'For killing all with four left' => 'За подъём при четверых', // include/player_stats_view.php, player_compare.php
+'in [0] game' => 'в [0] игре', // include/player_stats_view.php
+'in [0] games~one' => 'в [0] игре', // include/player_stats_view.php
+'in [0] games~few' => 'в [0] играх', // include/player_stats_view.php
+'in [0] games~many' => 'в [0] играх', // include/player_stats_view.php
+'[0] player' => '[0] игрок', // include/general_stats_view.php
+'[0] players~one' => '[0] игрок', // include/general_stats_view.php
+'[0] players~few' => '[0] игрока', // include/general_stats_view.php
+'[0] players~many' => '[0] игроков', // include/general_stats_view.php
+'Round 0' => 'Нулевой раунд', // include/general_stats_view.php
+'Killed all in round 0' => 'Подняли в нулевом раунде', // include/general_stats_view.php
+'Blacks among those killed' => 'Чёрных среди поднятых', // include/general_stats_view.php
+'Broken in round 0' => 'Сломали в нулевом раунде', // include/general_stats_view.php
+'Blacks among those voted out' => 'Чёрных среди заголосованных', // include/general_stats_view.php
+'[0] of [1] players' => '[0] из [1] игроков', // include/player_stats_view.php
 );
 
 return $labelMenu;

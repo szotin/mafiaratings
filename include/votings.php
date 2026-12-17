@@ -103,4 +103,64 @@ function stats_votings($players)
 	return $votings;
 }
 
+// The vote of a player for killing all in a round - the voting a split ends with, true for killing all, false
+// against, at the end of the array of the round: true, false, or NULL when there was no such voting in the
+// round or the player was not there for it.
+function kill_all_vote($player, $round)
+{
+	if (!isset($player->voting) || !is_array($player->voting) || !isset($player->voting[$round]))
+	{
+		return NULL;
+	}
+	$vote = $player->voting[$round];
+	if (!is_array($vote) || count($vote) == 0 || !is_bool($vote[count($vote) - 1]))
+	{
+		return NULL;
+	}
+	return $vote[count($vote) - 1];
+}
+
+// How each player voted for killing all: in round 0, in the other rounds, and when four were left - the
+// three apart, a voting in one of them only. The table splits in round 0 to see who stands where, kills in
+// the others, and with four left the game turns on it. Four were left when four voted in it: everybody
+// alive votes. $players are the players of the game as it is written in its json. Returns array(the index
+// of a player => array(the votings for killing all of round 0 they voted in, the yes ones of them, the same
+// in the other rounds but the ones with four left, the same with four left)). Every split is counted here,
+// round 0 too - the opposite of stats_votings().
+function kill_all_votes($players)
+{
+	$result = array();
+	$rounds = 0;
+	foreach ($players as $i => $player)
+	{
+		$result[$i] = array(0, 0, 0, 0, 0, 0);
+		if (isset($player->voting) && is_array($player->voting))
+		{
+			$rounds = max($rounds, count($player->voting));
+		}
+	}
+	for ($round = 0; $round < $rounds; ++$round)
+	{
+		$votes = array();
+		foreach ($players as $i => $player)
+		{
+			$vote = kill_all_vote($player, $round);
+			if (!is_null($vote))
+			{
+				$votes[$i] = $vote;
+			}
+		}
+		foreach ($votes as $i => $vote)
+		{
+			$k = $round == 0 ? 0 : (count($votes) == 4 ? 4 : 2);
+			++$result[$i][$k];
+			if ($vote)
+			{
+				++$result[$i][$k + 1];
+			}
+		}
+	}
+	return $result;
+}
+
 ?>

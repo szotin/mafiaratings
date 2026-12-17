@@ -2503,6 +2503,24 @@ $labelMenu = array (
 'Deciding votes against each other' => 'Виводячі голоси один проти одного', // player_compare.php
 'General~stats' => 'Загальна', // include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
 'Please sign in to see this page.' => 'Щоб переглянути цю сторінку, увійдіть на сайт.', // include/page_base.php
+'Voting for killing all' => 'Голосування за підйом', // include/player_stats_view.php
+'For killing all in round 0' => 'За підйом у нульовому раунді', // include/player_stats_view.php, player_compare.php
+'For killing all in other rounds' => 'За підйом в інших раундах', // include/player_stats_view.php, player_compare.php
+'For killing all with four left' => 'За підйом при чотирьох', // include/player_stats_view.php, player_compare.php
+'in [0] game' => 'в [0] грі', // include/player_stats_view.php
+'in [0] games~one' => 'в [0] грі', // include/player_stats_view.php
+'in [0] games~few' => 'в [0] іграх', // include/player_stats_view.php
+'in [0] games~many' => 'в [0] іграх', // include/player_stats_view.php
+'[0] player' => '[0] гравець', // include/general_stats_view.php
+'[0] players~one' => '[0] гравець', // include/general_stats_view.php
+'[0] players~few' => '[0] гравці', // include/general_stats_view.php
+'[0] players~many' => '[0] гравців', // include/general_stats_view.php
+'Round 0' => 'Нульовий раунд', // include/general_stats_view.php
+'Killed all in round 0' => 'Підняли в нульовому раунді', // include/general_stats_view.php
+'Blacks among those killed' => 'Чорних серед піднятих', // include/general_stats_view.php
+'Broken in round 0' => 'Зламали в нульовому раунді', // include/general_stats_view.php
+'Blacks among those voted out' => 'Чорних серед заголосованих', // include/general_stats_view.php
+'[0] of [1] players' => '[0] з [1] гравців', // include/player_stats_view.php
 );
 
 return $labelMenu;
