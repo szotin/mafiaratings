@@ -51,8 +51,9 @@ echo '<script src="' . obs_file('between.js') . '"></script>';
 // Changes the OBS scene from inside the source. Outside OBS it does nothing.
 echo '<script src="' . obs_file('scenes.js') . '"></script>';
 // The ground a table gets unless it says otherwise, so that the page is not one colour for the
-// moment it takes the first answer to come back and then another.
-echo '</head><body class="between bg-light">';
+// moment it takes the first answer to come back and then another. Dark, which is what a table
+// that has said nothing is set to - see stream_settings() in include/stream.php.
+echo '</head><body class="between bg-dark">';
 echo '<div class="screen" id="screen"></div>';
 echo '<script>obs.start(' . json_encode($options) . ');</script>';
 // The scene is asked for far more often than the settings are: a screen can wait ten

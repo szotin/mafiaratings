@@ -5,7 +5,6 @@ require_once 'include/tournament.php';
 require_once 'include/event.php';
 require_once 'include/stream.php';
 require_once 'include/broadcast_table.php';
-require_once 'include/table_hiding.php';
 
 // How the sources for a stream are set up, a tab per table: the addresses to point OBS at, and
 // everything the between-games screens do. The source is pointed at a table and nothing else,
@@ -316,6 +315,49 @@ class Page extends StreamsPageBase
 
 		echo '<div class="tabcontent">';
 
+		// A beginning for the OBS of this table: its three scenes as a file OBS Studio imports,
+		// with our addresses in them and the page permissions already given. Setting a browser
+		// source up by hand is where everybody stumbles - the address has to be typed at the
+		// machine OBS runs on, and the permissions, which nothing on that screen asks for, have to
+		// be raised or the game cannot switch the scenes at all. See stream_obs_scene_collection()
+		// in include/stream.php for what is in the file, and obs_scenes.php, which hands it out.
+		//
+		// At the top of the tab because it is the first thing done at a table; the steps are folded
+		// away, so once the table is set up it takes three lines.
+		$collection = $this->name . ' - ' . get_label('Table [0]', $table);
+		// Which camera and microphone the file names differs by system. The browser says which it
+		// is standing on, which is the right guess often enough to save a thought, and the list
+		// beside the button is there for the times OBS runs on another machine.
+		$agent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+		$system = 'win';
+		if (stripos($agent, 'Mac') !== false)
+		{
+			$system = 'mac';
+		}
+		else if (stripos($agent, 'Linux') !== false && stripos($agent, 'Android') === false)
+		{
+			$system = 'linux';
+		}
+
+		echo '<h3 class="stream-section">' . get_label('OBS Studio') . '</h3>';
+		echo '<div class="obs-file">';
+		echo '<p>' . get_label('The three scenes of this table as a file OBS Studio imports: Day, Night and Break, with the addresses of the sources and their page permissions set already. What is left is to choose the camera and the microphone.') . '</p>';
+		echo '<div class="obs-get"><select id="obs-os" aria-label="' . get_label('Operating system') . '">';
+		foreach (stream_obs_systems() as $key => $title)
+		{
+			echo '<option value="' . $key . '"' . ($key == $system ? ' selected' : '') . '>' . $title . '</option>';
+		}
+		echo '</select>';
+		echo '<button onclick="downloadScenes()">' . PageBase::icon('download') . '<span>' . get_label('Download the scenes') . '</span></button></div>';
+		echo '<details class="obs-how"><summary>' . get_label('How to import it into OBS Studio') . '</summary><ol>';
+		echo '<li>' . get_label('Take the file to the computer OBS Studio runs on.') . '</li>';
+		echo '<li>' . get_label('In OBS Studio open the menu "Scene Collection" and choose "Import".') . '</li>';
+		echo '<li>' . get_label('Press "Add", choose the file you have downloaded, and press "OK".') . '</li>';
+		echo '<li>' . get_label('Open "Scene Collection" again and switch to [0].', '<b>' . htmlspecialchars($collection) . '</b>') . '</li>';
+		echo '<li>' . get_label('In the Day scene choose your camera in "Video Capture Device" and your microphone in "Audio Input Capture". The Night scene shows the same camera, so it is chosen once.') . '</li>';
+		echo '<li>' . get_label('Nothing else has to be typed in: turn [0] on in the game, and the scenes will follow it by themselves.', '<b>' . get_label('Auto') . '</b>') . '</li>';
+		echo '</ol></details></div>';
+
 		// What belongs to the broadcast of this table as a whole rather than to one of the
 		// sources standing on it, in the order a stream reaches for it: the roles, which are
 		// turned on the moment a game is over and the cards may be shown; the scene, switched
@@ -334,18 +376,6 @@ class Page extends StreamsPageBase
 		// asked follows and what the pult sets every table to at once; what goes out is read
 		// off the table - see STREAM_FLAG_HIDE_ROLES.
 		$this->show_setting(get_label('Show roles'), $this->toggle('roles', $settings->roles));
-
-		// Hiding the scoring table from now on - from the tour after the last one played, or
-		// altogether before anything is played. It is on whenever the table is hidden by now,
-		// including a hiding set up in advance on the preparation page once the tournament has
-		// got to it. See is_table_hidden_now() in include/table_hiding.php. A tournament thing,
-		// so it is not there for an event of its own, which has no tournament table.
-		if (!STREAMS_UNDER_EVENT && ($this->flags & TOURNAMENT_FLAG_FINISHED) == 0)
-		{
-			$this->show_setting(get_label('Hide the table'),
-				'<input type="checkbox" class="toggle" id="hide-table"' . (is_table_hidden_now($this->id, $this->flags) ? ' checked' : '') .
-				' onchange="hideTableChanged()">');
-		}
 
 		// Switching the scene by hand. The moderator's own screen does it by the phase of the
 		// game, so this is for when nobody is - the moderator is not using that, or forgot -
@@ -675,6 +705,13 @@ class Page extends StreamsPageBase
 		var owner = { <?php echo STREAMS_UNDER_EVENT ? 'event_id' : 'tournament_id'; ?>: <?php echo $this->id; ?> };
 		var tableNum = <?php echo $this->view; ?>;
 
+		// The file of the scenes, for the system chosen beside the button - see obs_scenes.php.
+		function downloadScenes()
+		{
+			window.location = 'obs_scenes.php?<?php echo STREAMS_UNDER_EVENT ? 'event_id' : 'tournament_id'; ?>=<?php echo $this->id; ?>' +
+				'&table_num=' + tableNum + '&os=' + encodeURIComponent(document.getElementById('obs-os').value);
+		}
+
 		// Taking the table off OBS hides everything that is about OBS, for the same reason the
 		// rows under it are hidden rather than forgotten: it is one flag, and what it governs is
 		// still there when it comes back.
@@ -740,24 +777,6 @@ class Page extends StreamsPageBase
 			let box = document.getElementById(id);
 			box.select();
 			navigator.clipboard.writeText(box.value);
-		}
-
-		// Whether the roles are shown belongs to what the page hangs under rather than to one
-		// table, so it goes there: to this event, or to the tournament with every round after it.
-		function hideTableChanged()
-		{
-			let box = document.getElementById('hide-table');
-			json.post("api/ops/tournament.php",
-			{
-				op: "hide_table"
-				, tournament_id: <?php echo $this->id; ?>
-				, hide: box.checked ? 1 : 0
-			},
-			function(data)
-			{
-				box.checked = data.hidden;
-				saved();
-			});
 		}
 
 		// The order the screens are shown in is the order they stand in on the page, so moving

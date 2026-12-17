@@ -1223,6 +1223,18 @@ a.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 /* and a switch with rows under it opens a group: a full line across the sheet and air over it */
 .site-look table.stream-settings tr.stream-group > td { padding-top: 17px; border-top: 1px solid var(--rule); }
 .site-look table.stream-settings > tbody > tr:first-child > td { border-top: 0; }
+/* The file of scenes at the head of a table's tab: what it is, the button that gives it out,
+   and the steps folded away under them - a table is set up once and the steps are read once,
+   so they are not in the way of the settings every day. */
+.site-look .obs-file { max-width: 720px; }
+.site-look .obs-file > p { margin: 0 0 14px; color: var(--slate); }
+.site-look .obs-get { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.site-look .obs-get > button { display: inline-flex; align-items: center; gap: 8px; }
+.site-look .obs-get > button .ic { width: 18px; height: 18px; }
+.site-look .obs-how { margin-top: 14px; }
+.site-look .obs-how > summary { cursor: pointer; color: var(--link); font-weight: 600; width: fit-content; }
+.site-look .obs-how > ol { margin: 10px 0 0; padding-left: 22px; color: var(--ink); }
+.site-look .obs-how > ol > li { margin: 6px 0; line-height: 1.45; }
 /* the size a browser source wants to be, beside the name of its address */
 .site-look .stream-size { color: var(--mist); font-weight: 400; white-space: nowrap; }
 /* the address takes the room left in its row, all of it and no more: it is longer than any row

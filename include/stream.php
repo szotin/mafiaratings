@@ -661,9 +661,18 @@ function stream_settings($owner, $table_num)
 	$settings->delay = STREAM_DEFAULT_DELAY;
 	$settings->screens = array_keys($all);
 	// A table nobody has said anything about follows the round or the tournament it is played
-	// at - see STREAM_FLAG_HIDE_ROLES. Everything else starts at nothing; this one starts at
-	// what was decided a level up, because that is what it meant before a table could be asked.
-	$settings->flags = stream_owner_hides_roles($owner) ? STREAM_FLAG_HIDE_ROLES : 0;
+	// at - see STREAM_FLAG_HIDE_ROLES. That one starts at what was decided a level up, because
+	// that is what it meant before a table could be asked.
+	//
+	// The ground starts dark, which is the ground the between-games screens were drawn for and
+	// the one the night curtain of the overlay stands on: a club that wants pale screens asks
+	// for them, rather than every club that wants the design as it was handed over. Everything
+	// else starts at nothing.
+	$settings->flags = STREAM_FLAG_DARK;
+	if (stream_owner_hides_roles($owner))
+	{
+		$settings->flags |= STREAM_FLAG_HIDE_ROLES;
+	}
 	$settings->scene = '';          // the standing order from a person, if there is one
 	$settings->scene_time = 0;
 	$settings->scenes = array();    // what the source reported about the OBS it runs in
@@ -1236,6 +1245,202 @@ function stream_game_events()
 	// Not a phase of the game but the referee stopping it - see stream_game_scene().
 	$events['paused'] = get_label('During pause');
 	return $events;
+}
+
+//-------------------------------------------------------------------------------------------------------
+// The scenes of a table as a file OBS Studio imports
+//-------------------------------------------------------------------------------------------------------
+
+// Day, Night and Break, built the way a table is actually set up, with our two addresses already
+// in them and the page permissions already given. Setting a browser source up by hand is where
+// everybody stumbles: the address has to be typed at the machine OBS runs on, and "Page
+// Permissions" - which nothing on the screen asks for - has to be raised, or the game cannot
+// switch the scenes at all. A file the site makes has both from the start.
+//
+// It is a beginning rather than a finished stream: the camera and the microphone cannot be
+// known from here, so those two sources come in empty and the person chooses them once in OBS.
+// Everything else is theirs to move about afterwards.
+
+// OBS writes the version it was saved by against every source, and reads it to know which of
+// its own old formats it is looking at. Ours are written in the shape of these years, so the
+// number says so; a newer OBS then leaves them alone, and an older one ignores what it does
+// not know. 0x1f000000 is 31.0.0.
+define('STREAM_OBS_PREV_VER', 520093696);
+define('STREAM_OBS_WIDTH', 1920);
+define('STREAM_OBS_HEIGHT', 1080);
+
+// The three sources that are not ours differ by system - OBS has a camera and a microphone of
+// its own on each - and a source whose kind the OBS does not know comes up empty. Which system
+// the file is for is asked on the page; the two functions under this turn the answer into kinds.
+function stream_obs_systems()
+{
+	return array('win' => 'Windows', 'mac' => 'macOS', 'linux' => 'Linux');
+}
+
+function stream_obs_camera_id($system)
+{
+	switch ($system)
+	{
+	case 'mac':
+		return 'av_capture_input';
+	case 'linux':
+		return 'v4l2_input';
+	}
+	return 'dshow_input';
+}
+
+function stream_obs_mic_id($system)
+{
+	switch ($system)
+	{
+	case 'mac':
+		return 'coreaudio_input_capture';
+	case 'linux':
+		return 'pulse_input_capture';
+	}
+	return 'wasapi_input_capture';
+}
+
+// A name of its own for every source and scene in the file. OBS tells one from another by this
+// and not by the name, so two collections made here never grow into each other when both are
+// imported into the same OBS.
+function stream_obs_uuid()
+{
+	$bytes = random_bytes(16);
+	$bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+	$bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+	$hex = bin2hex($bytes);
+	return substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4) . '-' .
+		substr($hex, 16, 4) . '-' . substr($hex, 20);
+}
+
+// One source, with everything OBS writes about a source it has just been given: what it is,
+// what it is set to, and the sound of it - a camera and a browser make none, and the microphone
+// comes in on every track, unmuted and not monitored, which is what a stream wants.
+function stream_obs_source($id, $name, $settings)
+{
+	return array(
+		'prev_ver' => STREAM_OBS_PREV_VER,
+		'name' => $name,
+		'uuid' => stream_obs_uuid(),
+		'id' => $id,
+		'versioned_id' => $id,
+		'settings' => $settings,
+		'mixers' => 255,
+		'sync' => 0,
+		'flags' => 0,
+		'volume' => 1.0,
+		'balance' => 0.5,
+		'enabled' => true,
+		'muted' => false,
+		'push-to-mute' => false,
+		'push-to-mute-delay' => 0,
+		'push-to-talk' => false,
+		'push-to-talk-delay' => 0,
+		'hotkeys' => new stdClass(),
+		'deinterlace_mode' => 0,
+		'deinterlace_field_order' => 0,
+		'monitoring_type' => 0,
+		'private_settings' => new stdClass());
+}
+
+// One of our pages as a browser source: the whole picture, and "Advanced access to OBS", which
+// is what lets the page ask which scene is on and switch it - see scenes.js. Without it the Auto
+// switch in the game has nothing to switch, and nothing on the screen says why.
+function stream_obs_browser($name, $url)
+{
+	return stream_obs_source('browser_source', $name, array(
+		'url' => $url,
+		'width' => STREAM_OBS_WIDTH,
+		'height' => STREAM_OBS_HEIGHT,
+		'webpage_control_level' => 4));
+}
+
+// A scene, and in it the sources given, from the back of the picture to its front: the first
+// one stands behind all the others - which is why the glyphs come after the camera.
+//
+// Each one is stretched over the whole canvas (the bounds of "Fit to screen"), because what
+// a camera gives is whatever resolution it was set to - 640x480 on many of them - and left at
+// its own size it would sit in a corner of the picture. The bounds keep the proportions, so a
+// camera that is not 16:9 is not stretched out of shape, only made as large as it fits.
+function stream_obs_scene($name, $sources)
+{
+	$items = array();
+	$num = 0;
+	foreach ($sources as $source)
+	{
+		$items[] = array(
+			'name' => $source['name'],
+			'source_uuid' => $source['uuid'],
+			'visible' => true,
+			'locked' => false,
+			'rot' => 0.0,
+			'align' => 5,
+			'bounds_type' => 2,
+			'bounds_align' => 0,
+			'bounds_crop' => false,
+			'crop_left' => 0,
+			'crop_top' => 0,
+			'crop_right' => 0,
+			'crop_bottom' => 0,
+			'id' => ++$num,
+			'group_item_backup' => false,
+			'pos' => array('x' => 0.0, 'y' => 0.0),
+			'scale' => array('x' => 1.0, 'y' => 1.0),
+			'bounds' => array('x' => (float)STREAM_OBS_WIDTH, 'y' => (float)STREAM_OBS_HEIGHT),
+			'scale_filter' => 'disable',
+			'blend_method' => 'default',
+			'blend_type' => 'normal',
+			'show_transition' => array('duration' => 300),
+			'hide_transition' => array('duration' => 300),
+			'private_settings' => new stdClass());
+	}
+	return stream_obs_source('scene', $name, array(
+		'id_counter' => $num,
+		'custom_size' => false,
+		'items' => $items));
+}
+
+// The whole collection, ready to be written out as the file. The scenes are called Day, Night
+// and Break in English whatever the page is read in: they are names OBS shows and we match by -
+// what the game asks for in each phase is set up by name - and these three are the ones the
+// automatic setup knows (see sceneGuesses in stream_scene_events_js()).
+//
+// One camera and one microphone, standing in two scenes and in one: a source belongs to the
+// collection rather than to a scene, so the camera chosen for the day is the camera of the night
+// as well. The night has no microphone on purpose - the table is silent, and what the room says
+// over a night is not for the stream.
+function stream_obs_scene_collection($name, $overlay_url, $between_url, $system)
+{
+	$camera = stream_obs_source(stream_obs_camera_id($system), 'Video Capture Device', new stdClass());
+	$mic = stream_obs_source(stream_obs_mic_id($system), 'Audio Input Capture', array('device_id' => 'default'));
+	$glyphs = stream_obs_browser(get_label('Glyphs'), $overlay_url);
+	$between = stream_obs_browser(get_label('Between games'), $between_url);
+
+	$day = stream_obs_scene('Day', array($camera, $glyphs, $mic));
+	$night = stream_obs_scene('Night', array($camera, $glyphs));
+	$break = stream_obs_scene('Break', array($between));
+
+	return array(
+		'name' => $name,
+		'version' => 2,
+		'resolution' => array('x' => STREAM_OBS_WIDTH, 'y' => STREAM_OBS_HEIGHT),
+		'sources' => array($camera, $mic, $glyphs, $between, $day, $night, $break),
+		'groups' => array(),
+		'scene_order' => array(array('name' => 'Day'), array('name' => 'Night'), array('name' => 'Break')),
+		// The stream starts between games, which is where a table stands before the first one
+		// of the day is dealt.
+		'current_scene' => 'Break',
+		'current_program_scene' => 'Break',
+		'current_transition' => 'Fade',
+		'transition_duration' => 300,
+		'transitions' => array(),
+		'saved_projectors' => array(),
+		'preview_locked' => false,
+		'scaling_enabled' => false,
+		'scaling_level' => 0,
+		'scaling_off_x' => 0.0,
+		'scaling_off_y' => 0.0);
 }
 
 // The editor of which scene the game asks for in each of its phases, printed as JavaScript into
