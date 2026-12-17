@@ -16,6 +16,8 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_RATING);
 
 class Page extends ClubPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		list($timezone) = Db::record(get_label('club'), 'SELECT i.timezone FROM clubs c JOIN cities i ON c.city_id = i.id WHERE c.id = ?', $this->id);

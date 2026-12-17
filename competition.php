@@ -8,6 +8,8 @@ require_once 'include/race.php';
 // game to now.
 class Page extends GeneralPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	private $race;
 
 	protected function prepare()

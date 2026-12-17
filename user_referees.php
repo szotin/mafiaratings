@@ -20,6 +20,8 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
 
 class Page extends UserPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		global $_page, $_lang, $_profile;

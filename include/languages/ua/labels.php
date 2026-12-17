@@ -797,7 +797,6 @@ $labelMenu = array (
 '[0] tournaments history' => '[0] проведені турніри', // include/address.php, include/club.php, include/league.php, include/user.php, include/address.php, include/club.php, include/league.php, include/user.php
 '[0] events history' => '[0]: історія ігрових днів', // include/address.php, include/club.php, include/user.php, include/address.php, include/club.php, include/user.php
 'Games list at [0]' => 'Список ігор за адресою [0]', // include/address.php, include/address.php
-'Reports' => 'Звіти', // include/address.php, include/club.php, include/event.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php, include/address.php, include/club.php, include/event.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
 'General stats' => 'Загальна статистика', // address_stats.php, club_main.php, club_stats.php, event_stats.php, league_stats.php, series_stats.php, stats.php, tournament_stats.php, include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, address_stats.php, club_main.php, club_stats.php, event_stats.php, league_stats.php, series_stats.php, stats.php, tournament_stats.php, include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php
 'General statistics. How many games played, mafia winning percentage, how many players, etc.' => 'Загальна статистика. Скільки ігор зіграно, у скількох перемогла мафія, скільки гравців грало тощо.', // include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php
 'By numbers' => 'За номерами', // include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php, include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
@@ -2502,6 +2501,8 @@ $labelMenu = array (
 'Votes against each other' => 'Голоси один проти одного', // player_compare.php
 'Votes against each other in critical rounds' => 'Голоси один проти одного на критиці', // player_compare.php
 'Deciding votes against each other' => 'Виводячі голоси один проти одного', // player_compare.php
+'General~stats' => 'Загальна', // include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
+'Please sign in to see this page.' => 'Щоб переглянути цю сторінку, увійдіть на сайт.', // include/page_base.php
 );
 
 return $labelMenu;

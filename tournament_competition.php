@@ -10,6 +10,8 @@ require_once 'include/rounds.php';
 // The race of a tournament: its top twenty after every game, played back.
 class Page extends TournamentPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	private $race;
 
 	protected function prepare()

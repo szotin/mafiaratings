@@ -217,9 +217,9 @@ class TournamentPageBase extends PageBase
 			new MenuItem('tournament_standings.php?id=' . $this->id, get_label('Standings'), get_label('Tournament standings')),
 			new MenuItem('tournament_seating.php?id=' . $this->id, get_label('Seating'), get_label('Tournament seating.')),
 			new MenuItem('tournament_games.php?id=' . $this->id, get_label('Games'), get_label('Games list of the tournament')),
-			new MenuItem('#stats', get_label('Reports'), NULL, array
+			new MenuItem('#stats', get_label('Stats'), NULL, array
 			(
-				new MenuItem('tournament_stats.php?id=' . $this->id, get_label('General stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
+				new MenuItem('tournament_stats.php?id=' . $this->id, get_label('General~stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
 				new MenuItem('tournament_by_numbers.php?id=' . $this->id, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
 				new MenuItem('player_compare.php?tournament_id=' . $this->id, get_label('Compare players'), get_label('Compare two players in these games: how each of them plays, and how they play together.')),
 				new MenuItem('tournament_nominations.php?id=' . $this->id, get_label('Nomination winners'), get_label('Custom nomination winners. For example who had most warnings, or who was checked by sheriff most often.')),

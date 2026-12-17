@@ -16,6 +16,8 @@ define('FLAG_FILTER_DEFAULT', 0);
 
 class Page extends ClubPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		$roles = POINTS_ALL;

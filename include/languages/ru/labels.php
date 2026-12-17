@@ -837,7 +837,6 @@ $labelMenu = array (
 'Penlt' => 'Штрф', // event_screen.php, tournament_screen.php, include/scoring.php
 'scoring' => 'система подсчета баллов', // event_competition.php, event_info.php, event_player.php, event_player.php, event_player.php, event_screen.php, event_standings.php, event_standings.php, event_standings.php, tournament_competition.php, tournament_info.php, tournament_player.php, tournament_player.php, tournament_player.php, tournament_standings.php, tournament_standings.php, tournament_standings.php, include/game.php, include/mwt_game.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/tournament.php, api/ops/tournament.php, api/control/chart.php, api/control/chart.php, api/control/chart.php, api/control/chart.php, form/scoring_show.php, form/scoring_show.php
 '[0] did not play in [1].' => '[0] не играл(а) в [1]', // event_standings.php, series_standings.php, tournament_standings.php
-'Reports' => 'Отчеты', // include/address.php, include/club.php, include/event.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
 'Event flow. Finish event, or extend event.' => 'Закончить игровой день, или наоборот продолжить.', // tournament_rounds.php, include/event.php
 'FIIM' => 'ФИИМ', // include/tournament.php
 'PDF report for sending to FIIM Mafia World Tour' => 'PDF отчет для отправки в Mafia World Tour ФИИМ', // include/tournament.php
@@ -2502,6 +2501,8 @@ $labelMenu = array (
 'Votes against each other' => 'Голоса друг против друга', // player_compare.php
 'Votes against each other in critical rounds' => 'Голоса друг против друга на критике', // player_compare.php
 'Deciding votes against each other' => 'Выводящие голоса друг против друга', // player_compare.php
+'General~stats' => 'Общая', // include/address.php, include/club.php, include/event.php, include/league.php, include/page_base.php, include/series.php, include/tournament.php, include/user.php
+'Please sign in to see this page.' => 'Чтобы посмотреть эту страницу, войдите на сайт.', // include/page_base.php
 );
 
 return $labelMenu;

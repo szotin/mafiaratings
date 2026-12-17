@@ -5,6 +5,8 @@ require_once 'include/general_stats_view.php';
 
 class Page extends SeriesPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function prepare()
 	{
 		parent::prepare();

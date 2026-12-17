@@ -31,10 +31,19 @@ class PageBase
 	private $_prompt;
 	private $_prompt_type;
 	private $_login;
+	private $_login_prompt; // the prompt is the message of the login dialog (see error())
 
 	protected $user_pic;
 	protected $club_pic;
-	
+
+	// For players only: a guest is offered the login instead of the page, and asked before prepare() reads
+	// anything, so that it costs no query. The pages of the stats are like this: on 2026-12-09 the comparison
+	// of players took six million requests in a day from a botnet - two million addresses, forged browsers
+	// and referers, the parameters copied off our own links - and the host answered by turning the whole site
+	// away; whoever actually plays here has an account to sign in with. Their menu items stay for a guest, to
+	// show what there is to see after signing in.
+	protected $login_required = false;
+
 	function __construct()
 	{
 		initiate_session();
@@ -57,6 +66,7 @@ class PageBase
 		$this->_prompt = NULL;
 		$this->_prompt_type = PROMPT_TYPE_NONE;
 		$this->_login = 0;
+		$this->_login_prompt = false;
 		if (isset($_REQUEST['_login_']))
 		{
 			$this->_login = $_REQUEST['_login_'];
@@ -77,6 +87,10 @@ class PageBase
 
 		try
 		{
+			if ($this->login_required)
+			{
+				check_permissions(PERMISSION_USER);
+			}
 			$this->prepare();
 			$this->show_header();
 			$header_shown = true;
@@ -531,8 +545,8 @@ class PageBase
 				new MenuItem('events.php' . $ccc, get_label('Events'), get_label('Events history')),
 				new MenuItem('broadcasts.php', get_label('Broadcasts'), get_label('Broadcasts from various events.')),
 				new MenuItem('seatings.php', get_label('Seatings'), get_label('Seating arrangements')),
-				new MenuItem(NULL, get_label('Reports'), NULL),
-				new MenuItem('stats.php' . $ccc, get_label('General stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
+				new MenuItem(NULL, get_label('Stats'), NULL),
+				new MenuItem('stats.php' . $ccc, get_label('General~stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
 				new MenuItem('by_numbers.php' . $ccc, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
 				new MenuItem('player_compare.php', get_label('Compare players'), get_label('Compare two players: how each of them plays, and how they play together.')),
 				new MenuItem('nominations.php' . $ccc, get_label('Nomination winners'), get_label('Custom nomination winners. For example who had most warnings, or who was checked by sheriff most often.')),
@@ -1465,19 +1479,19 @@ class PageBase
 	{
 	}
 	
+	// A guest stopped by a page that wants a signed-in user is offered the login, and after it the page
+	// opens again (loginDialog() reloads it). Who is signed in and still may not see the page is only told so.
 	protected function error($exc)
 	{
-		$message = str_replace('"', '\\"', $exc->getMessage());
-		$login = 0;
-		if ($exc instanceof LoginExc)
+		global $_profile;
+
+		if ($exc instanceof LoginExc && $_profile == NULL)
 		{
-			$login = $exc->user_name;
-			if ($login == NULL)
-			{
-				$login = -1;
-			}
+			$this->_login_prompt = true;
+			$this->setUserPrompt(get_label('Please sign in to see this page.'), PROMPT_TYPE_NONE);
+			return;
 		}
-		$this->errorMessage($message, $login);
+		$this->errorMessage(str_replace('"', '\\"', $exc->getMessage()));
 	}
 	
 	protected function setUserPrompt($message, $prompt_type = PROMPT_TYPE_INFO)
@@ -1613,6 +1627,10 @@ class PageBase
 				}
 			}
 			echo "\n\t\tloginDialog(\"" . $this->_prompt . '", "' . $login_name . '");';
+		}
+		else if ($this->_login_prompt)
+		{
+			echo "\n\t\tloginDialog(\"" . $this->_prompt . '");';
 		}
 		switch ($this->_prompt_type)
 		{

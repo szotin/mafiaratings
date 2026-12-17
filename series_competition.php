@@ -13,6 +13,8 @@ require_once 'include/race.php';
 // whoever has more points, as in the standings.
 class Page extends SeriesPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	private $race;
 
 	protected function prepare()

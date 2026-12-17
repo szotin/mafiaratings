@@ -15,6 +15,8 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_RATING);
 
 class Page extends LeaguePageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		global $_profile;

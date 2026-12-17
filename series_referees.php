@@ -6,6 +6,8 @@ require_once 'include/referees_view.php';
 
 class Page extends SeriesPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	use RefereesPage;
 	
 	protected function prepare()

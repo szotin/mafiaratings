@@ -16,6 +16,8 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_RATING);
 
 class Page extends AddressPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		list($timezone) = Db::record(get_label('address'), 'SELECT c.timezone FROM addresses a JOIN cities c ON a.city_id = c.id WHERE a.id = ?', $this->id);

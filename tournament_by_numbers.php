@@ -14,6 +14,8 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_RATING);
 
 class Page extends TournamentPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		$roles = POINTS_ALL;

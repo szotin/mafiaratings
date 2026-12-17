@@ -16,6 +16,8 @@ define('FLAG_FILTER_DEFAULT', 0);
 
 class Page extends GeneralPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	private $roles;
 	private $filter;
 

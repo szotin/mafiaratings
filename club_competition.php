@@ -8,6 +8,8 @@ require_once 'include/race.php';
 // played back from their first rating game to now.
 class Page extends ClubPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	private $race;
 
 	protected function prepare()

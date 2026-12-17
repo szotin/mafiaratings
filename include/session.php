@@ -531,10 +531,17 @@ function login($user_id, $remember = 1)
 	session_unset();
 	// A new session id for the one who logged in, the old one thrown away. Throwing it away can
 	// fail - on Windows the file of a session cannot be deleted while another request of the same
-	// browser holds it open - and then PHP leaves the id as it was. The id changes all the same;
-	// the old file is left to the garbage collector of sessions.
+	// browser holds it open - and then PHP leaves the id as it was and closes the session as well: what
+	// is put in $_SESSION after that is never written, and the one who logged in is not logged in. So
+	// the session is opened again - it reads the old file, which is emptied again - and the id changes
+	// all the same; the old file is left to the garbage collector of sessions.
 	if (!@session_regenerate_id(true))
 	{
+		if (session_status() != PHP_SESSION_ACTIVE)
+		{
+			session_start();
+			session_unset();
+		}
 		session_regenerate_id(false);
 	}
 	

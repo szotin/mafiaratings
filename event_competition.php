@@ -9,6 +9,8 @@ require_once 'include/race.php';
 // The race of a game day: its top twenty after every game, played back.
 class Page extends EventPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	private $race;
 
 	protected function prepare()

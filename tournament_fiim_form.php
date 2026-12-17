@@ -1,5 +1,6 @@
 <?php
 require_once 'include/session.php';
+require_once 'include/security.php';
 require_once 'include/fiim_form.php';
 
 // define('A4_MAX_X', 297);
@@ -9,6 +10,9 @@ initiate_session();
 
 try
 {
+	// For players only, as every page of the stats (see $login_required in PageBase).
+	check_permissions(PERMISSION_USER);
+
 	$tournament_id = 0;
 	if (isset($_REQUEST['tournament_id']))
 	{

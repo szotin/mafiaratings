@@ -5,6 +5,8 @@ require_once 'include/general_stats_view.php';
 
 class Page extends UserPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		if (LOCK_DATE != NULL && !is_permitted(PERMISSION_ADMIN))

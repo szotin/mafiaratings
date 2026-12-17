@@ -14,6 +14,8 @@ define('FLAG_FILTER_DEFAULT', FLAG_FILTER_RATING);
 
 class Page extends TournamentPageBase
 {
+	protected $login_required = true; // see PageBase
+
 	protected function show_body()
 	{
 		list($timezone) = Db::record(get_label('tournament'), 'SELECT c.timezone FROM tournaments t JOIN addresses a ON t.address_id = a.id JOIN cities c ON a.city_id = c.id WHERE t.id = ?', $this->id);
