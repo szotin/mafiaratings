@@ -2810,12 +2810,39 @@ function gameNext()
 	}
 }
 
-// Whether the game is on a stream, which its tournament or its event says and nothing here
-// changes - see EVENT_FLAG_STREAMING. It lengthens the end of the night by a step. It has
-// nothing to do with the OBS scenes any more: those follow whether the table has any set up.
+// Whether the game is on a stream. It lengthens the end of the night by a step, so that the
+// stream can show the night before the moderator says what came of it.
+//
+// What makes it a streamed game is that its table switches the OBS scenes by the phase of the
+// game. There used to be a switch of its own for this, on the round and on the tournament, and
+// two switches that can disagree are one too many: a table that is having its scenes switched
+// by the game is on a stream by the same token. The game is given the answer when it starts
+// (see the get_current op of api/ops/game.php) and told about it again whenever it changes
+// while the game is being played (see sceneButtonsRead() in game.php).
+//
+// Asked before the game has come from the site too, the way gameIsPaused() is: the page puts
+// its question to the site about the scenes as soon as it opens and does not wait for the game
+// to arrive - see sceneButtonsStart() in game.php.
 function gameIsStreaming()
 {
-	return isSet(game.streaming) && game.streaming;
+	return isSet(game) && game != null && isSet(game.streaming) && game.streaming;
+}
+
+function gameSetStreaming(on)
+{
+	// And there is nothing to set it on until then. Nothing is lost by saying nothing: the
+	// table is asked again every few seconds, and a game that has just arrived was given the
+	// answer when it was made.
+	if (!isSet(game) || game == null)
+	{
+		return;
+	}
+	on = !!on;
+	if (gameIsStreaming() != on)
+	{
+		game.streaming = on;
+		gameDirty();
+	}
 }
 
 // The referee stopping the game - a video review, a microphone that does not work. It is not a

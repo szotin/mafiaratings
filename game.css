@@ -136,4 +136,3 @@ button.scene-btn:active { border-style: inset; }
 button.scene-btn.current { border-style: inset; font-weight: bold; background-color: rgba(0, 0, 0, 0.08); }
 /*  Says whether the game is switching the scenes by itself. One of these stands on each side
     of the buttons, so that saying it does not move them. */
-.scene-mode { display: inline-block; width: 56px; text-align: center; font-weight: normal; color: #606060; }

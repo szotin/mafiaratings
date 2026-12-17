@@ -860,12 +860,77 @@ function stream_check_owner_permissions($owner)
 	}
 }
 
+// The game being played at each table of a hall, read in one go rather than a query to a
+// table: the pult asks about every table at once and keeps asking, and the tables of a
+// tournament are one query's worth. Keyed by table number; a table with no game is not in it.
+//
+// More than one round of a tournament can have a game standing at the same table - a round
+// left unfinished and the next one started - so the first one that has got anywhere is the
+// one taken, which is the choice stream_played_scene() makes for the scenes as well.
+function stream_tables_games($owner)
+{
+	$where = $owner->is_tournament ? 'e.tournament_id = ?' : 'e.id = ?';
+	$query = new DbQuery(
+		'SELECT g.table_num, g.game FROM current_games g JOIN events e ON e.id = g.event_id'.
+		' WHERE ' . $where, $owner->id);
+	$games = array();
+	while ($row = $query->next())
+	{
+		list ($table_num, $game) = $row;
+		$table_num = (int)$table_num;
+		if (isset($games[$table_num]))
+		{
+			continue;
+		}
+		$game = json_decode($game);
+		if (is_object($game) && isset($game->time) && isset($game->time->time))
+		{
+			$games[$table_num] = $game;
+		}
+	}
+	return $games;
+}
+
+// How far the game at a table has got, in the two words a pult is read by from the far side of
+// a hall: which round it is in and whether it is day or night, and between games that there is
+// no game. What is going on inside the phase - whose speech it is, whether the don has checked
+// - belongs to the overlay over the picture, where there is a screen to read it off.
+//
+// Said in the words the overlay already uses for the same thing, so that the pult and the
+// screen beside it do not name one game two ways.
+//
+// $game is the game being played at the table, or NULL between games.
+function stream_game_stage($game)
+{
+	if (is_null($game) || !isset($game->time) || !isset($game->time->time))
+	{
+		return get_label('Between games');
+	}
+
+	$time = $game->time;
+	if ($time->time === GAMETIME_END)
+	{
+		return get_label('Game over');
+	}
+
+	$round = isset($time->round) ? (int)$time->round : 0;
+	if (!Game::is_night($time))
+	{
+		return get_label('Day [0]', $round);
+	}
+
+	// The night before the first day is not a night of the game but the roles being handed
+	// out, and calling it the nought-th night would name a round that is never played.
+	return $round > 0 ? get_label('Night [0]', $round) : get_label('Dealing roles');
+}
+
 // What every table of a tournament is doing, as the control page draws it - see
 // the pult in streams.php and api/get/stream_tables.php. One shape, built in one place, so that the
 // page it is first drawn from and the answers that refresh it cannot say different things.
 function stream_tables_state($owner, $count)
 {
 	$now = time();
+	$games = stream_tables_games($owner);
 	$tables = array();
 	for ($table_num = 1; $table_num <= $count; ++$table_num)
 	{
@@ -913,9 +978,50 @@ function stream_tables_state($owner, $count)
 			}
 		}
 
+		// Where the game at this table has got to. The scenes above are what the hall is
+		// showing; this is what the hall is playing, and it is the first thing anybody at a
+		// pult wants to know before pressing anything.
+		$table->stage = stream_game_stage(isset($games[$table_num]) ? $games[$table_num] : NULL);
+
 		$tables[] = $table;
 	}
 	return $tables;
+}
+
+// Whether anything at all is set up against the phases of a game at this table. A table can
+// have its scenes and still have nothing to switch between them, and then the switching is on
+// in name only - nothing would ever come of it. The two are asked apart because they are two
+// different things to tell somebody: one is "your OBS has not said what it has", the other is
+// "you have not said what to show when".
+function stream_scene_events_set($settings)
+{
+	foreach ($settings->scene_events as $pair)
+	{
+		if ($pair->scene !== '')
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// Whether the game at this table really is switching the scenes: the table is on OBS, it has
+// not been told to leave the scenes alone, and something is set up against the phases.
+//
+// This is also what says that a table is on a stream at all, which is a thing the game screen
+// needs to know: a streamed game takes one more step at the end of the night, so that the
+// stream can show the night before the moderator says what came of it - see gameIsStreaming()
+// in js/src/game.js. There used to be a switch of its own for that, on the round and on the
+// tournament; a table that switches its scenes by the phase of the game is on a stream by the
+// same token, and one switch is better than two that can disagree.
+function stream_table_switches_scenes($owner, $table_num)
+{
+	$settings = stream_settings($owner, $table_num);
+	if (is_null($settings) || ($settings->flags & STREAM_FLAG_NO_OBS) != 0)
+	{
+		return false;
+	}
+	return ($settings->flags & STREAM_FLAG_NO_AUTO_SCENE) == 0 && stream_scene_events_set($settings);
 }
 
 // Level of control a browser source needs before it may change a scene. The numbers are
@@ -1130,6 +1236,266 @@ function stream_game_events()
 	// Not a phase of the game but the referee stopping it - see stream_game_scene().
 	$events['paused'] = get_label('During pause');
 	return $events;
+}
+
+// The editor of which scene the game asks for in each of its phases, printed as JavaScript into
+// whichever page offers it: the tab of one table on the stream settings page, where it stands on
+// the page, and a dialog in the game, where the moderator sets it up without leaving the table
+// they are sitting at.
+//
+// What it draws is filled in by the page - see the variables below - and so is the saving, since
+// the two pages name the table differently: the editor calls sceneEventsSave() whenever the rows
+// change. It reads the rows back out of the page rather than keeping them in step one control at
+// a time, so that what is sent is what is shown.
+function stream_scene_events_js()
+{
+	$events = array();
+	foreach (stream_game_events() as $key => $label)
+	{
+		$events[] = array($key, $label);
+	}
+?>
+		// What the rows are drawn from, which the page fills in before it calls
+		// renderSceneEvents(): the scenes the OBS at this table reported, which of them the game
+		// asks for in each of its phases, and the element to draw them into. The phases are read
+		// by the sources as they ask, so a change here reaches a game already under way within a
+		// second or two.
+		var sceneNames = [], sceneEvents = [], sceneEventsBox = '#scene-events';
+		// Whether the button that fills the rows in stands in the bar over them. A page with room
+		// for it keeps it there, beside the name of the column it fills; a dialog has a row of
+		// buttons of its own along the bottom and puts it there instead, where it is not taking
+		// the width away from the dropdowns - see sceneSetupShow() in game.php.
+		var sceneEventsAutoButton = true;
+		var gameEvents = <?php echo json_encode($events); ?>;
+
+		function renderSceneEvents()
+		{
+			// The name of the column and the button that fills it in, at the two ends of the same
+			// cell. Side by side rather than one floated past the other: the button is taller than
+			// the word, and floated it left the word riding at the top of the bar while everything
+			// else in the bar stood in the middle of it.
+			let head = sceneEventsAutoButton
+				? '<span class="se-fill"><?php echo get_label('Scene'); ?><button onclick="autoSceneEvents()">' +
+					'<?php echo get_label('Assign scenes automatically'); ?></button></span>'
+				: '<?php echo get_label('Scene'); ?>';
+
+			// The phase takes a little under half of what is left and the scene the rest, since a
+			// scene can be called anything at all. In parts rather than in pixels, and the dropdowns
+			// give way with them, so that the table fits a dialog over the game as well as it fits a
+			// tab of this page - see table.scene-events in site.css.
+			let html = '<table class="bordered light scene-events" width="100%"><tr class="th">' +
+				'<td width="32"><button class="se-add" onclick="addSceneEvent()" title="<?php echo get_label('Add'); ?>" aria-label="<?php echo get_label('Add'); ?>"><?php echo PageBase::icon('plus'); ?></button></td>' +
+				'<td width="40%"><?php echo get_label('When'); ?></td>' +
+				'<td>' + head + '</td></tr>';
+
+			for (let i = 0; i < sceneEvents.length; ++i)
+			{
+				html += '<tr><td><button class="se-del" onclick="deleteSceneEvent(' + i + ')" title="<?php echo get_label('Remove'); ?>" aria-label="<?php echo get_label('Remove'); ?>"><?php echo PageBase::icon('close'); ?></button></td>' +
+					'<td>' + picker('se-event-' + i, gameEvents, sceneEvents[i].event, takenEvents(i)) + '</td>' +
+					'<td>' + picker('se-scene-' + i, sceneNames, sceneEvents[i].scene, []) + '</td></tr>';
+			}
+			$(sceneEventsBox).html(html + '</table>');
+		}
+
+		// The phases the other rows have taken. A phase belongs to one row and no more: two
+		// rows naming the same one would be two answers to the same question, and nothing
+		// could say which of them is meant. Rows that have not been given a phase yet are not
+		// in anybody's way.
+		function takenEvents(row)
+		{
+			let taken = [];
+			for (let i = 0; i < sceneEvents.length; ++i)
+			{
+				if (i != row && sceneEvents[i].event != '')
+					taken.push(sceneEvents[i].event);
+			}
+			return taken;
+		}
+
+		// One dropdown of the rows above. The list is either plain names - the scenes - or
+		// pairs of what is stored and what it is called, which is what the phases are. What
+		// another row has taken is left out, except for this row's own answer.
+		function picker(id, list, chosen, taken)
+		{
+			let html = '<select id="' + id + '" onchange="sceneEventsChanged()">';
+			let found = false;
+			for (const item of list)
+			{
+				let value = Array.isArray(item) ? item[0] : item;
+				let text = Array.isArray(item) ? item[1] : item;
+				let selected = (value == chosen);
+				if (!selected && taken.indexOf(value) >= 0)
+					continue;
+				found = found || selected;
+				html += '<option value="' + escapeHtml(value) + '"' + (selected ? ' selected' : '') + '>' + escapeHtml(text) + '</option>';
+			}
+
+			// A scene that has been renamed or taken out of OBS since this was set up is still
+			// shown, so that it is plain what the row says rather than the row quietly
+			// standing for something else.
+			if (!found && chosen != '')
+				html = '<select id="' + id + '" onchange="sceneEventsChanged()"><option value="' + escapeHtml(chosen) + '" selected>' + escapeHtml(chosen) + '</option>' + html.substring(html.indexOf('>') + 1);
+
+			return html + '</select>';
+		}
+
+		function escapeHtml(text)
+		{
+			return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+		}
+
+		// Turning the switching off hides the rows rather than forgetting them: nothing is sent
+		// but the one flag, and what is set up against the phases stays as it is.
+		function autoScenesChanged()
+		{
+			let on = document.getElementById('auto-scenes').checked;
+			document.getElementById('scene-events').style.display = on ? '' : 'none';
+			json.post("api/ops/stream.php",
+			Object.assign({ op: "set", table_num: tableNum, auto_scenes: on ? 1 : 0 }, owner),
+			saved);
+		}
+
+		function addSceneEvent()
+		{
+			sceneEvents.push({ scene: sceneNames.length > 0 ? sceneNames[0] : '', event: '' });
+			renderSceneEvents();
+			sceneEventsChanged();
+		}
+
+		// The three scenes nearly every table has, and what people call them. These are names
+		// to match against what the OBS reported, not anything shown on the page, so they are
+		// in the languages a scene collection is likely to be built in rather than in the
+		// language of whoever is reading this page.
+		var sceneGuesses = [
+			{ what: <?php echo json_encode(get_label('Day')); ?>, events: ['day'],
+				names: ['day', 'день', 'дневная', 'денна', 'game', 'игра', 'гра', 'table', 'стол', 'стіл'] },
+			// The night scene also covers a pause: it is the scene that shows nothing of the table,
+			// and the overlay draws its curtain over the picture for a pause as it does for a night.
+			{ what: <?php echo json_encode(get_label('Night')); ?>, events: ['night', 'start', 'paused'],
+				names: ['night', 'ночь', 'ночная', 'ніч', 'нічна'] },
+			{ what: <?php echo json_encode(get_label('Break')); ?>, events: ['end'],
+				names: ['break', 'перерыв', 'перерва', 'pause', 'пауза', 'brb', 'intermission', 'заставка'] }];
+
+		// Fills in what can be guessed and leaves alone what cannot. A whole name counts
+		// before a name that is only part of a longer one, and the night and the break are
+		// looked for before the day, so that a scene called "Game night" goes to the night
+		// rather than to the day for the sake of the word "game" in it.
+		//
+		// A phase that is already set is left as it is - this adds, it does not overwrite.
+		// Except where the scene it names is not among the ones the OBS reported: that row
+		// does nothing at all, so it is treated as empty and filled in rather than left to
+		// point at a scene that has been renamed or taken away.
+		function autoSceneEvents()
+		{
+			let known = {};
+			for (const name of sceneNames)
+				known[name] = true;
+
+			let row = {}, busy = {};
+			for (let i = 0; i < sceneEvents.length; ++i)
+			{
+				let pair = sceneEvents[i];
+				if (pair.event == '')
+					continue;
+				row[pair.event] = i;
+				if (known[pair.scene])
+					busy[pair.event] = true;
+			}
+
+			let taken = {}, found = {};
+			for (let whole = 1; whole >= 0; --whole)
+			{
+				for (const g of [1, 2, 0])
+				{
+					if (found[g])
+						continue;
+					for (const scene of sceneNames)
+					{
+						if (taken[scene])
+							continue;
+						let name = scene.toLowerCase().trim();
+						let hit = sceneGuesses[g].names.some(function(n)
+							{ return whole ? (name == n) : (name.indexOf(n) >= 0); });
+						if (hit)
+						{
+							found[g] = scene;
+							taken[scene] = true;
+							break;
+						}
+					}
+				}
+			}
+
+			let added = 0;
+			for (let g = 0; g < sceneGuesses.length; ++g)
+			{
+				if (!found[g])
+					continue;
+				for (const event of sceneGuesses[g].events)
+				{
+					if (busy[event])
+						continue;
+					if (event in row)
+						sceneEvents[row[event]].scene = found[g]; // the row was pointing at nothing
+					else
+						sceneEvents.push({ scene: found[g], event: event });
+					busy[event] = true;
+					++added;
+				}
+			}
+
+			// What could not be found is worth saying outright, whether or not anything else
+			// was filled in: it is the one thing the person has to finish by hand, and naming
+			// it saves them going through the list to work out which.
+			let missing = [];
+			for (let g = 0; g < sceneGuesses.length; ++g)
+			{
+				if (!found[g])
+					missing.push(sceneGuesses[g].what);
+			}
+
+			if (added > 0)
+			{
+				// The rows first, because what is sent is read back out of them.
+				renderSceneEvents();
+				sceneEventsChanged();
+			}
+
+			if (missing.length > 0)
+			{
+				dlg.info(<?php echo json_encode(get_label('There is nothing among the scenes of this table that looks like [0]. Set it by hand, or rename the scenes in OBS Studio and try again.', '%WHAT%')); ?>
+					.replace('%WHAT%', missing.join(', ')));
+			}
+			else if (added == 0)
+			{
+				dlg.info(<?php echo json_encode(get_label('Every scene that could be recognised is set up already.')); ?>);
+			}
+		}
+
+		function deleteSceneEvent(i)
+		{
+			sceneEvents.splice(i, 1);
+			renderSceneEvents();
+			sceneEventsChanged();
+		}
+
+		// Read back out of the rows rather than kept in step one control at a time, so that
+		// what is sent is what the page shows.
+		function sceneEventsChanged()
+		{
+			sceneEvents = [];
+			for (let i = 0; ; ++i)
+			{
+				let scene = document.getElementById('se-scene-' + i);
+				if (scene == null)
+					break;
+				sceneEvents.push({ scene: scene.value, event: document.getElementById('se-event-' + i).value });
+			}
+
+			renderSceneEvents();
+			sceneEventsSave();
+		}
+<?php
 }
 
 // What is stored against the phases, read back as a list of scene and event pairs. Anything

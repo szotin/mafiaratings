@@ -60,8 +60,14 @@ try
 	// The name typed first, the players as small tiles under it - as many as there are, all in the
 	// dialog at once: a referee at a table types rather than scrolls. The box keeps its height while
 	// the list is being looked up, so that the dialog does not jump.
+	// A player who is not among them is made from here, beside the box the name is typed in:
+	// it is the one other thing to do in this dialog, and a referee who has just looked for a
+	// name and not found it is standing right at it.
+	echo '<div class="reg-top">';
 	echo '<div class="field reg-search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>';
 	echo '<input id="form-name" onkeyup="nameChange()" autocomplete="off" placeholder="' . get_label('Name, nickname or email') . '"></div>';
+	echo '<button onclick="createPlayer()">' . get_label('New player') . '</button>';
+	echo '</div>';
 	echo '<div id="form-users" class="reg-users"></div>';
 ?>
 	<script>
@@ -78,6 +84,14 @@ try
 			uiRegisterPlayer(<?php echo $num; ?>, data);
 			dlg.close();
 		});
+	}
+	
+	// The dialog of the new player takes the place of this one, and hands whoever it makes to
+	// the same seat this one was opened for - see uiCreatePlayer() in js/src/game-ui.js.
+	function createPlayer()
+	{
+		dlg.close();
+		uiCreatePlayer(<?php echo $num; ?>);
 	}
 	
 	function getContent()

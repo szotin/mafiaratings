@@ -5568,21 +5568,12 @@ class Game
 
 			Db::exec(get_label('game'), 'DELETE FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?', $data->eventId, $table_num, $game_num);
 			
-			$query = new DbQuery('SELECT feature_flags FROM game_settings WHERE user_id = ?', $_profile->user_id);
-			if ($row = $query->next())
-			{
-				list ($user_feature_flags) = $row;
-				if ($user_feature_flags != $feature_flags)
-				{
-					Db::exec(get_label('game'), 'UPDATE game_settings SET feature_flags = ? WHERE user_id = ?', $feature_flags, $_profile->user_id);
-				}
-			}
-			else if ($feature_flags != GAME_FEATURE_MASK_ALL)
-			{
-				Db::exec(get_label('user'),
-					'INSERT INTO game_settings (user_id, flags, feature_flags) VALUES (?, 0, ?)',
-					$_profile->user_id, $feature_flags);
-			}
+			// What the referee is asked about is kept against their account by the features op of
+			// api/ops/game.php, when they answer it, and not from here. This used to write the
+			// letters of the game that was being saved, which is not the same thing twice over: a
+			// game brought in from another site carries the letters of that site - always 'ldutfe'
+			// - and reset whoever imported it to almost nothing, and a letter the game lost for
+			// want of anything to put under it was lost from the account with it.
 			Db::commit();
 		}
 		else

@@ -9,6 +9,7 @@ require_once '../../include/tournament.php';
 require_once '../../include/event.php';
 require_once '../../include/user.php';
 require_once '../../include/mwt_game.php';
+require_once '../../include/stream.php'; // whether this table switches the OBS scenes by itself
 
 define('CURRENT_VERSION', 4); // must match _version in js/src/game.js
 
@@ -578,6 +579,50 @@ class ApiPage extends OpsApiPageBase
 	}
 	
 	//-------------------------------------------------------------------------------------------------------
+	// features
+	//-------------------------------------------------------------------------------------------------------
+	// What the referee says they enter, kept against their account so that their next game starts
+	// the way they left this one - see GAME_CONFIGURABLE_FEATURES and the dialog uiConfig() puts up
+	// in js/src/game-ui.js. Their own answer and nothing else: this used to be written at the end of
+	// every saved game from the letters of the game itself, which reset anybody who imported games
+	// from another site - those carry that site's letters, always 'ldutfe' - and quietly dropped a
+	// letter whenever a game happened to have nothing to put under it.
+	//
+	// The letters that are not theirs to answer are left as they stand: a game played on its own,
+	// outside any event, is given the whole of what is stored here - see get_current.
+	function features_op()
+	{
+		global $_profile;
+		check_permissions(PERMISSION_USER);
+
+		$set = Game::leters_to_feature_flags(get_required_param('features')) & GAME_CONFIGURABLE_FEATURES;
+		$query = new DbQuery('SELECT feature_flags FROM game_settings WHERE user_id = ?', $_profile->user_id);
+		if ($row = $query->next())
+		{
+			list ($flags) = $row;
+			$flags = (int)$flags;
+			$new_flags = ($flags & ~GAME_CONFIGURABLE_FEATURES) | $set;
+			if ($new_flags != $flags)
+			{
+				Db::exec(get_label('user'), 'UPDATE game_settings SET feature_flags = ? WHERE user_id = ?', $new_flags, $_profile->user_id);
+			}
+		}
+		else
+		{
+			Db::exec(get_label('user'),
+				'INSERT INTO game_settings (user_id, flags, feature_flags) VALUES (?, 0, ?)',
+				$_profile->user_id, (GAME_FEATURE_MASK_ALL & ~GAME_CONFIGURABLE_FEATURES) | $set);
+		}
+	}
+
+	function features_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_USER, 'Remembers which parts of a game this referee enters, so that their next game starts with the same ones. Only the parts a referee is asked about are taken from here; the rest are left as they are.');
+		$help->request_param('features', 'The letters of the parts they do enter, of "a" arrangement, "g" don\'s checks, "s" sheriff\'s checks, "l" the best move, "v" voting, "k" who voted to kill all, "n" nominating, "o" on record. Anything else in it is ignored.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// get_current
 	//-------------------------------------------------------------------------------------------------------
 	function get_current_op()
@@ -705,6 +750,10 @@ class ApiPage extends OpsApiPageBase
 					register_seating_players($event_id, $misc->seating->mapping);
 				}
 				
+				// Where this table's broadcast is set up: a round of a tournament keeps its
+				// tables on the tournament, an event played on its own on itself.
+				$stream_owner = stream_owner(is_null($tournament_id) ? 0 : (int)$tournament_id, $event_id);
+
 				$game = new stdClass();
 				$game->version = GAME_CURRENT_VERSION;
 				$game->clubId = (int)$club_id;
@@ -730,7 +779,12 @@ class ApiPage extends OpsApiPageBase
 					// Otherwise the referees take the tables in the order they are registered in.
 					$game->moderator->id = $referees[$table_num - 1];
 				}
-				$game->streaming = (($event_flags & EVENT_FLAG_STREAMING) != 0);
+				// A streamed game takes one more step at the end of the night, so that the stream
+				// can show the night before the moderator says what came of it. What makes it a
+				// streamed game is that its table switches the OBS scenes by the phase of the
+				// game - there is no second switch to say so, and the game screen keeps this up
+				// to date as the table is set up and unset - see sceneButtonsRead() in game.php.
+				$game->streaming = !is_null($stream_owner) && stream_table_switches_scenes($stream_owner, $table_num);
 				
 				$game->players = array(
 					new stdClass(), new stdClass(), new stdClass(), new stdClass(), new stdClass(),

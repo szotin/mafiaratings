@@ -92,11 +92,18 @@ function _uiShoot(shooter)
 	gameShoot($('#shot' + shooter).val(), shooter);
 }
 
+// A line icon of the site's set by its name. The table is drawn here rather than in PHP, so the page
+// hands the drawings over in gameIcons - see js() in game.php.
+function _uiIcon(name)
+{
+	return (typeof gameIcons != 'undefined' && gameIcons[name]) ? gameIcons[name] : '';
+}
+
 // The button of a warning or of a technical foul, with what the player was given on it: the marks, then
 // the picture. There is a place for each mark that can be given, so the button is as wide with none as
 // with all of them, and the marks stand against the picture. They turn red when one more takes the
 // player away from the table - the third warning, the first technical foul.
-function _uiFoulButton(index, given, max, action, image, title, atTable, any)
+function _uiFoulButton(index, given, max, action, icon, title, atTable, any)
 {
 	let count = isSet(given) ? given.length : 0;
 	let marks = '';
@@ -105,7 +112,7 @@ function _uiFoulButton(index, given, max, action, image, title, atTable, any)
 		marks += '<span>' + (i >= max - count ? '✔' : '') + '</span>';
 	}
 	let attrs = atTable ? ' onclick="' + action + '(' + index + ')"' : ' disabled' + (any ? '' : ' style="visibility:hidden"');
-	return '<button class="icon foul' + (count >= max - 1 ? ' last' : '') + '"' + attrs + ' title="' + title + '"><b>' + marks + '</b><img src="images/' + image + '.png?v=2"></button>';
+	return '<button class="icon foul foul-' + icon + (count >= max - 1 ? ' last' : '') + '"' + attrs + ' title="' + title + '"><b>' + marks + '</b>' + _uiIcon(icon) + '</button>';
 }
 
 // Where the table of the players does not fit in the window and scrolls (see game_look.css), the row
@@ -206,9 +213,9 @@ function _uiRender(resetTimer)
 			btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable, warned);
 			if (techRule || fouled)
 			{
-				btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech_foul', l('TechFoul'), atTable, fouled);
+				btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech-foul', l('TechFoul'), atTable, fouled);
 			}
-			btnsHtml += '<button class="icon"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '><img src="images/more.png"></button>';
+			btnsHtml += '<button class="icon more"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '>' + _uiIcon('dots') + '</button>';
 		}
 		$('#btns-' + i).html(btnsHtml);
 	}
@@ -1658,17 +1665,21 @@ function uiStart(eventId, tableNum, roundNum)
 //-----------------------------------------------------------
 // Pause
 //-----------------------------------------------------------
-// Whether the Pause button is offered. A pause is for the stream - it brings up the scene set
-// against it and covers the picture (see gamePause() in game.js) - so the button is there only
-// while this table's scenes are switched by the game. game.php says which, as it learns it -
-// see sceneButtonsRead() there. A game that is already paused keeps its Resume whatever is said.
-var _pauseAllowed = false;
+// Whether the Pause button is there, and whether it can be pressed. A pause is for the stream -
+// it brings up the scene set against it and covers the picture (see gamePause() in game.js) -
+// so it is only a game switching its own scenes that can be paused. The button stays in its
+// place greyed out rather than going away, so that the row of buttons does not jump every time
+// the switching is turned on or off. game.php says both, as it learns them - see
+// sceneButtonsRead() there. A game that is already paused can always be resumed.
+var _pauseOffered = false, _pauseAllowed = false;
 
-function uiAllowPause(allowed)
+function uiAllowPause(offered, allowed)
 {
+	offered = !!offered;
 	allowed = !!allowed;
-	if (allowed != _pauseAllowed)
+	if (offered != _pauseOffered || allowed != _pauseAllowed)
 	{
+		_pauseOffered = offered;
 		_pauseAllowed = allowed;
 		_uiShowPause();
 	}
@@ -1679,10 +1690,13 @@ function _uiShowPause()
 {
 	let paused = gameIsPaused();
 	let html = '';
-	if (paused || _pauseAllowed)
+	if (paused || _pauseOffered)
 	{
-		html = '<button class="scene-btn pause-btn' + (paused ? ' current' : '') + '" onclick="uiPause()">' +
-			l(paused ? 'Resume' : 'Pause') + '</button>';
+		// The word does not change with the state, because the state is said by the mark the
+		// button carries - it is a box ticked or not, like Auto beside it (see game_look.css).
+		html = '<button class="scene-btn pause-btn' + (paused ? ' current' : '') + '"' +
+			((paused || _pauseAllowed) ? '' : ' disabled') + ' onclick="uiPause()">' +
+			l('Pause') + '</button>';
 	}
 	$('#pause-box').html(html);
 
@@ -1782,7 +1796,7 @@ function uiConfig(txt, onClose)
 			html += '<tr><td colspan="2" align="center"><p><b>' + txt + '</b></p></td></tr>';
 		}
 		
-		html += '<tr><td>' + l('Moder') + ':</td><td><table class="transp" width="100%"><tr><td width="30"><button class="icon" onclick="uiRegisterPlayer(10)"><img src="images/user.png" class="icon"></button></td><td><select id="referee">'
+		html += '<tr><td>' + l('Moder') + ':</td><td><table class="transp" width="100%"><tr><td width="30"><button class="icon" onclick="uiRegisterPlayer(10)">' + _uiIcon('user') + '</button></td><td><select id="referee">'
 		html += _uiOption(0, moderatorId, '');
 		for (let i in regs)
 		{
@@ -1841,9 +1855,24 @@ function uiConfig(txt, onClose)
 			gameSetLang($('#dlg-lang').val());
 		}
 		gameSetPlayer(10, $('#referee').val());
+		let entered = '';
 		for (const letter of _cofigurableFeatures)
 		{
-			gameSetFeature(letter, $('#dlg-f-' + letter).attr('checked'));
+			let on = $('#dlg-f-' + letter).attr('checked');
+			gameSetFeature(letter, on);
+			if (on)
+			{
+				entered += letter;
+			}
+		}
+
+		// Kept against the account, so that the referee's next game starts the way they left this
+		// one. Said here, where they say it, and nowhere else: what a game turns out to hold is not
+		// an answer to this question - see the features op of api/ops/game.php. A game played on
+		// its own, outside any event, has nobody to remember it for.
+		if (isSet(game.eventId) && game.eventId > 0)
+		{
+			json.post('api/ops/game.php', { op: 'features', features: entered });
 		}
 		if (!isSet(game.moderator) || !isSet(game.moderator.id) || game.moderator.id == 0)
 		{
@@ -1886,7 +1915,7 @@ function uiPlayerActions(num)
 		{
 			nom = player.nominating[game.time.round] - 1;
 		}
-		html += '<p><center>' + l("DidNom") + ': <select id="dlg-nominate" onchange="_uiChangeNomination(' + num + ')">' + _uiOption(-1, nom, '');
+		html += '<p class="dlg-pick">' + l("DidNom") + ': <select id="dlg-nominate" onchange="_uiChangeNomination(' + num + ')">' + _uiOption(-1, nom, '');
 		for (let i = 0; i < 10; ++i)
 		{
 			if (!isSet(game.players[i].death))
@@ -1897,21 +1926,21 @@ function uiPlayerActions(num)
 		html += '</select></p><br>';
 	}
 	html += 
-		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerGiveUp)"><table class="transp" width="100%"><tr><td width="30"><img src="images/suicide.png"></td><td>' + l('GiveUp') + '</td></tr></table></button></p>' +
-		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerKickOut)"><table class="transp" width="100%"><tr><td width="30"><img src="images/delete.png"></td><td>' + l('KickOut') + '</td></tr></table></button></p>' +
-		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerTeamKickOut)"><table class="transp" width="100%"><tr><td width="30"><img src="images/skull.png"></td><td>' + l('TeamKickOut') + '</td></tr></table></button></p>';
+		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerGiveUp)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('give-up') + '</td><td>' + l('GiveUp') + '</td></tr></table></button></p>' +
+		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerKickOut)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('kick-out') + '</td><td>' + l('KickOut') + '</td></tr></table></button></p>' +
+		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerTeamKickOut)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('team-kick-out') + '</td><td>' + l('TeamKickOut') + '</td></tr></table></button></p>';
 	if (isSet(player.warnings) && player.warnings.length > 0)
 	{
-		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveWarning)"><table class="transp" width="100%"><tr><td width="30"><img src="images/warn-minus.png"></td><td>' + l('RemoveWarning') + '</td></tr></table></button></p>';
+		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveWarning)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('warn-minus') + '</td><td>' + l('RemoveWarning') + '</td></tr></table></button></p>';
 	}
 	if (isSet(player.techFouls) && player.techFouls.length > 0)
 	{
-		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30"><img src="images/tech-foul-minus.png?v=2"></td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
+		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('tech-foul-minus') + '</td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
 	}
 	
 	if (isSet(game.time) && game.time.time != 'end')
 	{
-		html += '<br><p>' + l('SwapRole') + ': <select id="dlg-role" onchange="_uiSwapRoles(' + num + ')"><option value="-1"></option>';
+		html += '<br><p class="dlg-pick">' + l('SwapRole') + ': <select id="dlg-role" onchange="_uiSwapRoles(' + num + ')"><option value="-1"></option>';
 		for (let i = 0; i < 10; ++i)
 		{
 			if (i != num)

@@ -134,11 +134,23 @@ class ApiPage extends GetApiPageBase
 		$stream->scene->auto = $obs ? stream_played_scene($owner, $table_num, $settings) : '';
 		$stream->scene->manual = $obs ? $settings->scene : '';
 		$stream->scene->manualTime = $settings->scene_time;
+		// And what it is showing, as far as anything here can tell: what that OBS last said while
+		// the word is still fresh, and the standing order only where it has said nothing. An order
+		// given hours ago and long since switched away from is not what the table is showing, and
+		// the moderator screen marks this one - see sceneButtonsRead() in game.php.
+		$stream->scene->shown = $obs ? stream_obs_scene_shown($settings) : '';
 		// And what somebody could ask for. The moderator's screen offers these as buttons when
 		// the game is not switching the scenes by itself, so that the scene can be changed
 		// without leaving the game for OBS.
 		$stream->scene->names = $settings->scenes;
 		$stream->scene->switching = ($obs && ($settings->flags & STREAM_FLAG_NO_AUTO_SCENE) == 0) ? 1 : 0;
+		// Whether there is anything for the switching to do, and what that is. The game screen
+		// draws the switch from the first, and when nothing is set up it offers these for
+		// editing rather than sending whoever is moderating off to the settings page - see
+		// sceneButtonsShow() in game.php. The pairs are what is set up, not what is happening,
+		// so a table taken off OBS still has them.
+		$stream->scene->tuned = ($obs && stream_scene_events_set($settings)) ? 1 : 0;
+		$stream->scene->events = $settings->scene_events;
 
 		$this->response['stream'] = $stream;
 	}
@@ -166,7 +178,7 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('hideGlyphs', '1 when the sources carrying the cards over the game are to show nothing at all, 0 otherwise.');
 			$param->sub_param('hideBetween', '1 when the source filling the time between games is to show nothing at all, 0 otherwise.');
 			$param->sub_param('show', 'Which parts of the overlay are drawn, each 1 or 0. "top" is the strip along the top and "cards" the players along the bottom; under top stand phase, game, judge, donChecks, sheriffChecks and nominees, and under cards stand votes, warnings, bestMove and speaker. A half that is off takes its parts with it whatever they say.');
-			$param->sub_param('scene', 'Which OBS scene the table should be showing. "auto" is what the game being played is asking for, "manual" what somebody asked for by hand, and "manualTime" when they asked. A browser source follows the manual one when its time is newer than the last it carried out, and the automatic one whenever that changes. "names" are all the scenes the OBS at this table reported, "switching" is 1 when the scenes are changed by the phase of the game and 0 when they are left to be changed by hand, and "obs" is 0 when this table has been taken off OBS altogether - the sources then draw their pages and change nothing, and "auto" and "manual" come back empty.');
+			$param->sub_param('scene', 'Which OBS scene the table should be showing. "auto" is what the game being played is asking for, "manual" what somebody asked for by hand, and "manualTime" when they asked. A browser source follows the manual one when its time is newer than the last it carried out, and the automatic one whenever that changes. "shown" is what that OBS says it is on, falling back to the order where it has said nothing. "names" are all the scenes the OBS at this table reported, "switching" is 1 when the scenes are changed by the phase of the game and 0 when they are left to be changed by hand, and "obs" is 0 when this table has been taken off OBS altogether - the sources then draw their pages and change nothing, and "auto" and "manual" come back empty. "tuned" is 1 when there is anything at all set against the phases of the game, and "events" is what is set - a list of {"scene", "event"} pairs.');
 		return $help;
 	}
 }

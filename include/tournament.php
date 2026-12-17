@@ -437,10 +437,6 @@ function create_tournament_round($address_id, $club_id, $start, $end, $notes, $l
 {
 	$event_name = get_round_name($round_num);
 	$flags = EVENT_MASK_HIDDEN | EVENT_FLAG_ALL_CAN_REFEREE;
-	if ($tournament_flags & TOURNAMENT_FLAG_STREAMING)
-	{
-		$flags |= EVENT_FLAG_STREAMING;
-	}
 	if ($tournament_flags & TOURNAMENT_FLAG_HIDE_ROLES)
 	{
 		$flags |= EVENT_FLAG_HIDE_ROLES;

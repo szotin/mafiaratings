@@ -197,9 +197,6 @@ try
 		var _flags = 0;
 		if ($("#form-all_mod").attr('checked')) _flags |= <?php echo EVENT_FLAG_ALL_CAN_REFEREE; ?>;
 		if (!$("#form-show-roles").attr('checked')) _flags |= <?php echo EVENT_FLAG_HIDE_ROLES; ?>;
-<?php if ($tournament_flags & TOURNAMENT_FLAG_STREAMING): ?>
-		_flags |= <?php echo EVENT_FLAG_STREAMING; ?>;
-<?php endif; ?>
 		
 		var params =
 		{

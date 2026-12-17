@@ -17,7 +17,8 @@
      went up and down, and on a phone the name of the night was cut off at the top */
   --g-head: clamp(74px, 10.5vh, 92px);
   --g-foot: clamp(32px, 5vh, 44px);      /* the row of the version, the saving and the game */
-  --g-panel: clamp(40px, 6.5vh, 56px);   /* Back, the scenes, Next */
+  --g-panel-row: clamp(40px, 6.5vh, 56px); /* one line of the panel along the bottom */
+  --g-panel: var(--g-panel-row);         /* the whole of it: Back, the scenes, Next */
   --g-gap: clamp(6px, 1.1vh, 10px);
   --g-ctl: clamp(24px, 4vh, 34px);       /* a list, a button, a number in a row */
   --g-pic: clamp(40px, 7.5vh, 64px);     /* the picture of the referee */
@@ -54,7 +55,12 @@ html.g-fit body.game-full, html.g-fit body.game-full main, html.g-fit body.game-
 /* the menu of the referee over the table: the head and the foot of the table stick to its edges on a
    layer of their own (z-index 3), and without one of its own the menu was drawn under them */
 body.game-full #ops-menu { z-index: 1000; background: var(--paper); }
-body.game-full #ops-menu .ops-ic { display: inline-block; width: 22px; font-size: 20px; line-height: 22px; text-align: center; vertical-align: middle; }
+/* each entry wears a line icon of the site's set in a box of one width, so that the words line up
+   whatever the icon is; the one that cancels the game wears it in the colour the site gives to
+   what cannot be undone - see ops_icon() in game.php */
+body.game-full #ops-menu .ops-ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; vertical-align: middle; color: var(--slate); }
+body.game-full #ops-menu .ops-ic .ic { width: 19px; height: 19px; }
+body.game-full #ops-menu .ops-item.danger .ops-ic { color: var(--red); }
 body.game-full .page.game-page { max-width: none; height: 100%; margin: 0; padding: var(--g-gap) !important;
   display: flex; flex-direction: column; gap: var(--g-gap); box-sizing: border-box; font: 500 15px var(--font); color: var(--ink); }
 
@@ -234,26 +240,67 @@ body.game-full #players tr[id^="r"]:not(#r-1) select { height: var(--g-btn); }
 body.game-full #players button.day-vote.nominated[disabled] { background: rgba(11,20,34,.035); color: rgba(11,20,34,.38); opacity: 1; cursor: default; box-shadow: none; border: 0 !important; }
 /* the actions of a player (uiPlayerActions()): one width, the picture then the words, and as tall as
    the words - a long one takes two lines rather than spilling out of its button */
-body.game-full button.leave { width: 100%; height: auto; min-height: var(--g-ctl); padding: 6px 16px !important; border-radius: calc(var(--g-ctl) / 2); background: var(--ink); color: #fff; line-height: 1.25; text-align: left; }
-body.game-full button.leave td { color: #fff; vertical-align: middle; }
+body.game-full button.leave { width: 100%; height: auto; min-height: var(--g-ctl); padding: 8px 16px !important; border-radius: calc(var(--g-ctl) / 2); background: var(--frost); color: var(--ink); line-height: 1.25; text-align: left; }
+body.game-full button.leave td { color: inherit; vertical-align: middle; }
 body.game-full button.leave img { width: 22px; height: 22px; }
+body.game-full button.leave .ic { width: 21px; height: 21px; stroke-width: 1.6; color: rgba(11, 20, 34, .78); }
+body.game-full .dlg-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 body.game-full img.role-icon { opacity: .7; }
 
 /* ------------------------------------------------------------------ Back, the scenes, Next */
 
+/* On a phone there is no width for Back, the scenes and Next on one line: the scenes take a line
+   of their own over the other two, and wrap again among themselves if even that is not wide
+   enough. The panel is then as tall as it has to be, and the table of the players takes what is
+   left - it is the one thing on the page that gives way (flex: 1). --g-panel is told a line more
+   than the panel has so that --g-row, and the pictures of the roles with it, allow for it. */
+@media (max-width: 780px) {
+  :root { --g-panel: calc(var(--g-panel-row) + var(--g-ctl) + 6px); }
+  body.game-full .btn-panel { height: auto; }
+  body.game-full .btn-panel > table, body.game-full .btn-panel > table > tbody { display: block; }
+  body.game-full .btn-panel > table > tbody > tr { display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; row-gap: 6px; }
+  body.game-full .btn-panel > table > tbody > tr > td { display: block; padding: 0; }
+  /* the scenes first, which puts them over the two buttons that stay side by side under them */
+  body.game-full .btn-panel > table > tbody > tr > td:nth-child(2) { order: -1; width: 100%;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; row-gap: 6px; }
+  /* the pause and the scenes are in two boxes of their own, which would each hold a line: the
+     buttons themselves are what wraps, so the boxes are made to stand for nothing */
+  body.game-full .btn-panel #pause-box, body.game-full .btn-panel #scene-btns { display: contents; }
+  body.game-full .btn-panel button.pause-btn { margin-right: 12px; }
+}
+
 body.game-full .btn-panel { flex: none; height: var(--g-panel); margin: 0; }
 body.game-full .btn-panel > table { height: 100%; }
 /* thicker than the buttons of a row, thinner than the panel they are on */
-body.game-full button.game-btn { width: clamp(96px, 16vh, 130px); height: calc((var(--g-panel) - 6px + var(--g-ctl)) / 2); padding: 0 !important; border: 0 !important; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer; box-shadow: 0 10px 24px -12px rgba(11,20,34,.6); }
+body.game-full button.game-btn { width: clamp(96px, 16vh, 130px); height: calc((var(--g-panel-row) - 6px + var(--g-ctl)) / 2); padding: 0 !important; border: 0 !important; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer; box-shadow: 0 10px 24px -12px rgba(11,20,34,.6); }
 body.game-full button.game-btn#game-next { background: var(--red); box-shadow: 0 10px 24px -12px var(--red-glow, rgba(200,35,44,.6)); }
 body.game-full button.game-btn:hover { filter: brightness(1.12); }
 body.game-full button.game-btn img { filter: brightness(0) invert(1); width: clamp(18px, 3vh, 24px); height: clamp(18px, 3vh, 24px); }
 body.game-full button.game-btn[disabled] { opacity: .25; cursor: default; box-shadow: none; filter: none; }
-body.game-full button.scene-btn { height: var(--g-ctl); margin: 0 3px; padding: 0 14px !important; border: 0 !important; border-radius: 999px; background: #fff; color: var(--ink); font: 600 13.5px var(--font); box-shadow: var(--shadow-card); cursor: pointer; }
+body.game-full button.scene-btn { height: var(--g-ctl); margin: 0 3px; padding: 0 14px !important; border: 0 !important; border-radius: 999px; background: #fff; color: var(--ink); font: 600 13.5px var(--font); box-shadow: var(--shadow-card); cursor: pointer; vertical-align: middle; }
 body.game-full button.scene-btn.current { background: var(--ink); color: #fff; }
-/* Resume: red, so that a game standing still is not taken for one being played */
-body.game-full button.scene-btn.pause-btn.current { background: var(--red); }
-body.game-full .scene-mode { color: var(--slate); font-size: 12.5px; }
+/* a switch that would do nothing - Pause, where the game is not moving the scenes itself -
+   stays in its place rather than going away, so that the row does not jump */
+body.game-full button.scene-btn[disabled] { opacity: .4; cursor: default; box-shadow: none; }
+/* Pause and Auto are not scenes, and are not dressed as ones: each scene asks to be shown and
+   is lit while it is showing, where these two answer yes or no and carry the round mark of the
+   checkboxes of the site - see .fchip in site.css. Auto also stands at the end of the row and a
+   step away from it, being a switch over all the scenes rather than one of them */
+body.game-full button.scene-btn.pause-btn, body.game-full button.scene-btn.auto-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 8px !important; color: var(--slate);
+}
+body.game-full button.scene-btn.auto-btn { margin-left: 22px; }
+body.game-full button.scene-btn.pause-btn::before, body.game-full button.scene-btn.auto-btn::before {
+  content: ""; display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none;
+  border-radius: 50%; background: var(--frost); box-shadow: inset 0 0 0 1px var(--rule-strong);
+  font: 700 13px/1 var(--font); color: #fff;
+}
+body.game-full button.scene-btn.pause-btn.current, body.game-full button.scene-btn.auto-btn.current { background: #fff; color: var(--ink); }
+body.game-full button.scene-btn.pause-btn.current::before, body.game-full button.scene-btn.auto-btn.current::before { content: "\2713"; box-shadow: none; }
+body.game-full button.scene-btn.auto-btn.current::before { background: var(--ink); }
+/* a game standing still is marked in red, so that it is not taken for one being played */
+body.game-full button.scene-btn.pause-btn.current::before { background: var(--red); }
 
 /* the word over the demo */
 /* the word "Demo" over the table, never wider than the window: a phone browser widens the whole page
@@ -292,7 +339,12 @@ body.game-full #players td[id^="panel"] select { width: auto !important; min-wid
 /* the round buttons of a row - the man and the plus by the name, the warning, the technical foul and
    "..." at the end - all of one size */
 body.game-full #players tr[id^="r"]:not(#r-1) button.icon { width: var(--g-btn); height: var(--g-btn); }
-body.game-full #players tr[id^="r"]:not(#r-1) button.icon img { width: calc(var(--g-btn) * .64); height: calc(var(--g-btn) * .64); }
+body.game-full #players tr[id^="r"]:not(#r-1) button.icon img, body.game-full #players tr[id^="r"]:not(#r-1) button.icon .ic { width: calc(var(--g-btn) * .64); height: calc(var(--g-btn) * .64); }
+/* the line icons of the row: the player and "..." as quiet as the words around them, the warning
+   and the technical foul black, standing with the marks beside them, which are black too and turn
+   red at the last one */
+body.game-full #players tr[id^="r"]:not(#r-1) button.icon .ic { color: var(--slate); stroke-width: 1.5; }
+body.game-full #players tr[id^="r"]:not(#r-1) button.foul .ic { width: calc(var(--g-btn) * .74); height: calc(var(--g-btn) * .74); color: rgba(11, 20, 34, .78); }
 /* The warning and the technical foul carry what the player was given: a pill with a place for every
    mark, then the picture - four warnings, two technical fouls - so it does not grow as they come */
 body.game-full #players tr[id^="r"]:not(#r-1) button.icon.foul { width: auto; padding: 0 calc(var(--g-btn) * .18) 0 calc(var(--g-btn) * .22); margin-right: 4px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
@@ -301,7 +353,7 @@ body.game-full button.foul.last b { color: var(--red); }
 /* of somebody who left the table: the marks grey with the rest of the row - the red of the last one
    too - and the picture giving way, so that they still say what the player was given */
 body.game-full #players button.foul[disabled] { cursor: default; opacity: 1; }
-body.game-full #players button.foul[disabled] img { opacity: .35; filter: grayscale(1); }
+body.game-full #players button.foul[disabled] img, body.game-full #players button.foul[disabled] .ic { opacity: .35; filter: grayscale(1); }
 body.game-full #players button.foul[disabled] b { color: var(--slate); opacity: .6; }
 body.game-full button.foul[disabled]:hover { background: rgba(11,20,34,.06); }
 /* the roles given out at night 0, and shown at the end, as large as the row lets them */
@@ -340,7 +392,7 @@ body.game-full #players td[id^="panel"] > center { display: block; }
 /* A table wider than its box after the first screen - see _uiFitWidth() in game-ui.js: the lists of
    the players and the buttons that create them give way, the button with the man stays; so does the
    hint under the day or the night, which the referee knows by then anyway. */
-body.game-full #players.g-narrow td[id^="pselect"], body.game-full #players.g-narrow td:has(> button[id^="reg-new-"]), body.game-full #players.g-narrow #status { display: none; }
+body.game-full #players.g-narrow td[id^="pselect"], body.game-full #players.g-narrow #status { display: none; }
 /* and the cell of the name, left with the man alone, keeps no room of its own: the buttons of the row
    come up to the players */
 body.game-full #players.g-narrow td[id^="name"] { width: 1% !important; }
@@ -362,6 +414,12 @@ body.game-full #players.g-tight tr[id^="r"]:not(#r-1) button.icon.foul { padding
    takes the lines it needs */
 body.game-full #players.g-narrow #r-1 table.invis > tbody > tr > td:nth-child(2) { display: none; }
 body.game-full #players.g-tight button.config-btn { min-width: 0; padding: 4px 10px; }
+/* the name of the round goes with the width: on a phone the button says which table and which game
+   and no more, so that it keeps to the one line the foot of the table gives it */
+body.game-full button.config-btn b { white-space: nowrap; }
+body.game-full button.config-btn .g-brief { display: none; }
+body.game-full #players.g-tight button.config-btn .g-full { display: none; }
+body.game-full #players.g-tight button.config-btn .g-brief { display: inline; }
 body.game-full #players.g-tight #r-1 table.invis > tbody > tr > td:first-child { width: 26px !important; }
 body.game-full #players.g-tight #saving-img { width: 22px; height: 22px; }
 body.game-full #players.g-tight td[id^="control"]:not([id^="controlx"]) button { width: auto; padding: 0 8px !important; font-size: 12.5px; } /* game.css gives them 160px */

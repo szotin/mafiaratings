@@ -57,36 +57,6 @@ class ApiPage extends OpsApiPageBase
 		Db::exec(get_label('round'), 'UPDATE events SET flags = ' . $set . ' WHERE tournament_id = ?', $owner->id);
 	}
 
-	// Whether the games are streamed, set where the page is standing in the same way, and for
-	// the same reason. All it changes is the game screen: a streamed game takes one more step
-	// at the end of the night, so that the stream can show the night before the moderator says
-	// what came of it - see gameIsStreaming() in js/src/game.js. A game picks it up from its
-	// round when it is started.
-	private function set_streaming($owner, $event_id)
-	{
-		if (!isset($_REQUEST['streaming']))
-		{
-			return;
-		}
-		$on = ((int)$_REQUEST['streaming'] != 0);
-		$set = $on ? ('flags | ' . EVENT_FLAG_STREAMING) : ('flags & ~' . EVENT_FLAG_STREAMING);
-		if ($event_id > 0)
-		{
-			Db::exec(get_label('event'), 'UPDATE events SET flags = ' . $set . ' WHERE id = ?', $event_id);
-			return;
-		}
-
-		list ($flags) = Db::record(get_label('tournament'), 'SELECT flags FROM tournaments WHERE id = ?', $owner->id);
-		$flags = (int)$flags;
-		if ($on == (($flags & TOURNAMENT_FLAG_STREAMING) != 0))
-		{
-			return;
-		}
-		$flags = $on ? ($flags | TOURNAMENT_FLAG_STREAMING) : ($flags & ~TOURNAMENT_FLAG_STREAMING);
-		Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = ? WHERE id = ?', $flags, $owner->id);
-		Db::exec(get_label('round'), 'UPDATE events SET flags = ' . $set . ' WHERE tournament_id = ?', $owner->id);
-	}
-
 	//-------------------------------------------------------------------------------------------------------
 	// scene
 	//-------------------------------------------------------------------------------------------------------
@@ -276,7 +246,6 @@ class ApiPage extends OpsApiPageBase
 
 		stream_check_owner_permissions($owner);
 		$this->set_roles($owner, $event_id);
-		$this->set_streaming($owner, $event_id);
 
 		// Table 0 is every table there is.
 		$tables = array();
@@ -420,7 +389,6 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('obs', '1 lets the browser sources at this table change the scenes of the OBS they run in, 0 leaves that OBS alone altogether - they go on drawing their pages, and neither the phase of the game nor an order given by hand moves a scene. What is set up against the phases is kept either way.', 'left as it is.');
 		$help->request_param('auto_scenes', '1 switches the OBS scenes at this table by the phase of the game being played, 0 leaves them to be switched by hand. What is set up against the phases is kept either way.', 'left as it is.');
 		$help->request_param('hide_roles', '1 keeps the roles off the overlays. It belongs to the thing the table is played at rather than to one table: asked of an event it is set for that event, asked of a tournament it is set for the whole of it and every round follows.', 'left as it is.');
-		$help->request_param('streaming', '1 - the games are video streamed: the game screen takes one more step at the end of the night, so that the stream can show the night before the moderator says what came of it. 0 - they are not. It belongs to the thing the table is played at rather than to one table: asked of an event it is set for that event, asked of a tournament it is set for the whole of it and every round follows.', 'left as it is.');
 		return $help;
 	}
 }

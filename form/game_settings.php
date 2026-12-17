@@ -79,7 +79,7 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	
 	echo '<tr><td>'.get_label('10 sec prompt sound').':</td><td><table class="transp" width="100%"><tr>';
-	echo '<td width="32"><button class="icon" onclick="playPSound()" title="' . get_label('Play sound') . '"><img src="images/resume.png" border="0"></button></td>';
+	echo '<td width="32"><button class="icon snd-play" onclick="playPSound()" title="' . get_label('Play sound') . '">' . PageBase::icon('play') . '</button></td>';
 	echo '<td><select id="form-prompt-sound">';
 	show_option(GAME_NO_SOUND, $prompt_sound, '');
 	show_option(0, $prompt_sound, get_label('default [0]', $club_prompt_sound_name));
@@ -91,7 +91,7 @@ try
 	echo '</select></td></tr></table></td></tr>';
 	
 	echo '<tr><td>'.get_label('End of speech sound').':</td><td><table class="transp" width="100%"><tr>';
-	echo '<td width="32"><button class="icon" onclick="playESound()" title="' . get_label('Play sound') . '"><img src="images/resume.png" border="0"></button></td>';
+	echo '<td width="32"><button class="icon snd-play" onclick="playESound()" title="' . get_label('Play sound') . '">' . PageBase::icon('play') . '</button></td>';
 	echo '<td><select id="form-end-sound">';
 	show_option(GAME_NO_SOUND, $end_sound, '');
 	show_option(0, $end_sound, get_label('default [0]', $club_end_sound_name));

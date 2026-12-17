@@ -841,6 +841,33 @@ class PageBase
 		case 'screen':
 			$path = '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>';
 			break;
+		case 'exit':
+			$path = '<path d="M13.5 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7"/><path d="M10.5 12H20M16.5 8.5L20 12l-3.5 3.5"/>';
+			break;
+		case 'user-x':
+			$path = '<circle cx="10" cy="7.5" r="3.8"/><path d="M3 20.5c0-3.8 3.4-5.8 7-5.8 1 0 1.9.2 2.7.5"/><path d="M15.5 15l5.5 5.5M21 15l-5.5 5.5"/>';
+			break;
+		case 'flag':
+			$path = '<path d="M6 21V4.5"/><path d="M6 5.5h11.5l-2.4 3.8 2.4 3.8H6z"/>';
+			break;
+		case 'warn-minus':
+			$path = '<path d="M12 4l9 16H3z"/><path d="M9.2 15.2h5.6"/>';
+			break;
+		case 'tech-foul-minus':
+			$path = '<path d="M12 4l9 16H3z"/><path d="M12.8 8.2L10.6 12.2h1.5l-.4 2.6 2.3-4h-1.5z" fill="currentColor" stroke="none"/><path d="M9.7 17.3h4.6"/>';
+			break;
+		case 'tech-foul':
+			$path = '<path d="M12 4l9 16H3z"/><path d="M13.4 9.8L10.4 15h1.9l-.5 3.4 3-5.2h-1.9z" fill="currentColor" stroke="none"/>';
+			break;
+		case 'dots':
+			$path = '<circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/>';
+			break;
+		case 'expand':
+			$path = '<path d="M9 4.5H4.5V9M15 4.5h4.5V9M15 19.5h4.5V15M9 19.5H4.5V15"/>';
+			break;
+		case 'ban':
+			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M6.3 6.3l11.4 11.4"/>';
+			break;
 		case 'table':
 			$path = '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9 4.5v15"/>';
 			break;

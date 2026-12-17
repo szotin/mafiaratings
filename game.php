@@ -4,6 +4,7 @@ require_once 'include/page_base.php';
 require_once 'include/game.php';
 require_once 'include/event.php';
 require_once 'include/cards.php';
+require_once 'include/stream.php';
 
 class Page extends PageBase
 {
@@ -530,21 +531,21 @@ class Page extends PageBase
 		echo '<ul id="ops-menu" style="position:absolute;" hidden>';
 		// The whole screen for the game: on a phone the address bar and the system bars take a good part of
 		// it, so it is the first thing offered. Hidden where the browser cannot do it (an iPhone) - see gameFullScreen().
-		echo '<li id="fullscreen" class="ops-item"><a href="#" onclick="gameFullScreen()"><span class="ops-ic">⛶</span> '.get_label('Full screen').'</a></li>';
+		echo '<li id="fullscreen" class="ops-item"><a href="#" onclick="gameFullScreen()">'.$this->ops_icon('expand').' '.get_label('Full screen').'</a></li>';
 		echo '<li type="separator"></li>';
 		if (empty($back_page))
 		{
-			echo '<li id="back" class="ops-item"><a href="#" onclick="goTo({game_num:undefined, demo:undefined})"><img src="images/prev.png" class="text"> '.get_label('Back').'</li>';
+			echo '<li id="back" class="ops-item"><a href="#" onclick="goTo({game_num:undefined, demo:undefined})">'.$this->ops_icon('chev-l').' '.get_label('Back').'</li>';
 		}
 		else
 		{
-			echo '<li id="back" class="ops-item"><a href="'.$back_page.'"><img src="images/prev.png" class="text"> '.get_label('Back').'</li>';
+			echo '<li id="back" class="ops-item"><a href="'.$back_page.'">'.$this->ops_icon('chev-l').' '.get_label('Back').'</li>';
 		}
-		echo '<li id="cancel" class="ops-item"><a href="#" onclick="uiCancelGame(\''.$back_page.'\')"><img src="images/delete.png" class="text"> '.get_label('Cancel the game').'</li>';
+		echo '<li id="cancel" class="ops-item danger"><a href="#" onclick="uiCancelGame(\''.$back_page.'\')">'.$this->ops_icon('ban').' '.get_label('Cancel the game').'</li>';
 		echo '<li type="separator"></li>';
 		if ($this->event_id > 0)
 		{
-			echo '<li id="bug" class="ops-item"><a href="#" onclick="uiBugReport()"><img src="images/bug.png" class="text"> '.get_label('Report a bug').'</li>';
+			echo '<li id="bug" class="ops-item"><a href="#" onclick="uiBugReport()">'.$this->ops_icon('bug').' '.get_label('Report a bug').'</li>';
 			echo '<li type="separator"></li>';
 			// echo '<li id="voting" class="ops-item"><a href="#" onclick="gameToggleVoting()"><img src="images/vote.png" class="text"> <span id="voting-txt">'.get_label('Cancel voting').'</span></a></li>';
 			// echo '<li type="separator"></li>';
@@ -559,11 +560,20 @@ class Page extends PageBase
 			{
 				echo '<li id="obs" class="ops-item"><a href="#" onclick="goTo(\'streams.php\',{bck:1,';
 				echo 'event_id:' . $this->event_id;
-				echo '})"><img src="images/obs.png" class="text"> '.get_label('OBS').'</a></li>';
+				echo '})">'.$this->ops_icon('broadcast').' '.get_label('OBS').'</a></li>';
+			}
+
+			// Which scene the game asks for in each of its phases, in a dialog over the table.
+			// The buttons under the game open it too, but only while there is nothing set up -
+			// once there is, Auto is a switch and this is the way back in. See sceneSetupShow().
+			if ($this->may_switch_scenes())
+			{
+				echo '<li id="scene-setup-item" class="ops-item"><a href="#" onclick="sceneSetupShow()">';
+				echo $this->ops_icon('swap').' '.get_label('Automatic switching').'</a></li>';
 			}
 		}
-		echo '<li id="settings" class="ops-item"><a href="#" onclick="uiSetRules()"><img src="images/rules.png" class="text"> '.get_label('Rules').'</a></li>';
-		echo '<li id="settings" class="ops-item"><a href="#" onclick="uiSettings()"><img src="images/settings.png" class="text"> '.get_label('Settings').'</a></li>';
+		echo '<li id="settings" class="ops-item"><a href="#" onclick="uiSetRules()">'.$this->ops_icon('book').' '.get_label('Rules').'</a></li>';
+		echo '<li id="settings" class="ops-item"><a href="#" onclick="uiSettings()">'.$this->ops_icon('settings').' '.get_label('Settings').'</a></li>';
 		echo '</ul>';
 		
 		// In a box as tall as the window leaves it, and never taller: the table fills it, and Back and
@@ -614,8 +624,11 @@ class Page extends PageBase
 			echo '<td id="name'.$i.'">';
 			
 			echo '<table class="invis" width="100%"><tr>';
-			echo '<td width="24"><button id="reg-'.$i.'" class="icon" onclick="uiRegisterPlayer('.$i.')"><img src="images/user.png" class="icon"></button></td>';
-			echo '<td width="24"><button id="reg-new-'.$i.'" class="icon" onclick="uiCreatePlayer('.$i.')"><img src="images/create.png" class="icon"></button></td>';
+			// One button to a seat: it opens the players to choose from, and a player who is not
+			// among them yet is made from inside that - see form/event_register_player.php. Making
+			// one used to have a button of its own in every row, ten of them for something done
+			// once in a while, each taking width from the name beside it.
+			echo '<td width="24"><button id="reg-'.$i.'" class="icon" onclick="uiRegisterPlayer('.$i.')" title="'.get_label('Register player').'">'.PageBase::icon('user').'</button></td>';
 			echo '<td id="pselect'.$i.'"><select id="player'.$i.'" onchange="uiSetPlayer('.$i.')"></select></td>';
 			echo '<td id="controlx'.$i.'" width="114" align="right"></td>';
 			echo '</tr></table>';
@@ -631,7 +644,15 @@ class Page extends PageBase
 		echo '<table class="invis" width="100%"><tr>';
 		echo '<td width="36"><img id="saving-img" border="0" src="images/connected.png"></td><td>'.get_label('version').' <span id="version"></span></td>';
 		echo '<td id="saving"></td>';
-		echo '<td align="right"><button id="game-id" class="config-btn" onclick="uiConfig()"><b>'.get_label('[0]: Table [1]. Game [2].', $event_name, $this->table_num, $this->game_num).'</b></button></td>';
+		// Which game this is, and the way into what the referee enters. On a narrow table the name
+		// of the round is left out: it took three lines of a button one line tall, and what was left
+		// of it was cut off at the edge of the row. Both are printed and the table shows the one that
+		// fits - see .g-tight in game_look.css - because which it is only becomes known once the
+		// table has been measured in the window.
+		$game_id = get_label('[0]: Table [1]. Game [2].', $event_name, $this->table_num, $this->game_num);
+		echo '<td align="right"><button id="game-id" class="config-btn" onclick="uiConfig()" title="'.htmlspecialchars($game_id, ENT_QUOTES).'">';
+		echo '<b class="g-full">'.$game_id.'</b>';
+		echo '<b class="g-brief">'.get_label('Table [0], Game [1]', $this->table_num, $this->game_num).'</b></button></td>';
 		echo '</tr></table>';
 		echo '</td>';
 		echo '<td id="control-1"></td>';
@@ -736,10 +757,48 @@ class Page extends PageBase
 		}
 	}
 	
+	// Whether whoever is reading this may switch the scenes of the OBS standing beside this
+	// table, which is the same question the switching itself will ask. A round of a tournament
+	// is set up through its tournament, so that is the one asked about. Everything the scenes
+	// need - the buttons, the dialog that sets the switching up, the editor inside it - is
+	// printed only where the answer is yes, which on a player's screen is nothing at all.
+	// An entry of the menu of the referee wears a line icon of the site's set, in a box of its
+	// own so that the words line up whatever the icon is - see PageBase::icon().
+	private function ops_icon($name)
+	{
+		return '<span class="ops-ic">' . PageBase::icon($name) . '</span>';
+	}
+	
+	private function may_switch_scenes()
+	{
+		if ($this->event_id <= 0 || $this->table_num <= 0 || $this->game_num <= 0)
+		{
+			return false;
+		}
+		return $this->tournament_id > 0
+			? is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $this->club_id, $this->tournament_id)
+			: is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $this->club_id, $this->event_id);
+	}
+
 	protected function js()
 	{
 		parent::js();
 ?>
+		// The line icons the table of the players draws, taken from the one place the site keeps its
+		// set - PageBase::icon() - because the table is drawn in JavaScript. See _uiIcon() in
+		// js/src/game-ui.js, which is where they are asked for.
+		var gameIcons = {
+			'user': '<?php echo PageBase::icon('user'); ?>',
+			'warn': '<?php echo PageBase::icon('alert'); ?>',
+			'tech-foul': '<?php echo PageBase::icon('tech-foul'); ?>',
+			'dots': '<?php echo PageBase::icon('dots'); ?>',
+			'give-up': '<?php echo PageBase::icon('exit'); ?>',
+			'kick-out': '<?php echo PageBase::icon('user-x'); ?>',
+			'team-kick-out': '<?php echo PageBase::icon('flag'); ?>',
+			'warn-minus': '<?php echo PageBase::icon('warn-minus'); ?>',
+			'tech-foul-minus': '<?php echo PageBase::icon('tech-foul-minus'); ?>'
+		};
+		
 		function ownGame(eventId, tableNum, gameNum, userId, promptStr)
 		{
 			function _own()
@@ -792,13 +851,22 @@ class Page extends PageBase
 			}
 		}
 
+<?php
+		if ($this->may_switch_scenes())
+		{
+?>
 		// The scenes of the OBS standing beside this table, offered as buttons between Back and
 		// Next while the game is not switching them by itself. Both the list and whether the
 		// switching is on are settled elsewhere - the list by that OBS, the switching on the
 		// stream settings page - and both can change while a game is being played, so they are
 		// asked for again now and then rather than once when the game was opened.
 		var _sceneEvent = 0, _sceneTable = 0;
-		var _sceneNames = [], _sceneSwitching = true, _sceneCurrent = '';
+		var _sceneNames = [], _sceneObs = true, _sceneSwitching = true, _sceneTuned = false, _sceneCurrent = '';
+		// What is set against the phases, kept to hand so that the dialog setting it up has
+		// something to open on. Not drawn as it arrives: the dialog stands open under somebody's
+		// hands, and five seconds is long enough to be in the middle of a row that an answer
+		// from the site would take away.
+		var _sceneEvents = [];
 		// What the game last asked for, and what somebody asked for over the top of it. A hand
 		// switch stands until the game moves the scene on by itself, which is the same rule the
 		// browser sources follow, so the two of them agree about what is showing.
@@ -825,9 +893,25 @@ class Page extends PageBase
 					let scene = answer.stream.scene;
 					let names = scene.names ? scene.names : [];
 					let switching = !!scene.switching;
-					// A pause is for the stream, and only a game that switches the scenes by
-					// itself can bring up the scene set against it - see uiAllowPause().
-					uiAllowPause(switching);
+					// Whether anything at all is set up against the phases of the game. With
+					// nothing set up the switching is on in name only, and there is nothing to
+					// offer and nothing for the game to be lengthened for.
+					let tuned = !!scene.tuned;
+					// Whether this table touches OBS at all. With it off the site changes no scene
+					// here, by the game or by hand, so there is nothing to switch and nothing to set
+					// up - see STREAM_FLAG_NO_OBS.
+					let obs = !!scene.obs;
+					_sceneEvents = scene.events ? scene.events : [];
+					// A pause is for the stream, and only a game that switches the scenes by itself
+					// can bring up the scene set against it. The button is drawn wherever this table
+					// is on an OBS that has scenes, and greyed out where the switching is off: taking
+					// it away made the whole row jump every time Auto was pressed. See uiAllowPause().
+					uiAllowPause(obs && names.length > 0, switching);
+					// A table that switches its scenes by the game is a table on a stream, and
+					// a streamed game takes one more step at the end of the night - see
+					// gameIsStreaming() in js/src/game.js. Said again every time, because the
+					// table can be set up and unset while the game is being played.
+					gameSetStreaming(switching && tuned);
 					let auto = scene.auto ? scene.auto : '';
 					if (auto != _sceneAuto)
 					{
@@ -836,46 +920,85 @@ class Page extends PageBase
 					}
 
 					// What OBS is showing, as far as the site can tell: what somebody asked for
-					// over the top of the game, or else the game's own scene, or else - where
-					// the game is not switching at all - the last thing anybody asked for.
-					// Somebody clicking about inside OBS is not seen from here, and that is the
-					// one way this can be wrong.
+					// over the top of the game, or else the game's own scene, or else - where the
+					// game is not switching at all - what that OBS says it is on.
+					//
+					// That last one used to be the standing order instead, and switching the game
+					// off its own scenes lit whatever was last asked for by hand - a scene nobody
+					// had seen for hours, while OBS stood where the game had left it.
 					let current = _sceneOverride ? _sceneOverride :
-						(switching ? auto : (scene.manual ? scene.manual : ''));
-					if (switching == _sceneSwitching && current == _sceneCurrent &&
+						(switching ? auto : (scene.shown ? scene.shown : ''));
+					if (switching == _sceneSwitching && tuned == _sceneTuned && obs == _sceneObs &&
+						current == _sceneCurrent &&
 						JSON.stringify(names) == JSON.stringify(_sceneNames))
 					{
 						return; // nothing new to draw
 					}
 					_sceneNames = names;
+					_sceneObs = obs;
 					_sceneSwitching = switching;
+					_sceneTuned = tuned;
 					_sceneCurrent = current;
 					sceneButtonsShow();
 				}).
-				catch(function(error) {});
+				// Nothing on the screen, but a line in the console: this catches a mistake of ours
+				// as quietly as it catches a network that is down, and buttons that simply do not
+				// appear are not something anybody would think to look into.
+				catch(function(error) { console.log('scenes: ' + error); });
 		}
 
 		// Offered whether or not the game is switching by itself - a scene put up by hand in a
-		// pause is useful, and the game takes it back at the next phase anyway. Which of the two
-		// is going on is said beside them rather than by taking them away, and the word sits in
-		// a box of its own width with another to match on the other side, so that the buttons
-		// stand in the same place either way. Nothing at all where the OBS at this table has
-		// not said what scenes it has.
+		// pause is useful, and the game takes it back at the next phase anyway. Nothing at all
+		// where the OBS at this table has not said what scenes it has.
+		//
+		// Whether the game is switching them by itself is a button rather than a word: the
+		// moderator is the one who finds out that it is off - the scenes stay where they were
+		// put - and the stream settings page is three taps and a login away from the table they
+		// are sitting at. It stands at the end of the row and a step away from the rest, because
+		// it is not a scene to show but a switch over all of them.
+		//
+		// It is there whenever this table has scenes to switch between, set up for it or not:
+		// with nothing set against the phases it is what opens the setting up, which is the one
+		// thing a moderator who finds the switching dead can do from where they are sitting.
 		function sceneButtonsShow()
 		{
 			let html = '';
 			if (_sceneNames.length > 0)
 			{
-				html = '<span class="scene-mode">' + (_sceneSwitching ? <?php echo json_encode(get_label('Auto')); ?> : '') + '</span>';
 				for (let i = 0; i < _sceneNames.length; ++i)
 				{
 					let current = (_sceneNames[i] == _sceneCurrent) ? ' current' : '';
 					html += '<button class="scene-btn' + current + '" onclick="sceneButtonClick(' + i + ')">' +
 						_sceneNames[i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</button>';
 				}
-				html += '<span class="scene-mode"></span>';
+				if (_sceneObs)
+				{
+					html += '<button class="scene-btn auto-btn' + ((_sceneSwitching && _sceneTuned) ? ' current' : '') +
+						'" onclick="sceneAutoClick()">' + <?php echo json_encode(get_label('Auto')); ?> + '</button>';
+				}
 			}
 			$('#scene-btns').html(html);
+		}
+
+		// Turned here as well as on the stream settings page, and the two are the same switch -
+		// see STREAM_FLAG_NO_AUTO_SCENE. Marked as done at once, for the same reason the scene
+		// buttons are: five seconds of a button looking unpressed is five seconds of doubt.
+		//
+		// With nothing set against the phases there is nothing to turn on, so the press opens
+		// what sets that up instead of a switch that would change nothing and say that it had.
+		function sceneAutoClick()
+		{
+			if (!_sceneTuned)
+			{
+				sceneSetupShow();
+				return;
+			}
+
+			_sceneSwitching = !_sceneSwitching;
+			gameSetStreaming(_sceneSwitching && _sceneTuned);
+			sceneButtonsShow();
+			json.post('api/ops/stream.php',
+				{ op: 'set', event_id: _sceneEvent, table_num: _sceneTable, auto_scenes: _sceneSwitching ? 1 : 0 });
 		}
 
 		// Said out loud if it does not get through: this one somebody did ask for.
@@ -889,7 +1012,75 @@ class Page extends PageBase
 			json.post('api/ops/stream.php',
 				{ op: 'scene', event_id: _sceneEvent, table_num: _sceneTable, scene: _sceneNames[i] });
 		}
+
+		// What the game asks for in each of its phases, in a dialog, opened from the menu of the
+		// game as well as by Auto while there is nothing set up: the same editor the stream
+		// settings page has, drawn by the same code - see stream_scene_events_js(). It saves as
+		// it goes, as that page does, so there is one button and it says Close: the browser
+		// sources read the phases afresh every couple of seconds, and a row set here is at work
+		// before the dialog is shut.
+		function sceneSetupShow()
+		{
+			// Reached from the menu of the game as well as from the buttons, and the menu stands
+			// there whether or not this table has anything to point a phase at.
+			if (_sceneNames.length == 0)
+			{
+				dlg.info(<?php echo json_encode(get_label('The OBS Studio at this table has not said what scenes it has. A browser source of ours says it by itself, once its Page permissions are set to Advanced in its properties in OBS Studio - and a source that was already open when that was set has to be refreshed once. Until then there is nothing here to point a phase of the game at.')); ?>,
+					<?php echo json_encode(get_label('Automatic switching')); ?>);
+				return;
+			}
+
+			sceneNames = _sceneNames;
+			sceneEvents = _sceneEvents;
+			sceneEventsBox = '#scene-setup';
+			sceneEventsAutoButton = false;
+			let box = dlg.custom('<p>' + <?php echo json_encode(get_label('Which scene OBS Studio is to show in each phase of the game. Set one scene at the least, and from then on the game switches them by itself.')); ?> +
+				'</p><div id="scene-setup"></div>',
+				<?php echo json_encode(get_label('Automatic switching')); ?>, 700,
+				{
+					// Close stands first, which is where the Ok of a dialog of ours stands and what
+					// the Enter key presses.
+					ok: { text: <?php echo json_encode(get_label('Close')); ?>, click: function() { $(this).dialog('close'); } },
+					auto: { text: <?php echo json_encode(get_label('Assign scenes automatically')); ?>, click: function() { autoSceneEvents(); } }
+				},
+				undefined, 'form');
+			// After the dialog, which is what puts the box on the page to draw into - and then
+			// the dialog is stood in the middle again, because it was put there while the box was
+			// still empty and the rows have since grown out of the bottom of the screen.
+			renderSceneEvents();
+			box.dialog('option', 'position', { my: 'center', at: 'center', of: window });
+		}
+
+		// Called by the editor whenever the rows change. The switching is turned on along with
+		// them: pressing Auto is asking for the scenes to be switched, and a table set up with
+		// the switching left off would have the dialog filled in and nothing happen. One after
+		// the other and not both at once, so that neither answer is written over the other.
+		//
+		// And the button behind the dialog is lit as soon as a row is set rather than at the next
+		// answer from the site, the way the scene buttons are: it should be on by the time the
+		// dialog is shut. A row that did not get through puts it back five seconds later.
+		function sceneEventsSave()
+		{
+			_sceneEvents = sceneEvents;
+			_sceneTuned = sceneEvents.some(function(pair) { return pair.scene != ''; });
+			json.post('api/ops/stream.php',
+				{ op: 'scene_events', event_id: _sceneEvent, table_num: _sceneTable, scene_events: JSON.stringify(sceneEvents) },
+				function()
+				{
+					if (!_sceneSwitching)
+					{
+						_sceneSwitching = true;
+						json.post('api/ops/stream.php',
+							{ op: 'set', event_id: _sceneEvent, table_num: _sceneTable, auto_scenes: 1 });
+					}
+					gameSetStreaming(_sceneSwitching && _sceneTuned);
+					sceneButtonsShow();
+				});
+		}
+
+<?php stream_scene_events_js(); ?>
 <?php
+		}
 	}
 
 	protected function js_on_load()
@@ -902,14 +1093,7 @@ class Page extends PageBase
 		if ($this->event_id > 0 && $this->table_num > 0 && $this->game_num > 0)
 		{
 			echo 'uiStart(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ');';
-
-			// The buttons are offered only to somebody who may actually switch, which is the
-			// same question the switching itself will ask. A round of a tournament is set up
-			// through its tournament, so that is the one asked about.
-			$may_switch = $this->tournament_id > 0
-				? is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $this->club_id, $this->tournament_id)
-				: is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $this->club_id, $this->event_id);
-			if ($may_switch)
+			if ($this->may_switch_scenes())
 			{
 				echo 'sceneButtonsStart(' . $this->event_id . ', ' . $this->table_num . ');';
 			}

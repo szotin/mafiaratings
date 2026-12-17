@@ -735,17 +735,9 @@ class ApiPage extends OpsApiPageBase
 		if (
 			$rules_code != $old_rules_code ||
 			$scoring_id != $old_scoring_id || 
-			$scoring_version != $old_scoring_version || 
-			($old_flags & TOURNAMENT_FLAG_STREAMING) != ($flags & TOURNAMENT_FLAG_STREAMING))
+			$scoring_version != $old_scoring_version)
 		{
-			if ($flags & TOURNAMENT_FLAG_STREAMING)
-			{
-				Db::exec(get_label('round'), 'UPDATE events SET rules = ?, scoring_id = ?, scoring_version = ?, flags = flags | ' . EVENT_FLAG_STREAMING . ' WHERE tournament_id = ?', $rules_code, $scoring_id, $scoring_version, $tournament_id);
-			}
-			else
-			{
-				Db::exec(get_label('round'), 'UPDATE events SET rules = ?, scoring_id = ?, scoring_version = ?, flags = flags & ~' . EVENT_FLAG_STREAMING . ' WHERE tournament_id = ?', $rules_code, $scoring_id, $scoring_version, $tournament_id);
-			}
+			Db::exec(get_label('round'), 'UPDATE events SET rules = ?, scoring_id = ?, scoring_version = ? WHERE tournament_id = ?', $rules_code, $scoring_id, $scoring_version, $tournament_id);
 		}
 		
 		if ($scoring_options != $old_scoring_options)
