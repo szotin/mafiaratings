@@ -155,6 +155,11 @@ a:hover { color: var(--red); }
 .menu .menu-who { padding: 8px 12px; font-weight: 650; border-bottom: 1px solid var(--rule); margin-bottom: 6px; }
 .menu a.menu-club { display: flex; align-items: center; gap: 10px; }
 .menu a.menu-club img { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--rule); background: #fff; object-fit: cover; }
+/* the entries of the account menu stand like the clubs under them: an icon, then the words, in a
+   line of its own - see get_main_menu() in include/page_base.php */
+.hd-user .menu a { display: flex; align-items: center; gap: 10px; }
+.hd-user .menu a > .ic { width: 20px; height: 20px; flex: none; color: var(--slate); }
+.hd-user .menu a:hover > .ic { color: var(--ink); }
 
 .hd-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 

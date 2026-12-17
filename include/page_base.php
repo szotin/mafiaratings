@@ -391,12 +391,12 @@ class PageBase
 			echo '<div class="menu-lang"><span>' . get_label('Language') . '</span>';
 			PageBase::show_lang_switch();
 			echo '</div>';
-			echo '<a href="user_info.php?id=' . $_profile->user_id . '">' . get_label('My statistics') . '</a>';
-			echo '<a href="javascript:mr.editUser(' . $_profile->user_id . ')">' . get_label('My account') . '</a>';
-			echo '<a href="javascript:mr.changePassword()">' . get_label('Change password') . '</a>';
+			echo '<a href="user_info.php?id=' . $_profile->user_id . '">' . PageBase::icon('user') . '<span>' . get_label('My page') . '</span></a>';
+			echo '<a href="javascript:mr.editUser(' . $_profile->user_id . ')">' . PageBase::icon('edit') . '<span>' . get_label('My account') . '</span></a>';
+			echo '<a href="javascript:mr.changePassword()">' . PageBase::icon('lock') . '<span>' . get_label('Change password') . '</span></a>';
 			if ($_profile->user_accounts_count > 1)
 			{
-				echo '<a href="merge_user.php?id=' . $_profile->user_id . '" title="' . get_label('Merge accounts with the same email to current account.') . '">' . get_label('Merge my accounts') . '</a>';
+				echo '<a href="merge_user.php?id=' . $_profile->user_id . '" title="' . get_label('Merge accounts with the same email to current account.') . '">' . PageBase::icon('merge') . '<span>' . get_label('Merge my accounts') . '</span></a>';
 			}
 			$clubs_shown = false;
 			foreach ($_profile->clubs as $c)
@@ -416,7 +416,7 @@ class PageBase
 				echo '<span>' . $c->name . '</span></a>';
 			}
 			echo '<div class="menu-sep"></div>';
-			echo '<a href="javascript:logout()">' . get_label('Log out') . '</a>';
+			echo '<a href="javascript:logout()">' . PageBase::icon('exit') . '<span>' . get_label('Log out') . '</span></a>';
 			echo '</div></div>';
 		}
 
@@ -840,6 +840,12 @@ class PageBase
 			break;
 		case 'screen':
 			$path = '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>';
+			break;
+		case 'lock':
+			$path = '<rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>';
+			break;
+		case 'merge':
+			$path = '<path d="M5.5 4.5v3c0 2.5 2 4.5 4.5 4.5h9.5"/><path d="M5.5 19.5v-3c0-2.5 2-4.5 4.5-4.5"/><path d="M16 8.5L19.5 12 16 15.5"/>';
 			break;
 		case 'exit':
 			$path = '<path d="M13.5 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7"/><path d="M10.5 12H20M16.5 8.5L20 12l-3.5 3.5"/>';

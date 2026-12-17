@@ -1904,6 +1904,15 @@ function _uiSwapRoles(num)
 	dlg.close(dlgId);
 }
 
+// One line of that menu: the icon, then what it does, and red where it cannot be undone - the
+// player is out of the game with penalty points, or their team has lost it.
+function _uiAction(num, action, icon, text, danger)
+{
+	return '<button class="leave' + (danger ? ' danger' : '') + '" onclick="_uiPlayerAction(' + num + ', ' + action + ')">' +
+		_uiIcon(icon) + '<span>' + text + '</span></button>';
+}
+
+// What a referee can do to a player, as the menu of the "..." at the end of their row.
 function uiPlayerActions(num)
 {
 	let player = game.players[num];
@@ -1925,18 +1934,19 @@ function uiPlayerActions(num)
 		}
 		html += '</select></p><br>';
 	}
-	html += 
-		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerGiveUp)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('give-up') + '</td><td>' + l('GiveUp') + '</td></tr></table></button></p>' +
-		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerKickOut)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('kick-out') + '</td><td>' + l('KickOut') + '</td></tr></table></button></p>' +
-		'<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerTeamKickOut)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('team-kick-out') + '</td><td>' + l('TeamKickOut') + '</td></tr></table></button></p>';
+	html += '<div class="act-menu">' +
+		_uiAction(num, 'gamePlayerGiveUp', 'give-up', l('GiveUp'), false) +
+		_uiAction(num, 'gamePlayerKickOut', 'kick-out', l('KickOut'), true) +
+		_uiAction(num, 'gamePlayerTeamKickOut', 'team-kick-out', l('TeamKickOut'), true);
 	if (isSet(player.warnings) && player.warnings.length > 0)
 	{
-		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveWarning)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('warn-minus') + '</td><td>' + l('RemoveWarning') + '</td></tr></table></button></p>';
+		html += _uiAction(num, 'gamePlayerRemoveWarning', 'warn-minus', l('RemoveWarning'), false);
 	}
 	if (isSet(player.techFouls) && player.techFouls.length > 0)
 	{
-		html += '<p><button class="leave" onclick="_uiPlayerAction(' + num + ', gamePlayerRemoveTechFoul)"><table class="transp" width="100%"><tr><td width="30">' + _uiIcon('tech-foul-minus') + '</td><td>' + l('RemoveTechFoul') + '</td></tr></table></button></p>';
+		html += _uiAction(num, 'gamePlayerRemoveTechFoul', 'tech-foul-minus', l('RemoveTechFoul'), false);
 	}
+	html += '</div>';
 	
 	if (isSet(game.time) && game.time.time != 'end')
 	{

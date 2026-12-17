@@ -970,7 +970,6 @@ $labelMenu = array (
 'remember me' => 'запам\'ятати мене', // include/page_base.php, include/page_base.php
 'I forgot my password. Please help me!' => 'Я забув(ла) пароль. Допоможіть!!!', // include/page_base.php, include/page_base.php
 'Create user account' => 'Створити обліковий запис', // include/page_base.php, form/account_create.php, form/create_user.php, form/oauth_account.php, include/page_base.php, form/account_create.php, form/create_user.php, form/oauth_account.php
-'My statistics' => 'Моя статистика', // include/page_base.php, include/page_base.php
 'Account settings' => 'Налаштування облікового запису', // include/user.php, include/user.php
 'My account' => 'Мій обліковий запис', // unsubscribe.php, include/page_base.php, unsubscribe.php, include/page_base.php
 'Change password' => 'Змінити пароль', // include/page_base.php, form/password_change.php, include/page_base.php, form/password_change.php
@@ -2484,6 +2483,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Перевірка шерифа', // plugins/obs/obs.php, plugins/obs/obs.php
 'Don\'s checks' => 'Перевірки дона', // streams.php, streams.php
 'Sheriff\'s checks' => 'Перевірки шерифа', // streams.php, streams.php
+'My page' => 'Моя сторінка', // include/page_base.php
 );
 
 return $labelMenu;

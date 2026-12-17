@@ -516,7 +516,6 @@ $labelMenu = array (
 'Login name' => 'Имя пользователя', // form/password_reset.php
 'Account email' => 'Электронный адрес', // form/password_reset.php
 'I forgot my password. Please help me!' => 'Я забыл(а) пароль. Помогите!!!', // include/page_base.php
-'My statistics' => 'Моя статистика', // include/page_base.php
 'My account' => 'Мой аккаунт', // unsubscribe.php, include/page_base.php
 'points' => 'баллы', // include/scoring.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/event.php, api/ops/series.php, api/ops/series.php, api/ops/series.php, api/ops/series.php, api/ops/series.php, api/ops/series.php, api/ops/tournament.php, form/extra_points_edit.php, form/extra_points_edit.php, form/series_extra_points_edit.php, form/series_extra_points_edit.php
 'Points per game' => 'Баллов за игру', // event_standings.php, iratings.php
@@ -2484,6 +2483,7 @@ $labelMenu = array (
 'Sheriff\'s check' => 'Проверка шерифа', // plugins/obs/obs.php
 'Don\'s checks' => 'Проверки дона', // streams.php
 'Sheriff\'s checks' => 'Проверки шерифа', // streams.php
+'My page' => 'Моя страница', // include/page_base.php
 );
 
 return $labelMenu;
