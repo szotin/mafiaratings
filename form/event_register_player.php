@@ -18,6 +18,10 @@ try
 	{
 		$num = (int)$_REQUEST['num'];
 	}
+
+	// For the test game of a table (GAME_NUM_TEST), which leaves nothing behind: the player found
+	// is put at the table without being registered, and nobody new is made.
+	$test = isset($_REQUEST['test']) && $event_id > 0;
 	
 	if ($event_id > 0)
 	{
@@ -66,14 +70,37 @@ try
 	echo '<div class="reg-top">';
 	echo '<div class="field reg-search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>';
 	echo '<input id="form-name" onkeyup="nameChange()" autocomplete="off" placeholder="' . get_label('Name, nickname or email') . '"></div>';
-	echo '<button onclick="createPlayer()">' . get_label('New player') . '</button>';
+	if (!$test)
+	{
+		echo '<button onclick="createPlayer()">' . get_label('New player') . '</button>';
+	}
 	echo '</div>';
 	echo '<div id="form-users" class="reg-users"></div>';
 ?>
 	<script>
 	function userSelected(userId)
 	{
-		json.post("api/ops/event.php", 
+<?php if ($test): ?>
+		// The name is on the tile that was picked; the list of the screen gets the player, and the
+		// event does not.
+		var name = $('#form-users .reg-p[onclick^="userSelected(' + userId + ');"]').attr('title');
+		var known = false;
+		for (var i in regs)
+		{
+			if (regs[i].id == userId)
+			{
+				known = true;
+			}
+		}
+		if (!known)
+		{
+			regs.push({ id: userId, name: name });
+		}
+		uiRegisterPlayer(<?php echo $num; ?>, { regs: regs, user_id: userId });
+		dlg.close();
+		return;
+<?php endif; ?>
+		json.post("api/ops/event.php",
 		{
 			op: 'attend'
 			, event_id: <?php echo $event_id; ?>

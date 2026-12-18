@@ -179,7 +179,7 @@ function stream_text_tables($owner)
 	$playing = array();
 	$query = new DbQuery(
 		'SELECT g.table_num, g.game, g.start_time, e.start_time FROM current_games g' .
-		' JOIN events e ON e.id = g.event_id WHERE g.event_id IN (' . $ids . ')');
+		' JOIN events e ON e.id = g.event_id WHERE g.event_id IN (' . $ids . ') AND ' . current_game_alive_sql());
 	while ($row = $query->next())
 	{
 		list ($table_num, $game, $game_start_time, $event_start_time) = $row;
@@ -277,7 +277,8 @@ function stream_live_keys($condition)
 	$playing = array();
 	$query = new DbQuery(
 		'SELECT e.tournament_id, g.event_id, g.table_num, g.game, g.start_time, e.start_time FROM current_games g' .
-		' JOIN events e ON e.id = g.event_id WHERE ', $condition);
+		' JOIN events e ON e.id = g.event_id WHERE ' . current_game_alive_sql() . ' AND (', $condition);
+	$query->add(')');
 	while ($row = $query->next())
 	{
 		list ($tournament_id, $event_id, $table_num, $game, $game_start_time, $event_start_time) = $row;
@@ -876,12 +877,17 @@ function stream_check_owner_permissions($owner)
 // More than one round of a tournament can have a game standing at the same table - a round
 // left unfinished and the next one started - so the first one that has got anywhere is the
 // one taken, which is the choice stream_played_scene() makes for the scenes as well.
+//
+// The test game of a table (GAME_NUM_TEST) comes after the games of the table, so that one left
+// standing beside a game being played is not what the pult goes by - and once it is over it is
+// not looked at at all.
 function stream_tables_games($owner)
 {
 	$where = $owner->is_tournament ? 'e.tournament_id = ?' : 'e.id = ?';
 	$query = new DbQuery(
 		'SELECT g.table_num, g.game FROM current_games g JOIN events e ON e.id = g.event_id'.
-		' WHERE ' . $where, $owner->id);
+		' WHERE ' . $where . ' AND ' . current_game_alive_sql() .
+		' ORDER BY (g.game_num = ' . GAME_NUM_TEST . '), g.event_id, g.table_num, g.game_num', $owner->id);
 	$games = array();
 	while ($row = $query->next())
 	{
@@ -1058,7 +1064,9 @@ function stream_played_scene($owner, $table_num, $settings)
 	$where = $owner->is_tournament ? 'e.tournament_id = ?' : 'e.id = ?';
 	$query = new DbQuery(
 		'SELECT g.game FROM current_games g JOIN events e ON e.id = g.event_id'.
-		' WHERE ' . $where . ' AND g.table_num = ?', $owner->id, $table_num);
+		' WHERE ' . $where . ' AND g.table_num = ? AND ' . current_game_alive_sql() .
+		' ORDER BY (g.game_num = ' . GAME_NUM_TEST . '), g.event_id, g.game_num', // the test game last - see stream_tables_games()
+		$owner->id, $table_num);
 	$data = NULL;
 	while ($row = $query->next())
 	{

@@ -99,6 +99,17 @@ define('DECIDING_VOTE_COEFF', 1.2);
 // (753eea57, 2025-12-21). Before that it took them in any speech, and the rules had nothing to say about it.
 define('ON_RECORD_RULES_SINCE', 1766448000); // 2025-12-23 00:00 UTC
 
+// The condition a row of current_games under the alias $alias has to meet to be anything at all:
+// a game of a table always does, the test game of a table (GAME_NUM_TEST) only for
+// TEST_GAME_LIFETIME after it was opened - see include/constants.php. A test game left behind is
+// thereby nothing to the broadcast long before the garbage collector gets to it, and the row is
+// still there only for the collector, and for the moderator's list of unfinished games, to take.
+function current_game_alive_sql($alias = 'g')
+{
+	$p = empty($alias) ? '' : $alias . '.';
+	return '(' . $p . 'game_num <> ' . GAME_NUM_TEST . ' OR ' . $p . 'start_time > UNIX_TIMESTAMP() - ' . TEST_GAME_LIFETIME . ')';
+}
+
 class Game
 {
 	public $data;
@@ -5489,7 +5500,15 @@ class Game
 			$table_num = isset($data->tableNum) ? $data->tableNum : NULL;
 			$game_num = isset($data->gameNum) ? $data->gameNum : NULL;
 			check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $data->clubId, $data->eventId, $tournament_id);
-			
+
+			// The test game of a table leaves nothing behind: played to the end, it is only taken
+			// off the table, as though it had been cancelled. See GAME_NUM_TEST.
+			if (isset($data->test) && $data->test && !is_null($game_num) && (int)$game_num == GAME_NUM_TEST && !is_null($table_num))
+			{
+				Db::exec(get_label('game'), 'DELETE FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?', $data->eventId, $table_num, $game_num);
+				return false;
+			}
+
 			if ($data->winner == 'maf')
 			{
 				$result_code = GAME_RESULT_MAFIA;

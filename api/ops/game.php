@@ -625,6 +625,60 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	// get_current
 	//-------------------------------------------------------------------------------------------------------
+
+	// Who the test game of a table can be played by. It is played before the event, when the event
+	// may have nobody registered yet, and it must not register anybody: so everybody the event and
+	// its tournament know - the referees of a tournament are on the tournament - and, where that is
+	// not a table yet, the members of the club too. A player found in the dialog is added to this
+	// list on the screen only - see form/event_register_player.php.
+	private function test_game_regs($event_id, $tournament_id)
+	{
+		global $_lang;
+
+		$sql =
+			'SELECT u.id, nu.name FROM users u' .
+			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
+			' WHERE u.id IN (SELECT user_id FROM event_regs WHERE event_id = ' . (int)$event_id . ')';
+		if (!is_null($tournament_id))
+		{
+			$sql .= ' OR u.id IN (SELECT user_id FROM tournament_regs WHERE tournament_id = ' . (int)$tournament_id . ')';
+		}
+		$regs = array();
+		$query = new DbQuery($sql . ' ORDER BY nu.name');
+		while ($row = $query->next())
+		{
+			$reg = new stdClass();
+			list ($reg->id, $reg->name) = $row;
+			$reg->id = (int)$reg->id;
+			$regs[] = $reg;
+		}
+		if (count($regs) < 11)
+		{
+			$query = new DbQuery(
+				'SELECT u.id, nu.name FROM club_regs r' .
+				' JOIN events e ON e.club_id = r.club_id' .
+				' JOIN users u ON u.id = r.user_id' .
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
+				' WHERE e.id = ? ORDER BY nu.name', $event_id);
+			$ids = array();
+			foreach ($regs as $reg)
+			{
+				$ids[$reg->id] = true;
+			}
+			while ($row = $query->next())
+			{
+				$reg = new stdClass();
+				list ($reg->id, $reg->name) = $row;
+				$reg->id = (int)$reg->id;
+				if (!isset($ids[$reg->id]))
+				{
+					$regs[] = $reg;
+				}
+			}
+		}
+		return $regs;
+	}
+
 	function get_current_op()
 	{
 		global $_profile, $_lang;
@@ -656,8 +710,12 @@ class ApiPage extends OpsApiPageBase
 			// Before $regs is read below: the referees of a tournament are registered on the
 			// tournament and the event has never heard of them, so the moderator dropdown came up
 			// without a single one of them in it.
+			//
+			// Not for the test game, which writes nothing anywhere: its players and its moderator are
+			// picked out of everybody the event and the tournament have - see test_game_regs().
+			$test = ($game_num == GAME_NUM_TEST);
 			$referees = array();
-			if (!is_null($tournament_id))
+			if (!is_null($tournament_id) && !$test)
 			{
 				$referees = register_tournament_referees($event_id, $tournament_id);
 			}
@@ -675,7 +733,35 @@ class ApiPage extends OpsApiPageBase
 			{
 				throw new Exc(get_label('Please check the event languages. None of them is specified.'));
 			}
-		
+
+			if ($test)
+			{
+				// A test game that is over is not opened again: it would stay over, invisible to the
+				// broadcast it is opened for. It makes room for a new one instead.
+				Db::exec(get_label('game'),
+					'DELETE FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ? AND NOT ' . current_game_alive_sql(''),
+					$event_id, $table_num, GAME_NUM_TEST);
+			}
+			else
+			{
+				// A game of the table is being opened, so the table is playing for real and its
+				// broadcast is set up: whatever test game was left at it is over. In any round of
+				// the tournament - the tables, and their broadcasts, are the tournament's - and the
+				// test game is opened in its first one.
+				if (is_null($tournament_id))
+				{
+					Db::exec(get_label('game'),
+						'DELETE FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?',
+						$event_id, $table_num, GAME_NUM_TEST);
+				}
+				else
+				{
+					Db::exec(get_label('game'),
+						'DELETE FROM current_games WHERE event_id IN (SELECT id FROM events WHERE tournament_id = ?) AND table_num = ? AND game_num = ?',
+						$tournament_id, $table_num, GAME_NUM_TEST);
+				}
+			}
+
 			$query = new DbQuery('SELECT game, log, user_id FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?', $event_id, $table_num, $game_num);
 			if ($row = $query->next())
 			{
@@ -718,7 +804,7 @@ class ApiPage extends OpsApiPageBase
 				
 				$seating = NULL;
 				$misc = json_decode($misc);
-				if (isset($misc->seating))
+				if (isset($misc->seating) && !$test)
 				{
 					$rounds = $misc->seating->rounds;
 					if ($game_num <= count($rounds) && $table_num <= count($rounds[$game_num - 1]))
@@ -745,7 +831,7 @@ class ApiPage extends OpsApiPageBase
 				// select and the seat comes up empty. assign_seating_to_event() registers them when
 				// the seating is applied; this is both a second guard and what fixes the events
 				// whose seating was applied before that was so.
-				if (isset($misc->seating->mapping))
+				if (isset($misc->seating->mapping) && !$test)
 				{
 					register_seating_players($event_id, $misc->seating->mapping);
 				}
@@ -766,6 +852,11 @@ class ApiPage extends OpsApiPageBase
 				if (!is_null($tournament_id))
 				{
 					$game->tournamentId = (int)$tournament_id;
+				}
+				if ($test)
+				{
+					// What Game::create() goes by to drop the game rather than write it down.
+					$game->test = true;
 				}
 				$game->moderator = new stdClass();
 				$game->moderator->id = 0;
@@ -819,7 +910,7 @@ class ApiPage extends OpsApiPageBase
 				// answer they would have been given a minute later anyway.
 				Db::exec(get_label('game'),
 					'INSERT IGNORE INTO current_games (event_id, table_num, game_num, user_id, game, start_time)'.
-					' VALUES (?, ?, ?, ?, ?, 0)',
+					' VALUES (?, ?, ?, ?, ?, ' . ($test ? 'UNIX_TIMESTAMP()' : '0') . ')', // the test game lives from now on - see TEST_GAME_LIFETIME
 					$event_id, $table_num, $game_num, $_profile->user_id, json_encode($game));
 				list ($owner_id) = Db::record(get_label('game'),
 					'SELECT user_id FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?',
@@ -835,7 +926,37 @@ class ApiPage extends OpsApiPageBase
 				}
 			}
 			
-			$regs = get_event_reg_array($event_id);
+			if ($test)
+			{
+				// And whoever is at the table already: a player found in the dialog was put there
+				// without being registered anywhere, and after a reload the screen has to know them.
+				$regs = $this->test_game_regs($event_id, $tournament_id);
+				$ids = array();
+				foreach ($regs as $reg)
+				{
+					$ids[$reg->id] = true;
+				}
+				$seated = isset($game->players) ? $game->players : array();
+				if (isset($game->moderator))
+				{
+					$seated[] = $game->moderator;
+				}
+				foreach ($seated as $p)
+				{
+					if (isset($p->id) && $p->id > 0 && !isset($ids[$p->id]) && isset($p->name) && $p->name != '')
+					{
+						$reg = new stdClass();
+						$reg->id = (int)$p->id;
+						$reg->name = $p->name;
+						$regs[] = $reg;
+						$ids[$reg->id] = true;
+					}
+				}
+			}
+			else
+			{
+				$regs = get_event_reg_array($event_id);
+			}
 		}
 		else if (isset($_SESSION['demogame']))
 		{
@@ -1010,6 +1131,19 @@ class ApiPage extends OpsApiPageBase
 			check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $event_id, $tournament_id);
 			
 			Db::begin();
+
+			// A test game that is over - its time is up, or a game of the table has been opened -
+			// is not brought back by a screen still standing open on it: it would be at the table
+			// again, under the game being played there. See TEST_GAME_LIFETIME.
+			if ($game_num == GAME_NUM_TEST)
+			{
+				$query = new DbQuery('SELECT game_num FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ? AND ' . current_game_alive_sql(''), $event_id, $table_num, $game_num);
+				if (!$query->next())
+				{
+					throw new Exc(get_label('The test game is over. Open it again for a new one.'));
+				}
+			}
+
 			$query = new DbQuery('SELECT id FROM games WHERE event_id = ? AND table_num = ? AND game_num = ?', $event_id, $table_num, $game_num);
 			if ($row = $query->next())
 			{

@@ -1775,7 +1775,8 @@ function uiRegisterPlayer(num, data)
 	}
 	else
 	{
-		dlg.infoForm("form/event_register_player.php?num=" + num + "&event_id=" + game.eventId, 800);
+		// The test game registers nobody: whoever is found is put at the table and nowhere else.
+		dlg.infoForm("form/event_register_player.php?num=" + num + "&event_id=" + game.eventId + (game.test ? "&test=1" : ""), 800);
 	}
 }
 

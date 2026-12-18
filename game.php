@@ -32,7 +32,14 @@ class Page extends PageBase
 	// before it - the game day, the table, the game, the unfinished games - are pages of the site.
 	private function is_game_screen()
 	{
-		return !$this->unfinished && ($this->demo || ($this->event_id > 0 && $this->table_num > 0 && $this->game_num > 0));
+		return !$this->unfinished && ($this->demo || $this->has_game());
+	}
+
+	// Whether a game of a table is open: one of its games, or the test game, which is number 0 -
+	// see GAME_NUM_TEST in include/constants.php.
+	private function has_game()
+	{
+		return $this->event_id > 0 && $this->table_num > 0 && ($this->game_num > 0 || $this->test);
 	}
 
 	// The band of the screens before the game: what is being chosen, and where.
@@ -154,6 +161,7 @@ class Page extends PageBase
 		$this->table_num = 0;
 		$this->game_num = 0;
 		$this->demo = false;
+		$this->test = false;
 		$this->unfinished = false;
 		
 		if (isset($_REQUEST['event_id']))
@@ -170,6 +178,9 @@ class Page extends PageBase
 			if (isset($_REQUEST['game_num']))
 			{
 				$this->game_num = (int)$_REQUEST['game_num'];
+				// Game 0 of a table is its test game, for setting the broadcast up - see
+				// GAME_NUM_TEST in include/constants.php.
+				$this->test = ($this->game_num == GAME_NUM_TEST && $this->table_num > 0);
 			}
 		}
 		else if (isset($_REQUEST['tournament_id']))
@@ -341,7 +352,7 @@ class Page extends PageBase
 			$played[(int)$row[0]] = (int)$row[1];
 		}
 		$playing = array();
-		$query = new DbQuery('SELECT table_num, COUNT(*) FROM current_games WHERE event_id = ? GROUP BY table_num', $this->event_id);
+		$query = new DbQuery('SELECT table_num, COUNT(*) FROM current_games WHERE event_id = ? AND ' . current_game_alive_sql('') . ' GROUP BY table_num', $this->event_id);
 		while ($row = $query->next())
 		{
 			$playing[(int)$row[0]] = (int)$row[1];
@@ -394,7 +405,7 @@ class Page extends PageBase
 			' FROM current_games g'.
 			' JOIN users u ON u.id = g.user_id'.
 			' JOIN names n ON n.id = u.name_id AND (n.langs & '.$_lang.') <> 0'.
-			' WHERE event_id = ? AND table_num = ?', $this->event_id, $this->table_num);
+			' WHERE event_id = ? AND table_num = ? AND game_num > 0', $this->event_id, $this->table_num); // the test game is none of the games of the table
 		while ($row = $query->next())
 		{
 			list ($game_num, $user_id, $user_name) = $row;
@@ -649,10 +660,19 @@ class Page extends PageBase
 		// of it was cut off at the edge of the row. Both are printed and the table shows the one that
 		// fits - see .g-tight in game_look.css - because which it is only becomes known once the
 		// table has been measured in the window.
-		$game_id = get_label('[0]: Table [1]. Game [2].', $event_name, $this->table_num, $this->game_num);
+		if ($this->test)
+		{
+			$game_id = get_label('[0]: Table [1]. Test game.', $event_name, $this->table_num);
+			$game_brief = get_label('Table [0], test game', $this->table_num);
+		}
+		else
+		{
+			$game_id = get_label('[0]: Table [1]. Game [2].', $event_name, $this->table_num, $this->game_num);
+			$game_brief = get_label('Table [0], Game [1]', $this->table_num, $this->game_num);
+		}
 		echo '<td align="right"><button id="game-id" class="config-btn" onclick="uiConfig()" title="'.htmlspecialchars($game_id, ENT_QUOTES).'">';
 		echo '<b class="g-full">'.$game_id.'</b>';
-		echo '<b class="g-brief">'.get_label('Table [0], Game [1]', $this->table_num, $this->game_num).'</b></button></td>';
+		echo '<b class="g-brief">'.$game_brief.'</b></button></td>';
 		echo '</tr></table>';
 		echo '</td>';
 		echo '<td id="control-1"></td>';
@@ -716,7 +736,7 @@ class Page extends PageBase
 			echo card_logo($pic, is_null($tournament_name) ? $event_name : $tournament_name);
 			echo '<span class="pick-sub">' . (is_null($tournament_name) ? $club_name : $tournament_name) . '</span>';
 			echo '<span class="pick-title">' . $event_name . '</span>';
-			echo '<span class="chip">' . get_label('Table [0], Game [1]', $table_num, $game_num) . '</span></a>';
+			echo '<span class="chip">' . ($game_num == GAME_NUM_TEST ? get_label('Table [0], test game', $table_num) : get_label('Table [0], Game [1]', $table_num, $game_num)) . '</span></a>';
 			echo '<button type="button" class="pick-del" onclick="deleteGame(' . $event_id . ', ' . $table_num . ', ' . $game_num . ')" title="' . get_label('Delete the game') . '" aria-label="' . get_label('Delete the game') . '">' . PageBase::icon('close') . '</button></div>';
 		}
 		if ($count > 0)
@@ -747,7 +767,7 @@ class Page extends PageBase
 		{
 			$this->select_table();
 		}
-		else if ($this->game_num <= 0)
+		else if ($this->game_num <= 0 && !$this->test)
 		{
 			$this->select_game();
 		}
@@ -771,7 +791,7 @@ class Page extends PageBase
 	
 	private function may_switch_scenes()
 	{
-		if ($this->event_id <= 0 || $this->table_num <= 0 || $this->game_num <= 0)
+		if (!$this->has_game())
 		{
 			return false;
 		}
@@ -1090,7 +1110,7 @@ class Page extends PageBase
 		echo 'if (window.visualViewport) { window.visualViewport.addEventListener("resize", gameFitHeight); }';
 		echo 'document.addEventListener("fullscreenchange", gameFitHeight);';
 		echo 'if (!document.documentElement.requestFullscreen) { $("#fullscreen").next("li[type=separator]").remove(); $("#fullscreen").remove(); }';
-		if ($this->event_id > 0 && $this->table_num > 0 && $this->game_num > 0)
+		if ($this->has_game())
 		{
 			echo 'uiStart(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ');';
 			if ($this->may_switch_scenes())

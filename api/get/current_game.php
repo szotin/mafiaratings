@@ -93,7 +93,16 @@ class ApiPage extends GetApiPageBase
 		// "game 3 of 7" - see the night cover in plugins/obs/obs.js.
 		$game->tourCount = isset($g->tableNum) ? seating_games($this->misc, (int)$g->tableNum) : 0;
 		
-		if (isset($game->tour))
+		if (isset($g->test) && $g->test)
+		{
+			// The test game of the table (GAME_NUM_TEST): it is not a game of the round, so it
+			// has no number to show - only its name.
+			$game->test = true;
+			unset($game->tour);
+			$game->tourCount = 0;
+			$game->name = get_label('Test game');
+		}
+		else if (isset($game->tour))
 		{
 			if (isset($game->table))
 			{
@@ -652,7 +661,7 @@ class ApiPage extends GetApiPageBase
 			' JOIN countries o ON o.id = i.country_id' .
 			' JOIN names ni ON ni.id = i.name_id AND (ni.langs & '.$_lang.') <> 0' .
 			' JOIN names no ON no.id = o.name_id AND (no.langs & '.$_lang.') <> 0' .
-			' WHERE 1'); // so that every filter below reads as its own condition
+			' WHERE ' . current_game_alive_sql()); // a test game that is over is nothing to show
 		if ($user_id > 0)
 		{
 			$query->add(' AND g.user_id = ?', $user_id);
@@ -758,7 +767,8 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('name', 'Game name.');
 			$param->sub_param('table', 'Table number staring from 1.', 'the table number is unknown.');
 			$param->sub_param('tableCount', 'How many tables the round is played at, according to its seating. 0 when the round has no seating yet, which means "no telling" rather than "none".');
-			$param->sub_param('tour', 'Game number (we call it a tour number) in the tournament staring from 1.', 'the tour is unknown.');
+			$param->sub_param('tour', 'Game number (we call it a tour number) in the tournament staring from 1.', 'the tour is unknown, or this is the test game.');
+			$param->sub_param('test', 'True for the test game of the table: played to set the broadcast up, before the event as well, and never written down. It has no tour, and its name says what it is.', 'this is a game of the event.');
 			$param->sub_param('tourCount', 'How many games the round lays out for this table, according to its seating. A game that needs fewer tables than the round does seats none at this one, so this counts the games this table is in rather than the games of the round. 0 when the round has no seating yet.');
 			$param->sub_param('stage', 'Tournament stage. 0 for the main stage; 1 - for the finals; 2 - for the semi-finals; 3 - quater-finals; etc');
 			$players = $param->sub_param('players', 'Players.');

@@ -42,7 +42,7 @@ class GarbageCollector extends Updater
 		Db::begin();
 		$count = 0;
 		$query = new DbQuery(
-			'SELECT event_id, table_num, game_num, game'.
+			'SELECT event_id, table_num, game_num, game, start_time'.
 			' FROM current_games'.
 			' WHERE event_id > ? OR (event_id = ? AND (table_num > ? OR (table_num = ? AND game_num > ?)))'.
 			' ORDER BY event_id, table_num, game_num'.
@@ -50,7 +50,7 @@ class GarbageCollector extends Updater
 			$this->vars->event_id, $this->vars->event_id, $this->vars->table_num, $this->vars->table_num, $this->vars->game_num);
 		while ($row = $query->next())
 		{
-			list ($this->vars->event_id, $this->vars->table_num, $this->vars->game_num, $json) = $row;
+			list ($this->vars->event_id, $this->vars->table_num, $this->vars->game_num, $json, $row_start_time) = $row;
 			$json = json_decode($json);
 			
 			$start_time = 0;
@@ -68,7 +68,16 @@ class GarbageCollector extends Updater
 			// there and the players it belongs to are still waiting for it - but it too was being
 			// kept for a year, and a year of them simply piles up. Three months is long enough for
 			// anybody who means to finish one to have finished it.
-			if (!isset($json->time))
+			//
+			// The test game of a table is there for setting a broadcast up and goes TEST_GAME_LIFETIME
+			// after it was opened, whatever is in it - it has nobody waiting for it. Its own column
+			// is what it is timed by: the same moment the broadcast stops seeing it.
+			if ($this->vars->game_num == GAME_NUM_TEST)
+			{
+				$start_time = (int)$row_start_time;
+				$timeout = TEST_GAME_LIFETIME;
+			}
+			else if (!isset($json->time))
 			{
 				$timeout = ONE_WEEK * 2;
 			}

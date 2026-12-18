@@ -78,8 +78,8 @@ function obs_stats_unrecorded($c)
 	$games = array();
 	$query = $c->is_tournament
 		? new DbQuery('SELECT g.game FROM current_games g JOIN events e ON e.id = g.event_id'.
-			' WHERE e.tournament_id = ?', $c->tournament_id)
-		: new DbQuery('SELECT game FROM current_games WHERE event_id = ?', $c->event_id);
+			' WHERE e.tournament_id = ? AND g.game_num <> ?', $c->tournament_id, GAME_NUM_TEST)
+		: new DbQuery('SELECT game FROM current_games WHERE event_id = ? AND game_num <> ?', $c->event_id, GAME_NUM_TEST); // the test game counts for nothing
 	while ($row = $query->next())
 	{
 		list ($json) = $row;

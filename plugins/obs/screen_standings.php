@@ -127,7 +127,8 @@ function obs_standings_live($c)
 		return $live;
 	}
 
-	$query = new DbQuery('SELECT game FROM current_games WHERE event_id IN (' . implode(',', $events) . ')');
+	// The test game (GAME_NUM_TEST) moves nobody in the standings.
+	$query = new DbQuery('SELECT game FROM current_games WHERE event_id IN (' . implode(',', $events) . ') AND game_num <> ?', GAME_NUM_TEST);
 	while ($row = $query->next())
 	{
 		list ($json) = $row;

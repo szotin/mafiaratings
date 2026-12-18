@@ -606,6 +606,20 @@ define('GAME_RESULT_TOWN', 1);
 define('GAME_RESULT_MAFIA', 2);
 define('GAME_RESULT_TIE', 3);
 
+// The test game of a table: played on its game screen like any other, any time, before the event
+// as well, so that the broadcast of the table can be set up on it - the sources of OBS Studio show
+// it as they show every game being played. It lives in current_games under this number, which no
+// game of a table has - they start from 1 - and nothing of it is ever written down: finished, it is
+// simply dropped. See the ops get_current and create in api/ops/game.php and Game::create().
+//
+// It is there for setting a broadcast up and for nothing else, so it does not outlive that. Its
+// start_time is the moment it was opened, and TEST_GAME_LIFETIME after that it is over: the
+// broadcast no longer sees it, a save is refused, and opening it again opens a new one. Opening a
+// game of the table ends it too - the table is playing for real then. See current_game_alive_sql()
+// in include/game.php.
+define('GAME_NUM_TEST', 0);
+define('TEST_GAME_LIFETIME', 3 * 60 * 60);
+
 define('MAIN_ADMIN_ID', 1);
 
 // define('GAME_SETTINGS_SIMPLIFIED_CLIENT', 0x1); // not used now. It is set for some users, though.

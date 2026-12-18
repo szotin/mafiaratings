@@ -358,6 +358,24 @@ class Page extends StreamsPageBase
 		echo '<li>' . get_label('Nothing else has to be typed in: turn [0] on in the game, and the scenes will follow it by themselves.', '<b>' . get_label('Auto') . '</b>') . '</li>';
 		echo '</ol></details></div>';
 
+		// The test game of this table, to set the broadcast up on before anything is played: the
+		// sources show it as they show any game, and nothing of it is written down - see
+		// GAME_NUM_TEST. It is played in a round like any game, and a source of a tournament follows
+		// the table from round to round, so the round it is put in does not matter: the first one.
+		// Only for whoever may referee there - the game screen asks for nothing less.
+		$test_event_id = count($this->rounds) > 0 ? $this->rounds[0]->id : 0;
+		$may_referee = STREAMS_UNDER_EVENT
+			? is_permitted(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE, $this->club_id, $this->id)
+			: is_permitted(PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $this->club_id, $this->id);
+		if ($test_event_id > 0 && $may_referee)
+		{
+			echo '<h3 class="stream-section">' . get_label('Test game') . '</h3>';
+			echo '<div class="obs-file">';
+			echo '<p>' . get_label('A game to set the broadcast of this table up on, before anything is played as well. The sources show it as they show any game, and nothing of it is kept. It is over once it is finished or cancelled, once a game of the table is opened, and three hours after it was opened - press the button again for a new one.') . '</p>';
+			echo '<div class="obs-get"><a class="btn" href="game.php?bck=1&event_id=' . $test_event_id . '&table_num=' . $table . '&game_num=' . GAME_NUM_TEST . '">' . PageBase::icon('play') . '<span>' . get_label('Play the test game') . '</span></a></div>';
+			echo '</div>';
+		}
+
 		// What belongs to the broadcast of this table as a whole rather than to one of the
 		// sources standing on it, in the order a stream reaches for it: the roles, which are
 		// turned on the moment a game is over and the cards may be shown; the scene, switched

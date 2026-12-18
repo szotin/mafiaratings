@@ -33,13 +33,16 @@ function obs_screen_start()
 // good while after the table is done playing it, so this is the only place to learn what is
 // going on. A game whose screen was merely opened and never started is not on the table at all
 // and is left out of both.
+//
+// So is the test game of the table (GAME_NUM_TEST): it is none of the games the table is getting
+// through, and the next one would come out as game 0.
 function obs_table_state($event_id, $table_num)
 {
 	$state = new stdClass();
 	$state->playing = NULL;
 	$state->done = NULL;
 
-	$query = new DbQuery('SELECT game_num, game FROM current_games WHERE event_id = ? AND table_num = ? ORDER BY game_num', $event_id, $table_num);
+	$query = new DbQuery('SELECT game_num, game FROM current_games WHERE event_id = ? AND table_num = ? AND game_num <> ? ORDER BY game_num', $event_id, $table_num, GAME_NUM_TEST);
 	while ($row = $query->next())
 	{
 		list ($num, $game) = $row;

@@ -605,7 +605,7 @@ function broadcast_current_event($owner, $table_num)
 
 	$query = new DbQuery(
 		'SELECT g.event_id FROM current_games g JOIN events e ON e.id = g.event_id' .
-		' WHERE e.tournament_id = ? AND g.table_num = ? ORDER BY g.game_num DESC LIMIT 1',
+		' WHERE e.tournament_id = ? AND g.table_num = ? AND ' . current_game_alive_sql() . ' ORDER BY g.game_num DESC LIMIT 1',
 		$owner->id, $table_num);
 	if ($row = $query->next())
 	{
