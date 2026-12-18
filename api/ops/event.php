@@ -1063,6 +1063,65 @@ class ApiPage extends OpsApiPageBase
 	}
 
 	//-------------------------------------------------------------------------------------------------------
+	// start_now
+	//-------------------------------------------------------------------------------------------------------
+	// The referee starting a game day early, from the game - which offers a game day an hour before it starts
+	// (EVENT_SOON_TIME, see select_event() in game.php). Its beginning is moved to now and its end stays
+	// where it was; so does the beginning of its tournament if the tournament has not started yet either,
+	// or the game day would begin before its tournament. A game day that has started already is left as
+	// it is: the moderator may have pressed when it was starting anyway.
+	function start_now_op()
+	{
+		$event_id = (int)get_required_param('event_id');
+		Db::begin();
+		list ($club_id, $tournament_id, $start_time, $duration, $flags) = Db::record(get_label('event'), 'SELECT club_id, tournament_id, start_time, duration, flags FROM events WHERE id = ?', $event_id);
+		check_permissions(PERMISSION_REFEREE, $club_id, $event_id, $tournament_id);
+
+		$now = time();
+		$start_time = (int)$start_time;
+		if ($start_time > $now)
+		{
+			if ($flags & EVENT_FLAG_CANCELED)
+			{
+				throw new Exc(get_label('The event is canceled. It can not be started.'));
+			}
+			if ($start_time > $now + EVENT_SOON_TIME)
+			{
+				throw new Exc(get_label('The event starts in more than an hour. It can not be started now.'));
+			}
+
+			Db::exec(get_label('event'), 'UPDATE events SET start_time = ?, duration = ? WHERE id = ?', $now, $start_time + (int)$duration - $now, $event_id);
+			$log_details = new stdClass();
+			$log_details->start = $now;
+			$log_details->was = $start_time;
+			db_log(LOG_OBJECT_EVENT, 'started early', $log_details, $event_id, $club_id);
+
+			if (!is_null($tournament_id))
+			{
+				list ($tournament_start, $tournament_duration) = Db::record(get_label('tournament'), 'SELECT start_time, duration FROM tournaments WHERE id = ?', $tournament_id);
+				$tournament_start = (int)$tournament_start;
+				if ($tournament_start > $now)
+				{
+					Db::exec(get_label('tournament'), 'UPDATE tournaments SET start_time = ?, duration = ? WHERE id = ?', $now, $tournament_start + (int)$tournament_duration - $now, $tournament_id);
+					$log_details = new stdClass();
+					$log_details->start = $now;
+					$log_details->was = $tournament_start;
+					$log_details->event_id = $event_id;
+					db_log(LOG_OBJECT_TOURNAMENT, 'started early', $log_details, $tournament_id, $club_id);
+				}
+			}
+		}
+		Db::commit();
+	}
+
+	function start_now_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_REFEREE, 'Start the event now, when it starts within an hour. Its beginning is moved to now, its end stays. If its tournament has not started yet, the tournament is started now too. An event that has started already is left as it is.');
+		$help->request_param('event_id', 'Event id.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// cancel
 	//-------------------------------------------------------------------------------------------------------
 	function cancel_op()

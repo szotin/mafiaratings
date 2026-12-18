@@ -232,7 +232,9 @@ class Page extends PageBase
 	}
 	
 	// The game days going on now where the referee may referee, as cards; the unfinished games of the
-	// referee said over them.
+	// referee said over them. A game day that starts within the hour is there too, marked with how soon it
+	// starts: choosing it asks whether to start it right now, and starting it moves its beginning to now
+	// (the start_now op of api/ops/event.php).
 	private function select_event()
 	{
 		global $_lang, $_profile;
@@ -241,7 +243,52 @@ class Page extends PageBase
 		// game.php with no club and no tournament read the user_id of nobody.
 		check_permissions(PERMISSION_USER);
 
-		$condition = new SQL('UNIX_TIMESTAMP() >= e.start_time AND UNIX_TIMESTAMP() < e.start_time + e.duration + ' . EVENT_ALIVE_TIME);
+?>
+		<script>
+		// How soon the game day starts, in whole minutes, said on its card; once it has started the card is an
+		// ordinary one. Counted by the clock of the site: the clock of a tablet at the table may be off.
+		var serverClockAhead = <?php echo time(); ?> - Date.now() / 1000;
+		function soonEvents()
+		{
+			var now = Date.now() / 1000 + serverClockAhead;
+			var left = 0;
+			$('a.pick.is-soon').each(function()
+			{
+				var card = $(this);
+				var minutes = Math.ceil((card.data('start') - now) / 60);
+				if (minutes > 0)
+				{
+					card.find('.soon-chip').text("<?php echo get_label('Starts in [0] min'); ?>".replace('[0]', minutes));
+					++left;
+				}
+				else
+				{
+					card.removeClass('is-soon').removeAttr('onclick').find('.soon-chip').remove();
+				}
+			});
+			if (left > 0)
+			{
+				setTimeout(soonEvents, 15000);
+			}
+		}
+
+		function startEvent(card, eventId)
+		{
+			var eventName = $('<div>').text($(card).find('.pick-title').text()).html(); // the dialog takes html
+			dlg.yesNo("<?php echo get_label('Do you want to start [0] right now?'); ?>".replace('[0]', eventName), null, null, function()
+			{
+				json.post('api/ops/event.php', { op: 'start_now', event_id: eventId }, function()
+				{
+					goTo('game.php', { bck: 1, event_id: eventId });
+				});
+			});
+			return false;
+		}
+
+		$(soonEvents);
+		</script>
+<?php
+		$condition = new SQL('UNIX_TIMESTAMP() + ' . EVENT_SOON_TIME . ' >= e.start_time AND UNIX_TIMESTAMP() < e.start_time + e.duration + ' . EVENT_ALIVE_TIME);
 		if ($this->club_id > 0)
 		{
 			$condition->add(' AND e.club_id = ?', $this->club_id);
@@ -282,9 +329,11 @@ class Page extends PageBase
 			$condition);
 		$query->add(' ORDER BY e.start_time, e.id');
 		$count = 0;
+		$now = time();
 		while ($row = $query->next())
 		{
 			list ($club_id, $club_name, $club_flags, $club_icon, $event_id, $event_name, $start_time, $event_flags, $event_icon, $timezone, $tour_id, $tour_name, $tour_flags, $tour_icon, $addr_name) = $row;
+			$start_time = (int)$start_time;
 			if ($count++ == 0)
 			{
 				echo '<div class="pick-grid">';
@@ -293,14 +342,25 @@ class Page extends PageBase
 				set($event_id, $event_name, $event_flags, $event_icon)->
 				set($tour_id, $tour_name, $tour_flags, $tour_icon)->
 				set($club_id, $club_name, $club_flags, $club_icon);
-			echo '<a class="pick" href="game.php?bck=1&event_id=' . $event_id . '">' . card_logo($event_pic, is_null($tour_name) ? $event_name : $tour_name);
+			$soon = ($start_time > $now);
+			echo '<a class="pick' . ($soon ? ' is-soon' : '') . '" href="game.php?bck=1&event_id=' . $event_id . '"';
+			if ($soon)
+			{
+				echo ' data-start="' . $start_time . '" onclick="return startEvent(this, ' . $event_id . ')"';
+			}
+			echo '>' . card_logo($event_pic, is_null($tour_name) ? $event_name : $tour_name);
 			if (!is_null($tour_name))
 			{
 				echo '<span class="pick-sub">' . $tour_name . '</span>';
 			}
 			echo '<span class="pick-title">' . $event_name . '</span>';
 			echo '<span class="pick-sub">' . PageBase::icon('users') . $club_name . '</span>';
-			echo '<span class="pick-sub">' . PageBase::icon('status') . format_date($start_time, $timezone, true) . '</span></a>';
+			echo '<span class="pick-sub">' . PageBase::icon('status') . format_date($start_time, $timezone, true) . '</span>';
+			if ($soon)
+			{
+				echo '<span class="chip soon-chip">' . get_label('Starts in [0] min', (int)ceil(($start_time - $now) / 60)) . '</span>';
+			}
+			echo '</a>';
 		}
 		if ($count > 0)
 		{

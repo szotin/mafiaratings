@@ -319,6 +319,7 @@ define('EVENT_ADMIN_EDITABLE_MASK', 0x200); // EVENT_FLAG_PINNED
 define('EVENT_EDITABLE_MASK', 0x7fa28); // EVENT_FLAG_ALL_CAN_REFEREE | EVENT_FLAG_FUN | EVENT_FLAG_PINNED | EVENT_FLAG_AWARD_MVP | EVENT_FLAG_AWARD_RED | EVENT_FLAG_AWARD_SHERIFF | EVENT_FLAG_AWARD_BLACK | EVENT_FLAG_AWARD_DON | EVENT_FLAG_AWARD_NO_SHERIFF_IN_RED | EVENT_FLAG_AWARD_NO_DON_IN_BLACK | EVENT_FLAG_HIDE_ROLES
 
 define('EVENT_ALIVE_TIME', 28800); // event can be extended during this time after being finished (8 hours)
+define('EVENT_SOON_TIME', 3600); // the game offers an event this long before it starts, and lets the referee start it early (1 hour)
 define('EVENT_NOT_DONE_TIME', 1209600); // event is considered "recent" during this time after being finished (2 weeks)
 
 // The longest an event may last when somebody sets its length by hand. Anything longer is not a

@@ -2458,6 +2458,9 @@ a.pick:hover .pick-title, a.pick:hover .pick-num { color: var(--red); }
 .pick-num { font: 700 48px/1 var(--font-display); color: var(--ink); }
 .pick-grid .pick.is-new { background: transparent; border: 2px dashed var(--rule-strong); box-shadow: none; }
 .pick-grid .pick.is-new .pick-num { color: var(--red); }
+/* A game day that has not started yet - it starts within the hour (see select_event() in game.php). */
+.pick-grid .pick.is-soon, .site-look a.pick.is-soon:link, .site-look a.pick.is-soon:visited { background: transparent; border: 2px dashed var(--rule-strong); box-shadow: none; }
+.pick-grid .pick.is-soon .soon-chip { background: #FCEEEF; color: var(--red); box-shadow: none; }
 .pick-grid .pick.is-done { background: var(--frost); box-shadow: none; }
 .pick-grid .pick.is-done .pick-num { color: var(--slate); }
 .pick-grid .pick.is-busy { background: var(--frost); box-shadow: none; }
