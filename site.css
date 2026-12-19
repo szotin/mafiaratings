@@ -2411,6 +2411,77 @@ button.pair-del:hover { background: var(--ink-soft); color: #fff; }
 .bonus { display: inline-block; min-width: 34px; padding: 2px 8px; border-radius: 999px; background: #E3F4EA; color: #1C7A45; font-weight: 700; text-align: center; }
 .bonus.minus { background: #FBE4E5; color: var(--red); }
 
+/* the editor of a game (game_edit.php, js/src/game-editor.js): what is wrong on top, then what was entered
+   into the game, the game, the players; a row an issue is about is marked red */
+.ge-issues { display: none; margin-bottom: 18px; padding: 14px 18px; border-radius: var(--r-sheet); background: var(--red-soft); border-left: 3px solid var(--red); color: var(--ink); }
+.ge-issues p { margin: 0 0 6px; font-weight: 600; color: var(--red); }
+.ge-issues ul { margin: 0; padding-left: 20px; line-height: 1.5; }
+.ge-section { margin-bottom: 26px; }
+.ge-section h3 { margin: 0 0 6px; font: 500 18px var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.ge-hint { margin: 0 0 10px; font-size: 13.5px; font-style: normal; color: var(--slate); }
+.ge-feats { display: flex; flex-wrap: wrap; gap: 8px; }
+.ge-feat { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: 13.5px; cursor: pointer; }
+.ge-feat:has(input:checked) { box-shadow: inset 0 0 0 2px var(--red); }
+.ge-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; padding: 18px 22px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); }
+.ge-field { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--slate); }
+.ge-field.ge-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); }
+.ge-field.ge-wide { grid-column: 1 / -1; }
+.ge-field .ge-hint { margin: 0; }
+.tbl.ge-players td { padding-top: 8px; padding-bottom: 8px; }
+.tbl.ge-players input.ge-user { width: 100%; min-width: 150px; }
+.tbl.ge-players .ge-role { white-space: nowrap; }
+.tbl.ge-players .ge-role select { width: 64px; margin-left: 6px; vertical-align: middle; }
+.tbl.ge-players .ge-bonus { white-space: nowrap; }
+.tbl.ge-players .ge-bonus input { width: 70px; margin-right: 6px; }
+.tbl.ge-players input.ge-comment { width: 100%; min-width: 140px; }
+.tbl.ge-players .ge-legacy { white-space: nowrap; }
+.tbl.ge-players .ge-legacy select { width: 58px; margin-right: 4px; }
+.tbl.ge-players tr.ge-bad td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+.tbl.ge-players tr.ge-bad td.num b { color: var(--red); }
+/* the rounds: a night and a day side by side on a wide screen, a line per thing entered with what follows from it */
+.ge-round { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; margin-bottom: 14px; }
+@media (min-width: 1100px) { .ge-round:has(> .is-night + .is-day) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.ge-phase { padding: 14px 18px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); min-width: 0; }
+.ge-phase.is-night { background: #F1F3F8; }
+.ge-phase h4 { margin: 0 0 8px; font: 500 16px var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.ge-phase h4 small { margin-left: 8px; font: 400 13px var(--font); text-transform: none; letter-spacing: 0; color: var(--slate); }
+.ge-bad-text { color: var(--red) !important; }
+.ge-line { padding: 8px 0; border-top: 1px solid var(--rule-soft); }
+.ge-line:first-of-type { border-top: 0; }
+.ge-line-title { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--slate); }
+.ge-cells { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; overflow-x: auto; }
+.ge-result { display: block; margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.ge-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+.ge-pick .role { height: 20px; font-size: 11.5px; }
+.ge-phase select, .ge-deaths select { height: 32px !important; min-width: 64px; max-width: 170px; font-size: 13px !important; }
+.ge-votes { border-collapse: collapse; font-size: 13px; }
+.ge-votes th { padding: 4px 8px; text-align: left; font-weight: 600; color: var(--slate); vertical-align: bottom; }
+.ge-votes th small { font-weight: 400; }
+.ge-votes td { padding: 3px 8px; border-top: 1px solid var(--rule-soft); white-space: nowrap; }
+.btn.ge-small, .site-look a.btn.ge-small:link { height: 34px; padding: 0 14px; font-size: 13.5px; }
+.ge-section .btn.ghost { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.ge-section .btn.ghost:hover { background: var(--frost); }
+/* deaths and fouls */
+.tbl.ge-deaths td { padding-top: 8px; padding-bottom: 8px; vertical-align: top; }
+.tbl.ge-deaths .role { height: 20px; margin-left: 4px; font-size: 11.5px; }
+.ge-time { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.ge-entry { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; white-space: nowrap; }
+.ge-entry input.ge-record { width: 90px; height: 32px !important; }
+.ge-x, .ge-plus { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--frost); color: var(--slate); font-size: 16px; line-height: 1; cursor: pointer; }
+.ge-x:hover { background: var(--red); color: #fff; }
+.ge-plus:hover { background: var(--ink); color: #fff; }
+/* the save button and what it says stay at the bottom of the screen: the issues are on top of a long page */
+.ge-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 6px 0 18px; padding: 12px 0;
+  background: var(--sky); box-shadow: 0 -1px 0 var(--rule), 0 -10px 18px -12px rgba(11,20,34,.25); }
+.ge-actions .btn:disabled { opacity: .5; cursor: default; }
+.ge-actions .btn.ghost, .site-look .ge-actions a.btn.ghost:link, .site-look .ge-actions a.btn.ghost:visited { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.ge-actions .btn.ghost:hover { background: var(--frost); }
+.ge-status { flex: 1 1 300px; font-size: 14px; color: var(--slate); }
+.ge-status.is-bad { color: var(--red); font-weight: 600; cursor: pointer; }
+.ge-status.is-bad:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ge-round.ge-bad .ge-phase { box-shadow: inset 0 0 0 2px var(--red), var(--shadow-card); }
+.ge-json { font-size: 13.5px; color: var(--slate); }
+
 /* =================================================================== the main page of a game day (event_info.php) */
 
 /* whether one comes: the two buttons over the page */
@@ -2447,6 +2518,10 @@ button.pair-del:hover { background: var(--ink-soft); color: #fff; }
 .pick-wrap > .pick { flex: 1; }
 .site-look .pick, .site-look a.pick:link, .site-look a.pick:visited, .pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 150px; padding: 20px 16px; text-align: center;
   border-radius: var(--r-sheet); background: var(--paper); border: 1px solid rgba(11,20,34,.06); box-shadow: var(--shadow-card); color: var(--ink); transition: transform .15s, box-shadow .15s; }
+/* a card with a logo starts at the top, and its foot (.pick-foot and what follows it) is at the bottom, so
+   the logos and the dates of a row are level when one card has a line fewer (a game day of no tournament) */
+.pick-grid .pick:has(> .logo), .site-look .pick-grid a.pick:has(> .logo):link, .site-look .pick-grid a.pick:has(> .logo):visited { justify-content: flex-start; }
+.pick .pick-foot { margin-top: auto; }
 a.pick:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); color: var(--ink); }
 a.pick:hover .pick-title, a.pick:hover .pick-num { color: var(--red); }
 .pick .logo { width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,20,34,.06); margin-bottom: 6px; }

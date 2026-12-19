@@ -540,7 +540,7 @@ class Page extends GeneralPageBase
 		}
 		$this->streams = array();
 		$query = new DbQuery(
-			'SELECT b.event_id, e.tournament_id, t.flags, ne.name, nt.name, nc.name, b.table_num, b.url' .
+			'SELECT b.event_id, e.tournament_id, t.flags, ne.name, nt.name, nc.name, b.table_num, b.url, b.stream_start IS NOT NULL' .
 			' FROM event_broadcasts b JOIN events e ON e.id = b.event_id' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 			' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id' .
@@ -552,8 +552,9 @@ class Page extends GeneralPageBase
 			' ORDER BY e.start_time, e.id, b.table_num, b.day_num, b.part_num');
 		while ($row = $query->next())
 		{
-			list ($event_id, $tournament_id, $tournament_flags, $event_name, $tournament_name, $club_name, $table, $url) = $row;
+			list ($event_id, $tournament_id, $tournament_flags, $event_name, $tournament_name, $club_name, $table, $url, $known) = $row;
 			$s = new stdClass();
+			$s->known = (bool)$known;
 			$s->event_id = (int)$event_id;
 			$s->tournament_id = is_null($tournament_id) ? 0 : (int)$tournament_id;
 			// Tables are counted from zero in event_broadcasts and from one everywhere else.
@@ -564,8 +565,14 @@ class Page extends GeneralPageBase
 			$s->name = ($s->tournament_id > 0 && ($tournament_flags & TOURNAMENT_FLAG_LONG_TERM) == 0) ? $tournament_name : $event_name;
 			$s->club = is_null($club_name) ? '' : $club_name;
 			$s->key = stream_live_key($s->tournament_id, $s->event_id, $s->table);
-			// The later rows of the same table replace the earlier ones.
-			$this->streams[$s->event_id . '-' . $s->table] = $s;
+			// The later rows of the same table replace the earlier ones - unless the earlier one is
+			// known from YouTube to be on the air and the later one has never been asked about: that
+			// is the next day of a tournament entered ahead, not the stream that is running.
+			$k = $s->event_id . '-' . $s->table;
+			if (!isset($this->streams[$k]) || $s->known || !$this->streams[$k]->known)
+			{
+				$this->streams[$k] = $s;
+			}
 		}
 		$this->streams = array_values($this->streams);
 		return $this->streams;

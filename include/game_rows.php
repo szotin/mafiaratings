@@ -164,7 +164,7 @@ function game_actions_cell($g, $can_edit)
 		return '<td class="tb-btns"></td>';
 	}
 	$items = array();
-	$items[] = array('mr.editGame(' . $g->id . ')', 'edit.png', get_label('Edit game json [0]', $g->id));
+	$items[] = array('mr.editGame(' . $g->id . ')', 'edit.png', get_label('Edit game [0]', $g->id));
 	if (is_null($g->video_id))
 	{
 		$items[] = array('mr.setGameVideo(' . $g->id . ')', 'film-add.png', get_label('Add game [0] video', $g->id));

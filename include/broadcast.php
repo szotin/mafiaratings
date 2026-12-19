@@ -1278,11 +1278,13 @@ function broadcast_past_expr($now)
 		' OR (e.flags & ' . EVENT_FLAG_FINISHED . ') <> 0)';
 }
 
-// And whether one that is not over has begun. A stream that has said when it went on the air has;
-// otherwise, again, the day it is played on answers.
+// And whether one that is not over has begun. A stream that has said when it went on the air has,
+// once that moment has come: YouTube gives a broadcast that is only scheduled the time it is
+// planned for in the same place, so tomorrow's stream of a tournament says it has a start too.
+// One that has said nothing goes, again, by the day it is played on.
 function broadcast_started_expr($now)
 {
-	return '(b.stream_start IS NOT NULL OR e.start_time <= ' . (int)$now . ')';
+	return '(b.stream_start <= ' . (int)$now . ' OR (b.stream_start IS NULL AND e.start_time <= ' . (int)$now . '))';
 }
 
 // What the light says of itself, in one place: it is written into the page when the page is

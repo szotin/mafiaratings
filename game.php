@@ -354,12 +354,13 @@ class Page extends PageBase
 				echo '<span class="pick-sub">' . $tour_name . '</span>';
 			}
 			echo '<span class="pick-title">' . $event_name . '</span>';
-			echo '<span class="pick-sub">' . PageBase::icon('users') . $club_name . '</span>';
-			echo '<span class="pick-sub">' . PageBase::icon('status') . format_date($start_time, $timezone, true) . '</span>';
 			if ($soon)
 			{
 				echo '<span class="chip soon-chip">' . get_label('Starts in [0] min', (int)ceil(($start_time - $now) / 60)) . '</span>';
 			}
+			// The club and the date at the bottom of the card, so the dates of a row are level (see .pick-foot in site.css).
+			echo '<span class="pick-sub pick-foot">' . PageBase::icon('users') . $club_name . '</span>';
+			echo '<span class="pick-sub">' . PageBase::icon('status') . format_date($start_time, $timezone, true) . '</span>';
 			echo '</a>';
 		}
 		if ($count > 0)

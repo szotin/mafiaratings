@@ -43,6 +43,7 @@ js/scoring_editor.js
 sounds/
 js/normalizer_editor.js
 js/gaining_editor.js
+js/game-editor.js
 rebuild_ratings.log
 complete_competitions.log
 js/seating_ua.js

@@ -809,7 +809,8 @@ var mr = new function()
 	
 	this.editGame = function(gameId)
 	{
-		dlg.form("form/game_raw_edit.php?game_id=" + gameId, refr, 1200);
+		// The editor of the game; its json is edited from there, as the last resort (see game_edit.php).
+		window.location.href = "game_edit.php?id=" + gameId;
 	}
 	
 	this.setGameVideo = function(gameId)

@@ -121,6 +121,60 @@ class ApiPage extends OpsApiPageBase
 		Game::api_help($param, true);
 		return $help;
 	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// check
+	//-------------------------------------------------------------------------------------------------------
+	// The game editor (game_edit.php) asking after every change what is wrong with the game as it is now, and
+	// what follows from it (see Game::editor_info()). Nothing is written: the game is saved by the change op,
+	// which asks the same question and saves only a game that has no issues.
+	function check_op()
+	{
+		$game_id = (int)get_required_param('game_id');
+		$json = get_required_param('json');
+		$json = check_json($json);
+
+		list($club_id, $user_id, $event_id, $tournament_id, $feature_flags) = Db::record(get_label('game'), 'SELECT club_id, user_id, event_id, tournament_id, feature_flags FROM games WHERE id = ?', $game_id);
+		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $event_id, $tournament_id);
+
+		$issues = array();
+		try
+		{
+			$game = new Game($json, $feature_flags);
+			$game->check(false);
+			if (isset($game->issues))
+			{
+				$issues = $game->issues;
+			}
+			$this->response['info'] = $game->editor_info();
+			if (isset($_REQUEST['normalize']) && $_REQUEST['normalize'])
+			{
+				// The check takes away from the game what its features say was not entered into it (see
+				// Game::cleanup_features()); the editor asks for the game as it is then when a feature is taken away.
+				$this->response['game'] = $game->data;
+			}
+		}
+		catch (Exception $e)
+		{
+			// What the check throws on is broken as badly as it gets - roles that are not roles, nine players -
+			// and it is an issue like any other here.
+			$issues[] = $e->getMessage();
+		}
+		$this->response['issues'] = $issues;
+	}
+
+	function check_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, 'Check the game without saving it: what is wrong with it, and what follows from it. Nothing is written.');
+		$help->request_param('game_id', 'Game id.');
+		$param = $help->request_param('json', 'Game description in json format.');
+		Game::api_help($param, true);
+		$help->request_param('normalize', 'When set, the game is returned as it is after taking away what its features say was not entered into it.', 'the game is not returned.');
+		$help->response_param('issues', 'Array of the issues of the game, as text. Empty when the game can be saved.');
+		$help->response_param('info', 'What follows from the game: the winner by who is left, and for each round who speaks first, the nominees in order, the winners of each count of the voting, the night kill, who was at the table.');
+		$help->response_param('game', 'The game without what its features say was not entered into it. Only when normalize is set.');
+		return $help;
+	}
 	
 	//-------------------------------------------------------------------------------------------------------
 	// delete
