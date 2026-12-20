@@ -2868,70 +2868,255 @@ function _tournament_scores($tournament_id, $tournament_flags, $players_list, $l
 		set_player_normalization($player, $max_games_played, $max_rounds_played);
 	}
 	
-	if (($lod_flags & SCORING_LOD_TEAMS) != 0 && (int)Db::record(get_label('tournament'), 'SELECT team_size FROM tournaments WHERE id = ?', $tournament_id)[0] > 1)
+	if (($lod_flags & SCORING_LOD_TEAMS) != 0 && is_team_tournament($tournament_id))
 	{
-		// Prepare teams
-		$scores = array();
-		$query = new DbQuery('SELECT u.user_id, u.team_id, t.name FROM tournament_regs u JOIN tournament_teams t ON t.id = u.team_id WHERE u.tournament_id = ?', $tournament_id);
-		while ($row = $query->next())
+		return _team_scores($tournament_id, $players, $lod_flags, $scoring);
+	}
+	
+	set_mvp_flags($players);
+	
+	// Prepare and sort scores
+	if ($lod_flags & SCORING_LOD_NO_SORTING)
+	{
+		return $players;
+	}
+	
+	$scores = array();
+	foreach ($players as $user_id => $player)
+	{
+		if ($player->games_count > 0)
 		{
-			list($user_id, $team_id, $team_name) = $row;
-			if (!isset($players[$user_id]))
-			{
-				continue;
-			}
-			
-			if (isset($scores[$team_id]))
-			{
-				$team = $scores[$team_id];
-			}
-			else
-			{
-				$scores[$team_id] = $team = new stdClass();
-				$team->id = $team_id;
-				$team->name = $team_name;
-				$team->players = array();
-			}
-			team_add_player($team, $players[$user_id]);
-		}
-		set_mvp_flags($scores);
-		
-		// Sort scores
-		if ($lod_flags & SCORING_LOD_NO_SORTING)
-		{
-			return $scores;
-		}
-		
-		foreach ($scores as $team)
-		{
-			usort($team->players, function($a, $b) use ($scoring) { return compare_scores($a, $b, $scoring); } );
+			$scores[] = $player;
 		}
 	}
-    else
-	{
-		set_mvp_flags($players);
-		
-		// Prepare and sort scores
-		if ($lod_flags & SCORING_LOD_NO_SORTING)
-		{
-			return $players;
-		}
-		
-		$scores = array();
-		foreach ($players as $user_id => $player)
-		{
-			if ($player->games_count > 0)
-			{
-				$scores[] = $player;
-			}
-		}
-    }
     usort($scores, function($a, $b) use ($scoring) { return compare_scores($a, $b, $scoring); } );
     return $scores;
 }
 
+function is_team_tournament($tournament_id)
+{
+	list ($team_size) = Db::record(get_label('tournament'), 'SELECT team_size FROM tournaments WHERE id = ?', $tournament_id);
+	return (int)$team_size > 1;
+}
+
+// The teams of a tournament out of its players, whichever way the points of the players came to be:
+// added up from the games or typed in. $players is player_id => player; who has no team is left out.
+function _team_scores($tournament_id, $players, $lod_flags, $scoring)
+{
+	// Prepare teams
+	$scores = array();
+	$query = new DbQuery('SELECT u.user_id, u.team_id, t.name FROM tournament_regs u JOIN tournament_teams t ON t.id = u.team_id WHERE u.tournament_id = ?', $tournament_id);
+	while ($row = $query->next())
+	{
+		list($user_id, $team_id, $team_name) = $row;
+		if (!isset($players[$user_id]))
+		{
+			continue;
+		}
+		
+		if (isset($scores[$team_id]))
+		{
+			$team = $scores[$team_id];
+		}
+		else
+		{
+			$scores[$team_id] = $team = new stdClass();
+			$team->id = $team_id;
+			$team->name = $team_name;
+			$team->players = array();
+		}
+		team_add_player($team, $players[$user_id]);
+	}
+	foreach ($scores as $team)
+	{
+		// What is known of none of the players is not known of the team - see
+		// _manual_tournament_scores() - and the games of a part of them are not the games of it.
+		foreach (array('main', 'legacy', 'extra', 'penalty', 'night1') as $group)
+		{
+			$team->{$group . '_points'} = isset($team->{$group . '_points'}) ? $team->{$group . '_points'} : NULL;
+			$team->{'raw_' . $group . '_points'} = isset($team->{'raw_' . $group . '_points'}) ? $team->{'raw_' . $group . '_points'} : NULL;
+		}
+		foreach (array('events_count', 'killed_first_count', 'wins', 'special_role_wins') as $field)
+		{
+			$team->$field = isset($team->$field) ? $team->$field : NULL;
+		}
+		foreach ($team->players as $player)
+		{
+			if (!isset($player->games_count))
+			{
+				$team->games_count = NULL;
+			}
+		}
+	}
+	set_mvp_flags($scores);
+	
+	// Sort scores
+	if ($lod_flags & SCORING_LOD_NO_SORTING)
+	{
+		return $scores;
+	}
+	
+	foreach ($scores as $team)
+	{
+		usort($team->players, function($a, $b) use ($scoring) { return compare_scores($a, $b, $scoring); } );
+	}
+    usort($scores, function($a, $b) use ($scoring) { return compare_scores($a, $b, $scoring); } );
+    return $scores;
+}
+
+// The scores of a tournament whose table is typed in by hand (TOURNAMENT_FLAG_MANUAL_SCORE), in the
+// shape the scores added up from the games have, so that whoever shows them has nothing to tell
+// apart. They are read from tournament_places, where api/ops/tournament.php writes them, and come in
+// the order of the places there.
+//
+// What nobody typed is NULL and not zero. Of the points only the main ones, the bonus and the ones
+// for being shot the first night are ever typed: the bonus is extra_points, and the legacy and the
+// penalties, which are somewhere in it, are unknown. So are the wins, and the games where the
+// number of them was left empty.
+function _manual_tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring)
+{
+	global $_lang, $_scoring_groups;
+	
+	if (is_null($scoring))
+	{
+		$scoring = new stdClass();
+	}
+	$lang = isset($_lang) ? (int)$_lang : LANG_DEFAULT;
+	
+	// There are no rounds to hide the table from: it is either closed as a whole or open.
+	$table_hiding = table_hiding($tournament_id, $tournament_flags);
+	if (!is_null($table_hiding) && $table_hiding->mode == TOURNAMENT_HIDE_ALL)
+	{
+		return array();
+	}
+	
+	$players = array();
+	$wins_known = false;
+	$query = new DbQuery(
+		'SELECT u.id, nu.name, u.flags, u.icon, u.languages, c.id, nc.name, c.flags, c.icon,' .
+		' p.main_points, p.bonus_points, p.shot_points, p.games_count, p.wins, p.flags,' .
+		' tu.icon, cu.icon, ct.id, ct.lat, ct.lon, ct1.id, ct1.lat, ct1.lon,' .
+		// The rating a player came to the tournament with: the games of it are not here to tell.
+		' (SELECT p1.rating_before FROM players p1 WHERE p1.user_id = p.user_id AND p1.game_end_time < t.start_time ORDER BY p1.game_end_time DESC, p1.game_id DESC LIMIT 1)' .
+			' FROM tournament_places p' .
+			' JOIN tournaments t ON t.id = p.tournament_id' .
+			' JOIN users u ON u.id = p.user_id' .
+			' JOIN cities ct ON ct.id = u.city_id' .
+			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$lang.') <> 0'.
+			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
+			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$lang.') <> 0' .
+			' LEFT OUTER JOIN tournament_regs tu ON tu.user_id = p.user_id AND tu.tournament_id = p.tournament_id' .
+			' LEFT OUTER JOIN cities ct1 ON ct1.id = tu.city_id' .
+			' LEFT OUTER JOIN club_regs cu ON cu.user_id = p.user_id AND cu.club_id = t.club_id' .
+			' WHERE p.tournament_id = ?' .
+			' AND (tu.flags IS NULL OR (tu.flags & '.USER_FLAG_EXHIBITION_PLAYER.') = 0)', $tournament_id, get_players_condition($players_list));
+	$query->add(' ORDER BY p.place, p.user_id');
+	while ($row = $query->next())
+	{
+		$player = new stdClass();
+		list (
+			$player->id, $player->name, $player->flags, $player->icon, $player->langs, $player->club_id, $player->club_name, $player->club_flags, $player->club_icon,
+			$main_points, $bonus_points, $shot_points, $games_count, $wins, $nom_flags,
+			$player->tournament_reg_icon, $player->club_reg_icon, $city1_id, $lat1, $lon1, $city_id, $lat, $lon, $rating) = $row;
+		$player->id = (int)$player->id;
+		$player->flags = (int)$player->flags;
+		$player->icon = is_null($player->icon) ? NULL : (int)$player->icon;
+		$player->langs = (int)$player->langs;
+		$player->club_id = (int)$player->club_id;
+		$player->club_flags = (int)$player->club_flags;
+		$player->club_icon = is_null($player->club_icon) ? NULL : (int)$player->club_icon;
+		$player->tournament_reg_icon = is_null($player->tournament_reg_icon) ? NULL : (int)$player->tournament_reg_icon;
+		$player->club_reg_icon = is_null($player->club_reg_icon) ? NULL : (int)$player->club_reg_icon;
+		$player->city_id = is_null($city_id) ? $city1_id : $city_id;
+		$player->lat = (float)(is_null($city_id) ? $lat1 : $lat);
+		$player->lon = (float)(is_null($city_id) ? $lon1 : $lon);
+		$player->rating = is_null($rating) ? NULL : (float)$rating;
+		
+		init_player_score($player, $scoring, $lod_flags);
+		$player->main_points = (float)$main_points;
+		$player->extra_points = is_null($bonus_points) ? NULL : (float)$bonus_points;
+		$player->legacy_points = NULL;
+		$player->penalty_points = NULL;
+		$player->night1_points = is_null($shot_points) ? NULL : (float)$shot_points;
+		$player->points = $player->main_points + $player->extra_points + $player->night1_points;
+		$player->nom_flags = (int)$nom_flags;
+		
+		$player->games_count = is_null($games_count) ? NULL : (int)$games_count;
+		$player->wins = (int)$wins;
+		$wins_known = $wins_known || $player->wins > 0;
+		$player->events_count = NULL;
+		$player->killed_first_count = NULL;
+		$player->special_role_wins = NULL;
+		
+		// The points are final: there is nothing to normalize them by.
+		$player->normalization = 1;
+		$player->raw_points = $player->points;
+		$player->raw_mvp_points = $player->mvp_points;
+		foreach ($_scoring_groups as $group)
+		{
+			$player->{'raw_' . $group . '_points'} = $player->{$group . '_points'};
+			if (isset($player->$group))
+			{
+				$player->{'raw_' . $group} = $player->$group;
+			}
+		}
+		$players[$player->id] = $player;
+	}
+	
+	// The column of the wins has no NULL to say that they are unknown: a zero for everybody does.
+	if (!$wins_known)
+	{
+		foreach ($players as $player)
+		{
+			$player->wins = NULL;
+		}
+	}
+	
+	if (($lod_flags & SCORING_LOD_TEAMS) != 0 && is_team_tournament($tournament_id))
+	{
+		return _team_scores($tournament_id, $players, $lod_flags, $scoring);
+	}
+	if ($lod_flags & SCORING_LOD_NO_SORTING)
+	{
+		return $players;
+	}
+	return array_values($players);
+}
+
+// The scores of a tournament, however they come to be: added up from its games, or - when the table
+// of it is typed in by hand - read from what was typed. The answer has the same shape either way, and
+// nobody who shows it has to ask which of the two it was; what is not known of a typed table is NULL.
 function tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options, $before = NULL)
 {
+	if ($tournament_flags & TOURNAMENT_FLAG_MANUAL_SCORE)
+	{
+		// Not cached: it is read with one query, and nothing has to be cleared when it is retyped.
+		if ($lod_flags & (SCORING_LOD_HISTORY | SCORING_LOD_PER_GAME))
+		{
+			// What every game brought is not in a typed table. Some of the games can be known all the
+			// same, and whoever asks for the games gets those.
+			$played = _tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring, $normalizer, $options);
+			if (($lod_flags & SCORING_LOD_PER_GAME) == 0 || ($lod_flags & SCORING_LOD_NO_SORTING) == 0)
+			{
+				return $played;
+			}
+			$scores = _manual_tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring);
+			foreach ($played as $user_id => $player)
+			{
+				if (isset($scores[$user_id]))
+				{
+					$scores[$user_id]->games = $player->games;
+				}
+				else
+				{
+					$scores[$user_id] = $player;
+				}
+			}
+			return $scores;
+		}
+		return _manual_tournament_scores($tournament_id, $tournament_flags, $players_list, $lod_flags, $scoring);
+	}
+	
 	// The standings at a moment in the past are not cached: they are only looked at now and then.
 	if (is_null($players_list) && is_null($before) && isset($scoring->id) && isset($scoring->version) && (!isset($options->custom) || !$options->custom))
 	{

@@ -21,7 +21,7 @@ class Page extends EventPageBase
 	
 	protected function prepare()
 	{
-		global $_page, $_lang;
+		global $_lang;
 		
 		parent::prepare();
 		
@@ -63,10 +63,9 @@ class Page extends EventPageBase
 		$this->event_player_params .= '&bck=1';
 		
 		$this->user_id = 0;
-		if ($_page < 0)
+		if (page_user_id() > 0)
 		{
-			$this->user_id = -$_page;
-			$_page = 0;
+			$this->user_id = page_user_id();
 			$query = new DbQuery(
 				'SELECT nu.name, u.club_id, u.city_id, c.country_id'.
 				' FROM users u'.

@@ -100,6 +100,7 @@ class Page extends TournamentPageBase
 {
 	private $scoring;
 	private $before; // the moment the standings are shown at - see hiding_before() - or NULL for now
+	private $columns; // what there are columns for in the table - see find_columns()
 	
 	private $user_id;
 	private $user_name;
@@ -109,7 +110,7 @@ class Page extends TournamentPageBase
 	
 	protected function prepare()
 	{
-		global $_page, $_lang;
+		global $_lang;
 		
 		parent::prepare();
 		
@@ -194,10 +195,9 @@ class Page extends TournamentPageBase
 		}
 		
 		$this->user_id = 0;
-		if ($_page < 0)
+		if (page_user_id() > 0)
 		{
-			$this->user_id = -$_page;
-			$_page = 0;
+			$this->user_id = page_user_id();
 			$query = new DbQuery(
 				'SELECT nu.name, u.club_id, u.city_id, c.country_id'.
 				' FROM users u'.
@@ -292,31 +292,75 @@ class Page extends TournamentPageBase
 		return '<td class="num ' . $class . '"' . score_title($points, $raw_points, $normalization) . '>' . format_score($points, $show_zero) . '</td>';
 	}
 
-	// The headings of the parts of the points.
+	// What the table has columns for. Not everything is known of every tournament - see
+	// _manual_tournament_scores() in include/scoring.php - and what is known of nobody in it has no
+	// column. A column is of the whole table and not of the page of it being shown. The points for
+	// being shot the first night have none when the scoring does without them, unless somebody has
+	// them in the sum.
+	private function find_columns($rows)
+	{
+		$this->columns = array();
+		foreach (array('legacy_points', 'extra_points', 'penalty_points', 'night1_points', 'games_count', 'wins') as $field)
+		{
+			$known = count($rows) == 0;
+			$not_zero = false;
+			foreach ($rows as $row)
+			{
+				if (isset($row->$field))
+				{
+					$known = true;
+					if ($row->$field != 0)
+					{
+						$not_zero = true;
+						break;
+					}
+				}
+			}
+			$this->columns[$field] = $known && ($field != 'night1_points' || $this->show_fk || $not_zero);
+		}
+	}
+
+	// The headings of the points, the games and the wins.
 	private function score_headings()
 	{
 		echo '<th class="num" scope="col">' . get_label('Sum') . '</th>';
 		echo '<th class="num p3" scope="col">' . get_scoring_group_label($this->scoring, SCORING_GROUP_MAIN, true) . '</th>';
-		echo '<th class="num p4" scope="col">' . get_scoring_group_label($this->scoring, SCORING_GROUP_LEGACY, true) . '</th>';
-		echo '<th class="num p4" scope="col">' . get_scoring_group_label($this->scoring, SCORING_GROUP_EXTRA, true) . '</th>';
-		echo '<th class="num p4" scope="col">' . get_scoring_group_label($this->scoring, SCORING_GROUP_PENALTY, true) . '</th>';
-		if ($this->show_fk)
+		foreach (array(SCORING_GROUP_LEGACY, SCORING_GROUP_EXTRA, SCORING_GROUP_PENALTY, SCORING_GROUP_NIGHT1) as $group)
 		{
-			echo '<th class="num p4" scope="col">' . get_scoring_group_label($this->scoring, SCORING_GROUP_NIGHT1, true) . '</th>';
+			if ($this->columns[$group . '_points'])
+			{
+				echo '<th class="num p4" scope="col">' . get_scoring_group_label($this->scoring, $group, true) . '</th>';
+			}
+		}
+		if ($this->columns['games_count'])
+		{
+			echo '<th class="num p3" scope="col">' . get_label('Games') . '</th>';
+		}
+		if ($this->columns['wins'])
+		{
+			echo '<th class="num p3" scope="col">' . get_label('Wins') . '</th>';
 		}
 	}
 
-	// The parts of the points of a player or a team.
+	// The points of a player or a team with their parts, the games and the wins.
 	private function score_cells($p, $normalization)
 	{
 		echo $this->score_cell($p->points, $p->raw_points, $normalization, 'strong');
 		echo $this->score_cell($p->main_points, $p->raw_main_points, $normalization, 'p3');
-		echo $this->score_cell($p->legacy_points, $p->raw_legacy_points, $normalization, 'p4 dim', false);
-		echo $this->score_cell($p->extra_points, $p->raw_extra_points, $normalization, 'p4 dim', false);
-		echo $this->score_cell($p->penalty_points, $p->raw_penalty_points, $normalization, 'p4 dim', false);
-		if ($this->show_fk)
+		foreach (array(SCORING_GROUP_LEGACY, SCORING_GROUP_EXTRA, SCORING_GROUP_PENALTY, SCORING_GROUP_NIGHT1) as $group)
 		{
-			echo $this->score_cell($p->night1_points, $p->raw_night1_points, $normalization, 'p4 dim', false);
+			if ($this->columns[$group . '_points'])
+			{
+				echo $this->score_cell($p->{$group . '_points'}, $p->{'raw_' . $group . '_points'}, $normalization, 'p4 dim', false);
+			}
+		}
+		if ($this->columns['games_count'])
+		{
+			echo '<td class="num p3">' . $p->games_count . '</td>';
+		}
+		if ($this->columns['wins'])
+		{
+			echo '<td class="num p3">' . $p->wins . '</td>';
 		}
 	}
 
@@ -364,6 +408,7 @@ class Page extends TournamentPageBase
 		$teams = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_TEAMS, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
 		//print_json($teams, $this->scoring);
 		$teams_count = count($teams);
+		$this->find_columns($teams);
 		
 		$total = $teams_count;
 		show_pages_navigation(PAGE_SIZE, $total);
@@ -377,8 +422,6 @@ class Page extends TournamentPageBase
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Team') . '</th>';
 		$this->score_headings();
-		echo '<th class="num p3" scope="col">' . get_label('Games') . '</th>';
-		echo '<th class="num p3" scope="col">' . get_label('Wins') . '</th>';
 		echo '</tr></thead><tbody>';
 
 		$page_start = $_page * PAGE_SIZE;
@@ -401,19 +444,10 @@ class Page extends TournamentPageBase
 			echo '</span><span class="who-name">' . $team->name . '</span></div></td>';
 
 			$this->score_cells($team, 1);
-			echo '<td class="num p3">' . $team->games_count . '</td>';
-			echo '<td class="num p3">' . $team->wins . '</td>';
 			echo '</tr>';
 		}
 		echo '</tbody></table></div>';
 		show_pages_navigation(PAGE_SIZE, $total);
-	}
-	
-	private function team_view_manual_scoring()
-	{
-		global $_page;
-		
-		echo '<center><img src="images/repairs.png"><p><big><big><b>Under construction</b></big></big></p></center>';
 	}
 	
 	private function individual_view()
@@ -423,6 +457,7 @@ class Page extends TournamentPageBase
 		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
 		//print_json($players, $this->scoring);
 		$players_count = count($players);
+		$this->find_columns($players);
 		if ($this->user_id > 0)
 		{
 			$_page = get_user_page($players, $this->user_id, PAGE_SIZE);
@@ -449,8 +484,6 @@ class Page extends TournamentPageBase
 		echo '<th scope="col">' . get_label('Player') . '</th>';
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
 		$this->score_headings();
-		echo '<th class="num p3" scope="col">' . get_label('Games') . '</th>';
-		echo '<th class="num p3" scope="col">' . get_label('Wins') . '</th>';
 		if ($this->has_normalizer)
 		{
 			echo '<th class="num p4" scope="col" title="' . get_label('Normalization rate') . '">&times;</th>';
@@ -467,8 +500,6 @@ class Page extends TournamentPageBase
 			echo $this->player_cell($tournament_reg_pic, $player, 'tournament_player.php?user_id=' . $player->id . $this->tournament_player_params . $this->show_all, $this->awards($player));
 			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_icon) . '</td>';
 			$this->score_cells($player, $player->normalization);
-			echo '<td class="num p3">' . $player->games_count . '</td>';
-			echo '<td class="num p3">' . $player->wins . '</td>';
 			if ($this->has_normalizer)
 			{
 				echo '<td class="num p4 dim">' . format_coeff($player->normalization) . '</td>';
@@ -488,92 +519,6 @@ class Page extends TournamentPageBase
 		}
 		echo '</tbody></table></div>';
 		show_pages_navigation(PAGE_SIZE, $players_count);
-	}
-	
-	private function individual_view_manual_scoring()
-	{
-		global $_page, $_lang;
-		
-		$tournament_reg_pic =
-			new Picture(USER_TOURNAMENT_PICTURE,
-			new Picture(USER_CLUB_PICTURE,
-			$this->user_pic));
-		
-		list($count) = Db::record(get_label('user'), 'SELECT count(*) FROM tournament_places WHERE tournament_id = ?', $this->id);
-
-		if ($this->user_id > 0)
-		{
-			$pos_query = new DbQuery('SELECT place FROM tournament_places WHERE user_id = ? AND tournament_id = ?', $this->user_id, $this->id);
-			if ($row = $pos_query->next())
-			{
-				list ($place) = $row;
-				$_page = floor(($place - 1) / PAGE_SIZE);
-			}
-			else
-			{
-				$_page = 0;
-				$this->no_user_error();
-			}
-		}
-		
-		$series = $this->load_series();
-
-		$this->show_toolbar($count, '[0] players');
-		show_pages_navigation(PAGE_SIZE, $count);
-
-		$club_pic = new Picture(CLUB_PICTURE);
-		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
-		echo '<thead><tr><th class="rk" scope="col">#</th>';
-		echo '<th scope="col">' . get_label('Player') . '</th>';
-		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
-		echo '<th class="num" scope="col">' . get_label('Sum') . '</th>';
-		echo '<th class="num p3" scope="col">' . get_label('Main') . '</th>';
-		echo '<th class="num p4" scope="col">' . get_label('Bonus') . '</th>';
-		echo '<th class="num p4" scope="col">' . get_label('FK') . '</th>';
-		echo '<th class="num p3" scope="col">' . get_label('Games') . '</th>';
-		$this->series_headings($series);
-		echo '</tr></thead><tbody>';
-
-		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.flags, c.icon, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.icon, cu.icon FROM tournament_places p' .
-			' JOIN users u ON u.id = p.user_id' .
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
-			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
-			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
-			' LEFT OUTER JOIN tournament_regs tu ON tu.tournament_id = p.tournament_id AND tu.user_id = p.user_id' .
-			' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = p.user_id' .
-			' WHERE p.tournament_id = ? ORDER BY p.place' .
-			' LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE, $this->club_id, $this->id);
-		while ($row = $query->next())
-		{
-			list($user_id, $user_name, $user_icon, $club_id, $club_name, $club_flags, $club_icon, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_icon, $club_reg_icon) = $row;
-			$sum = $main_points;
-			if (!is_null($bonus_points))
-			{
-				$sum += $bonus_points;
-			}
-			if (!is_null($shot_points))
-			{
-				$sum += $shot_points;
-			}
-			
-			echo '<tr' . ($user_id == $this->user_id ? ' class="me"' : '') . '>' . $this->rank_cell($place);
-			echo '<td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . $this->avatar($tournament_reg_pic, $user_id, $user_name, $tournament_reg_icon, $club_reg_icon, $user_icon) .
-				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
-			echo '<td class="p2">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
-			echo '<td class="num strong">' . format_score($sum) . '</td>';
-			echo '<td class="num p3">' . format_score($main_points) . '</td>';
-			echo '<td class="num p4 dim">' . (is_null($bonus_points) ? '' : format_score($bonus_points, false)) . '</td>';
-			echo '<td class="num p4 dim">' . (is_null($shot_points) ? '' : format_score($shot_points, false)) . '</td>';
-			echo '<td class="num p3">' . (is_null($games_count) ? '' : $games_count) . '</td>';
-			foreach ($series as $s)
-			{
-				echo '<td class="num p4 dim">' . format_gain(get_gaining_points($this->id, $s->gaining, $s->stars, $place, $sum, $count, $this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff, false)) . '</td>';
-			}
-			echo '</tr>';
-		}
-		echo '</tbody></table></div>';
-		show_pages_navigation(PAGE_SIZE, $count);
 	}
 	
 	private function mvp_view()
@@ -708,10 +653,23 @@ class Page extends TournamentPageBase
 		$has_teams = $this->team_size > 1;
 		$has_mvp = ($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE) == 0 && ($this->flags & TOURNAMENT_AWARD_MASK) != 0;
 		$has_tabs = $has_teams || $has_mvp;
-		$view = $has_teams ? VIEW_TEAM : VIEW_NORMAL;
+		$view = VIEW_NORMAL;
 		if (isset($_REQUEST['view']))
 		{
 			$view = (int)$_REQUEST['view'];
+		}
+		else if ($has_teams)
+		{
+			// Until somebody is in a team there is only the table of the players to show.
+			list ($teamed) = Db::record(get_label('registration'), 'SELECT COUNT(*) FROM tournament_regs WHERE tournament_id = ? AND team_id IS NOT NULL', $this->id);
+			if ($teamed > 0)
+			{
+				$view = VIEW_TEAM;
+			}
+		}
+		if (($view == VIEW_TEAM && !$has_teams) || ($view == VIEW_MVP && !$has_mvp))
+		{
+			$view = VIEW_NORMAL;
 		}
 
 		echo '<table class="transp" width="100%"><tr><td>';
@@ -751,18 +709,7 @@ class Page extends TournamentPageBase
 			echo '<div class="tabcontent">';
 		}
 		
-		if ($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE)
-		{
-			if ($view == VIEW_TEAM)
-			{
-				$this->team_view_manual_scoring();
-			}
-			else
-			{
-				$this->individual_view_manual_scoring();
-			}
-		}
-		else switch ($view)
+		switch ($view)
 		{
 		case VIEW_TEAM:
 			$this->team_view();

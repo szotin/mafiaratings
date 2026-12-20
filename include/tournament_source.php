@@ -216,14 +216,21 @@ trait TournamentSourceTabs
 			new Picture(USER_PICTURE)));
 
 		// The list of the v3 design, after tournament_standings.php: the button that adds a score in
-		// a toolbar, the table in a sheet.
-		echo '<div class="toolbar"><a class="btn tb-create" href="#" onclick="setScore(); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Create [0]', get_label('score')) . '</span></a></div>';
+		// a toolbar, the table in a sheet. The size of a team is asked here because a tournament typed
+		// in by hand has no scheme, which is where the others set it.
+		echo '<div class="toolbar"><label class="tb-inline" style="gap: 8px;">' . get_label('Team size') .
+			'<input type="number" id="prep-team-size" style="width:60px;" min="1" value="' . (int)$this->team_size . '" onchange="teamSizeChanged()"></label>';
+		echo '<a class="btn tb-create" href="#" onclick="setScore(); return false;">' . PageBase::icon('plus') . '<span>' . get_label('Create [0]', get_label('score')) . '</span></a></div>';
 
 		$club_pic = new Picture(CLUB_PICTURE);
 		echo '<div class="sheet"><table class="tbl mid">';
 		echo '<thead><tr><th scope="col"></th>';
 		echo '<th class="rk" scope="col">#</th>';
 		echo '<th scope="col">' . get_label('Player') . '</th>';
+		if ($this->team_size > 1)
+		{
+			echo '<th scope="col">' . get_label('Team') . '</th>';
+		}
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
 		echo '<th class="num" scope="col">' . get_label('Sum') . '</th>';
 		echo '<th class="num p3" scope="col">' . get_label('Main') . '</th>';
@@ -233,17 +240,18 @@ trait TournamentSourceTabs
 		echo '</tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.flags, c.icon, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.icon, cu.icon FROM tournament_places p' .
+			'SELECT u.id, nu.name, u.icon, c.id, nc.name, c.flags, c.icon, p.place, p.main_points, p.bonus_points, p.shot_points, p.games_count, tu.icon, cu.icon, tm.name FROM tournament_places p' .
 			' JOIN users u ON u.id = p.user_id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 			' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
 			' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
 			' LEFT OUTER JOIN tournament_regs tu ON tu.tournament_id = p.tournament_id AND tu.user_id = p.user_id' .
+			' LEFT OUTER JOIN tournament_teams tm ON tm.id = tu.team_id' .
 			' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = p.user_id' .
 			' WHERE p.tournament_id = ? ORDER BY p.place', $this->club_id, $this->id);
 		while ($row = $query->next())
 		{
-			list($user_id, $user_name, $user_icon, $club_id, $club_name, $club_flags, $club_icon, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_icon, $club_reg_icon) = $row;
+			list($user_id, $user_name, $user_icon, $club_id, $club_name, $club_flags, $club_icon, $place, $main_points, $bonus_points, $shot_points, $games_count, $tournament_reg_icon, $club_reg_icon, $team_name) = $row;
 			$sum = $main_points;
 			if (!is_null($bonus_points))
 			{
@@ -268,6 +276,10 @@ trait TournamentSourceTabs
 				set($user_id, $user_name, 0, $user_icon);
 			echo '<td><a class="who" href="tournament_player.php?user_id=' . $user_id . '&id=' . $this->id . '&bck=1">' . card_avatar_of($tournament_reg_pic, $user_id, $user_name, '') .
 				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';
+			if ($this->team_size > 1)
+			{
+				echo '<td>' . (is_null($team_name) ? '' : htmlspecialchars($team_name)) . '</td>';
+			}
 			echo '<td class="p2">' . card_club($club_pic, $club_id > 0 ? $club_id : NULL, $club_name, $club_icon) . '</td>';
 			echo '<td class="num strong">' . format_score($sum) . '</td>';
 			echo '<td class="num p3">' . format_score($main_points) . '</td>';
@@ -292,6 +304,17 @@ trait TournamentSourceTabs
 				url += "&user_id=" + userId;
 			}
 			dlg.form(url, refr, 400, refr);
+		}
+
+		// Whether the scores have a team at all depends on it, so the page is drawn again.
+		function teamSizeChanged()
+		{
+			json.post("api/ops/tournament.php",
+			{
+				op: "change",
+				tournament_id: <?php echo $this->id; ?>,
+				team_size: Math.max(1, parseInt($('#prep-team-size').val()) || 1)
+			}, refr);
 		}
 
 		function removeScore(userId)

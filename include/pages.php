@@ -2,10 +2,19 @@
 
 define('PAGE_THUMBNAILS_COUNT', 11);
 
+// The number of the page to show, from 0. A negative number in the address is not a page but a player
+// to find in the list (?page=-<user id>, see mr.gotoFind): a list that can find them asks
+// page_user_id() and sets the page itself, and any other list just shows its first page.
 $_page = 0;
 if (isset($_REQUEST['page']))
 {
 	$_page = max(0, (int)$_REQUEST['page']);
+}
+
+// The id of the player the list is asked to open at, 0 when it is asked for a page.
+function page_user_id()
+{
+	return isset($_REQUEST['page']) ? max(0, -(int)$_REQUEST['page']) : 0;
 }
 
 function get_last_page($page_size, $count)

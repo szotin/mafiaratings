@@ -265,72 +265,21 @@ class CompleteCompetitions extends Updater
 			{
 				Db::exec(get_label('tournament'), 'DELETE FROM tournament_places WHERE tournament_id = ?', $tournament_id);
 			}
-			else if ($tournament_flags & TOURNAMENT_FLAG_MANUAL_SCORE)
-			{
-				// Drop exhibition players before scoring — they must not appear in tournament standings.
-				Db::exec(get_label('tournament'),
-					'DELETE tp FROM tournament_places tp'.
-					' JOIN tournament_regs tr ON tr.tournament_id = tp.tournament_id AND tr.user_id = tp.user_id'.
-					' WHERE tp.tournament_id = ? AND (tr.flags & ?) <> 0',
-					$tournament_id, USER_FLAG_EXHIBITION_PLAYER);
-
-				$players = array();
-				$query1 = new DbQuery(
-					'SELECT tp.user_id, tp.place, uc.id, uc.lat, uc.lon, tc.id, tc.lat, tc.lon, p.rating_before'.
-					' FROM tournament_places tp'.
-					' JOIN tournaments t ON t.id = tp.tournament_id'.
-					' JOIN users u ON u.id = tp.user_id'.
-					' JOIN cities uc ON uc.id = u.city_id'.
-					' LEFT OUTER JOIN tournament_regs tu ON tu.user_id = tp.user_id AND tu.tournament_id = tp.tournament_id'.
-					' LEFT OUTER JOIN cities tc ON tc.id = tu.city_id'.
-					' LEFT OUTER JOIN players p ON p.user_id = u.id AND p.game_end_time = (SELECT MAX(game_end_time) FROM players WHERE user_id = u.id AND game_end_time < t.start_time)'.
-					' WHERE tp.tournament_id = ?'.
-					' ORDER BY p.rating_before DESC', $tournament_id);
-				while ($row1 = $query1->next())
-				{
-					$player = new stdClass();
-					list($player->id, $player->place, $user_city_id, $user_lat, $user_lon, $player->lat, $player->lon, $player->city_id, $player->rating) = $row1;
-					if (is_null($player->city_id))
-					{
-						$player->city_id = $user_city_id;
-						$player->lat = $user_lat;
-						$player->lon = $user_lon;
-					}
-					if (is_null($player->rating))
-					{
-						$player->rating = 0;
-					}
-					$players[] = $player;
-				}
-				$real_count = $players_count = count($players);
-
-				list($max_reg_order) = Db::record(get_label('registration'), 'SELECT COALESCE(MAX(reg_order), 0) FROM tournament_regs WHERE tournament_id = ?', $tournament_id);
-				$next_reg_order = (int)$max_reg_order;
-				$counter = 0;
-				foreach ($players as $player)
-				{
-					++$next_reg_order;
-					$importance = $this->getTournamentImportance($stars, $player->place, $players_count);
-					Db::exec(get_label('player'), 'UPDATE tournament_places SET importance = ? WHERE tournament_id = ? AND user_id = ?', $importance, $tournament_id, $player->id);
-					Db::exec(get_label('player'),
-						'INSERT INTO tournament_regs(tournament_id, user_id, flags, city_id, rating, reg_order) VALUES (?, ?, ?, ?, ?, ?)'.
-						' ON DUPLICATE KEY UPDATE rating = ?, flags = (flags | ' . USER_PERM_PLAYER . ') & ~' . USER_TOURNAMENT_FLAG_NOT_ACCEPTED,
-						$tournament_id, $player->id, USER_TOURNAMENT_NEW_PLAYER_FLAGS, $player->city_id, $player->rating, $next_reg_order, $player->rating);
-						
-					$td = get_distance($player->lat, $player->lon, $lat, $lon, GEO_MILES);
-					$rating_sum += $player->rating;
-					if ($counter < 20)
-					{
-						$rating_sum_20 += $player->rating;
-						++$counter;
-					}
-					$traveling_distance += $td;
-					$guest_coeff += log(1 + $td / 600, 2);
-				}
-			}
 			else
 			{
-				if (is_null($stars))
+				// The table typed in by hand is kept in tournament_places, so there its rows are the
+				// source and not the result: they are updated, and never written anew.
+				$is_manual = ($tournament_flags & TOURNAMENT_FLAG_MANUAL_SCORE) != 0;
+				if ($is_manual)
+				{
+					// Drop exhibition players before scoring — they must not appear in tournament standings.
+					Db::exec(get_label('tournament'),
+						'DELETE tp FROM tournament_places tp'.
+						' JOIN tournament_regs tr ON tr.tournament_id = tp.tournament_id AND tr.user_id = tp.user_id'.
+						' WHERE tp.tournament_id = ? AND (tr.flags & ?) <> 0',
+						$tournament_id, USER_FLAG_EXHIBITION_PLAYER);
+				}
+				else if (is_null($stars))
 				{
 					$stars = 1;
 				}
@@ -344,7 +293,11 @@ class CompleteCompetitions extends Updater
 				
 				$players = tournament_scores($tournament_id, $tournament_flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $scoring, $normalizer, $scoring_options);
 				$players_count = count($players);
-				if ($tournament_flags & TOURNAMENT_FLAG_FORCE_NUM_PLAYERS)
+				if ($is_manual)
+				{
+					$real_count = $players_count; // everybody typed in is counted
+				}
+				else if ($tournament_flags & TOURNAMENT_FLAG_FORCE_NUM_PLAYERS)
 				{
 					$real_count = $num_players;
 				}
@@ -402,7 +355,10 @@ class CompleteCompetitions extends Updater
 				}
 				$real_count = min($real_count, $players_count);
 				
-				Db::exec(get_label('tournament'), 'DELETE FROM tournament_places WHERE tournament_id = ?', $tournament_id);
+				if (!$is_manual)
+				{
+					Db::exec(get_label('tournament'), 'DELETE FROM tournament_places WHERE tournament_id = ?', $tournament_id);
+				}
 				list($max_reg_order) = Db::record(get_label('registration'), 'SELECT COALESCE(MAX(reg_order), 0) FROM tournament_regs WHERE tournament_id = ?', $tournament_id);
 				$next_reg_order = (int)$max_reg_order;
 				$top20_ratings = array();
@@ -411,17 +367,22 @@ class CompleteCompetitions extends Updater
 				{
 					$player = $players[$number];
 					$importance = $this->getTournamentImportance($stars, $place, $real_count);
-					$main_points = $player->main_points;
-					$bonus_points = $player->extra_points + $player->legacy_points + $player->penalty_points;
-					$shot_points = $player->night1_points;
 					if (is_null($player->rating))
 					{
 						$player->rating = 0;
 					}
 					++$next_reg_order;
-					Db::exec(get_label('player'),
-						'INSERT INTO tournament_places (tournament_id, user_id, place, importance, main_points, bonus_points, shot_points, games_count, flags, wins) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-						$tournament_id, $player->id, $place, $importance, $main_points, $bonus_points, $shot_points, $player->games_count, $player->nom_flags, $player->wins);
+					if ($is_manual)
+					{
+						Db::exec(get_label('player'), 'UPDATE tournament_places SET place = ?, importance = ? WHERE tournament_id = ? AND user_id = ?', $place, $importance, $tournament_id, $player->id);
+					}
+					else
+					{
+						$bonus_points = $player->extra_points + $player->legacy_points + $player->penalty_points;
+						Db::exec(get_label('player'),
+							'INSERT INTO tournament_places (tournament_id, user_id, place, importance, main_points, bonus_points, shot_points, games_count, flags, wins) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+							$tournament_id, $player->id, $place, $importance, $player->main_points, $bonus_points, $player->night1_points, $player->games_count, $player->nom_flags, $player->wins);
+					}
 					Db::exec(get_label('player'),
 						'INSERT INTO tournament_regs(tournament_id, user_id, flags, city_id, rating, reg_order) VALUES (?, ?, ?, ?, ?, ?)'.
 						' ON DUPLICATE KEY UPDATE rating = ?, flags = (flags | ' . USER_PERM_PLAYER . ') & ~' . USER_TOURNAMENT_FLAG_NOT_ACCEPTED,

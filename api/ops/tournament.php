@@ -434,8 +434,8 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::begin();
 		
-		list ($club_id, $old_name_id, $old_start, $old_duration, $old_timezone, $old_address_id, $old_scoring_id, $old_scoring_version, $old_normalizer_id, $old_normalizer_version, $old_scoring_options, $old_fee, $old_currency_id, $old_num_players, $old_langs, $old_notes, $old_flags, $old_rules_code, $old_mwt_id, $old_imafia_id, $old_emo_id, $old_preparation_stage) =
-			Db::record(get_label('tournament'), 'SELECT t.club_id, t.name_id, t.start_time, t.duration, ct.timezone, t.address_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options, t.fee, t.currency_id, t.num_players, t.langs, t.notes, t.flags, t.rules, t.mwt_id, t.imafia_id, t.emo_id, t.preparation_stage FROM tournaments t' .
+		list ($club_id, $old_name_id, $old_start, $old_duration, $old_timezone, $old_address_id, $old_scoring_id, $old_scoring_version, $old_normalizer_id, $old_normalizer_version, $old_scoring_options, $old_fee, $old_currency_id, $old_num_players, $old_langs, $old_notes, $old_flags, $old_rules_code, $old_mwt_id, $old_imafia_id, $old_emo_id, $old_preparation_stage, $old_team_size) =
+			Db::record(get_label('tournament'), 'SELECT t.club_id, t.name_id, t.start_time, t.duration, ct.timezone, t.address_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options, t.fee, t.currency_id, t.num_players, t.langs, t.notes, t.flags, t.rules, t.mwt_id, t.imafia_id, t.emo_id, t.preparation_stage, t.team_size FROM tournaments t' .
 			' JOIN addresses a ON a.id = t.address_id' .
 			' JOIN cities ct ON ct.id = a.city_id' .
 			' WHERE t.id = ?', $tournament_id);
@@ -489,6 +489,8 @@ class ApiPage extends OpsApiPageBase
 		$scoring_options = get_optional_param('scoring_options', $old_scoring_options);
 		$rules_code = check_rules_code(get_optional_param('rules_code', $old_rules_code));
 		$preparation_stage = (int)get_optional_param('preparation_stage', $old_preparation_stage);
+		$old_team_size = max(1, (int)$old_team_size);
+		$team_size = max(1, (int)get_optional_param('team_size', $old_team_size));
 
 		$update_flags = (int)get_optional_param('update_flags', 0);
 		
@@ -771,11 +773,21 @@ class ApiPage extends OpsApiPageBase
 		// update tournament
 		Db::exec(
 			get_label('tournament'), 
-			'UPDATE tournaments SET name_id = ?, address_id = ?, start_time = ?, duration = ?, langs = ?, notes = ?, fee = ?, currency_id = ?, num_players = ?, scoring_id = ?, scoring_version = ?, normalizer_id = ?, normalizer_version = ?, scoring_options = ?, flags = ?, mwt_id = ?, imafia_id = ?, emo_id = ?, rules = ?, preparation_stage = ? WHERE id = ?',
-			$name_id, $address_id, $start, $duration, $langs, $notes, $fee, $currency_id, $num_players, $scoring_id, $scoring_version, $normalizer_id, $normalizer_version, $scoring_options, $flags, $mwt_id, $imafia_id, $emo_id, $rules_code, $preparation_stage, $tournament_id);
+			'UPDATE tournaments SET name_id = ?, address_id = ?, start_time = ?, duration = ?, langs = ?, notes = ?, fee = ?, currency_id = ?, num_players = ?, scoring_id = ?, scoring_version = ?, normalizer_id = ?, normalizer_version = ?, scoring_options = ?, flags = ?, mwt_id = ?, imafia_id = ?, emo_id = ?, rules = ?, preparation_stage = ?, team_size = ? WHERE id = ?',
+			$name_id, $address_id, $start, $duration, $langs, $notes, $fee, $currency_id, $num_players, $scoring_id, $scoring_version, $normalizer_id, $normalizer_version, $scoring_options, $flags, $mwt_id, $imafia_id, $emo_id, $rules_code, $preparation_stage, $team_size, $tournament_id);
 		// Remembered before anything else is written: every statement has affected rows of its
 		// own, and the logging below is asking about this one.
 		$tournament_changed = (Db::affected_rows() > 0);
+
+		// A seating is built for one team size - see set_scheme_op().
+		if ($team_size != $old_team_size)
+		{
+			$query = new DbQuery('SELECT id FROM events WHERE tournament_id = ?', $tournament_id);
+			while ($row = $query->next())
+			{
+				clear_event_seating((int)$row[0]);
+			}
+		}
 
 		// The rounds of a tournament are played inside it, so when its dates move the rounds move
 		// with them. A round that began with the tournament begins with it still, and one that ran
@@ -891,6 +903,10 @@ class ApiPage extends OpsApiPageBase
 			{
 				$log_details->emo_id = $emo_id;
 			}
+			if ($team_size != $old_team_size)
+			{
+				$log_details->team_size = $team_size;
+			}
 			if ($parent_series_changed)
 			{
 				$log_details->parent_series = json_encode($parent_series);
@@ -950,6 +966,7 @@ class ApiPage extends OpsApiPageBase
 									TOURNAMENT_SOURCE_IMAFIA . ' - its games are imported from iMafia, ' .
 									TOURNAMENT_SOURCE_EMO . ' - its games are imported from Emotion.games.', 'remains the same.');
 		$help->request_param('address_id', 'Address id of the tournament.', 'remains the same.');
+		$help->request_param('team_size', 'Number of players in a team. 1 is an individual tournament, more than that makes it a team one. Changing it removes the seatings of all the rounds: a seating is made for one team size.', 'remains the same.');
 		$help->request_param('mwt_id', 'Id of this tournament on the MWT site. It can be either integer or MWT site URL for the tournament (for example: <a href="https://mafiaworldtour.com/tournaments/2898">https://mafiaworldtour.com/tournaments/2898</a>).', "remains the same");
 		$help->request_param('imafia_id', 'Id of this tournament on the iMafia site. It can be either integer or iMafia site URL for the tournament (for example: <a href="https://mafiaworldtour.com/tournaments/2898">https://mafiaworldtour.com/tournaments/2898</a>).', "remains the same");
 		$help->request_param('emo_id', 'Id of this tournament on the emotion.games site.', "remains the same");
@@ -1537,6 +1554,43 @@ class ApiPage extends OpsApiPageBase
 		return $help;
 	}
 	
+	// The id of the team called $team in the tournament, which is made when there is none. A team belongs to
+	// one tournament: one of the same name in another tournament is another team.
+	private function find_team($tournament_id, $team)
+	{
+		$query = new DbQuery('SELECT id FROM tournament_teams WHERE name = ? AND tournament_id = ?', $team, $tournament_id);
+		if ($row = $query->next())
+		{
+			list($team_id) = $row;
+		}
+		else
+		{
+			Db::exec(get_label('team'), 'INSERT INTO tournament_teams (tournament_id, name) VALUES (?, ?)', $tournament_id, $team);
+			list ($team_id) = Db::record(get_label('team'), 'SELECT LAST_INSERT_ID()');
+		}
+		return $team_id;
+	}
+	
+	// Puts a registered player into the team called $team, made when there is none of that name in the
+	// tournament, or out of any team when the name is empty. A team left without players is deleted.
+	private function change_team($tournament_id, $user_id, $old_team_id, $team)
+	{
+		if ($team == null || empty($team))
+		{
+			Db::exec(get_label('registration'), 'UPDATE tournament_regs SET team_id = NULL WHERE user_id = ? AND tournament_id = ?', $user_id, $tournament_id);
+		}
+		else
+		{
+			Db::exec(get_label('registration'), 'UPDATE tournament_regs SET team_id = ? WHERE user_id = ? AND tournament_id = ?', $this->find_team($tournament_id, $team), $user_id, $tournament_id);
+		}
+		
+		list($count) = Db::record(get_label('registration'), 'SELECT count(*) FROM tournament_regs WHERE team_id = ? AND tournament_id = ?', $old_team_id, $tournament_id);
+		if ($count <= 0)
+		{
+			Db::exec(get_label('team'), 'DELETE FROM tournament_teams WHERE id = ?', $old_team_id);
+		}
+	}
+	
 	//-------------------------------------------------------------------------------------------------------
 	// set_score
 	//-------------------------------------------------------------------------------------------------------
@@ -1548,6 +1602,7 @@ class ApiPage extends OpsApiPageBase
 		$bonus_points = get_optional_param('bonus_points', null);
 		$shot_points = get_optional_param('shot_points', null);
 		$games_count = get_optional_param('games_count', null);
+		$team = get_optional_param('team', null);
 		if (!is_null($games_count) && $games_count <= 0)
 		{
 			$games_count = null;
@@ -1558,7 +1613,7 @@ class ApiPage extends OpsApiPageBase
 		
 		$main_points = $points - $bp - $sp;
 		
-		list($club_id, $flags) = Db::record(get_label('tournament'), 'SELECT club_id, flags FROM tournaments WHERE id = ?', $tournament_id);
+		list($club_id, $flags, $team_size) = Db::record(get_label('tournament'), 'SELECT club_id, flags, team_size FROM tournaments WHERE id = ?', $tournament_id);
 		check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
 		
 		if (($flags & TOURNAMENT_FLAG_MANUAL_SCORE) == 0)
@@ -1593,6 +1648,35 @@ class ApiPage extends OpsApiPageBase
 		$log_details->bonus_points = $bonus_points;
 		$log_details->shot_points = $shot_points;
 		$log_details->games_count = $games_count;
+		
+		if ($team_size > 1 && !is_null($team))
+		{
+			// The team of a player is in their registration. The table is typed in without registering
+			// anybody, and complete_competitions.php registers the players later - so whoever is put
+			// into a team before that is registered here, the same way.
+			$team = trim($team);
+			$query = new DbQuery('SELECT tr.team_id, t.name FROM tournament_regs tr LEFT OUTER JOIN tournament_teams t ON t.id = tr.team_id WHERE tr.tournament_id = ? AND tr.user_id = ?', $tournament_id, $user_id);
+			if ($row = $query->next())
+			{
+				list ($old_team_id, $old_team) = $row;
+			}
+			else
+			{
+				$old_team_id = $old_team = null;
+				if ($team != '')
+				{
+					list ($city_id, $rating) = Db::record(get_label('user'), 'SELECT city_id, rating FROM users WHERE id = ?', $user_id);
+					list ($max_reg_order) = Db::record(get_label('registration'), 'SELECT COALESCE(MAX(reg_order), 0) FROM tournament_regs WHERE tournament_id = ?', $tournament_id);
+					Db::exec(get_label('registration'), 'INSERT INTO tournament_regs (user_id, tournament_id, flags, city_id, rating, reg_order) VALUES (?, ?, ?, ?, ?, ?)',
+						$user_id, $tournament_id, USER_TOURNAMENT_NEW_PLAYER_FLAGS | USER_PERM_PLAYER, $city_id, $rating, (int)$max_reg_order + 1);
+				}
+			}
+			if ($team != (string)$old_team)
+			{
+				$this->change_team($tournament_id, $user_id, $old_team_id, $team);
+				$log_details->team = $team;
+			}
+		}
 		db_log(LOG_OBJECT_USER, 'set score', $log_details, $user_id);
 		Db::commit();
 	}
@@ -1607,6 +1691,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('bonus_points', 'Bonus (extra) poinst for the player.', 'null, which is unknown.');
 		$help->request_param('shot_points', 'Poinst for being shot first night for the player.', 'null, which is unknown');
 		$help->request_param('games_count', 'Number of games played.', 'null, which is unknown');
+		$help->request_param('team', 'Team name of the player. Works for team tournaments only. Empty string takes the player out of the team.', 'remains the same.');
 		return $help;
 	}
 
@@ -1872,32 +1957,9 @@ class ApiPage extends OpsApiPageBase
 			list($old_team_id, $old_team, $old_flags, $old_city_id, $old_rating) = $row;
 			if ($team_size > 1 && $team != $old_team)
 			{
-				if ($team == null || empty($team))
-				{
-					Db::exec(get_label('registration'), 'UPDATE tournament_regs SET team_id = NULL, flags = ?, city_id = ?, rating = ? WHERE user_id = ? AND tournament_id = ?', $flags, $city_id, $user_rating, $user_id, $tournament_id);
-				}
-				else
-				{
-					$query = new DbQuery('SELECT id FROM tournament_teams WHERE name = ?', $team);
-					if ($row = $query->next())
-					{
-						list($team_id) = $row;
-					}
-					else
-					{
-						Db::exec(get_label('team'), 'INSERT INTO tournament_teams (tournament_id, name) VALUES (?, ?)', $tournament_id, $team);
-						list ($team_id) = Db::record(get_label('team'), 'SELECT LAST_INSERT_ID()');
-					}
-					Db::exec(get_label('registration'), 'UPDATE tournament_regs SET team_id = ?, flags = ?, city_id = ?, rating = ? WHERE user_id = ? AND tournament_id = ?', $team_id, $flags, $city_id, $user_rating, $user_id, $tournament_id);
-				}
-				
-				list($count) = Db::record(get_label('registration'), 'SELECT count(*) FROM tournament_regs WHERE team_id = ? AND tournament_id = ?', $old_team_id, $tournament_id);
-				if ($count <= 0)
-				{
-					Db::exec(get_label('team'), 'DELETE FROM tournament_teams WHERE id = ?', $old_team_id);
-				}
+				$this->change_team($tournament_id, $user_id, $old_team_id, $team);
 			}
-			else if ($flags != $old_flags || $city_id != $old_city_id || $old_rating != $user_rating)
+			if ($flags != $old_flags || $city_id != $old_city_id || $old_rating != $user_rating)
 			{
 				Db::exec(get_label('registration'), 'UPDATE tournament_regs SET flags = ?, city_id = ?, rating = ? WHERE user_id = ? AND tournament_id = ?', $flags, $city_id, $user_rating, $user_id, $tournament_id);
 			}
@@ -1907,16 +1969,7 @@ class ApiPage extends OpsApiPageBase
 			$team_id = null;
 			if ($team != null && !empty($team))
 			{
-				$query = new DbQuery('SELECT id FROM tournament_teams WHERE name = ?', $team);
-				if ($row = $query->next())
-				{
-					list($team_id) = $row;
-				}
-				else
-				{
-					Db::exec(get_label('team'), 'INSERT INTO tournament_teams (tournament_id, name) VALUES (?, ?)', $tournament_id, $team);
-					list ($team_id) = Db::record(get_label('team'), 'SELECT LAST_INSERT_ID()');
-				}
+				$team_id = $this->find_team($tournament_id, $team);
 			}
 			list($max_reg_order) = Db::record(get_label('registration'), 'SELECT COALESCE(MAX(reg_order), 0) FROM tournament_regs WHERE tournament_id = ?', $tournament_id);
 			Db::exec(get_label('registration'), 'INSERT INTO tournament_regs (user_id, tournament_id, flags, team_id, city_id, rating, reg_order) values (?, ?, ?, ?, ?, ?, ?)', $user_id, $tournament_id, $flags, $team_id, $city_id, $user_rating, (int)$max_reg_order + 1);
@@ -2096,30 +2149,7 @@ class ApiPage extends OpsApiPageBase
 		
 		if ($team_size > 1 && $team != $old_team)
 		{
-			if ($team == null || empty($team))
-			{
-				Db::exec(get_label('registration'), 'UPDATE tournament_regs SET team_id = NULL WHERE user_id = ? AND tournament_id = ?', $user_id, $tournament_id);
-			}
-			else
-			{
-				$query = new DbQuery('SELECT id FROM tournament_teams WHERE name = ? AND tournament_id = ?', $team, $tournament_id);
-				if ($row = $query->next())
-				{
-					list($team_id) = $row;
-				}
-				else
-				{
-					Db::exec(get_label('team'), 'INSERT INTO tournament_teams (tournament_id, name) VALUES (?, ?)', $tournament_id, $team);
-					list ($team_id) = Db::record(get_label('team'), 'SELECT LAST_INSERT_ID()');
-				}
-				Db::exec(get_label('registration'), 'UPDATE tournament_regs SET team_id = ? WHERE user_id = ? AND tournament_id = ?', $team_id, $user_id, $tournament_id);
-			}
-			
-			list($count) = Db::record(get_label('registration'), 'SELECT count(*) FROM tournament_regs WHERE team_id = ? AND tournament_id = ?', $old_team_id, $tournament_id);
-			if ($count <= 0)
-			{
-				Db::exec(get_label('team'), 'DELETE FROM tournament_teams WHERE id = ?', $old_team_id);
-			}
+			$this->change_team($tournament_id, $user_id, $old_team_id, $team);
 		}
 		sync_seating_mapping($tournament_id);
 		Db::commit();

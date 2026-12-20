@@ -25,7 +25,7 @@ trait RefereesPage
 
 	protected function prepare_referees($default_filter)
 	{
-		global $_page, $_lang;
+		global $_lang;
 
 		$this->filter = $default_filter;
 		if (isset($_REQUEST['filter']))
@@ -33,10 +33,9 @@ trait RefereesPage
 			$this->filter = (int)$_REQUEST['filter'];
 		}
 
-		if ($_page < 0)
+		if (page_user_id() > 0)
 		{
-			$id = -$_page;
-			$_page = 0;
+			$id = page_user_id();
 			$query = new DbQuery(
 				'SELECT nu.name, u.club_id, u.city_id, c.country_id'.
 				' FROM users u'.

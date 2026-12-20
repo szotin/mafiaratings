@@ -15,16 +15,15 @@ class Page extends SeriesPageBase
 {
 	protected function prepare()
 	{
-		global $_page, $_lang;
+		global $_lang;
 		
 		parent::prepare();
 		
 		$this->user_id = 0;
 		$this->user_name = '';
-		if ($_page < 0)
+		if (page_user_id() > 0)
 		{
-			$this->user_id = -$_page;
-			$_page = 0;
+			$this->user_id = page_user_id();
 			$query = new DbQuery(
 				'SELECT nu.name, u.club_id, u.city_id, c.country_id'.
 				' FROM users u'.

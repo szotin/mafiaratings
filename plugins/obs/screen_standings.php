@@ -223,8 +223,9 @@ for ($col = 0; $col < $columns && $shown < count($players); ++$col)
 		echo '<div class="nm"><b>' . htmlspecialchars($player->name) . '</b>' .
 			(isset($live[$player->id]) ? '<i class="live"></i>' : '') . '</div>';
 		echo '<div class="pts">' . format_score($player->points) . '</div>';
-		echo '<div class="n">' . $games . '</div>';
-		echo '<div class="n">' . (int)$player->wins . '</div>';
+		// NULL is a table typed in by hand, where nobody said how many there were.
+		echo '<div class="n">' . (is_null($player->games_count) ? '&mdash;' : $games) . '</div>';
+		echo '<div class="n">' . (is_null($player->wins) ? '&mdash;' : (int)$player->wins) . '</div>';
 		echo '<div class="avg">' . ($games > 0 ? number_format($player->points / $games, 2) : '&mdash;') . '</div>';
 		echo '</div>';
 	}

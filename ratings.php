@@ -29,7 +29,7 @@ class Page extends GeneralPageBase
 	
 	protected function prepare()
 	{
-		global $_page, $_profile, $_lang;
+		global $_profile, $_lang;
 		
 		parent::prepare();
 		
@@ -55,10 +55,9 @@ class Page extends GeneralPageBase
 		}
 		
 		$this->user_id = 0;
-		if ($_page < 0)
+		if (page_user_id() > 0)
 		{
-			$this->user_id = -$_page;
-			$_page = 0;
+			$this->user_id = page_user_id();
 			$query = new DbQuery(
 				'SELECT nu.name, u.club_id, u.city_id, c.country_id'.
 				' FROM users u'.

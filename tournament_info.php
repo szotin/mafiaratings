@@ -107,52 +107,32 @@ class Page extends TournamentPageBase
 	// tournament hiding its tables whole has none to show.
 	private function show_standings()
 	{
-		global $_lang;
-
 		$table_hiding = table_hiding($this->id, $this->flags);
 		if (!is_null($table_hiding) && $table_hiding->mode == TOURNAMENT_HIDE_ALL)
 		{
 			return;
 		}
 
-		$rows = array();
-		if ($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE)
+		list($scoring) = Db::record(get_label('scoring'), 'SELECT scoring FROM scoring_versions WHERE scoring_id = ? AND version = ?', $this->scoring_id, $this->scoring_version);
+		$scoring = json_decode($scoring);
+		$scoring->id = (int)$this->scoring_id; // it is needed for caching
+		$scoring->version = (int)$this->scoring_version;
+		$normalizer = '{}';
+		if (!is_null($this->normalizer_id) && $this->normalizer_id > 0)
 		{
-			$query = new DbQuery(
-				'SELECT u.id, nu.name, u.icon, nc.name, p.main_points + IFNULL(p.bonus_points, 0) + IFNULL(p.shot_points, 0), tu.icon, cu.icon FROM tournament_places p' .
-				' JOIN users u ON u.id = p.user_id' .
-				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
-				' LEFT OUTER JOIN clubs c ON c.id = u.club_id' .
-				' LEFT OUTER JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .
-				' LEFT OUTER JOIN tournament_regs tu ON tu.tournament_id = p.tournament_id AND tu.user_id = p.user_id' .
-				' LEFT OUTER JOIN club_regs cu ON cu.club_id = ? AND cu.user_id = p.user_id' .
-				' WHERE p.tournament_id = ? ORDER BY p.place LIMIT 10', $this->club_id, $this->id);
-			while ($row = $query->next())
-			{
-				$rows[] = $row;
-			}
+			list($normalizer) = Db::record(get_label('scoring normalizer'), 'SELECT normalizer FROM normalizer_versions WHERE normalizer_id = ? AND version = ?', $this->normalizer_id, $this->normalizer_version);
 		}
-		else
+		$normalizer = json_decode($normalizer);
+		$normalizer->id = (int)$this->normalizer_id;
+		$normalizer->version = (int)$this->normalizer_version;
+		$players = tournament_scores($this->id, $this->flags, null, 0, $scoring, $normalizer, json_decode($this->scoring_options));
+
+		$rows = array();
+		$count = min(count($players), 10);
+		for ($i = 0; $i < $count; ++$i)
 		{
-			list($scoring) = Db::record(get_label('scoring'), 'SELECT scoring FROM scoring_versions WHERE scoring_id = ? AND version = ?', $this->scoring_id, $this->scoring_version);
-			$scoring = json_decode($scoring);
-			$scoring->id = (int)$this->scoring_id; // it is needed for caching
-			$scoring->version = (int)$this->scoring_version;
-			$normalizer = '{}';
-			if (!is_null($this->normalizer_id) && $this->normalizer_id > 0)
-			{
-				list($normalizer) = Db::record(get_label('scoring normalizer'), 'SELECT normalizer FROM normalizer_versions WHERE normalizer_id = ? AND version = ?', $this->normalizer_id, $this->normalizer_version);
-			}
-			$normalizer = json_decode($normalizer);
-			$normalizer->id = (int)$this->normalizer_id;
-			$normalizer->version = (int)$this->normalizer_version;
-			$players = tournament_scores($this->id, $this->flags, null, 0, $scoring, $normalizer, json_decode($this->scoring_options));
-			$count = min(count($players), 10);
-			for ($i = 0; $i < $count; ++$i)
-			{
-				$p = $players[$i];
-				$rows[] = array($p->id, $p->name, $p->icon, $p->club_name, $p->points, $p->tournament_reg_icon, $p->club_reg_icon);
-			}
+			$p = $players[$i];
+			$rows[] = array($p->id, $p->name, $p->icon, $p->club_name, $p->points, $p->tournament_reg_icon, $p->club_reg_icon);
 		}
 		if (count($rows) == 0)
 		{

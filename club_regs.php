@@ -13,7 +13,7 @@ class Page extends ClubPageBase
 	
 	protected function prepare()
 	{
-		global $_profile, $_page, $_lang;
+		global $_profile, $_lang;
 	
 		parent::prepare();
 		
@@ -22,10 +22,9 @@ class Page extends ClubPageBase
 			check_permissions(PERMISSION_CLUB_REFEREE, $this->id);
 		}
 		$this->user_id = 0;
-		if ($_page < 0)
+		if (page_user_id() > 0)
 		{
-			$this->user_id = -$_page;
-			$_page = 0;
+			$this->user_id = page_user_id();
 			$query = new DbQuery(
 				'SELECT nu.name'.
 				' FROM users u'.

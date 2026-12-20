@@ -17,10 +17,11 @@ try
 	{
 		throw new Exc(get_label('Unknown [0]', get_label('tournament')));
 	}
-	list($club_id) = Db::record(get_label('tournament'), 'SELECT club_id FROM tournaments WHERE id = ?', $tournament_id);
+	list($club_id, $team_size) = Db::record(get_label('tournament'), 'SELECT club_id, team_size FROM tournaments WHERE id = ?', $tournament_id);
 	check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
 	
 	$user_id = 0;
+	$team_name = '';
 	$total_points = $main_points = $bonus_points = $shot_points = $games_count = null;
 	if (isset($_REQUEST['user_id']))
 	{
@@ -29,6 +30,11 @@ try
 		dialog_title(get_label('Edit tournament score for [0]', $user_name));
 		list ($main_points, $bonus_points, $shot_points, $games_count) = Db::record(get_label('score'), 'SELECT main_points, bonus_points, shot_points, games_count FROM tournament_places WHERE tournament_id = ? AND user_id = ?', $tournament_id, $user_id);
 		$total_points = $main_points + $bonus_points + $shot_points;
+		$query = new DbQuery('SELECT t.name FROM tournament_regs tr JOIN tournament_teams t ON t.id = tr.team_id WHERE tr.tournament_id = ? AND tr.user_id = ?', $tournament_id, $user_id);
+		if ($row = $query->next())
+		{
+			list ($team_name) = $row;
+		}
 	}
 	else
 	{
@@ -42,6 +48,12 @@ try
 		show_user_input('form-user', '', 'tournament=' . $tournament_id, get_label('Select user.'), 'onSelect');
 		echo '</td></tr>';
 	}
+	if ($team_size > 1)
+	{
+		echo '<tr><td width="160">' . get_label('Team') . ':</td><td>';
+		echo '<input type="text" id="form-team" value="' . htmlspecialchars($team_name, ENT_QUOTES) . '" placeholder="' . get_label('Select team') . '">';
+		echo '</td></tr>';
+	}
 	echo '<tr><td width="160">' . get_label('Total points') . ':</td><td><input type="number" style="width: 45px;" step="0.5" id="form-total"' . (is_null($total_points) ? '' : ' value="'.$total_points.'"') . '></td></tr>';
 	echo '<tr><td>' . get_label('Bonus points') . ':</td><td><input type="number" style="width: 45px;" step="0.5" id="form-bonus"' . (is_null($bonus_points) ? '' : ' value="'.$bonus_points.'"') . '></td></tr>';
 	echo '<tr><td>' . get_label('Points for being shot first night') . ':</td><td><input type="number" style="width: 45px;" step="0.5" id="form-shot"' . (is_null($shot_points) ? '' : ' value="'.$shot_points.'"') . '></td></tr>';
@@ -51,6 +63,22 @@ try
 ?>
 	<script>
 	var userId = <?php echo $user_id; ?>;
+<?php
+	if ($team_size > 1)
+	{
+?>
+	$("#form-team").autocomplete(
+	{
+		source: function(request, response)
+		{
+			$.getJSON("api/control/team.php?tournament_id=<?php echo $tournament_id; ?>&term=" + encodeURIComponent($("#form-team").val()), null, response);
+		},
+		minLength: 0
+	})
+	.on("focus", function () { $(this).autocomplete("search", ''); });
+<?php
+	}
+?>
 	function onSelect(_user)
 	{
 		if (typeof _user.id == "number")
@@ -85,6 +113,12 @@ try
 		val = $("#form-games").val();
 		if (val.length > 0)
 			params['games_count'] = val;
+		
+		// Adding somebody with the team left empty says nothing about their team: they may be in one
+		// already, and the form does not know it.
+		val = $("#form-team").val();
+		if (val !== undefined && (val.length > 0 || <?php echo $user_id > 0 ? 'true' : 'false'; ?>))
+			params['team'] = val;
 		
 		json.post("api/ops/tournament.php", params, onSuccess);
 	}
