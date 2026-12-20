@@ -798,7 +798,7 @@ class GamePlayersStats
 						++$this->players[$mafs[1]]->shots2_ok;
 						$victim_num = $data->players[$mafs[0]]->shooting[$shooting_time->round - 1];
 						$victim = $data->players[$victim_num-1];
-						if (!isset($victim->arranged) || $victim->arranged != $victim_num)
+						if (!isset($victim->arranged) || $victim->arranged != $shooting_time->round)
 						{
 							++$this->players[$mafs[0]]->shots2_rearrange;
 							++$this->players[$mafs[1]]->shots2_rearrange;

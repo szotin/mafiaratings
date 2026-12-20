@@ -49,7 +49,7 @@ function nominations()
 		array(get_label('Killed first night'), 'IF(p.kill_type = ' . KILL_TYPE_NIGHT . ' AND p.kill_round = 1, 1, 0)', '1', NOM_PERCENT, $deaths),
 		array(get_label('Warnings'), 'p.warns', '1', NOM_PER_GAME, stats_feature_sql(GAME_FEATURE_FLAG_WARNINGS)),
 		array(get_label('Arranged'), 'IF(p.was_arranged >= 0, 1, 0)', '1', NOM_PERCENT, $arrangement),
-		array(get_label('Arranged first night'), 'IF(p.was_arranged = 0, 1, 0)', '1', NOM_PERCENT, $arrangement),
+		array(get_label('Arranged first night'), 'IF(p.was_arranged = 1, 1, 0)', '1', NOM_PERCENT, $arrangement),
 		array(get_label('Checked by don'), 'IF(p.checked_by_don >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_DON_CHECKS)),
 		array(get_label('Checked by sheriff'), 'IF(p.checked_by_sheriff >= 0, 1, 0)', '1', NOM_PERCENT, stats_feature_sql(GAME_FEATURE_FLAG_SHERIFF_CHECKS)),
 		// at the end, so that the addresses of the ones above keep meaning what they did

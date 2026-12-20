@@ -162,7 +162,7 @@ class ApiPage extends GetApiPageBase
 			' SUM(p.warns),' .
 			' SUM(p.voted_civil), SUM(p.voted_mafia), SUM(p.voted_sheriff), SUM(p.voted_by_civil), SUM(p.voted_by_mafia), SUM(p.voted_by_sheriff),' .
 			' SUM(p.nominated_civil), SUM(p.nominated_mafia), SUM(p.nominated_sheriff), SUM(p.nominated_by_civil), SUM(p.nominated_by_mafia), SUM(p.nominated_by_sheriff),' .
-			' SUM(IF(p.was_arranged < 0, 0, 1)), SUM(IF(p.was_arranged <> 0, 0, 1)), SUM(IF(p.checked_by_don < 0, 0, 1)), SUM(IF(p.checked_by_sheriff < 0, 0, 1))' .
+			' SUM(IF(p.was_arranged < 0, 0, 1)), SUM(IF(p.was_arranged = 1, 1, 0)), SUM(IF(p.checked_by_don < 0, 0, 1)), SUM(IF(p.checked_by_sheriff < 0, 0, 1))' .
 			' FROM players p JOIN games g ON  p.game_id = g.id WHERE p.user_id = ?', $user_id, $condition);
 		if ($row = $query->next())
 		{
