@@ -234,7 +234,8 @@ class Page extends PageBase
 	// The game days going on now where the referee may referee, as cards; the unfinished games of the
 	// referee said over them. A game day that starts within the hour is there too, marked with how soon it
 	// starts: choosing it asks whether to start it right now, and starting it moves its beginning to now
-	// (the start_now op of api/ops/event.php).
+	// (the start_now op of api/ops/event.php). And one that is over stays a while longer, marked as over
+	// and after the others: it goes on if a new game is started in it - see EVENT_ALIVE_TIME.
 	private function select_event()
 	{
 		global $_lang, $_profile;
@@ -288,7 +289,7 @@ class Page extends PageBase
 		$(soonEvents);
 		</script>
 <?php
-		$condition = new SQL('UNIX_TIMESTAMP() + ' . EVENT_SOON_TIME . ' >= e.start_time AND UNIX_TIMESTAMP() < e.start_time + e.duration + ' . EVENT_ALIVE_TIME);
+		$condition = new SQL('UNIX_TIMESTAMP() + ' . EVENT_SOON_TIME . ' >= e.start_time AND ' . event_open_for_games_sql());
 		if ($this->club_id > 0)
 		{
 			$condition->add(' AND e.club_id = ?', $this->club_id);
@@ -316,7 +317,7 @@ class Page extends PageBase
 
 		$event_pic = new Picture(EVENT_PICTURE, new Picture(TOURNAMENT_PICTURE, new Picture(CLUB_PICTURE)));
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, c.icon, e.id, ne.name, e.start_time, e.flags, e.icon, ct.timezone, t.id, nt.name, t.flags, t.icon, na.name' .
+			'SELECT c.id, nc.name, c.flags, c.icon, e.id, ne.name, e.start_time, e.duration, e.flags, e.icon, ct.timezone, t.id, nt.name, t.flags, t.icon, na.name' .
 			' FROM events e' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
 			' JOIN clubs c ON e.club_id = c.id' .
@@ -327,12 +328,12 @@ class Page extends PageBase
 			' LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & '.$_lang.') <> 0' .
 			' JOIN cities ct ON a.city_id = ct.id WHERE ',
 			$condition);
-		$query->add(' ORDER BY e.start_time, e.id');
+		$query->add(' ORDER BY (e.start_time + e.duration < UNIX_TIMESTAMP()), e.start_time, e.id');
 		$count = 0;
 		$now = time();
 		while ($row = $query->next())
 		{
-			list ($club_id, $club_name, $club_flags, $club_icon, $event_id, $event_name, $start_time, $event_flags, $event_icon, $timezone, $tour_id, $tour_name, $tour_flags, $tour_icon, $addr_name) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $event_id, $event_name, $start_time, $duration, $event_flags, $event_icon, $timezone, $tour_id, $tour_name, $tour_flags, $tour_icon, $addr_name) = $row;
 			$start_time = (int)$start_time;
 			if ($count++ == 0)
 			{
@@ -358,6 +359,10 @@ class Page extends PageBase
 			{
 				echo '<span class="chip soon-chip">' . get_label('Starts in [0] min', (int)ceil(($start_time - $now) / 60)) . '</span>';
 			}
+			else if ($start_time + (int)$duration < $now)
+			{
+				echo '<span class="chip">' . get_label('Over~event') . '</span>';
+			}
 			// The club and the date at the bottom of the card, so the dates of a row are level (see .pick-foot in site.css).
 			echo '<span class="pick-sub pick-foot">' . PageBase::icon('users') . $club_name . '</span>';
 			echo '<span class="pick-sub">' . PageBase::icon('status') . format_date($start_time, $timezone, true) . '</span>';
@@ -373,13 +378,34 @@ class Page extends PageBase
 		}
 	}
 
+	// Over the tables and over the games of a game day that has ended: that it has, and whether it can be
+	// gone on with. Its Play button leads straight to the tables, past the cards that say so.
+	private function show_event_over($tournament_id, $start_time, $duration)
+	{
+		if ((int)$start_time + (int)$duration >= time())
+		{
+			return;
+		}
+		echo '<div class="game-note">' . PageBase::icon('status') . '<span>';
+		if (is_event_open_for_games($tournament_id, $start_time, $duration))
+		{
+			echo get_label('The event is over. It goes on if you start a new game.');
+		}
+		else
+		{
+			echo get_label('The event is over. New games can not be started in it any more.');
+		}
+		echo '</span></div>';
+	}
+
 	// The tables of the game day: as many as its seating has, or one more than have been played at.
 	private function select_table()
 	{
 		global $_lang;
 
-		list ($misc, $event_id, $tournament_id, $club_id) = Db::record(get_label('event'), 'SELECT misc, id, tournament_id, club_id FROM events WHERE id = ?', $this->event_id);
+		list ($misc, $event_id, $tournament_id, $club_id, $start_time, $duration) = Db::record(get_label('event'), 'SELECT misc, id, tournament_id, club_id, start_time, duration FROM events WHERE id = ?', $this->event_id);
 		check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $event_id, $tournament_id);
+		$this->show_event_over($tournament_id, $start_time, $duration);
 
 		$num_tables = -1;
 		if (!is_null($misc))
@@ -443,8 +469,9 @@ class Page extends PageBase
 	{
 		global $_lang, $_profile;
 
-		list ($misc, $event_id, $tournament_id, $club_id) = Db::record(get_label('event'), 'SELECT misc, id, tournament_id, club_id FROM events WHERE id = ?', $this->event_id);
+		list ($misc, $event_id, $tournament_id, $club_id, $start_time, $duration) = Db::record(get_label('event'), 'SELECT misc, id, tournament_id, club_id, start_time, duration FROM events WHERE id = ?', $this->event_id);
 		check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $event_id, $tournament_id);
+		$this->show_event_over($tournament_id, $start_time, $duration);
 
 		$num_games = -1;
 		if (!is_null($misc))

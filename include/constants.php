@@ -318,7 +318,18 @@ define('EVENT_MASK_HIDDEN', 0x3); // EVENT_FLAG_HIDDEN_BEFORE | EVENT_FLAG_HIDDE
 define('EVENT_ADMIN_EDITABLE_MASK', 0x200); // EVENT_FLAG_PINNED
 define('EVENT_EDITABLE_MASK', 0x7fa28); // EVENT_FLAG_ALL_CAN_REFEREE | EVENT_FLAG_FUN | EVENT_FLAG_PINNED | EVENT_FLAG_AWARD_MVP | EVENT_FLAG_AWARD_RED | EVENT_FLAG_AWARD_SHERIFF | EVENT_FLAG_AWARD_BLACK | EVENT_FLAG_AWARD_DON | EVENT_FLAG_AWARD_NO_SHERIFF_IN_RED | EVENT_FLAG_AWARD_NO_DON_IN_BLACK | EVENT_FLAG_HIDE_ROLES
 
-define('EVENT_ALIVE_TIME', 28800); // event can be extended during this time after being finished (8 hours)
+// An event is not extended by hand: the games played in it do that. While a game is being played its
+// event is not over - every time the game is saved with less than EVENT_GOING_RESERVE left, the end is
+// moved to EVENT_GOING_TIME from now, see keep_event_going() in include/event.php.
+//
+// What keeps it from going on for ever is when a new game may be started: before the end, or within
+// EVENT_ALIVE_TIME after it, while the game still offers the event, marked as over. So it ends once
+// nobody has played in it for that long. 99.6% of the games of the events that are not tournaments
+// start within three hours of the one before. And an event that is not a round never grows past
+// EVENT_MAX_DURATION this way, however often it is played in. See is_event_open_for_games().
+define('EVENT_ALIVE_TIME', 10800); // 3 hours
+define('EVENT_GOING_RESERVE', 1800); // 30 minutes
+define('EVENT_GOING_TIME', 3600); // 1 hour
 define('EVENT_SOON_TIME', 3600); // the game offers an event this long before it starts, and lets the referee start it early (1 hour)
 define('EVENT_NOT_DONE_TIME', 1209600); // event is considered "recent" during this time after being finished (2 weeks)
 
@@ -327,7 +338,7 @@ define('EVENT_NOT_DONE_TIME', 1209600); // event is considered "recent" during t
 // the club's ordinary days instead of rounds.
 //
 // Two exceptions, both deliberate. An event that is already longer stays as it is and may be
-// shortened but never grown - see the create, change and extend ops in api/ops/event.php. And a
+// shortened but never grown - see the create and change ops in api/ops/event.php. And a
 // round of a tournament that is not long-term follows its tournament, which may run for a week,
 // so create_tournament_round() in include/tournament.php is not held to this.
 define('EVENT_MAX_DURATION_DAYS', 3);

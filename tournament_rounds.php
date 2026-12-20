@@ -136,7 +136,7 @@ class Page extends TournamentPageBase
 			$buttons = '';
 			if ($buttons_needed)
 			{
-				$buttons = PageBase::capture(function() use ($user_event_flags, $event_id, $event_flags, $event_time, $event_duration, $now)
+				$buttons = PageBase::capture(function() use ($user_event_flags, $event_id, $event_flags, $event_time, $event_duration)
 				{
 				if ($user_event_flags & USER_PERM_MANAGER)
 				{
@@ -147,13 +147,9 @@ class Page extends TournamentPageBase
 					}
 					echo '<button class="icon" onclick="mr.deleteEvent(' . $event_id . ')" title="' . get_label('Delete round') . '"><img src="images/delete.png" border="0"></button>';
 				}
-				if ($user_event_flags & USER_PERM_REFEREE && $event_time + $event_duration + EVENT_ALIVE_TIME >= $now)
+				if ($user_event_flags & USER_PERM_REFEREE)
 				{
-					echo '<button class="icon" onclick="mr.extendEvent(' . $event_id . ')" title="' . get_label('Event flow. Finish event, or extend event.') . '"><img src="images/time.png" border="0"></button>';
-					if ($event_time + $event_duration >= $now)
-					{
-						echo '<button class="icon" onclick="goTo(\'game.php\', {event_id: ' . $event_id . '})" title="' . get_label('Play the game') . '"><img src="images/game.png" border="0"></button>';
-					}
+					show_event_referee_buttons($event_id, $this->id, $event_time, $event_duration);
 				}
 				});
 			}

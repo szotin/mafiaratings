@@ -114,7 +114,7 @@ class CompleteCompetitions extends Updater
 		list ($start_time, $duration) = Db::record($label, 'SELECT start_time, duration FROM ' . $table . ' WHERE id = ?', $id);
 		list ($games_start, $games_end) = Db::record(get_label('game'),
 			'SELECT MIN(start_time), MAX(end_time) FROM games' .
-			' WHERE ' . $id_column . ' = ? AND start_time > 0 AND end_time >= start_time AND end_time <= start_time + 20000' .
+			' WHERE ' . $id_column . ' = ? AND start_time > 0 AND end_time >= start_time AND end_time <= start_time + ' . GAME_MAX_DURATION .
 			' AND (flags & ' . GAME_FLAG_CANCELED . ') = 0' .
 			' AND (feature_flags & ' . GAME_FEATURE_FLAG_TIME_ESTIMATED . ') = 0', $id);
 		if (is_null($games_start))

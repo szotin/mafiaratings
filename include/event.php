@@ -60,11 +60,112 @@ function is_event_duration_allowed($duration, $old_duration = 0)
 	return $duration <= EVENT_MAX_DURATION || $duration <= $old_duration;
 }
 
+// Whether a new game may be started in an event: until it ends, and for EVENT_ALIVE_TIME after that. An
+// event that is over and has been going for EVENT_MAX_DURATION takes no more, unless it is a round of a
+// tournament, which may last longer. $slack is for a game whose screen was opened in time and which is
+// only beginning now.
+//
+// event_open_for_games_sql() is the same thing as a condition.
+function is_event_open_for_games($tournament_id, $start_time, $duration, $slack = 0)
+{
+	$now = time();
+	$end_time = (int)$start_time + (int)$duration;
+	if ($now <= $end_time)
+	{
+		return true;
+	}
+	if ($now > $end_time + EVENT_ALIVE_TIME + $slack)
+	{
+		return false;
+	}
+	return $now - (int)$start_time <= EVENT_MAX_DURATION || is_round_of_tournament($tournament_id);
+}
+
+// For a query that has the events under the alias e and their tournaments, outer joined, under t.
+function event_open_for_games_sql()
+{
+	return
+		'(UNIX_TIMESTAMP() <= e.start_time + e.duration OR (UNIX_TIMESTAMP() <= e.start_time + e.duration + ' . EVENT_ALIVE_TIME .
+		' AND (UNIX_TIMESTAMP() <= e.start_time + ' . EVENT_MAX_DURATION . ' OR (t.flags & ' . TOURNAMENT_FLAG_LONG_TERM . ') = 0)))';
+}
+
+function check_event_open_for_games($tournament_id, $start_time, $duration, $slack = 0)
+{
+	if (!is_event_open_for_games($tournament_id, $start_time, $duration, $slack))
+	{
+		throw new Exc(get_label('The event is over. New games can not be started in it any more.'));
+	}
+}
+
+// Called on every save of a game being played: its event, and the tournament of the event, are not over
+// while it is. A little at a time, so that a game that is dropped leaves nothing much behind; whatever is
+// left over is cut off when the event is completed, see fitTimesToGames() in complete_competitions.php.
+//
+// Both are taken back from being finished: a game started after the end had them completed already.
+function keep_event_going($event_id, $club_id, $tournament_id, $start_time, $duration)
+{
+	$now = time();
+	$start_time = (int)$start_time;
+	$duration = (int)$duration;
+	if ($now < $start_time || $now + EVENT_GOING_RESERVE <= $start_time + $duration ||
+		!is_event_open_for_games($tournament_id, $start_time, $duration, EVENT_GOING_TIME))
+	{
+		return;
+	}
+
+	$new_duration = $now + EVENT_GOING_TIME - $start_time;
+	if ($new_duration > EVENT_MAX_DURATION && !is_round_of_tournament($tournament_id))
+	{
+		$new_duration = EVENT_MAX_DURATION;
+	}
+	if ($new_duration <= $duration)
+	{
+		return;
+	}
+
+	Db::exec(get_label('event'), 'UPDATE events SET duration = ?, flags = flags & ~' . EVENT_FLAG_FINISHED . ' WHERE id = ?', $new_duration, $event_id);
+	$log_details = new stdClass();
+	$log_details->duration = $new_duration;
+	$log_details->was = $duration;
+	db_log(LOG_OBJECT_EVENT, 'extended', $log_details, $event_id, $club_id);
+
+	if (!is_null($tournament_id) && (int)$tournament_id > 0)
+	{
+		list ($tournament_start, $tournament_duration) = Db::record(get_label('tournament'), 'SELECT start_time, duration FROM tournaments WHERE id = ?', $tournament_id);
+		$new_tournament_duration = $start_time + $new_duration - (int)$tournament_start;
+		if ($new_tournament_duration > (int)$tournament_duration)
+		{
+			Db::exec(get_label('tournament'), 'UPDATE tournaments SET duration = ?, flags = flags & ~' . TOURNAMENT_FLAG_FINISHED . ' WHERE id = ?', $new_tournament_duration, $tournament_id);
+			$log_details = new stdClass();
+			$log_details->duration = $new_tournament_duration;
+			$log_details->was = (int)$tournament_duration;
+			$log_details->event_id = (int)$event_id;
+			db_log(LOG_OBJECT_TOURNAMENT, 'extended', $log_details, $tournament_id, $club_id);
+		}
+	}
+}
+
+// The buttons of a referee: finishing the event while it goes on, and playing in it for as long as it
+// takes new games.
+function show_event_referee_buttons($id, $tournament_id, $start_time, $duration)
+{
+	$now = time();
+	if ($start_time >= $now || !is_event_open_for_games($tournament_id, $start_time, $duration))
+	{
+		return false;
+	}
+	if ($start_time + $duration > $now)
+	{
+		echo '<button class="icon" onclick="mr.finishEvent(' . $id . ', \'' . get_label('Do you want to finish the event now? It goes on if a new game is started within [0] hours.', EVENT_ALIVE_TIME / 3600) . '\')" title="' . get_label('Finish the event') . '"><img src="images/time.png" border="0"></button>';
+	}
+	echo '<button class="icon" onclick="goTo(\'game.php\', {event_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '"><img src="images/game.png" border="0"></button>';
+	return true;
+}
+
 function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags, $club_id, $club_flags, $attending, $is_manager = NULL, $is_referee = NULL, $event_page = false)
 {
 	global $_profile;
 
-	$now = time();
 	if ($is_manager === NULL)
 	{
 		$is_manager = is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $id, $tournament_id);
@@ -105,13 +206,8 @@ function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags,
 			echo '<button class="icon" onclick="mr.deleteEvent(' . $id . ', ' . $back_url . ')" title="' . get_label('Delete the event') . '"><img src="images/delete.png" border="0"></button>';
 			$no_buttons = false;
 		}
-		if ($is_referee && $start_time < $now && $start_time + $duration + EVENT_ALIVE_TIME >= $now)
+		if ($is_referee && show_event_referee_buttons($id, $tournament_id, $start_time, $duration))
 		{
-			echo '<button class="icon" onclick="mr.extendEvent(' . $id . ')" title="' . get_label('Event flow. Finish event, or extend event.') . '"><img src="images/time.png" border="0"></button>';
-			if ($start_time + $duration >= $now)
-			{
-				echo '<button class="icon" onclick="goTo(\'game.php\', {event_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '"><img src="images/game.png" border="0"></button>';
-			}
 			$no_buttons = false;
 		}
 	}

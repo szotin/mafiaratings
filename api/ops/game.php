@@ -758,7 +758,7 @@ class ApiPage extends OpsApiPageBase
 		
 		if ($event_id > 0)
 		{
-			list($club_id, $tournament_id, $rules, $misc, $languages, $event_flags) = Db::record(get_label('event'), 'SELECT club_id, tournament_id, rules, misc, languages, flags FROM events WHERE id = ?', $event_id);
+			list($club_id, $tournament_id, $rules, $misc, $languages, $event_flags, $event_start, $event_duration) = Db::record(get_label('event'), 'SELECT club_id, tournament_id, rules, misc, languages, flags, start_time, duration FROM events WHERE id = ?', $event_id);
 			check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $event_id, $tournament_id);
 
 			// Before $regs is read below: the referees of a tournament are registered on the
@@ -830,6 +830,11 @@ class ApiPage extends OpsApiPageBase
 					throw new Exc(get_label('The game is moderated by [0].', $user_name));
 				}
 				$game = json_decode($game);
+				if (!$test && !isset($game->time))
+				{
+					// The screen of it was opened and nothing was played, so it is as good as a new one.
+					check_event_open_for_games($tournament_id, $event_start, $event_duration);
+				}
 				Game::convert_to_current_version($game);
 				if ($lod > 0)
 				{
@@ -856,6 +861,11 @@ class ApiPage extends OpsApiPageBase
 					throw new Exc(get_label('Game [0] table [1] has already been played (#[2]). Remove the existing game if you want to replay it.', $game_num, $table_num, $gid));
 				}
 				
+				if (!$test)
+				{
+					check_event_open_for_games($tournament_id, $event_start, $event_duration);
+				}
+
 				$seating = NULL;
 				$misc = json_decode($misc);
 				if (isset($misc->seating) && !$test)
@@ -1181,9 +1191,9 @@ class ApiPage extends OpsApiPageBase
 		
 		if ($event_id > 0)
 		{
-			list($club_id, $tournament_id) = Db::record(get_label('event'), 'SELECT club_id, tournament_id FROM events WHERE id = ?', $event_id);
+			list($club_id, $tournament_id, $event_start, $event_duration) = Db::record(get_label('event'), 'SELECT club_id, tournament_id, start_time, duration FROM events WHERE id = ?', $event_id);
 			check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $event_id, $tournament_id);
-			
+
 			Db::begin();
 
 			// A test game that is over - its time is up, or a game of the table has been opened -
@@ -1205,10 +1215,10 @@ class ApiPage extends OpsApiPageBase
 				throw new Exc(get_label('Game [0] table [1] has already been played (#[2]). Remove the existing game if you want to replay it.', $game_num, $table_num, $gid));
 			}
 			
-			$query = new DbQuery('SELECT user_id, log FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?', $event_id, $table_num, $game_num);
+			$query = new DbQuery('SELECT user_id, log, start_time FROM current_games WHERE event_id = ? AND table_num = ? AND game_num = ?', $event_id, $table_num, $game_num);
 			if ($row = $query->next())
 			{
-				list ($user_id, $log) = $row;
+				list ($user_id, $log, $game_start) = $row;
 				$log_changed = false;
 				if (!is_null($log_tail))
 				{
@@ -1237,6 +1247,11 @@ class ApiPage extends OpsApiPageBase
 					// operation puts in the answer is still in it when the error joins it.
 					$this->response['takenBy'] = $user_name;
 					throw new Exc(get_label('The game is moderated by [0].', $user_name));
+				}
+				if ($started && $game_num != GAME_NUM_TEST && (int)$game_start <= 0)
+				{
+					// Beginning only now, on a screen that may have stood open since the week before.
+					check_event_open_for_games($tournament_id, $event_start, $event_duration, EVENT_GOING_TIME);
 				}
 				if ($log_changed)
 				{
@@ -1268,6 +1283,10 @@ class ApiPage extends OpsApiPageBase
 			{
 				$log_tail = json_encode($log_tail);
 				Db::exec(get_label('game'), 'INSERT INTO current_games (event_id, table_num, game_num, user_id, game, log, start_time) VALUES (?, ?, ?, ?, ?, ?, ' . ($started ? 'UNIX_TIMESTAMP()' : '0') . ')', $event_id, $table_num, $game_num, $_profile->user_id, $game, $log_tail);
+			}
+			if ($started && $game_num != GAME_NUM_TEST)
+			{
+				keep_event_going($event_id, $club_id, $tournament_id, $event_start, $event_duration);
 			}
 			Db::commit();
 		}

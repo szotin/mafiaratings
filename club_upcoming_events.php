@@ -22,13 +22,7 @@ class Page extends ClubPageBase
 	{
 		global $_page, $_lang, $_profile;
 		
-		$can_create = $this->is_manager || $this->is_referee;
-		
 		$condition = new SQL(' WHERE e.club_id = ? AND UNIX_TIMESTAMP() <= e.start_time + e.duration', $this->id);
-		if ($can_create)
-		{
-			$condition->add(' + ' . EVENT_ALIVE_TIME); // managers should see the event for some time after the end to be able to extend it
-		}
 		$search = event_search_condition($condition);
 		
 		// The toolbar of a list (see site.css): the name, and the button that creates one.

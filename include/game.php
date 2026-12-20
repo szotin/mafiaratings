@@ -86,6 +86,7 @@ define('GAME_ACTION_ON_RECORD', 'record');
 define('GAME_ACTION_KILL_ALL', 'kill_all');
 
 define('GAME_TO_EVENT_MAX_DISTANCE', 10800);
+define('GAME_MAX_DURATION', 20000); // no game is this long: one that seems to be has the time of a later edit for its end
 
 define('GAME_NO_SOUND', 1);
 define('GAME_DEFAULT_PROMPT_SOUND', 2);
@@ -5514,7 +5515,9 @@ class Game
 			$update_event = true;
 			$event_start = $data->startTime;
 		}
-		if ($event_start + $event_duration < $data->endTime)
+		// A game left unfinished and written down days later ends when it was written down. It was not
+		// played until then, and its event does not last until then.
+		if ($event_start + $event_duration < $data->endTime && $data->endTime - $data->startTime <= GAME_MAX_DURATION)
 		{
 			$update_event = true;
 			$event_duration = $data->endTime - $event_start;

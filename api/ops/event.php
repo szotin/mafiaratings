@@ -1025,40 +1025,37 @@ class ApiPage extends OpsApiPageBase
 	}
 
 	//-------------------------------------------------------------------------------------------------------
-	// extend
+	// finish
 	//-------------------------------------------------------------------------------------------------------
-	function extend_op()
+	// Ending a game day before its time. There is no op to extend one: the games do it, see
+	// keep_event_going() in include/event.php - and a game started after this one takes it up again.
+	function finish_op()
 	{
 		$event_id = (int)get_required_param('event_id');
-		$duration = (int)get_required_param('duration');
 		Db::begin();
-		list ($club_id, $tournament_id, $timestamp, $old_duration) = Db::record(get_label('event'), 'SELECT club_id, tournament_id, start_time, duration FROM events WHERE id = ?', $event_id);
+		list ($club_id, $tournament_id, $start_time, $duration) = Db::record(get_label('event'), 'SELECT club_id, tournament_id, start_time, duration FROM events WHERE id = ?', $event_id);
 		check_permissions(PERMISSION_REFEREE, $club_id, $event_id, $tournament_id);
-		
-		if ($timestamp + $old_duration + EVENT_ALIVE_TIME < time())
-		{
-			throw new Exc(get_label('The event is too old. It can not be extended.'));
-		}
-		if (!is_event_duration_allowed($duration, (int)$old_duration))
-		{
-			throw new Exc(event_too_long_message(is_round_of_tournament($tournament_id)));
-		}
 
-		Db::exec(get_label('event'), 'UPDATE events SET duration = ? WHERE id = ?', $duration, $event_id);
-		if (Db::affected_rows() > 0)
+		$new_duration = time() - (int)$start_time;
+		if ($new_duration < 0)
 		{
+			throw new Exc(get_label('The event has not started yet.'));
+		}
+		if ($new_duration < (int)$duration)
+		{
+			Db::exec(get_label('event'), 'UPDATE events SET duration = ? WHERE id = ?', $new_duration, $event_id);
 			$log_details = new stdClass();
-			$log_details->duration = $duration;
-			db_log(LOG_OBJECT_EVENT, 'extended', $log_details, $event_id, $club_id);
+			$log_details->duration = $new_duration;
+			$log_details->was = (int)$duration;
+			db_log(LOG_OBJECT_EVENT, 'finished', $log_details, $event_id, $club_id);
 		}
 		Db::commit();
 	}
-	
-	function extend_op_help()
+
+	function finish_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_REFEREE, 'Extend the event to a longer time. Event can be extended during 8 hours after it ended.');
+		$help = new ApiHelp(PERMISSION_REFEREE, 'Finish the event now. An event that is over already is left as it is. An event goes on by itself when a game is played in it: a new game can be started within ' . (EVENT_ALIVE_TIME / 3600) . ' hours after the end.');
 		$help->request_param('event_id', 'Event id.');
-		$help->request_param('duration', 'New event duration. Send 0 if you want to end event now.');
 		return $help;
 	}
 

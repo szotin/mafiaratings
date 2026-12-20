@@ -288,9 +288,13 @@ var mr = new function()
 		});
 	}
 
-	this.extendEvent = function(id)
+	// There is nothing to extend an event with: the games played in it do that by themselves.
+	this.finishEvent = function(id, confirmMessage)
 	{
-		dlg.form("form/event_extend.php?id=" + id, refr, 400);
+		dlg.yesNo(confirmMessage, null, null, function()
+		{
+			json.post("api/ops/event.php", { op: "finish", event_id: id }, refr);
+		});
 	}
 	
 	// The dialog asks what kind of tournament, which is what decides whether the event stays whole
