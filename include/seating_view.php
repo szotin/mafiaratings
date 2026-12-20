@@ -705,17 +705,33 @@ trait SeatingView
 		echo '<p>' . get_label('Every game of this round is hidden by the options above.') . '</p>';
 	}
 
+	// How many tables the games shown are played at. Not by the first game: the filters hide a game that has
+	// been played at all of its tables whole, leaving null in its place - see hideGames() - and the first
+	// one is the first to go. Nor do all the games of a round always have the same number of tables.
+	private function countTables()
+	{
+		$num_tables = 0;
+		foreach ($this->tables as $round)
+		{
+			if (!is_null($round))
+			{
+				$num_tables = max($num_tables, count($round));
+			}
+		}
+		return $num_tables;
+	}
+
 	private function showByTable()
 	{
 		$num_rounds = count($this->tables);
-		$num_tables = $num_rounds > 0 ? count($this->tables[0]) : 0;
+		$num_tables = $this->countTables();
 		$shown = 0;
 		for ($i = 0; $i < $num_tables; ++$i)
 		{
 			$has_data = false;
 			for ($j = 0; $j < $num_rounds; ++$j)
 			{
-				if (!is_null($this->tables[$j]) && !is_null($this->tables[$j][$i]))
+				if (isset($this->tables[$j][$i]))
 				{
 					$has_data = true;
 					break;
@@ -736,12 +752,12 @@ trait SeatingView
 			echo '</tr>';
 			for ($j = 0; $j < $num_rounds; ++$j)
 			{
-				if (is_null($this->tables[$j]))
+				if (!isset($this->tables[$j][$i]))
 				{
 					continue;
 				}
 				$game = $this->tables[$j][$i];
-				if (is_null($game) || count($game) < 10)
+				if (count($game) < 10)
 				{
 					continue;
 				}
@@ -764,7 +780,7 @@ trait SeatingView
 	{
 		if (!is_null($this->tables_pct)) $this->showOptLevelBar($this->tables_pct, 'tables');
 		$num_rounds = count($this->tables);
-		$num_tables = $num_rounds > 0 ? count($this->tables[0]) : 0;
+		$num_tables = $this->countTables();
 		$pl = array();
 		for ($i = 0; $i < $num_rounds; ++$i)
 		{
