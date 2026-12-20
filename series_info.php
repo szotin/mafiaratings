@@ -132,7 +132,7 @@ class Page extends SeriesPageBase
 	// this one as a competition of its own, so the page says what the number does.
 	private function show_properties()
 	{
-		list ($players_count) = Db::record(get_label('series~accusative'),
+		list ($players_count) = Db::record(get_label('series~singular'),
 			'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
 		if ($players_count <= 0)
 		{

@@ -102,7 +102,7 @@ class Page extends LeaguePageBase
 		}
 		echo '</div></div>';
 		
-		list ($count) = Db::record(get_label('series'), 'SELECT count(*)', $condition);
+		list ($count) = Db::record(get_label('series~singular'), 'SELECT count(*)', $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		$query = new DbQuery(

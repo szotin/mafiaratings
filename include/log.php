@@ -35,6 +35,21 @@ define('LOG_OBJECT_CURRENCY', 'currency');
 define('LOG_OBJECT_EVENT_BROADCAST', 'event broadcast');
 define('LOG_OBJECT_TOURNAMENT_SCHEMA', 'tournament schema');
 
+// What to call an object of the log on screen.
+function get_log_object_name($object)
+{
+	switch ($object)
+	{
+		case LOG_OBJECT_SERIES:
+			return get_label('series~singular');
+		case LOG_OBJECT_EVENT_MAILINGS:
+			return get_label('event mailing');
+		case LOG_OBJECT_EVENT_BROADCAST:
+			return get_label('broadcast');
+	}
+	return get_label($object);
+}
+
 function prepare_log_objects()
 {
 	return array(

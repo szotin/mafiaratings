@@ -273,7 +273,7 @@ function get_icon_target($type, $id, $secondary_id, $root)
 
 		case SERIES_PIC_CODE:
 			list ($name, $flags, $target->icon, $league_id, $league_name, $league_flags, $league_icon, $club_id, $club_name, $club_flags, $club_icon) =
-				Db::record(get_label('series~accusative'),
+				Db::record(get_label('series~singular'),
 					'SELECT ns.name, s.flags, s.icon, ' . series_owner_fields() . ' FROM series s' .
 					' JOIN names ns ON ns.id = s.name_id AND (ns.langs & ' . $_lang . ') <> 0' .
 					series_owner_join() .

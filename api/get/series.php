@@ -165,7 +165,7 @@ class ApiPage extends GetApiPageBase
 				break;
 		}
 		
-		list($count) = Db::record(get_label('series~accusative'), 'SELECT count(*) FROM series s', $condition);
+		list($count) = Db::record(get_label('series~singular'), 'SELECT count(*) FROM series s', $condition);
 		$this->response['count'] = (int)$count;
 		if ($count_only)
 		{

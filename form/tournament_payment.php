@@ -17,7 +17,7 @@ try
 	
 	if (!isset($_REQUEST['series_id']))
 	{
-		throw new Exc(get_label('Unknown [0]', get_label('series')));
+		throw new Exc(get_label('Unknown [0]', get_label('series~singular')));
 	}
 	
 	$tournament_id = (int)$_REQUEST['tournament_id'];

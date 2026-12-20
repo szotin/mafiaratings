@@ -157,8 +157,8 @@ class ApiPage extends OpsApiPageBase
 		Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = flags & ~'.TOURNAMENT_FLAG_FINISHED.' WHERE id IN (SELECT tournament_id FROM tournament_regs WHERE user_id=?)', $src_id); // tournaments need to be rebuild to make sure rating in the registration is up to date
 		Db::exec(get_label('tournament'), 'DELETE FROM tournament_regs WHERE user_id = ? AND tournament_id IN (SELECT tournament_id FROM (SELECT tournament_id FROM tournament_regs WHERE user_id = ?) x)', $src_id, $dst_id);
 		Db::exec(get_label('tournament'), 'UPDATE tournament_regs SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
-		Db::exec(get_label('series'), 'DELETE FROM series_places WHERE user_id = ? AND (series_id, cut_stages) IN (SELECT series_id, cut_stages FROM (SELECT series_id, cut_stages FROM series_places WHERE user_id = ?) x)', $src_id, $dst_id);
-		Db::exec(get_label('series'), 'UPDATE series_places SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
+		Db::exec(get_label('series~singular'), 'DELETE FROM series_places WHERE user_id = ? AND (series_id, cut_stages) IN (SELECT series_id, cut_stages FROM (SELECT series_id, cut_stages FROM series_places WHERE user_id = ?) x)', $src_id, $dst_id);
+		Db::exec(get_label('series~singular'), 'UPDATE series_places SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('comment'), 'UPDATE event_comments SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('comment'), 'UPDATE game_comments SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('comment'), 'UPDATE photo_comments SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
@@ -308,7 +308,7 @@ class ApiPage extends OpsApiPageBase
 				// is asked to rebuild.
 				if ((($flags ^ $old_flags) & USER_FLAG_SUBSTITUTE) != 0)
 				{
-					Db::exec(get_label('series'),
+					Db::exec(get_label('series~singular'),
 						'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .
 						' WHERE st.tournament_id = ?', $tournament_id);
 				}
@@ -316,7 +316,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		else if ($series_id > 0)
 		{
-			list($league_id, $club_id, $old_flags) = Db::record(get_label('series'), 'SELECT s.league_id, s.club_id, sr.flags FROM series_regs sr JOIN series s ON s.id = sr.series_id WHERE sr.series_id = ? AND sr.user_id = ?', $series_id, $user_id);
+			list($league_id, $club_id, $old_flags) = Db::record(get_label('series~singular'), 'SELECT s.league_id, s.club_id, sr.flags FROM series_regs sr JOIN series s ON s.id = sr.series_id WHERE sr.series_id = ? AND sr.user_id = ?', $series_id, $user_id);
 			check_series_permissions(new SeriesOwner($league_id, $club_id), $series_id);
 			$flags = access_flags($old_flags, USER_FLAG_EXHIBITION_PLAYER);
 
@@ -331,7 +331,7 @@ class ApiPage extends OpsApiPageBase
 				// If exhibition-player flag flipped, mark series dirty to force series_places rebuild.
 				if ((($flags ^ $old_flags) & USER_FLAG_EXHIBITION_PLAYER) != 0)
 				{
-					Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $series_id);
+					Db::exec(get_label('series~singular'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $series_id);
 				}
 			}
 		}

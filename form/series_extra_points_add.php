@@ -16,11 +16,11 @@ try
 	
 	if (!isset($_REQUEST['series_id']))
 	{
-		throw new Exc(get_label('Unknown [0]', get_label('series')));
+		throw new Exc(get_label('Unknown [0]', get_label('series~singular')));
 	}
 	
 	$series_id = (int)$_REQUEST['series_id'];
-	list($series_start, $series_max_stars, $series_stages) = Db::record(get_label('series'), 'SELECT start_time, max_stars, stages FROM series WHERE id = ?', $series_id);
+	list($series_start, $series_max_stars, $series_stages) = Db::record(get_label('series~singular'), 'SELECT start_time, max_stars, stages FROM series WHERE id = ?', $series_id);
 	$series_stages = series_stage_count($series_stages);
 	$series_type = series_type($series_start, $series_max_stars);
 	show_user_input('form-user', '', 'series=' . $series_id, get_label('Select player.'), 'onSelect');

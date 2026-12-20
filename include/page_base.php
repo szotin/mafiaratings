@@ -1319,7 +1319,7 @@ class PageBase
 				$text = get_label('Create league');
 				break;
 			case 'series':
-				$text = get_label('Create [0]', get_label('series~accusative'));
+				$text = get_label('Create [0]', get_label('series~singular'));
 				break;
 			default:
 				$text = get_label('Create [0]', get_label($type));

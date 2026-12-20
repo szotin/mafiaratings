@@ -166,7 +166,7 @@ class ApiPage extends OpsApiPageBase
 		// recounted. A version being created has no series on it yet.
 		if ($changed && $exists)
 		{
-			Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE gaining_id = ? AND gaining_version = ?', $gaining_id, $version);
+			Db::exec(get_label('series~singular'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE gaining_id = ? AND gaining_version = ?', $gaining_id, $version);
 		}
 
 		Db::exec(get_label('gaining system'), 'UPDATE gainings SET name_id = ? WHERE id = ?', $name_id, $gaining_id);

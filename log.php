@@ -155,7 +155,7 @@ class Page extends GeneralPageBase
 			}
 			if ($obj_id != NULL)
 			{
-				echo '<a href="log.php?bck=1&obj=' . $obj . '&obj_id=' . $obj_id . '" title="' . get_label('Show all log records of [0] [1]', $obj, $obj_id) . '"><img src="images/filter.png" width="24"></a>';
+				echo '<a href="log.php?bck=1&obj=' . $obj . '&obj_id=' . $obj_id . '" title="' . get_label('Show all log records of [0] [1]', get_log_object_name($obj), $obj_id) . '"><img src="images/filter.png" width="24"></a>';
 			}
 			echo '</td>';
 			

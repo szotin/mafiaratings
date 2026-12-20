@@ -125,7 +125,7 @@ class Page extends SeriesPageBase
 			$condition->add(' AND s.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
 		}
 
-		list ($count) = Db::record(get_label('series'), 'SELECT COUNT(DISTINCT s.id)', $condition);
+		list ($count) = Db::record(get_label('series~singular'), 'SELECT COUNT(DISTINCT s.id)', $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
 
 		if ($this->future)

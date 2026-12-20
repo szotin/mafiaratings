@@ -65,7 +65,7 @@ try
 	if (isset($_REQUEST['series_id']))
 	{
 		$series_id = (int)$_REQUEST['series_id'];
-		list($series_start, $series_max_stars, $series_stages) = Db::record(get_label('series'), 'SELECT start_time, max_stars, stages FROM series WHERE id = ?', $series_id);
+		list($series_start, $series_max_stars, $series_stages) = Db::record(get_label('series~singular'), 'SELECT start_time, max_stars, stages FROM series WHERE id = ?', $series_id);
 		$series_type = series_type($series_start, $series_max_stars);
 
 		$names = array();

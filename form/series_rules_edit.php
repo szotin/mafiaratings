@@ -11,11 +11,11 @@ try
 {
 	if (!isset($_REQUEST['series_id']))
 	{
-		throw new FatalExc(get_label('Unknown [0]', get_label('series~accusative')));
+		throw new FatalExc(get_label('Unknown [0]', get_label('series~singular')));
 	}
 	$series_id = (int)$_REQUEST['series_id'];
 	
-	list($series_rules, $series_name, $league_id, $club_id) = Db::record(get_label('series~accusative'), 'SELECT s.rules, n.name, s.league_id, s.club_id FROM series s JOIN names n ON n.id = s.name_id AND (n.langs & '.$_lang.') <> 0 WHERE s.id = ?', $series_id);
+	list($series_rules, $series_name, $league_id, $club_id) = Db::record(get_label('series~singular'), 'SELECT s.rules, n.name, s.league_id, s.club_id FROM series s JOIN names n ON n.id = s.name_id AND (n.langs & '.$_lang.') <> 0 WHERE s.id = ?', $series_id);
 	$owner = new SeriesOwner($league_id, $club_id);
 	check_series_permissions($owner, $series_id);
 	

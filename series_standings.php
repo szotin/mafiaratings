@@ -52,7 +52,7 @@ class Page extends SeriesPageBase
 	{
 		global $_page, $_lang;
 
-		list ($count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
+		list ($count) = Db::record(get_label('series~singular'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
 		$this->go_to_user_page(0);
 
 		// A column per tournament rather than per year: nothing stops the same tournament from
@@ -253,7 +253,7 @@ class Page extends SeriesPageBase
 		$guest_coeff = $this->guest_coeff;
 		if (is_null($before))
 		{
-			list ($count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = ?', $this->id, $cut_stages);
+			list ($count) = Db::record(get_label('series~singular'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = ?', $this->id, $cut_stages);
 
 			// How big a field this series is as a competition of the series above: everybody in its
 			// full ranking, which is what enters a parent and what its rating sums are measured over.
@@ -265,7 +265,7 @@ class Page extends SeriesPageBase
 			}
 			else
 			{
-				list ($full_count) = Db::record(get_label('series'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
+				list ($full_count) = Db::record(get_label('series~singular'), 'SELECT count(*) FROM series_places WHERE series_id = ? AND cut_stages = 0', $this->id);
 			}
 			$this->go_to_user_page($cut_stages);
 			$rows = $this->read_places($cut_stages);

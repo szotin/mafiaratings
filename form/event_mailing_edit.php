@@ -8,7 +8,7 @@ initiate_session();
 
 try
 {
-	dialog_title(get_label('Edit [0]', get_label('event mailing~accusative')));
+	dialog_title(get_label('Edit [0]', get_label('event mailing')));
 
 	if (!isset($_REQUEST['mailing_id']))
 	{

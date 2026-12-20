@@ -31,7 +31,7 @@ class Page extends ClubPageBase
 		
 		$condition = new SQL('s.club_id = ? AND UNIX_TIMESTAMP() <= s.start_time + s.duration', $this->id);
 		
-		list ($count) = Db::record(get_label('series'), 'SELECT count(*) FROM series s WHERE ', $condition);
+		list ($count) = Db::record(get_label('series~singular'), 'SELECT count(*) FROM series s WHERE ', $condition);
 		show_pages_navigation($page_size, $count);
 		
 		$query = new DbQuery(

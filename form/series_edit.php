@@ -13,17 +13,17 @@ initiate_session();
 
 try
 {
-	dialog_title(get_label('Edit [0]', get_label('series~accusative')));
+	dialog_title(get_label('Edit [0]', get_label('series~singular')));
 	
 	if (!isset($_REQUEST['id']))
 	{
-		throw new Exc(get_label('Unknown [0]', get_label('series~accusative')));
+		throw new Exc(get_label('Unknown [0]', get_label('series~singular')));
 	}
 	$series_id = (int)$_REQUEST['id'];
 	$timezone = get_timezone();	
 	
 	list ($league_id, $club_id, $name_id, $name, $start_time, $duration, $max_stars, $stages, $langs, $notes, $flags, $icon, $owner_langs, $owner_flags, $gaining_id, $gaining_version, $fee, $currency_id) =
-		Db::record(get_label('series~accusative'),
+		Db::record(get_label('series~singular'),
 			'SELECT s.league_id, s.club_id, s.name_id, ns.name, s.start_time, s.duration, s.max_stars, s.stages, s.langs, s.notes, s.flags, s.icon,' .
 			' COALESCE(sol.langs, soc.langs), COALESCE(sol.flags, soc.flags),' .
 			' s.gaining_id, s.gaining_version, s.fee, s.currency_id FROM series s' .

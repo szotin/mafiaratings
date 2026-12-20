@@ -3406,7 +3406,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			if ($t < 1 || $t > $max_count)
 			{
-				throw new Exc(get_label('Unknown [0]', get_label('Table [0]', $t)));
+				throw new Exc(get_label('Unknown [0]', get_label('table') . ' ' . $t));
 			}
 		}
 		if ($game != 0)

@@ -592,7 +592,7 @@ function update_tournament_travel($tournament_id)
 	Db::exec(get_label('tournament'), 'UPDATE tournaments SET traveling_distance = ?, guest_coeff = ? WHERE id = ?', $traveling_distance, $guest_coeff, $tournament_id);
 	if (Db::affected_rows() > 0)
 	{
-		Db::exec(get_label('series'), 'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE st.tournament_id = ?', $tournament_id);
+		Db::exec(get_label('series~singular'), 'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE st.tournament_id = ?', $tournament_id);
 	}
 }
 

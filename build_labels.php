@@ -49,6 +49,7 @@ function write_labels($lang, $backup = false)
 	}
 
 	fwrite($fh, ");\r\n");
+	fwrite($fh, '$labelMenu[\'~lang\'] = \''.$lang."'; // whose words.php get_label() takes the forms of words from\r\n");
 	fwrite($fh, "\r\n".'return $labelMenu;'."\r\n");
 	fwrite($fh, '?>');
 
@@ -165,6 +166,7 @@ function build_labels($lang)
 	global $dirs;
 
 	$labels = include 'include/languages/'.$lang.'/labels.php';
+	unset($labels['~lang']); // not a label, write_labels() puts it back
 
 	echo 'Working on labels for the following language: '. strtoupper($lang) ."\r\n\r\n";
 

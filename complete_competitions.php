@@ -432,7 +432,7 @@ class CompleteCompetitions extends Updater
 					'UPDATE tournaments SET flags = flags | ' . TOURNAMENT_FLAG_FINISHED .  ', num_regs = ?, rating_sum = ?, rating_sum_20 = ?, traveling_distance = ?, guest_coeff = ?'.
 					' WHERE id = ?', $real_count, $rating_sum, $rating_sum_20, $traveling_distance, $guest_coeff, $tournament_id);
 			}
-			Db::exec(get_label('series'), 'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE st.tournament_id = ?', $tournament_id);
+			Db::exec(get_label('series~singular'), 'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE st.tournament_id = ?', $tournament_id);
 			
 			$log_str = 'Wrote ' . $real_count;
 			if ($real_count != $players_count)
@@ -486,7 +486,7 @@ class CompleteCompetitions extends Updater
 			$ratings = $ranking->seriesPlayerRatings($sources);
 			list ($rating_sum, $rating_sum_20) = $ranking->seriesRatingSums($ratings);
 			list ($traveling_distance, $guest_coeff) = $ranking->seriesTravelingSums($sources);
-			Db::exec(get_label('series'),
+			Db::exec(get_label('series~singular'),
 				'UPDATE series SET rating_sum = ?, rating_sum_20 = ?, traveling_distance = ?, guest_coeff = ? WHERE id = ?',
 				$rating_sum, $rating_sum_20, $traveling_distance, $guest_coeff, $series_id);
 
@@ -496,7 +496,7 @@ class CompleteCompetitions extends Updater
 			// pass over the competitions.
 			$ranking->scoreSources($sources, $gaining, $stages);
 
-			Db::exec(get_label('series'), 'DELETE FROM series_places WHERE series_id = ?', $series_id);
+			Db::exec(get_label('series~singular'), 'DELETE FROM series_places WHERE series_id = ?', $series_id);
 
 			// One ranking per stage: the whole series first, then the table as it stood before the
 			// last stage was played, and so on down to the base stage alone.
@@ -511,7 +511,7 @@ class CompleteCompetitions extends Updater
 					// Importance ranks the series of one player against each other, so only the
 					// full table carries it - a partial one would compete with its own series.
 					$importance = $cut_stages == 0 ? $ranking->getSeriesImportance($place, $ranking_count) : 0;
-					Db::exec(get_label('series'),
+					Db::exec(get_label('series~singular'),
 						'INSERT INTO series_places (series_id, user_id, cut_stages, stage, place, importance, score, tournaments, games, wins, total_cut_off, cut_off, rating)' .
 						' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 						$series_id, $player->id, $cut_stages, $player->stage, $place, $importance,
@@ -526,10 +526,10 @@ class CompleteCompetitions extends Updater
 				}
 			}
 
-			Db::exec(get_label('series'), 'UPDATE series SET flags = flags & ' . ~SERIES_FLAG_DIRTY .  ' WHERE id = ?', $series_id);
+			Db::exec(get_label('series~singular'), 'UPDATE series SET flags = flags & ' . ~SERIES_FLAG_DIRTY .  ' WHERE id = ?', $series_id);
 			if ($series_flags & SERIES_FLAG_FINISHED)
 			{
-				Db::exec(get_label('series'), 'UPDATE series s JOIN series_series ss ON ss.parent_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE ss.child_id = ?', $series_id);
+				Db::exec(get_label('series~singular'), 'UPDATE series s JOIN series_series ss ON ss.parent_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE ss.child_id = ?', $series_id);
 			}
 
 			$this->log('Wrote ' . $players_count . ' players to series ' . $series_id . '. Series is up to date.');
@@ -556,8 +556,8 @@ class CompleteCompetitions extends Updater
 		while ($row = $query->next())
 		{
 			list($series_id) = $row;
-			Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_FINISHED .  ' WHERE id = ?', $series_id);
-			Db::exec(get_label('series'), 'UPDATE series s JOIN series_series ss ON ss.parent_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE ss.child_id = ?', $series_id);
+			Db::exec(get_label('series~singular'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_FINISHED .  ' WHERE id = ?', $series_id);
+			Db::exec(get_label('series~singular'), 'UPDATE series s JOIN series_series ss ON ss.parent_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .  ' WHERE ss.child_id = ?', $series_id);
 			$this->log('Series ' . $series_id . ' is finished.');
 			
 			++$count;

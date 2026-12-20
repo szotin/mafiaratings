@@ -88,6 +88,8 @@ All user-visible strings must be wrapped in the `get_label` function. The string
 
 When one English word needs different translations in different places (gender, number, a menu tab against a list), add a context after a tilde: `get_label('closed~fem')` (`'закрыта'`), `'closed~plural'` (`'закрытые'`), `'Series~singular'` (`'Серия'`). The context is part of the key, so each gets its own translation; where there is no translation (English) `get_label()` cuts it off and shows just the word. Do not use a trailing space or look-alike letters for this.
 
+When a label is put into another one, always pass the plain word: `get_label('Unknown [0]', get_label('game'))`. The case and the gender are up to the translation of the outer label, which asks for them after a tilde in the placeholder: `'Невозможно найти [0~accusative].'`, `'Неизвестн[0~ый|ая|ое|ые] [0~nominative]'` (endings for m, f, n, plural). The forms of the words are in `include/languages/<lang>/words.php`; a new word that goes into such labels - the object name given to `Db::record()` / `Db::exec()` / `Names` included - should be added there in both languages. See `get_label()` and `label_word()` in `include/localization.php`.
+
 ## Key Domain Concepts
 
 - **Ratings:** Players start at 1000 points. Red/black rating tracks are separate. Scoring logic in `include/scoring.php` and `include/evaluator.php`.

@@ -258,7 +258,7 @@ class ApiPage extends OpsApiPageBase
 		// never becomes elite through such a series.
 		foreach ($parent_series as $s)
 		{
-			list($sflags, $smax_stars) = Db::record(get_label('series'), 'SELECT flags, max_stars FROM series WHERE id = ?', $s->id);
+			list($sflags, $smax_stars) = Db::record(get_label('series~singular'), 'SELECT flags, max_stars FROM series WHERE id = ?', $s->id);
 			if (series_membership_stars($smax_stars, $s->stars) > 1 && ($sflags & SERIES_FLAG_ELITE))
 			{
 				$flags |= TOURNAMENT_FLAG_ELITE;
@@ -360,7 +360,7 @@ class ApiPage extends OpsApiPageBase
 		foreach ($parent_series as $s)
 		{
 			list($sflags, $smax_stars, $sstages, $sleague_id, $sclub_id) = Db::record(
-				get_label('series~accusative'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
+				get_label('series~singular'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
 			if ((series_plays($sflags) & SERIES_FLAG_PLAYS_TOURNAMENTS) == 0)
 			{
 				throw new Exc(get_label('This series does not take [0].', get_series_plays_name(SERIES_FLAG_PLAYS_TOURNAMENTS)));
@@ -370,7 +370,7 @@ class ApiPage extends OpsApiPageBase
 				throw new Exc(get_label('Only the people who run this series may enter a tournament or a subseries into it.'));
 			}
 			Db::exec(
-				get_label('series~accusative'),
+				get_label('series~singular'),
 				'INSERT INTO series_tournaments (tournament_id, series_id, stars, stage) values (?, ?, ?, ?)',
 				$tournament_id, $s->id, series_membership_stars($smax_stars, $s->stars),
 				series_requested_stage(new SeriesOwner($sleague_id, $sclub_id), $s->id, $sstages, $s, SERIES_STAGE_BASE));
@@ -648,11 +648,11 @@ class ApiPage extends OpsApiPageBase
 					if ($os->stars != $stars)
 					{
 						Db::exec(
-							get_label('series~accusative'), 
+							get_label('series~singular'), 
 							'UPDATE series_tournaments SET stars = ? WHERE series_id = ? AND tournament_id = ?', $stars, $s->id, $tournament_id);
 						if ($flags & TOURNAMENT_FLAG_FINISHED)
 						{
-							Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $s->id);
+							Db::exec(get_label('series~singular'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $s->id);
 						}
 						send_series_notification('tournament_series_change', $tournament_id, $names, $club_id, $s->id, $stars);
 						$changed = true;
@@ -661,7 +661,7 @@ class ApiPage extends OpsApiPageBase
 					if ($os->stage != $stage)
 					{
 						Db::exec(
-							get_label('series~accusative'),
+							get_label('series~singular'),
 							'UPDATE series_tournaments SET stage = ? WHERE series_id = ? AND tournament_id = ?',
 							$stage, $s->id, $tournament_id);
 						$changed = true;
@@ -671,7 +671,7 @@ class ApiPage extends OpsApiPageBase
 				else
 				{
 					list($sflags, $smax_stars, $sstages, $sleague_id, $sclub_id) = Db::record(
-						get_label('series~accusative'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
+						get_label('series~singular'), 'SELECT flags, max_stars, stages, league_id, club_id FROM series WHERE id = ?', $s->id);
 					if ((series_plays($sflags) & SERIES_FLAG_PLAYS_TOURNAMENTS) == 0)
 					{
 						throw new Exc(get_label('This series does not take [0].', get_series_plays_name(SERIES_FLAG_PLAYS_TOURNAMENTS)));
@@ -681,7 +681,7 @@ class ApiPage extends OpsApiPageBase
 						throw new Exc(get_label('Only the people who run this series may enter a tournament or a subseries into it.'));
 					}
 					Db::exec(
-						get_label('series~accusative'),
+						get_label('series~singular'),
 						'INSERT INTO series_tournaments (tournament_id, series_id, stars, stage) values (?, ?, ?, ?)',
 						$tournament_id, $s->id, series_membership_stars($smax_stars, $s->stars),
 						series_requested_stage(new SeriesOwner($sleague_id, $sclub_id), $s->id, $sstages, $s, SERIES_STAGE_BASE));
@@ -693,12 +693,12 @@ class ApiPage extends OpsApiPageBase
 				{
 					if ($flags & TOURNAMENT_FLAG_FINISHED)
 					{
-						Db::exec(get_label('series'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $s->id);
+						Db::exec(get_label('series~singular'), 'UPDATE series SET flags = flags | ' . SERIES_FLAG_DIRTY . ' WHERE id = ?', $s->id);
 					}
 					$parent_series_changed = true;
 				}
 				
-				list($sflags, $smax_stars) = Db::record(get_label('series'), 'SELECT flags, max_stars FROM series WHERE id = ?', $s->id);
+				list($sflags, $smax_stars) = Db::record(get_label('series~singular'), 'SELECT flags, max_stars FROM series WHERE id = ?', $s->id);
 				if (series_membership_stars($smax_stars, $s->stars) > 1 && ($sflags & SERIES_FLAG_ELITE))
 				{
 					$flags |= TOURNAMENT_FLAG_ELITE;
@@ -714,7 +714,7 @@ class ApiPage extends OpsApiPageBase
 					continue;
 				}
 				Db::exec(
-					get_label('series~accusative'), 
+					get_label('series~singular'), 
 					'DELETE FROM series_tournaments WHERE tournament_id = ? AND series_id = ?', $tournament_id, $parent_series_id);
 				send_series_notification('tournament_series_remove', $tournament_id, $names, $club_id, $parent_series_id, $s->stars);
 			}
@@ -1319,7 +1319,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		// delete tournament
-		Db::exec(get_label('series'), 'DELETE FROM series_tournaments WHERE tournament_id = ?', $tournament_id);
+		Db::exec(get_label('series~singular'), 'DELETE FROM series_tournaments WHERE tournament_id = ?', $tournament_id);
 		Db::exec(get_label('tournament'), 'DELETE FROM tournaments WHERE id = ?', $tournament_id);
 		if (Db::affected_rows() > 0)
 		{
@@ -2008,7 +2008,7 @@ class ApiPage extends OpsApiPageBase
 		// so only they are asked to rebuild - the same as edit_registration does.
 		if (($flags & USER_FLAG_SUBSTITUTE) != 0)
 		{
-			Db::exec(get_label('series'),
+			Db::exec(get_label('series~singular'),
 				'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .
 				' WHERE st.tournament_id = ?', $tournament_id);
 		}
@@ -2141,7 +2141,7 @@ class ApiPage extends OpsApiPageBase
 			// of it, so only they are asked to rebuild.
 			if ((($flags ^ $old_flags) & USER_FLAG_SUBSTITUTE) != 0)
 			{
-				Db::exec(get_label('series'),
+				Db::exec(get_label('series~singular'),
 					'UPDATE series s JOIN series_tournaments st ON st.series_id = s.id SET s.flags = s.flags | ' . SERIES_FLAG_DIRTY .
 					' WHERE st.tournament_id = ?', $tournament_id);
 			}

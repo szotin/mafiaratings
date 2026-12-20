@@ -12,6 +12,16 @@ require_once __DIR__ . '/db.php';
 // "закрытые"), and the key is all there is to tell them apart by. The context is part of the key,
 // so every language can translate each on its own; where there is no translation - English - it
 // is cut off and the word alone is shown.
+//
+// Russian and Ukrainian also change the word that is put into a label, and which form it takes is
+// up to the label: "Невозможно найти игру", but "Неизвестная игра". So a translation says what it
+// needs after a tilde in the placeholder:
+//   'Unable to find [0].' => 'Невозможно найти [0~accusative].'
+//   'Unknown [0]' => 'Неизвестн[0~ый|ая|ое|ые] [0~nominative]'
+// the second one being the endings for a masculine, a feminine, a neuter and a plural. The caller
+// knows nothing of it and always gives the word as it is, get_label('game'). The forms are in
+// words.php of the language, next to its labels.php - see label_word(). A word that is asked for
+// in a form should be added there; until it is, it is shown as it was given.
 function get_label($labelitem)
 {
 	global $labelMenu; #from the included labels file
@@ -51,9 +61,16 @@ function get_label($labelitem)
 		}
 		
 		$index = substr($label, $beg, $end - $beg);
+		$form = NULL;
+		if (($tilde = strpos($index, '~')) !== false)
+		{
+			$form = substr($index, $tilde + 1);
+			$index = substr($index, 0, $tilde);
+		}
 		if (is_numeric($index) && $index < $num_args && $index >= 0)
 		{
-			$parsed_label .= func_get_arg($index + 1);
+			$arg = func_get_arg($index + 1);
+			$parsed_label .= is_null($form) ? $arg : label_word($arg, $form);
 			++$end;
 		}
 		else
@@ -65,6 +82,35 @@ function get_label($labelitem)
 	$parsed_label .= substr($label, $end);
 	
 	return $parsed_label;
+}
+
+// The form of a word a label asks for: a case - nominative, accusative, genitive or prepositional -
+// or, when it is a list like 'ый|ая|ое|ые', the one of them that agrees with the word in gender
+// and number. $word is a translated label in the language of $labelMenu. Everything that is not in
+// the dictionary - a name, a number - stays as it is and counts as masculine.
+function label_word($word, $form)
+{
+	global $labelMenu;
+	static $words = array();
+
+	$lang_code = $labelMenu['~lang'];
+	if (!isset($words[$lang_code]))
+	{
+		$words[$lang_code] = include __DIR__ . '/languages/' . $lang_code . '/words.php';
+	}
+
+	$key = mb_strtolower($word, 'UTF-8');
+	$forms = isset($words[$lang_code][$key]) ? $words[$lang_code][$key] : NULL;
+	if (strpos($form, '|') !== false)
+	{
+		$endings = explode('|', $form);
+		return $endings[is_null($forms) ? 0 : strpos('mfnp', $forms[0])];
+	}
+	if (is_null($forms))
+	{
+		return $word;
+	}
+	return isset($forms[$form]) ? $forms[$form] : $key;
 }
 
 // The labels of a language as its labels.php has them. Included here, inside a function, so that the
