@@ -7,6 +7,7 @@ require_once 'include/user.php';
 require_once 'include/scoring.php';
 require_once 'include/gaining.php';
 require_once 'include/cards.php';
+require_once 'include/csv.php';
 
 define('PAGE_SIZE', USERS_PAGE_SIZE);
 
@@ -521,6 +522,69 @@ class Page extends TournamentPageBase
 		show_pages_navigation(PAGE_SIZE, $players_count);
 	}
 	
+	// The nominations of the tournament, each a column the MVP table can be sorted by: how it is
+	// sorted by it, its heading on the page and its heading in the file.
+	private function nominations()
+	{
+		$noms = array();
+		if ($this->flags & TOURNAMENT_FLAG_AWARD_MVP)
+		{
+			$noms[] = array(SORT_BY_MVP, get_label('MVP'), get_label('MVP'));
+		}
+		if ($this->flags & TOURNAMENT_FLAG_AWARD_RED)
+		{
+			if ($this->flags & TOURNAMENT_FLAG_AWARD_NO_SHERIFF_IN_RED)
+			{
+				$noms[] = array(SORT_BY_CIV, '<img src="images/civ.png">', get_label('Civilians'));
+			}
+			else
+			{
+				$noms[] = array(SORT_BY_RED, '<img src="images/civ.png">', get_label('Red'));
+			}
+		}
+		if ($this->flags & TOURNAMENT_FLAG_AWARD_BLACK)
+		{
+			if ($this->flags & TOURNAMENT_FLAG_AWARD_NO_DON_IN_BLACK)
+			{
+				$noms[] = array(SORT_BY_MAF, '<img src="images/maf.png">', get_label('Mafia'));
+			}
+			else
+			{
+				$noms[] = array(SORT_BY_BLACK, '<img src="images/maf.png">', get_label('Black'));
+			}
+		}
+		if ($this->flags & TOURNAMENT_FLAG_AWARD_SHERIFF)
+		{
+			$noms[] = array(SORT_BY_SHERIFF, '<img src="images/sheriff.png">', get_label('Sheriff'));
+		}
+		if ($this->flags & TOURNAMENT_FLAG_AWARD_DON)
+		{
+			$noms[] = array(SORT_BY_DON, '<img src="images/don.png">', get_label('Don'));
+		}
+		return $noms;
+	}
+
+	// The points of a player for a nomination - $sort is one of the SORT_BY_ constants.
+	private function mvp_points($player, $sort)
+	{
+		switch ($sort)
+		{
+		case SORT_BY_CIV:
+			return $player->roles[ROLE_CIVILIAN]->mvp_points;
+		case SORT_BY_RED:
+			return $player->roles[ROLE_CIVILIAN]->mvp_points + $player->roles[ROLE_SHERIFF]->mvp_points;
+		case SORT_BY_MAF:
+			return $player->roles[ROLE_MAFIA]->mvp_points;
+		case SORT_BY_BLACK:
+			return $player->roles[ROLE_MAFIA]->mvp_points + $player->roles[ROLE_DON]->mvp_points;
+		case SORT_BY_SHERIFF:
+			return $player->roles[ROLE_SHERIFF]->mvp_points;
+		case SORT_BY_DON:
+			return $player->roles[ROLE_DON]->mvp_points;
+		}
+		return $player->mvp_points;
+	}
+
 	private function mvp_view()
 	{
 		global $_page, $_mvp_sorting;
@@ -554,28 +618,7 @@ class Page extends TournamentPageBase
 			$this->user_pic));
 		$club_pic = new Picture(CLUB_PICTURE);
 
-		// The nominations of the tournament, each a column the table can be sorted by.
-		$noms = array();
-		if ($this->flags & TOURNAMENT_FLAG_AWARD_MVP)
-		{
-			$noms[] = array(SORT_BY_MVP, get_label('MVP'));
-		}
-		if ($this->flags & TOURNAMENT_FLAG_AWARD_RED)
-		{
-			$noms[] = array(($this->flags & TOURNAMENT_FLAG_AWARD_NO_SHERIFF_IN_RED) ? SORT_BY_CIV : SORT_BY_RED, '<img src="images/civ.png">');
-		}
-		if ($this->flags & TOURNAMENT_FLAG_AWARD_BLACK)
-		{
-			$noms[] = array(($this->flags & TOURNAMENT_FLAG_AWARD_NO_DON_IN_BLACK) ? SORT_BY_MAF : SORT_BY_BLACK, '<img src="images/maf.png">');
-		}
-		if ($this->flags & TOURNAMENT_FLAG_AWARD_SHERIFF)
-		{
-			$noms[] = array(SORT_BY_SHERIFF, '<img src="images/sheriff.png">');
-		}
-		if ($this->flags & TOURNAMENT_FLAG_AWARD_DON)
-		{
-			$noms[] = array(SORT_BY_DON, '<img src="images/don.png">');
-		}
+		$noms = $this->nominations();
 
 		echo '<div class="sheet scroll-narrow"><table class="tbl mid all-cols">';
 		echo '<thead><tr><th class="rk" scope="col">#</th>';
@@ -583,7 +626,7 @@ class Page extends TournamentPageBase
 		echo '<th class="p2" scope="col">' . get_label('Club') . '</th>';
 		foreach ($noms as $nom)
 		{
-			list($sort, $label) = $nom;
+			list($sort, $label, $text) = $nom;
 			echo '<th class="num th-pic" scope="col"' . ($_mvp_sorting == $sort ? ' aria-sort="descending"' : '') . '><a class="th-sort" href="#" onclick="goTo({sort:' . ($sort == SORT_BY_MVP ? 'undefined' : $sort) . ', page:undefined}); return false;">' . $label . '</a></th>';
 		}
 		echo '<th class="num p3" scope="col">' . get_label('Games') . '</th>';
@@ -604,32 +647,8 @@ class Page extends TournamentPageBase
 			echo '<td class="p2">' . card_club($club_pic, $player->club_id > 0 ? $player->club_id : NULL, $player->club_name, $player->club_icon) . '</td>';
 			foreach ($noms as $nom)
 			{
-				list($sort, $label) = $nom;
-				switch ($sort)
-				{
-				case SORT_BY_CIV:
-					$points = $player->roles[ROLE_CIVILIAN]->mvp_points;
-					break;
-				case SORT_BY_RED:
-					$points = $player->roles[ROLE_CIVILIAN]->mvp_points + $player->roles[ROLE_SHERIFF]->mvp_points;
-					break;
-				case SORT_BY_MAF:
-					$points = $player->roles[ROLE_MAFIA]->mvp_points;
-					break;
-				case SORT_BY_BLACK:
-					$points = $player->roles[ROLE_MAFIA]->mvp_points + $player->roles[ROLE_DON]->mvp_points;
-					break;
-				case SORT_BY_SHERIFF:
-					$points = $player->roles[ROLE_SHERIFF]->mvp_points;
-					break;
-				case SORT_BY_DON:
-					$points = $player->roles[ROLE_DON]->mvp_points;
-					break;
-				default:
-					$points = $player->mvp_points;
-					break;
-				}
-				echo '<td class="num ' . ($_mvp_sorting == $sort ? 'strong' : 'dim') . '">' . format_score($points) . '</td>';
+				$sort = $nom[0];
+				echo '<td class="num ' . ($_mvp_sorting == $sort ? 'strong' : 'dim') . '">' . format_score($this->mvp_points($player, $sort)) . '</td>';
 			}
 			echo '<td class="num p3">' . $player->games_count . '</td>';
 			echo '<td class="num p3">' . $player->wins . '</td>';
@@ -650,27 +669,10 @@ class Page extends TournamentPageBase
 			return;
 		}
 		
-		$has_teams = $this->team_size > 1;
-		$has_mvp = ($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE) == 0 && ($this->flags & TOURNAMENT_AWARD_MASK) != 0;
+		$has_teams = $this->has_teams();
+		$has_mvp = $this->has_mvp();
 		$has_tabs = $has_teams || $has_mvp;
-		$view = VIEW_NORMAL;
-		if (isset($_REQUEST['view']))
-		{
-			$view = (int)$_REQUEST['view'];
-		}
-		else if ($has_teams)
-		{
-			// Until somebody is in a team there is only the table of the players to show.
-			list ($teamed) = Db::record(get_label('registration'), 'SELECT COUNT(*) FROM tournament_regs WHERE tournament_id = ? AND team_id IS NOT NULL', $this->id);
-			if ($teamed > 0)
-			{
-				$view = VIEW_TEAM;
-			}
-		}
-		if (($view == VIEW_TEAM && !$has_teams) || ($view == VIEW_MVP && !$has_mvp))
-		{
-			$view = VIEW_NORMAL;
-		}
+		$view = $this->current_view();
 
 		echo '<table class="transp" width="100%"><tr><td>';
 		if (($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE) == 0)
@@ -687,6 +689,7 @@ class Page extends TournamentPageBase
 		}
 		echo '</td><td align="right">';
 		echo $this->moment_select();
+		echo csv_button();
 		if ($this->is_manager)
 		{
 			echo '<button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()">' . PageBase::icon('refresh') . '</button>';
@@ -774,6 +777,207 @@ class Page extends TournamentPageBase
 			show_option(hiding_before_code($h), $current, get_label('Standings [0]', hiding_before_name($h)));
 		}
 		echo '</select>';
+	}
+
+	private function has_teams()
+	{
+		return $this->team_size > 1;
+	}
+
+	private function has_mvp()
+	{
+		return ($this->flags & TOURNAMENT_FLAG_MANUAL_SCORE) == 0 && ($this->flags & TOURNAMENT_AWARD_MASK) != 0;
+	}
+
+	// Which of the tables is shown: the one asked for, if the tournament has it; otherwise the teams
+	// once somebody is in one, and the players until then.
+	private function current_view()
+	{
+		$has_teams = $this->has_teams();
+		$view = VIEW_NORMAL;
+		if (isset($_REQUEST['view']))
+		{
+			$view = (int)$_REQUEST['view'];
+		}
+		else if ($has_teams)
+		{
+			list ($teamed) = Db::record(get_label('registration'), 'SELECT COUNT(*) FROM tournament_regs WHERE tournament_id = ? AND team_id IS NOT NULL', $this->id);
+			if ($teamed > 0)
+			{
+				$view = VIEW_TEAM;
+			}
+		}
+		if (($view == VIEW_TEAM && !$has_teams) || ($view == VIEW_MVP && !$this->has_mvp()))
+		{
+			$view = VIEW_NORMAL;
+		}
+		return $view;
+	}
+
+	// The table on screen as a CSV, all of it rather than its page - see include/csv.php. The same
+	// scoring, the same moment and the same columns as the page has.
+	protected function send_file()
+	{
+		if (!csv_requested())
+		{
+			return false;
+		}
+		$table_hiding = table_hiding($this->id, $this->flags);
+		if (!is_null($table_hiding) && $table_hiding->mode == TOURNAMENT_HIDE_ALL)
+		{
+			throw new Exc(get_label('Tournament tables are hidden for this tournament until it ends.'));
+		}
+
+		$csv = new CsvTable();
+		switch ($this->current_view())
+		{
+		case VIEW_TEAM:
+			$this->team_csv($csv);
+			$title = get_label('Team standings');
+			break;
+		case VIEW_MVP:
+			$this->mvp_csv($csv);
+			$title = get_label('MVP');
+			break;
+		case VIEW_NORMAL:
+		default:
+			$this->individual_csv($csv);
+			$title = get_label('Standings');
+			break;
+		}
+		$csv->send(array($this->name, $title), 'standings-' . $this->id);
+		return true;
+	}
+
+	// The headings of the points, the games and the wins in the file: the columns of score_headings().
+	private function score_csv_headings()
+	{
+		$heading = array(get_label('Sum'), get_scoring_group_label($this->scoring, SCORING_GROUP_MAIN, true));
+		foreach (array(SCORING_GROUP_LEGACY, SCORING_GROUP_EXTRA, SCORING_GROUP_PENALTY, SCORING_GROUP_NIGHT1) as $group)
+		{
+			if ($this->columns[$group . '_points'])
+			{
+				$heading[] = get_scoring_group_label($this->scoring, $group, true);
+			}
+		}
+		if ($this->columns['games_count'])
+		{
+			$heading[] = get_label('Games');
+		}
+		if ($this->columns['wins'])
+		{
+			$heading[] = get_label('Wins');
+		}
+		return $heading;
+	}
+
+	// The points with their parts, the games and the wins in the file: the cells of score_cells().
+	private function score_csv_cells($p)
+	{
+		$cells = array(csv_number($p->points), csv_number($p->main_points));
+		foreach (array('legacy_points', 'extra_points', 'penalty_points', 'night1_points', 'games_count', 'wins') as $field)
+		{
+			if ($this->columns[$field])
+			{
+				$cells[] = isset($p->$field) ? csv_number($p->$field) : '';
+			}
+		}
+		return $cells;
+	}
+
+	private function team_csv($csv)
+	{
+		$teams = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_TEAMS, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
+		$this->find_columns($teams);
+
+		$csv->add(array_merge(array('#', get_label('Team'), get_label('Players')), $this->score_csv_headings()));
+		foreach ($teams as $number => $team)
+		{
+			$names = array();
+			foreach ($team->players as $player)
+			{
+				$names[] = html_entity_decode(strip_tags($player->name), ENT_QUOTES, 'UTF-8');
+			}
+			$csv->add(array_merge(array($number + 1, $team->name, implode(', ', $names)), $this->score_csv_cells($team)));
+		}
+	}
+
+	private function individual_csv($csv)
+	{
+		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
+		$players_count = count($players);
+		$this->find_columns($players);
+		$series = $this->load_series();
+
+		$heading = array_merge(array('#', get_label('Player'), get_label('Club')), $this->score_csv_headings());
+		if ($this->has_normalizer)
+		{
+			$heading[] = get_label('Normalization rate');
+		}
+		foreach ($series as $s)
+		{
+			$heading[] = $s->name;
+		}
+		$csv->add($heading);
+
+		foreach ($players as $number => $player)
+		{
+			$line = array_merge(array($number + 1, $player->name, $player->club_name), $this->score_csv_cells($player));
+			if ($this->has_normalizer)
+			{
+				$line[] = csv_number(format_coeff($player->normalization), 6);
+			}
+			foreach ($series as $s)
+			{
+				// As individual_view() shows them.
+				$gain = '';
+				if ($number < $this->num_players)
+				{
+					$gain = csv_number(get_gaining_points($this->id, $s->gaining, $s->stars, $number + 1, $player->points, $players_count, $this->rating_sum, $this->rating_sum_20, $this->traveling_distance, $this->guest_coeff, false), 2);
+				}
+				$line[] = $gain;
+			}
+			$csv->add($line);
+		}
+	}
+
+	private function mvp_csv($csv)
+	{
+		global $_mvp_sorting;
+
+		$_mvp_sorting = isset($_REQUEST['sort']) ? (int)$_REQUEST['sort'] : SORT_BY_MVP;
+		$players = tournament_scores($this->id, $this->flags, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->normalizer, $this->scoring_options, $this->before);
+		usort($players, 'compare_mvp');
+		$noms = $this->nominations();
+
+		$heading = array('#', get_label('Player'), get_label('Club'));
+		foreach ($noms as $nom)
+		{
+			$heading[] = $nom[2];
+		}
+		$heading[] = get_label('Games');
+		$heading[] = get_label('Wins');
+		if ($this->has_normalizer)
+		{
+			$heading[] = get_label('Normalization rate');
+		}
+		$csv->add($heading);
+
+		foreach ($players as $number => $player)
+		{
+			$line = array($number + 1, $player->name, $player->club_name);
+			foreach ($noms as $nom)
+			{
+				$line[] = csv_number($this->mvp_points($player, $nom[0]));
+			}
+			$line[] = $player->games_count;
+			$line[] = $player->wins;
+			if ($this->has_normalizer)
+			{
+				$line[] = csv_number(format_coeff($player->normalization), 6);
+			}
+			$csv->add($line);
+		}
 	}
 
 	private function no_user_error()

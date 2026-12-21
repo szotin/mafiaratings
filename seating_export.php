@@ -3,6 +3,7 @@
 require_once 'include/session.php';
 require_once 'include/security.php';   // check_permissions()
 require_once 'include/seating.php';
+require_once 'include/csv.php';     // send_download()
 
 initiate_session();
 
@@ -111,43 +112,9 @@ try
 	// one is without opening any of them. Either of the first two may be missing - a round of
 	// no tournament, a round with no name of its own - and then it is simply left out; the last
 	// word is in the language the page is being read in and is always there, so the name never
-	// comes out empty.
-	//
-	// A nickname may be in any alphabet and so may a tournament's name, and a header carries
-	// bytes rather than text - hence the two forms of it below: filename for a browser that
-	// reads only the plain one, filename* for everything of this century. See RFC 5987.
-	$parts = array();
-	foreach (array($tournament_name, $event_name) as $part)
-	{
-		$part = trim(preg_replace('/\s+/u', ' ', (string)$part));
-		if ($part != '')
-		{
-			$parts[] = $part;
-		}
-	}
-	$parts[] = get_label('Seating');
-	// Only letters, digits and the quietest punctuation: these may be called anything, and a
-	// name is about to be put in a header and then saved as a file.
-	$base = trim(preg_replace('/\s+/u', ' ', preg_replace('/[^\p{L}\p{N} ._-]/u', '', implode(' ', $parts))));
-	$name = $base . $extension;
-
-	// The plain name is for a browser that reads only that one. What is not ASCII is dropped
-	// rather than turned into underscores - a Russian tournament would otherwise come out as a
-	// row of them - and if nothing readable is left at all, the round's id stands in.
-	$plain = trim(preg_replace('/ +/', ' ', preg_replace('/[^A-Za-z0-9._ -]/', ' ', $base)));
-	// A word dropped from the middle can leave a hyphen or a dot hanging at either end.
-	$plain = trim($plain, ' ._-');
-	if (!preg_match('/[A-Za-z0-9]/', $plain))
-	{
-		$plain = 'seating-' . $event_id;
-	}
-	$plain .= $extension;
-
-	header('Content-Type: ' . $content_type);
-	header('Content-Disposition: attachment; filename="' . $plain . '"; filename*=UTF-8\'\'' . rawurlencode($name));
-	header('Content-Length: ' . strlen($text));
-	header('Cache-Control: no-store');
-	echo $text;
+	// comes out empty. If nothing of it is in the latin alphabet, the round's id stands in for
+	// the browsers that read only a plain name - see send_download().
+	send_download($text, $content_type, array($tournament_name, $event_name, get_label('Seating')), $extension, 'seating-' . $event_id);
 }
 catch (Throwable $e)
 {

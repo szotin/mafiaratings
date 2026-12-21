@@ -92,6 +92,13 @@ class PageBase
 				check_permissions(PERMISSION_USER);
 			}
 			$this->prepare();
+			// A page that can hand out what it shows as a file - the standings as a CSV - sends the
+			// file here instead of itself, when that is what is asked for. Not while the site is
+			// locked: then there is nothing but the lock page to be had.
+			if ((!$this->_locked || $this->_admin) && $this->send_file())
+			{
+				return;
+			}
 			$this->show_header();
 			$header_shown = true;
 			// We are not showing lock page for administrators. They should be able to work even in the locked state.
@@ -1599,6 +1606,14 @@ class PageBase
 	
 	protected function show_body()
 	{
+	}
+	
+	// Sends a file instead of the page and returns true - or returns false, and the page is shown.
+	// What a page that has a file to give overrides: see include/csv.php. It is called after
+	// prepare(), and nothing has been written yet, so it is free to send its own headers.
+	protected function send_file()
+	{
+		return false;
 	}
 	
 	// A guest stopped by a page that wants a signed-in user is offered the login, and after it the page

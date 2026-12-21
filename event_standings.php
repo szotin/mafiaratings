@@ -6,6 +6,7 @@ require_once 'include/pages.php';
 require_once 'include/user.php';
 require_once 'include/scoring.php';
 require_once 'include/cards.php';
+require_once 'include/csv.php';
 
 define('PAGE_SIZE', USERS_PAGE_SIZE);
 
@@ -102,9 +103,10 @@ class Page extends EventPageBase
 		echo '<table class="transp" width="100%">';
 		echo '<tr><td>';
 		show_scoring_select($this->club_id, $this->scoring_id, $this->scoring_version, 0, 0, $this->scoring_options, ' ', 'submitScoring', SCORING_SELECT_FLAG_NO_WEIGHT_OPTION | SCORING_SELECT_FLAG_NO_GROUP_OPTION | SCORING_SELECT_FLAG_NO_NORMALIZER);
+		echo '</td><td align="right">' . csv_button();
 		if ($this->is_manager)
 		{
-			echo '</td><td align="right" width="32"><button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()">' . PageBase::icon('refresh') . '</button>';
+			echo '<button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()">' . PageBase::icon('refresh') . '</button>';
 		}
 		echo '</td></tr></table>';
 		
@@ -233,6 +235,62 @@ class Page extends EventPageBase
 			}
 		</script>
 <?php
+	}
+	
+	// The whole table as a CSV, the columns of the one on screen - see include/csv.php.
+	protected function send_file()
+	{
+		if (!csv_requested())
+		{
+			return false;
+		}
+		if (is_round_hidden(table_hiding($this->tournament_id, $this->tournament_flags), $this->round_num))
+		{
+			throw new Exc(get_label('Tournament tables are hidden for this round until the tournament ends.'));
+		}
+
+		$players = event_scores($this->id, null, SCORING_LOD_PER_GROUP | SCORING_LOD_PER_ROLE, $this->scoring, $this->scoring_options, $this->tournament_flags, $this->round_num);
+
+		$csv = new CsvTable();
+		$heading = array('#', get_label('Player'), get_label('Club'), get_label('Sum'));
+		$groups = array(SCORING_GROUP_MAIN, SCORING_GROUP_LEGACY, SCORING_GROUP_EXTRA, SCORING_GROUP_PENALTY);
+		if ($this->show_fk)
+		{
+			$groups[] = SCORING_GROUP_NIGHT1;
+		}
+		foreach ($groups as $group)
+		{
+			$heading[] = get_scoring_group_label($this->scoring, $group, true);
+		}
+		$heading[] = get_label('Games');
+		$heading[] = get_label('Wins');
+		$heading[] = get_label('Winning %');
+		$heading[] = get_label('Points per game');
+		$csv->add($heading);
+
+		foreach ($players as $number => $player)
+		{
+			$line = array($number + 1, $player->name, $player->club_name, csv_number($player->points));
+			foreach ($groups as $group)
+			{
+				$line[] = csv_number($player->{$group . '_points'});
+			}
+			$line[] = $player->games_count;
+			$line[] = $player->wins;
+			if ($player->games_count != 0)
+			{
+				$line[] = csv_number(($player->wins * 100.0) / $player->games_count, 1);
+				$line[] = csv_number($player->points / $player->games_count);
+			}
+			else
+			{
+				$line[] = '';
+				$line[] = '';
+			}
+			$csv->add($line);
+		}
+		$csv->send(array($this->tournament_name, $this->name, get_label('Standings')), 'standings-' . $this->id);
+		return true;
 	}
 	
 	private function no_user_error()
