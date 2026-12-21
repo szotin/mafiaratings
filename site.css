@@ -2971,6 +2971,15 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .ps-m-v b { font: 600 19px/1.1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ps-m-v small { font-size: 12px; color: var(--slate); }
 
+/* the red wins (red_wins_view.php): the mark on a bar is the town wins in all the games, and how far a line is
+   from them is said under its value - up in red, down in black */
+.rw-m .ps-m-t { position: relative; }
+.rw-m .ps-m-t em { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); opacity: .55; }
+.rw-m .ps-m-v small.rw-d { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rw-m .ps-m-v small.rw-up { color: var(--red); }
+.rw-m .ps-m-v small.rw-down { color: var(--ink); }
+.rw-note { margin: 0 0 18px; font-size: 14px; color: var(--slate); }
+
 /* whom a part is about */
 .ps .ps-c-civ { background: var(--red-hi); }
 .ps .ps-c-maf { background: #1B2433; }

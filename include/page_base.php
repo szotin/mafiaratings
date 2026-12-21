@@ -555,6 +555,7 @@ class PageBase
 				new MenuItem('seatings.php', get_label('Seatings'), get_label('Seating arrangements')),
 				new MenuItem(NULL, get_label('Stats'), NULL),
 				new MenuItem('stats.php' . $ccc, get_label('General~stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
+				new MenuItem('red_wins.php' . $ccc, get_label('Red wins'), get_label('How often the town wins after a broken round 0, a miss, a self-shot, a sheriff shot the first night and more, against how often it wins at all.')),
 				new MenuItem('by_numbers.php' . $ccc, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
 				new MenuItem('player_compare.php', get_label('Compare players'), get_label('Compare two players: how each of them plays, and how they play together.')),
 				new MenuItem('nominations.php' . $ccc, get_label('Nomination winners'), get_label('Custom nomination winners. For example who had most warnings, or who was checked by sheriff most often.')),

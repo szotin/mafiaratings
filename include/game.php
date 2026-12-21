@@ -7,6 +7,7 @@ require_once __DIR__ . '/game_ratings.php';
 require_once __DIR__ . '/game_players_stats.php';
 require_once __DIR__ . '/names.php';
 require_once __DIR__ . '/notification.php';
+require_once __DIR__ . '/red_wins.php';
 
 // GAME_CURRENT_VERSION must exactly match to the value of version var in js/game.js
 define('GAME_CURRENT_VERSION', '1.3'); // Major version means that the format of the game has been changed. Minor version means that the game client has been changed and need to be updated.
@@ -5692,14 +5693,17 @@ class Game
 			}
 		}
 
+		// What happened in it that the page of the red wins counts - see include/red_wins.php.
+		$situations = game_situations($data, $this->flags);
+
 		Db::exec(get_label('game'),
 			'UPDATE games SET json = ?, feature_flags = ?, club_id = ?, event_id = ?, tournament_id = ?, moderator_id = ?, ' .
 				'language = ?, start_time = ?, end_time = ?, result = ?, ' .
-				'rules = ?, flags = ?, table_num = ?, game_num = ?, maf_alive = ?, civ_alive = ? WHERE id = ?',
+				'rules = ?, flags = ?, table_num = ?, game_num = ?, maf_alive = ?, civ_alive = ?, situations = ? WHERE id = ?',
 			$json, $this->flags, $data->clubId, $data->eventId, $tournament_id, $data->moderator->id,
 			$language, $data->startTime, $data->endTime, $game_result,
 			$data->rules, ($is_counted ? GAME_FLAG_COUNTED : 0) | ($team_kick_out ? GAME_FLAG_TEAM_KICK_OUT : 0),
-			$table_num, $game_num, $maf_alive, $civ_alive, $data->id);
+			$table_num, $game_num, $maf_alive, $civ_alive, $situations, $data->id);
 
 		// A game of a finished tournament has changed - added by an import, edited afterwards - so
 		// whether its rounds were played to their seating has to be asked again: the check is made
