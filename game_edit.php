@@ -30,8 +30,8 @@ class Page extends GeneralPageBase
 		}
 		$this->id = (int)$_REQUEST['id'];
 
-		list ($json, $feature_flags, $club_id, $user_id, $this->event_id, $tournament_id, $start_time, $end_time) = Db::record(get_label('game'),
-			'SELECT json, feature_flags, club_id, user_id, event_id, tournament_id, start_time, end_time FROM games WHERE id = ?', $this->id);
+		list ($json, $feature_flags, $club_id, $user_id, $this->event_id, $tournament_id, $start_time, $end_time, $table_num, $game_num) = Db::record(get_label('game'),
+			'SELECT json, feature_flags, club_id, user_id, event_id, tournament_id, start_time, end_time, table_num, game_num FROM games WHERE id = ?', $this->id);
 		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $this->event_id, $tournament_id);
 		$this->events = $this->movable_to((int)$club_id, (int)$tournament_id, (int)$start_time, (int)$end_time);
 
@@ -43,6 +43,9 @@ class Page extends GeneralPageBase
 		$data->features = Game::feature_flags_to_leters($this->game->flags);
 		// The game day is the one the game is in on the site; the json of an old game may not say it.
 		$data->eventId = (int)$this->event_id;
+		// So are the table and the number of the game: they are the ones on the site.
+		$this->set_num($data, 'tableNum', $table_num);
+		$this->set_num($data, 'gameNum', $game_num);
 
 		// Whom the seats can be given to without searching: who is registered for the game day, and who played
 		// the game - they may have played it without being registered (see the test game in api/ops/game.php).
@@ -130,13 +133,47 @@ class Page extends GeneralPageBase
 			$event->date = format_date($start, $timezone, true);
 			$event->rank = ($tournament_id > 0 && $e_tournament_id == $tournament_id) ? 0 : ($e_club_id == $club_id ? 1 : 2);
 			$event->order = count($events);
+			$event->used = array();
 			$events[] = $event;
 		}
+
+		// The tables and the numbers of the other games of these game days: the game moved there takes the next
+		// number at its table, and the editor does not let it take one that is there already.
+		if (count($events) > 0)
+		{
+			$by_id = array();
+			foreach ($events as $event)
+			{
+				$by_id[$event->id] = $event;
+			}
+			$query = new DbQuery(
+				'SELECT event_id, table_num, game_num FROM games' .
+				' WHERE event_id IN (' . implode(',', array_keys($by_id)) . ') AND id <> ? AND game_num IS NOT NULL AND game_num <> ' . GAME_NUM_TEST,
+				$this->id);
+			while ($row = $query->next())
+			{
+				list ($e_id, $table_num, $game_num) = $row;
+				$by_id[$e_id]->used[] = array(is_null($table_num) ? NULL : (int)$table_num, (int)$game_num);
+			}
+		}
+
 		usort($events, function($a, $b)
 		{
 			return $a->rank != $b->rank ? $a->rank - $b->rank : $a->order - $b->order;
 		});
 		return $events;
+	}
+
+	private function set_num($data, $name, $value)
+	{
+		if (is_null($value))
+		{
+			unset($data->$name);
+		}
+		else
+		{
+			$data->$name = (int)$value;
+		}
 	}
 
 	protected function add_headers()
@@ -212,6 +249,10 @@ class Page extends GeneralPageBase
 			'moderator' => get_label('Referee'),
 			'event' => get_label('Game day'),
 			'eventMoved' => get_label('The game is moved from [0]. The game day and the tournament it is moved from are worked out again.'),
+			'tableNum' => get_label('Table'),
+			'gameNum' => get_label('Game'),
+			'numTaken' => get_label('Game [0] at table [1] is in this game day already.'),
+			'numTakenNoTable' => get_label('Game [0] is in this game day already.'),
 			'rating' => get_label('The game counts in its game day and tournament'),
 			'gameComment' => get_label('Comment on the game'),
 			'byWhoIsLeft' => get_label('By who is left at the table: [0].'),

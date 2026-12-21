@@ -188,6 +188,8 @@ var gameEditor = new function()
 			_esc(_s.selectPlayer) + '" value="' + _esc(isSet(moderator.name) ? moderator.name : '') + '"></label>';
 
 		html += _eventHtml();
+		html += _numHtml('tableNum');
+		html += _numHtml('gameNum');
 
 		let rating = !isSet(_game.rating) || _game.rating;
 		html += '<label class="ge-field ge-check"><input type="checkbox"' + (rating ? ' checked' : '') + ' onchange="gameEditor.setRating(this.checked)"> ' + _esc(_s.rating) + '</label>';
@@ -259,8 +261,84 @@ var gameEditor = new function()
 		{
 			delete _game.tournamentId;
 		}
+
+		// Back where it was, the game takes its numbers back; elsewhere it is the next game at its table.
+		if (e.id == _data.game.eventId)
+		{
+			_setNum('tableNum', _data.game.tableNum);
+			_setNum('gameNum', _data.game.gameNum);
+		}
+		else if (isSet(_game.gameNum))
+		{
+			let table = _tableNum(_game);
+			let max = 0;
+			for (const u of e.used)
+			{
+				if (u[0] == table && u[1] > max)
+				{
+					max = u[1];
+				}
+			}
+			_game.gameNum = max + 1;
+		}
 		_renderGame();
 		_changed();
+	}
+
+	function _tableNum(game)
+	{
+		return isSet(game.tableNum) ? game.tableNum : null;
+	}
+
+	function _gameNum(game)
+	{
+		return isSet(game.gameNum) ? game.gameNum : null;
+	}
+
+	function _setNum(name, value)
+	{
+		let n = parseInt(value);
+		if (isNaN(n) || n < 1)
+		{
+			delete _game[name];
+		}
+		else
+		{
+			_game[name] = n;
+		}
+	}
+
+	function _numHtml(name)
+	{
+		return '<label class="ge-field"><span>' + _esc(_s[name]) + '</span><input type="number" min="1" value="' +
+			(isSet(_game[name]) ? _game[name] : '') + '" onchange="gameEditor.setNum(\'' + name + '\', this.value)"></label>';
+	}
+
+	this.setNum = function(name, value)
+	{
+		_setNum(name, value);
+		_changed();
+	}
+
+	// The game takes a number that another game of its game day has - the change op does not let it either. Only
+	// when the numbers or the game day are changed: a game day may have such games from before.
+	function _numIssue()
+	{
+		let table = _tableNum(_game);
+		let num = _gameNum(_game);
+		let e = _eventById(_game.eventId);
+		if (num == null || e == null || (_game.eventId == _data.game.eventId && table == _tableNum(_data.game) && num == _gameNum(_data.game)))
+		{
+			return null;
+		}
+		for (const u of e.used)
+		{
+			if (u[0] == table && u[1] == num)
+			{
+				return table == null ? _s.numTakenNoTable.replace('[0]', num) : _s.numTaken.replace('[0]', num).replace('[1]', table);
+			}
+		}
+		return null;
 	}
 
 	this.setWinner = function(winner)
@@ -1640,6 +1718,11 @@ var gameEditor = new function()
 			{
 				issues.push(_s.bonusNoComment.replace('[0]', i + 1));
 			}
+		}
+		let numIssue = _numIssue();
+		if (numIssue != null)
+		{
+			issues.push(numIssue);
 		}
 		return issues;
 	}

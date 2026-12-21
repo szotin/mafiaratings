@@ -90,6 +90,7 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('Game id does not match the one in the game'));
 		}
 		$this->move_to_event($game, $game_id, $event_id);
+		$this->check_numbers($game, $game_id);
 
 		// A game edited by hand is not fixed and saved like the one the game screen sends: there the game
 		// must not be lost whatever the screen did wrong, here the one who edits is still at the json and
@@ -145,6 +146,40 @@ class ApiPage extends OpsApiPageBase
 		else
 		{
 			$data->tournamentId = (int)$new_tournament_id;
+		}
+	}
+
+	// The game must not take the number another game of its game day has - see the creating of a game in
+	// Game::update(). Only when the numbers or the game day are changed: a game day may have such games from before.
+	private function check_numbers($game, $game_id)
+	{
+		$data = $game->data;
+		$table_num = isset($data->tableNum) ? (int)$data->tableNum : NULL;
+		$game_num = isset($data->gameNum) ? (int)$data->gameNum : NULL;
+		if (is_null($game_num) || !isset($data->eventId))
+		{
+			return;
+		}
+		list ($old_event_id, $old_table_num, $old_game_num) = Db::record(get_label('game'), 'SELECT event_id, table_num, game_num FROM games WHERE id = ?', $game_id);
+		$old_table_num = is_null($old_table_num) ? NULL : (int)$old_table_num;
+		$old_game_num = is_null($old_game_num) ? NULL : (int)$old_game_num;
+		if ($old_event_id == $data->eventId && $old_table_num === $table_num && $old_game_num === $game_num)
+		{
+			return;
+		}
+		if (is_null($table_num))
+		{
+			$query = new DbQuery('SELECT id FROM games WHERE event_id = ? AND table_num IS NULL AND game_num = ? AND id <> ?', $data->eventId, $game_num, $game_id);
+		}
+		else
+		{
+			$query = new DbQuery('SELECT id FROM games WHERE event_id = ? AND table_num = ? AND game_num = ? AND id <> ?', $data->eventId, $table_num, $game_num, $game_id);
+		}
+		if ($query->next())
+		{
+			throw new Exc(is_null($table_num) ?
+				get_label('Game [0] is in this game day already.', $game_num) :
+				get_label('Game [0] at table [1] is in this game day already.', $game_num, $table_num));
 		}
 	}
 
