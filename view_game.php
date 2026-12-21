@@ -440,20 +440,25 @@ class Page extends PageBase
 		
 		$this->url_base .= $separator . 'id=';
 		$this->prev_game_id = $this->next_game_id = 0;
-		$query = new DbQuery('SELECT g.id FROM games g WHERE g.id <> ? AND g.end_time <= ?', $this->id, $this->game->data->endTime, $condition);
-		$query->add(' ORDER BY g.end_time DESC, g.id DESC');
-		if ($row = $query->next())
+		// The games before and after are found by when this one ended, and a game still being played (one of
+		// current_games) has not ended yet: it has no endTime, and no games before and after it either.
+		if (isset($this->game->data->endTime))
 		{
-			list($this->prev_game_id) = $row;
+			$query = new DbQuery('SELECT g.id FROM games g WHERE g.id <> ? AND g.end_time <= ?', $this->id, $this->game->data->endTime, $condition);
+			$query->add(' ORDER BY g.end_time DESC, g.id DESC');
+			if ($row = $query->next())
+			{
+				list($this->prev_game_id) = $row;
+			}
+
+			$query = new DbQuery('SELECT g.id FROM games g WHERE g.id <> ? AND g.end_time >= ?', $this->id, $this->game->data->endTime, $condition);
+			$query->add(' ORDER BY g.end_time, g.id');
+			if ($row = $query->next())
+			{
+				list($this->next_game_id) = $row;
+			}
 		}
-		
-		$query = new DbQuery('SELECT g.id FROM games g WHERE g.id <> ? AND g.end_time >= ?', $this->id, $this->game->data->endTime, $condition);
-		$query->add(' ORDER BY g.end_time, g.id');
-		if ($row = $query->next())
-		{
-			list($this->next_game_id) = $row;
-		}
-		
+
 		if ($this->next_game_id > 0)
 		{
 			$this->on_delete = 'goTo({"id":' . $this->next_game_id . '});';
