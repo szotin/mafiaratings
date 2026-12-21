@@ -187,6 +187,8 @@ var gameEditor = new function()
 		html += '<label class="ge-field"><span>' + _esc(_s.moderator) + '</span><input type="text" class="ge-user" id="ge-moderator" data-seat="-1" placeholder="' +
 			_esc(_s.selectPlayer) + '" value="' + _esc(isSet(moderator.name) ? moderator.name : '') + '"></label>';
 
+		html += _eventHtml();
+
 		let rating = !isSet(_game.rating) || _game.rating;
 		html += '<label class="ge-field ge-check"><input type="checkbox"' + (rating ? ' checked' : '') + ' onchange="gameEditor.setRating(this.checked)"> ' + _esc(_s.rating) + '</label>';
 
@@ -196,6 +198,69 @@ var gameEditor = new function()
 		$('#ge-game').html(html);
 		_initUserInput($('#ge-moderator'));
 		_renderInfo();
+	}
+
+	function _eventById(id)
+	{
+		for (const e of _data.events)
+		{
+			if (e.id == id)
+			{
+				return e;
+			}
+		}
+		return null;
+	}
+
+	function _eventName(e)
+	{
+		let name = (e.tournamentName != '' ? e.tournamentName + ': ' : '') + e.name;
+		let was = _eventById(_data.game.eventId);
+		if (was != null && was.clubId != e.clubId)
+		{
+			name += ', ' + e.clubName;
+		}
+		return name + ' (' + e.date + ')';
+	}
+
+	// The game day of the game: it can be moved to another one it was played in the time of - from a round of
+	// a tournament to another (see movable_to() in game_edit.php).
+	function _eventHtml()
+	{
+		let html = '<label class="ge-field ge-wide"><span>' + _esc(_s.event) + '</span><select onchange="gameEditor.setEvent(this.value)">';
+		for (const e of _data.events)
+		{
+			html += '<option value="' + e.id + '"' + (e.id == _game.eventId ? ' selected' : '') + '>' + _esc(_eventName(e)) + '</option>';
+		}
+		html += '</select>';
+		let was = _eventById(_data.game.eventId);
+		if (_game.eventId != _data.game.eventId && was != null)
+		{
+			html += '<em class="ge-hint">' + _esc(_s.eventMoved.replace('[0]', _eventName(was))) + '</em>';
+		}
+		return html + '</label>';
+	}
+
+	// The club and the tournament of a game are the ones of its game day; the change op makes sure of it too.
+	this.setEvent = function(id)
+	{
+		let e = _eventById(id);
+		if (e == null)
+		{
+			return;
+		}
+		_game.eventId = e.id;
+		_game.clubId = e.clubId;
+		if (e.tournamentId > 0)
+		{
+			_game.tournamentId = e.tournamentId;
+		}
+		else
+		{
+			delete _game.tournamentId;
+		}
+		_renderGame();
+		_changed();
 	}
 
 	this.setWinner = function(winner)

@@ -5555,7 +5555,7 @@ class Game
 		{
 			throw new Exc(get_label('Game number is not set.'));
 		}
-		list($flags, $old_end_time) = Db::record(get_label('game'), 'SELECT flags, end_time FROM games WHERE id = ?', $data->id);
+		list($flags, $old_end_time, $old_event_id, $old_tournament_id) = Db::record(get_label('game'), 'SELECT flags, end_time, event_id, tournament_id FROM games WHERE id = ?', $data->id);
 		$flags = (int)$flags;
 		$old_end_time = (int)$old_end_time;
 				
@@ -5748,7 +5748,20 @@ class Game
 		Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = (flags & ~' . TOURNAMENT_FLAG_FINISHED . ') WHERE id = ?', $tournament_id);
 		Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id = ?', $data->eventId);
 		Db::exec(get_label('score'), 'DELETE FROM tournament_scores_cache WHERE tournament_id = ?', $tournament_id);
-		
+
+		// A game moved to another game day - from a round of a tournament to another (see move_to_event() in
+		// api/ops/game.php): the game day and the tournament it has left are worked out again too.
+		if (!is_null($old_event_id) && $old_event_id != $data->eventId)
+		{
+			Db::exec(get_label('event'), 'UPDATE events SET flags = (flags & ~' . EVENT_FLAG_FINISHED . ') WHERE id = ?', $old_event_id);
+			Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id = ?', $old_event_id);
+		}
+		if (!is_null($old_tournament_id) && $old_tournament_id != $tournament_id)
+		{
+			Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = (flags & ~' . (TOURNAMENT_FLAG_FINISHED | TOURNAMENT_FLAG_SEATING_EXTRACTED) . ') WHERE id = ?', $old_tournament_id);
+			Db::exec(get_label('score'), 'DELETE FROM tournament_scores_cache WHERE tournament_id = ?', $old_tournament_id);
+		}
+
 		db_log(LOG_OBJECT_GAME, 'updated', NULL, $data->id, $data->clubId);
 		return $rebuild_ratings;
 	}

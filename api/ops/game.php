@@ -89,6 +89,7 @@ class ApiPage extends OpsApiPageBase
 		{
 			throw new Exc(get_label('Game id does not match the one in the game'));
 		}
+		$this->move_to_event($game, $game_id, $event_id);
 
 		// A game edited by hand is not fixed and saved like the one the game screen sends: there the game
 		// must not be lost whatever the screen did wrong, here the one who edits is still at the json and
@@ -109,6 +110,42 @@ class ApiPage extends OpsApiPageBase
 		Db::commit();
 
 		$this->set_issues_text($game);
+	}
+
+	// A game moved to another game day - from a round of a tournament to another, as a rule (see movable_to() in
+	// game_edit.php). The one who edits has to referee there too, the game day must not be canceled, and the game
+	// has to be played in its time - as far around it as Game::setup_event() looks for the game day of a game, for
+	// the game day is stretched to hold its games. The club and the tournament of the game are the ones of the
+	// game day, whatever the json says.
+	private function move_to_event($game, $game_id, $event_id)
+	{
+		$data = $game->data;
+		if (!isset($data->eventId) || $data->eventId == $event_id)
+		{
+			return;
+		}
+		$new_event_id = (int)$data->eventId;
+		list ($new_club_id, $new_tournament_id, $event_start, $event_duration, $event_flags) = Db::record(get_label('event'),
+			'SELECT club_id, tournament_id, start_time, duration, flags FROM events WHERE id = ?', $new_event_id);
+		check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $new_club_id, $new_event_id, is_null($new_tournament_id) ? 0 : $new_tournament_id);
+		if ($event_flags & EVENT_FLAG_CANCELED)
+		{
+			throw new Exc(get_label('The game can not be moved to a canceled game day.'));
+		}
+		list ($start_time, $end_time) = Db::record(get_label('game'), 'SELECT start_time, end_time FROM games WHERE id = ?', $game_id);
+		if ($event_start - GAME_TO_EVENT_MAX_DISTANCE > $end_time || $event_start + $event_duration + GAME_TO_EVENT_MAX_DISTANCE < $start_time)
+		{
+			throw new Exc(get_label('The game can not be moved to a game day it was not played in the time of.'));
+		}
+		$data->clubId = (int)$new_club_id;
+		if (is_null($new_tournament_id))
+		{
+			unset($data->tournamentId);
+		}
+		else
+		{
+			$data->tournamentId = (int)$new_tournament_id;
+		}
 	}
 
 	function change_op_help()

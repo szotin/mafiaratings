@@ -15,6 +15,7 @@ class Page extends GeneralPageBase
 	private $game;
 	private $event_id;
 	private $regs;
+	private $events;
 
 	protected function prepare()
 	{
@@ -29,9 +30,10 @@ class Page extends GeneralPageBase
 		}
 		$this->id = (int)$_REQUEST['id'];
 
-		list ($json, $feature_flags, $club_id, $user_id, $this->event_id, $tournament_id) = Db::record(get_label('game'),
-			'SELECT json, feature_flags, club_id, user_id, event_id, tournament_id FROM games WHERE id = ?', $this->id);
+		list ($json, $feature_flags, $club_id, $user_id, $this->event_id, $tournament_id, $start_time, $end_time) = Db::record(get_label('game'),
+			'SELECT json, feature_flags, club_id, user_id, event_id, tournament_id, start_time, end_time FROM games WHERE id = ?', $this->id);
 		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $this->event_id, $tournament_id);
+		$this->events = $this->movable_to((int)$club_id, (int)$tournament_id, (int)$start_time, (int)$end_time);
 
 		$this->game = new Game($json, (int)$feature_flags);
 		$data = $this->game->data;
@@ -39,6 +41,8 @@ class Page extends GeneralPageBase
 		// What was entered into the game is said by its letters - see Game::feature_flags_help(). The editor
 		// shows only what they say, and changes them.
 		$data->features = Game::feature_flags_to_leters($this->game->flags);
+		// The game day is the one the game is in on the site; the json of an old game may not say it.
+		$data->eventId = (int)$this->event_id;
 
 		// Whom the seats can be given to without searching: who is registered for the game day, and who played
 		// the game - they may have played it without being registered (see the test game in api/ops/game.php).
@@ -83,6 +87,56 @@ class Page extends GeneralPageBase
 				}
 			}
 		}
+	}
+
+	// The game days the game can be moved to - from a round of a tournament to another, as a rule: the ones it
+	// was played in the time of (as far around them as Game::setup_event() looks for the game day of a game),
+	// not canceled, where the one who edits referees. The one it is in now is there whatever it is. The same
+	// tournament comes first, then the same club. The change op asks the same of the game day it is moved to.
+	private function movable_to($club_id, $tournament_id, $start_time, $end_time)
+	{
+		global $_lang;
+
+		$query = new DbQuery(
+			'SELECT e.id, ne.name, e.start_time, e.club_id, nc.name, e.tournament_id, nt.name, ct.timezone' .
+			' FROM events e' .
+			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & ' . $_lang . ') <> 0' .
+			' JOIN clubs c ON c.id = e.club_id' .
+			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0' .
+			' JOIN addresses a ON a.id = e.address_id' .
+			' JOIN cities ct ON ct.id = a.city_id' .
+			' LEFT OUTER JOIN tournaments t ON t.id = e.tournament_id' .
+			' LEFT OUTER JOIN names nt ON nt.id = t.name_id AND (nt.langs & ' . $_lang . ') <> 0' .
+			' WHERE e.id = ? OR ((e.flags & ' . EVENT_FLAG_CANCELED . ') = 0' .
+			' AND e.start_time - ' . GAME_TO_EVENT_MAX_DISTANCE . ' <= ? AND e.start_time + e.duration + ' . GAME_TO_EVENT_MAX_DISTANCE . ' >= ?)' .
+			' ORDER BY e.start_time, e.id',
+			$this->event_id, $end_time, $start_time);
+		$events = array();
+		while ($row = $query->next())
+		{
+			list ($id, $name, $start, $e_club_id, $club_name, $e_tournament_id, $tournament_name, $timezone) = $row;
+			$e_tournament_id = is_null($e_tournament_id) ? 0 : (int)$e_tournament_id;
+			if ($id != $this->event_id && !is_permitted(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $e_club_id, $id, $e_tournament_id))
+			{
+				continue;
+			}
+			$event = new stdClass();
+			$event->id = (int)$id;
+			$event->name = $name;
+			$event->clubId = (int)$e_club_id;
+			$event->clubName = $club_name;
+			$event->tournamentId = $e_tournament_id;
+			$event->tournamentName = is_null($tournament_name) ? '' : $tournament_name;
+			$event->date = format_date($start, $timezone, true);
+			$event->rank = ($tournament_id > 0 && $e_tournament_id == $tournament_id) ? 0 : ($e_club_id == $club_id ? 1 : 2);
+			$event->order = count($events);
+			$events[] = $event;
+		}
+		usort($events, function($a, $b)
+		{
+			return $a->rank != $b->rank ? $a->rank - $b->rank : $a->order - $b->order;
+		});
+		return $events;
 	}
 
 	protected function add_headers()
@@ -156,6 +210,8 @@ class Page extends GeneralPageBase
 			'mafiaWon' => get_label('Mafia won'),
 			'tie' => get_label('Tie'),
 			'moderator' => get_label('Referee'),
+			'event' => get_label('Game day'),
+			'eventMoved' => get_label('The game is moved from [0]. The game day and the tournament it is moved from are worked out again.'),
 			'rating' => get_label('The game counts in its game day and tournament'),
 			'gameComment' => get_label('Comment on the game'),
 			'byWhoIsLeft' => get_label('By who is left at the table: [0].'),
@@ -265,6 +321,7 @@ class Page extends GeneralPageBase
 			gameId: <?php echo $this->id; ?>,
 			game: <?php echo json_encode($this->game->data); ?>,
 			regs: <?php echo json_encode($this->regs); ?>,
+			events: <?php echo json_encode($this->events); ?>,
 			features: <?php echo json_encode($features); ?>,
 			strings: <?php echo json_encode($strings); ?>
 		};
