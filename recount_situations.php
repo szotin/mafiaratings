@@ -59,7 +59,7 @@ class RecountSituations extends Updater
 		$this->vars->games = 0;
 		$this->vars->known = 0;
 		$this->vars->broken = 0;
-		$this->vars->counts = array_fill(0, 16, 0);
+		$this->vars->counts = array_fill(0, 18, 0);
 
 		if ($this->dryRun)
 		{
@@ -100,7 +100,7 @@ class RecountSituations extends Updater
 			if (!is_null($new))
 			{
 				++$this->vars->known;
-				for ($i = 0; $i < 16; ++$i)
+				for ($i = 0; $i < 18; ++$i)
 				{
 					if (($new & (1 << $i)) != 0)
 					{

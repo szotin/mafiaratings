@@ -23,6 +23,8 @@ define('SITUATION_OUT_9_SHERIFF', 0x1000);     // one voted out with nine at the
 define('SITUATION_KILLED_3_AT_9', 0x2000);     // three killed all with nine at the table
 define('SITUATION_KILLED_4', 0x4000);          // four killed all, in any round
 define('SITUATION_KILLED_2_AT_4', 0x8000);     // two killed all with four at the table
+define('SITUATION_KILLED_0', 0x10000);         // two or more killed all in day 0, whoever they were
+define('SITUATION_SHERIFF_AT_9', 0x20000);     // the sheriff shot in night 1 and nine at the table in day 1
 
 // The situations of the game $data - its json - with the features $feature_flags. Only what its deaths tell: the
 // game needs the deaths with their rounds and types (GAME_FEATURE_FLAG_DEATH, _ROUND, _TYPE); where only the
@@ -121,11 +123,15 @@ function game_situations($data, $feature_flags)
 			}
 		}
 		$count = count($out);
+		$alive = 10 - $gone;
+		if ($day == 1 && $alive == 9 && ($situations & SITUATION_SHERIFF_NIGHT_1) != 0)
+		{
+			$situations |= SITUATION_SHERIFF_AT_9; // whether three are killed all in it or not
+		}
 		if ($count == 0)
 		{
 			continue;
 		}
-		$alive = 10 - $gone;
 		$blacks = 0;
 		foreach ($out as $death)
 		{
@@ -144,6 +150,10 @@ function game_situations($data, $feature_flags)
 			else if ($count == 2)
 			{
 				$situations |= ($blacks == 0 ? SITUATION_KILLED_0_REDS : ($blacks == 1 ? SITUATION_KILLED_0_MIXED : SITUATION_KILLED_0_BLACKS));
+			}
+			if ($count >= 2)
+			{
+				$situations |= SITUATION_KILLED_0;
 			}
 		}
 		if ($alive == 9 && $count == 1)

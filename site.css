@@ -2978,6 +2978,8 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .rw-m .ps-m-v small.rw-d { font-weight: 600; font-variant-numeric: tabular-nums; }
 .rw-m .ps-m-v small.rw-up { color: var(--red); }
 .rw-m .ps-m-v small.rw-down { color: var(--ink); }
+.rw-m .ps-m-l { color: var(--ink); font-weight: 500; }
+.rw-m.rw-sub .ps-m-l { padding-left: 16px; color: var(--ink-soft); font-weight: 400; }
 .rw-note { margin: 0 0 18px; font-size: 14px; color: var(--slate); }
 
 /* whom a part is about */

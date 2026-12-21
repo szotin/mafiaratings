@@ -8,8 +8,8 @@ require_once __DIR__ . '/red_wins.php';
 // series and a tournament, each with its $condition on the games as g.
 
 // A line of the page: the town won $won of the $games with the situation, and $average percent of all the games,
-// which is the mark on the bar; how far from it is said under the value.
-function rw_meter($label, $won, $games, $average)
+// which is the mark on the bar; how far from it is said under the value. $sub - a part of the line above, set in.
+function rw_meter($label, $won, $games, $average, $sub = false)
 {
 	if ($games <= 0)
 	{
@@ -18,7 +18,7 @@ function rw_meter($label, $won, $games, $average)
 	$p = ps_percent($won, $games);
 	$d = round($p - $average, 1);
 	$delta = ($d > 0 ? '+' : ($d < 0 ? '−' : '±')) . number_format(abs($d), 1) . '%';
-	echo '<div class="ps-m rw-m"><span class="ps-m-l">' . $label . '</span>';
+	echo '<div class="ps-m rw-m' . ($sub ? ' rw-sub' : '') . '"><span class="ps-m-l">' . $label . '</span>';
 	echo '<span class="ps-m-t"><i style="width:' . round(max(0, min(100, $p)), 1) . '%"></i><em style="left:' . round(max(0, min(100, $average)), 1) . '%"></em></span>';
 	echo '<span class="ps-m-v"><b>' . ps_format_percent($p) . '</b>';
 	echo '<small class="rw-d' . ($d > 0 ? ' rw-up' : ($d < 0 ? ' rw-down' : '')) . '" title="' . get_label('Against the town wins in all the games') . '">' . $delta . '</small>';
@@ -26,21 +26,80 @@ function rw_meter($label, $won, $games, $average)
 	echo '</span></div>';
 }
 
+
+// A line of the page: the games where any of the bits $any is set, all of $all and none of $none; $sub for a line
+// that tells a part of the one above it, which is drawn set in.
+function rw_line($label, $any, $all = 0, $none = 0, $sub = false)
+{
+	return array($label, $any, $all, $none, $sub);
+}
+
+// The condition of the line $line on the games as g.
+function rw_condition($line)
+{
+	list($label, $any, $all, $none) = $line;
+	$conditions = array();
+	if ($any != 0)
+	{
+		$conditions[] = '(g.situations & ' . $any . ') <> 0';
+	}
+	if ($all != 0)
+	{
+		$conditions[] = '(g.situations & ' . $all . ') = ' . $all;
+	}
+	if ($none != 0)
+	{
+		$conditions[] = '(g.situations & ' . $none . ') = 0';
+	}
+	return implode(' AND ', $conditions);
+}
+
 function show_red_wins($condition, $games_url)
 {
 	$finished = ' FROM games g WHERE (g.flags & ' . GAME_FLAG_CANCELED . ') = 0 AND g.result > 0';
 
-	// the games, and the ones of them with the deaths entered: the situations are known only for these
-	$bits = array(
-		SITUATION_BROKEN_0_RED, SITUATION_BROKEN_0_BLACK, SITUATION_KILLED_0_REDS, SITUATION_KILLED_0_MIXED, SITUATION_KILLED_0_BLACKS,
-		SITUATION_SHERIFF_NIGHT_1, SITUATION_SELF_NIGHT_1, SITUATION_SELF_LATER, SITUATION_MISS_NIGHT_1, SITUATION_MISS_LATER,
-		SITUATION_OUT_9_CIVILIAN, SITUATION_OUT_9_BLACK, SITUATION_OUT_9_SHERIFF, SITUATION_KILLED_3_AT_9,
-		SITUATION_KILLED_4, SITUATION_KILLED_2_AT_4);
+	$cards = array(
+		array(get_label('Round 0'), array(
+			rw_line(get_label('Broken in round 0'), SITUATION_BROKEN_0_RED | SITUATION_BROKEN_0_BLACK),
+			rw_line(get_label('Broken on a red player'), SITUATION_BROKEN_0_RED, 0, 0, true),
+			rw_line(get_label('Broken on a black player'), SITUATION_BROKEN_0_BLACK, 0, 0, true),
+			rw_line(get_label('Killed all in round 0'), SITUATION_KILLED_0),
+			rw_line(get_label('Two reds killed all'), SITUATION_KILLED_0_REDS, 0, 0, true),
+			rw_line(get_label('A red and a black killed all'), SITUATION_KILLED_0_MIXED, 0, 0, true),
+			rw_line(get_label('Two blacks killed all'), SITUATION_KILLED_0_BLACKS, 0, 0, true))),
+		array(get_label('Night shooting'), array(
+			rw_line(get_label('Sheriff killed first night'), SITUATION_SHERIFF_NIGHT_1),
+			rw_line(get_label('Self-shot'), SITUATION_SELF_NIGHT_1 | SITUATION_SELF_LATER),
+			rw_line(get_label('Self-shot in the first night'), SITUATION_SELF_NIGHT_1, 0, 0, true),
+			rw_line(get_label('Self-shot in a later night'), SITUATION_SELF_LATER, 0, 0, true),
+			rw_line(get_label('Miss'), SITUATION_MISS_NIGHT_1 | SITUATION_MISS_LATER),
+			rw_line(get_label('Miss in the first night'), SITUATION_MISS_NIGHT_1, 0, 0, true),
+			rw_line(get_label('Miss in a later night'), SITUATION_MISS_LATER, 0, 0, true))),
+		array(get_label('Nine at the table'), array(
+			rw_line(get_label('A civilian voted out'), SITUATION_OUT_9_CIVILIAN),
+			rw_line(get_label('A black player voted out'), SITUATION_OUT_9_BLACK),
+			rw_line(get_label('The sheriff voted out'), SITUATION_OUT_9_SHERIFF))),
+		array(get_label('Killing all'), array(
+			// three killed all with nine at the table: the day after the sheriff was shot, or any other; and that day
+			// with three not killed all in it
+			rw_line(get_label('Three killed all with nine at the table'), SITUATION_KILLED_3_AT_9),
+			rw_line(get_label('Three killed all after the sheriff was shot'), 0, SITUATION_SHERIFF_AT_9 | SITUATION_KILLED_3_AT_9, 0, true),
+			rw_line(get_label('Three killed all without the sheriff shot'), SITUATION_KILLED_3_AT_9, 0, SITUATION_SHERIFF_AT_9, true),
+			rw_line(get_label('Three not killed all after the sheriff was shot'), 0, SITUATION_SHERIFF_AT_9, SITUATION_KILLED_3_AT_9),
+			rw_line(get_label('Four killed all, in any round'), SITUATION_KILLED_4),
+			rw_line(get_label('Two killed all with four at the table'), SITUATION_KILLED_2_AT_4))));
+
+	// the games, and the ones of them with the deaths entered: the situations are known only for these; then how
+	// many games each line has, and in how many of them the town won
 	$sql = 'SELECT COUNT(*), IFNULL(SUM(g.result = ' . GAME_RESULT_TOWN . '), 0), IFNULL(SUM(g.result = ' . GAME_RESULT_MAFIA . '), 0), ' .
 		'IFNULL(SUM(g.situations IS NOT NULL), 0), IFNULL(SUM(g.situations IS NOT NULL AND g.result = ' . GAME_RESULT_TOWN . '), 0)';
-	foreach ($bits as $bit)
+	foreach ($cards as $card)
 	{
-		$sql .= ', IFNULL(SUM((g.situations & ' . $bit . ') <> 0), 0), IFNULL(SUM((g.situations & ' . $bit . ') <> 0 AND g.result = ' . GAME_RESULT_TOWN . '), 0)';
+		foreach ($card[1] as $line)
+		{
+			$c = rw_condition($line);
+			$sql .= ', IFNULL(SUM(' . $c . '), 0), IFNULL(SUM(' . $c . ' AND g.result = ' . GAME_RESULT_TOWN . '), 0)';
+		}
 	}
 	$row = Db::record(get_label('game'), $sql . $finished, $condition);
 	list($games, $town, $mafia, $known, $known_town) = $row;
@@ -48,11 +107,6 @@ function show_red_wins($condition, $games_url)
 	{
 		echo '<p class="empty">' . get_label('No games played.') . '</p>';
 		return;
-	}
-	$s = array();
-	foreach ($bits as $i => $bit)
-	{
-		$s[$bit] = array((int)$row[5 + $i * 2 + 1], (int)$row[5 + $i * 2]);
 	}
 
 	// the situations are compared with the town wins in the games where they are known
@@ -83,36 +137,18 @@ function show_red_wins($condition, $games_url)
 	echo '<p class="rw-note">' . get_label('How often the town wins after each of these. The mark on a bar is the town wins in all the games: [0].', ps_format_percent($average)) . '</p>';
 
 	echo '<div class="ps-grid">';
-
-	$cards = array(
-		array(get_label('Round 0'), array(
-			array(get_label('Broken on a red player'), SITUATION_BROKEN_0_RED),
-			array(get_label('Broken on a black player'), SITUATION_BROKEN_0_BLACK),
-			array(get_label('Two reds killed all'), SITUATION_KILLED_0_REDS),
-			array(get_label('A red and a black killed all'), SITUATION_KILLED_0_MIXED),
-			array(get_label('Two blacks killed all'), SITUATION_KILLED_0_BLACKS))),
-		array(get_label('Night shooting'), array(
-			array(get_label('Sheriff killed first night'), SITUATION_SHERIFF_NIGHT_1),
-			array(get_label('Self-shot in the first night'), SITUATION_SELF_NIGHT_1),
-			array(get_label('Self-shot in a later night'), SITUATION_SELF_LATER),
-			array(get_label('Miss in the first night'), SITUATION_MISS_NIGHT_1),
-			array(get_label('Miss in a later night'), SITUATION_MISS_LATER))),
-		array(get_label('Nine at the table'), array(
-			array(get_label('A civilian voted out'), SITUATION_OUT_9_CIVILIAN),
-			array(get_label('A black player voted out'), SITUATION_OUT_9_BLACK),
-			array(get_label('The sheriff voted out'), SITUATION_OUT_9_SHERIFF),
-			array(get_label('Three killed all'), SITUATION_KILLED_3_AT_9))),
-		array(get_label('Killing all'), array(
-			array(get_label('Four killed all, in any round'), SITUATION_KILLED_4),
-			array(get_label('Two killed all with four at the table'), SITUATION_KILLED_2_AT_4))));
-
+	$column = 5;
 	foreach ($cards as $card)
 	{
 		list($title, $lines) = $card;
+		$counts = array();
 		$count = 0;
 		foreach ($lines as $line)
 		{
-			$count += $s[$line[1]][1];
+			$with = (int)$row[$column++];
+			$won = (int)$row[$column++];
+			$counts[] = array($with, $won);
+			$count += $with;
 		}
 		if ($count <= 0)
 		{
@@ -120,16 +156,16 @@ function show_red_wins($condition, $games_url)
 		}
 		ps_card_begin($title, $known, $games);
 		echo '<div class="ps-block">';
-		foreach ($lines as $line)
+		foreach ($lines as $i => $line)
 		{
-			list($won, $with) = $s[$line[1]];
-			rw_meter($line[0], $won, $with, $average);
+			list($with, $won) = $counts[$i];
+			rw_meter($line[0], $won, $with, $average, $line[4]);
 		}
 		echo '</div>';
 		ps_card_end();
 	}
-
 	echo '</div>';
+
 	echo '</div>';
 }
 
