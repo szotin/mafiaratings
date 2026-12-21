@@ -104,7 +104,7 @@ class Page extends ClubPageBase
 		foreach ($pairs as $pair)
 		{
 			echo '<tr>';
-			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
+			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '">' . PageBase::icon('trash') . '</button></td>';
 			for ($i = 1; $i <= 2; ++$i)
 			{
 				$id = $pair->{'user' . $i . '_id'};

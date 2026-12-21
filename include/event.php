@@ -156,9 +156,9 @@ function show_event_referee_buttons($id, $tournament_id, $start_time, $duration)
 	}
 	if ($start_time + $duration > $now)
 	{
-		echo '<button class="icon" onclick="mr.finishEvent(' . $id . ', \'' . get_label('Do you want to finish the event now? It goes on if a new game is started within [0] hours.', EVENT_ALIVE_TIME / 3600) . '\')" title="' . get_label('Finish the event') . '"><img src="images/time.png" border="0"></button>';
+		echo '<button class="icon" onclick="mr.finishEvent(' . $id . ', \'' . get_label('Do you want to finish the event now? It goes on if a new game is started within [0] hours.', EVENT_ALIVE_TIME / 3600) . '\')" title="' . get_label('Finish the event') . '">' . PageBase::icon('status') . '</button>';
 	}
-	echo '<button class="icon" onclick="goTo(\'game.php\', {event_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '"><img src="images/game.png" border="0"></button>';
+	echo '<button class="icon" onclick="goTo(\'game.php\', {event_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '">' . PageBase::icon('play') . '</button>';
 	return true;
 }
 
@@ -198,12 +198,12 @@ function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags,
 				$back_url = 'undefined';
 			}
 			
-			echo '<button class="icon" onclick="mr.editEvent(' . $id . ')" title="' . get_label('Edit the event') . '"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.editEvent(' . $id . ')" title="' . get_label('Edit the event') . '">' . PageBase::icon('edit') . '</button>';
 			if (($flags & EVENT_FLAG_CANCELED) != 0)
 			{
-				echo '<button class="icon" onclick="mr.restoreEvent(' . $id . ')" title="' . get_label('Restore the event') . '"><img src="images/undelete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.restoreEvent(' . $id . ')" title="' . get_label('Restore the event') . '">' . PageBase::icon('restore') . '</button>';
 			} 
-			echo '<button class="icon" onclick="mr.deleteEvent(' . $id . ', ' . $back_url . ')" title="' . get_label('Delete the event') . '"><img src="images/delete.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.deleteEvent(' . $id . ', ' . $back_url . ')" title="' . get_label('Delete the event') . '">' . PageBase::icon('trash') . '</button>';
 			$no_buttons = false;
 		}
 		if ($is_referee && show_event_referee_buttons($id, $tournament_id, $start_time, $duration))
@@ -211,7 +211,7 @@ function show_event_buttons($id, $tournament_id, $start_time, $duration, $flags,
 			$no_buttons = false;
 		}
 	}
-	echo '<button class="icon" onclick="window.open(\'event_screen.php?id=' . $id . '\' ,\'_blank\')" title="' . get_label('Open interactive standings page') . '"><img src="images/details.png" border="0"></button>';
+	echo '<button class="icon" onclick="window.open(\'event_screen.php?id=' . $id . '\' ,\'_blank\')" title="' . get_label('Open interactive standings page') . '">' . PageBase::icon('screen') . '</button>';
 }
 
 function event_late_str($late)
@@ -858,11 +858,11 @@ class EventPageBase extends PageBase
 			echo '<p><table class="transp" width="100%"><tr><td width="32">';
 			if ($this->is_manager || $this->is_referee)
 			{
-				echo '<button onclick="goTo({show_all: null})" title="' . get_label('Show the actual scoring tables.') . '"><img src="images/attention.png"></button>';
+				echo '<button onclick="goTo({show_all: null})" title="' . get_label('Show the actual scoring tables.') . '">' . PageBase::icon('alert') . '</button>';
 			}
 			else
 			{
-				echo '<img src="images/attention.png">';
+				echo PageBase::icon('alert');
 			}
 			echo '</td><td><h3>' . $text . '</h3></td></tr></table></p>';
 		}

@@ -104,7 +104,7 @@ class Page extends EventPageBase
 		show_scoring_select($this->club_id, $this->scoring_id, $this->scoring_version, 0, 0, $this->scoring_options, ' ', 'submitScoring', SCORING_SELECT_FLAG_NO_WEIGHT_OPTION | SCORING_SELECT_FLAG_NO_GROUP_OPTION | SCORING_SELECT_FLAG_NO_NORMALIZER);
 		if ($this->is_manager)
 		{
-			echo '</td><td align="right" width="32"><button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()"><img src="images/refresh.png"></button>';
+			echo '</td><td align="right" width="32"><button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()">' . PageBase::icon('refresh') . '</button>';
 		}
 		echo '</td></tr></table>';
 		

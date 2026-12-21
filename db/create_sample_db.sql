@@ -549,6 +549,18 @@ CREATE TABLE `notifications` (
   `priority` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+DROP TABLE IF EXISTS `account_claims`;
+CREATE TABLE `account_claims` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `email` varchar(256) NOT NULL,
+  `club_id` int(11) DEFAULT NULL,
+  `request_time` int(11) NOT NULL,
+  `confirm_time` int(11) DEFAULT NULL,
+  `cancel_time` int(11) DEFAULT NULL,
+  `canceled_by` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 -- What alter243 overwrote, kept to put it back; empty here. A later migration drops them.
 DROP TABLE IF EXISTS `alter243_users_backup`;
 CREATE TABLE `alter243_users_backup` (
@@ -2020,6 +2032,16 @@ ALTER TABLE `notifications`
   ADD KEY `notification_digest` (`is_read`,`email_time`);
 
 --
+-- Indexes for table `account_claims`
+--
+ALTER TABLE `account_claims`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `account_claim_user` (`user_id`),
+  ADD KEY `account_claim_email` (`email`),
+  ADD KEY `account_claim_club` (`club_id`),
+  ADD KEY `account_claim_canceler` (`canceled_by`);
+
+--
 -- Indexes for table `normalizers`
 --
 ALTER TABLE `normalizers`
@@ -2489,6 +2511,12 @@ ALTER TABLE `notifications`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `account_claims`
+--
+ALTER TABLE `account_claims`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `normalizers`
 --
 ALTER TABLE `normalizers`
@@ -2913,6 +2941,14 @@ ALTER TABLE `news`
 --
 ALTER TABLE `notifications`
   ADD CONSTRAINT `notification_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+--
+-- Constraints for table `account_claims`
+--
+ALTER TABLE `account_claims`
+  ADD CONSTRAINT `account_claim_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
+  ADD CONSTRAINT `account_claim_club` FOREIGN KEY (`club_id`) REFERENCES `clubs` (`id`),
+  ADD CONSTRAINT `account_claim_canceler` FOREIGN KEY (`canceled_by`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `normalizers`

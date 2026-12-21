@@ -383,7 +383,7 @@ class PhotoAlbum
 				{
 					$del .= '&' . $pname . '=' . $pval;
 				}
-				$html .= '<span class="pc-actions"><button class="icon" onclick="window.location.href=\'' . $del . '\'" title="' . get_label('Delete [0]', $album_name) . '"><img src="images/delete.png" border="0"></button></span>';
+				$html .= '<span class="pc-actions"><button class="icon" onclick="window.location.href=\'' . $del . '\'" title="' . get_label('Delete [0]', $album_name) . '">' . PageBase::icon('trash') . '</button></span>';
 			}
 			$html .= '</div><div class="pc-body"><h3><a href="' . $url . '">' . $album_name . '</a></h3>';
 			$html .= '<div class="pc-meta">';

@@ -128,7 +128,7 @@ class Page extends EventPageBase
 		if ($this->player->id > 0 && is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $this->club_id, $this->id, $this->tournament_id))
 		{
 			echo '</td><td align="right" width="20"><button class="icon" onclick="changeEventPlayer(' . $this->id . ', ' . $this->player->id . ', \'' . $this->player->name . '\')" title="' . get_label('Replace [0] with someone else in [1].', $this->player->name, $this->name) . '">';
-			echo '<img src="images/user_change.png" border="0"></button>';
+			echo PageBase::icon('swap') . '</button>';
 		}
 		echo '</td></tr></table>';
 		

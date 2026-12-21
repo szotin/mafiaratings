@@ -1105,12 +1105,12 @@ function show_rules_filter_form($rules, $api, $params, $names = null)
 		html += '</td><td valign="top" style="vertical-align: top"><table width="100%"><tr><td align="left" width="32">';
 		if (ruleNum > 0)
 		{
-			html += '<button class="icon" onclick="showRule(' + (ruleNum - 1) + ')"><img src="images/prev.png" border="0"></button>';
+			html += '<button class="icon" onclick="showRule(' + (ruleNum - 1) + ')">' + siteIcon('chev-l') + '</button>';
 		}
 		html += '</td><td><b>' + op[1] + ". " + op[0] + '</b></td><td align="right">';
 		if (ruleNum < rulesOptions.length - 1)
 		{
-			html += '<button class="icon" onclick="showRule(' + (ruleNum + 1) + ')"><img src="images/next.png" border="0"></button>';
+			html += '<button class="icon" onclick="showRule(' + (ruleNum + 1) + ')">' + siteIcon('chev-r') + '</button>';
 		}
 		html += '</td></tr>';
 		

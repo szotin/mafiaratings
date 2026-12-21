@@ -22,15 +22,15 @@ class Page extends GeneralPageBase
 		echo '<table class="bordered light" width="100%">';
 		echo '<tr class="darker">';
 		echo '<td width="56">';
-		echo '<button class="icon" onclick="createCurrency()" title="' . get_label('Create currency') . '"><img src="images/create.png" border="0"></button>';
+		echo '<button class="icon" onclick="createCurrency()" title="' . get_label('Create currency') . '">' . PageBase::icon('plus') . '</button>';
 		echo '</td><td>'.get_label('Currency').'</td>';
 		echo '<td width="200">'.get_label('Display pattern').'</td></tr>';
 		while ($row = $query->next())
 		{
 			list($id, $name, $pattern) = $row;
 			echo '<tr><td class="dark">';
-			echo '<button class="icon" onclick="deleteCurrency(' . $id . ')" title="' . get_label('Delete [0]', $name) . '"><img src="images/delete.png" border="0"></button>';
-			echo '<button class="icon" onclick="editCurrency(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="deleteCurrency(' . $id . ')" title="' . get_label('Delete [0]', $name) . '">' . PageBase::icon('trash') . '</button>';
+			echo '<button class="icon" onclick="editCurrency(' . $id . ')" title="' . get_label('Edit [0]', $name) . '">' . PageBase::icon('edit') . '</button>';
 			echo '</td><td>' . $name . '</td>';
 			echo '</td><td>' . format_currency(1000000, $pattern) . '</td></tr>';
 		}

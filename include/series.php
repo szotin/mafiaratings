@@ -923,23 +923,23 @@ function show_series_buttons($id, $start_time, $duration, $flags, $owner)
 	$now = time();
 	if (!$owner->is_closed() && is_series_manager($owner, $id))
 	{
-		echo '<button class="icon" onclick="mr.editSeries(' . $id . ')" title="' . get_label('Edit the series') . '"><img src="images/edit.png" border="0"></button>';
+		echo '<button class="icon" onclick="mr.editSeries(' . $id . ')" title="' . get_label('Edit the series') . '">' . PageBase::icon('edit') . '</button>';
 		if ($start_time >= $now)
 		{
 			if (($flags & SERIES_FLAG_CANCELED) != 0)
 			{
-				echo '<button class="icon" onclick="mr.restoreSeries(' . $id . ')" title="' . get_label('Restore the series') . '"><img src="images/undelete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.restoreSeries(' . $id . ')" title="' . get_label('Restore the series') . '">' . PageBase::icon('restore') . '</button>';
 			}
 			else
 			{
-				echo '<button class="icon" onclick="mr.cancelSeries(' . $id . ', \'' . get_label('Are you sure you want to cancel the series?') . '\')" title="' . get_label('Cancel the series') . '"><img src="images/delete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.cancelSeries(' . $id . ', \'' . get_label('Are you sure you want to cancel the series?') . '\')" title="' . get_label('Cancel the series') . '">' . PageBase::icon('trash') . '</button>';
 			}
 		}
 		// Finishing a series means cutting it short of the end it was given. A series with no dates
 		// was never given one, so there is nothing to cut and nothing to finish - it simply runs.
 		if (($flags & SERIES_FLAG_FINISHED) == 0 && !series_is_infinite($start_time) && $now < $start_time + $duration)
 		{
-			echo '<button class="icon" onclick="mr.finishSeries(' . $id . ', \'' . get_label('Are you sure you want to finish the series?') . '\', \'' . get_label('The series is finished. Results will be applyed to series within one hour') . '\')" title="' . get_label('Finish the series') . '"><img src="images/time.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.finishSeries(' . $id . ', \'' . get_label('Are you sure you want to finish the series?') . '\', \'' . get_label('The series is finished. Results will be applyed to series within one hour') . '\')" title="' . get_label('Finish the series') . '">' . PageBase::icon('status') . '</button>';
 		}
 	}
 }

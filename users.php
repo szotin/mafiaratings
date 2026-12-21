@@ -118,9 +118,9 @@ class Page extends GeneralPageBase
 		
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			echo '<td class="tb-btns">';
-			echo '<button class="icon" onclick="editUserAccess(' . $id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
-			echo '<button class="icon" onclick="mr.editUser(' . $id . ')" title="' . get_label('Edit [0] profile.', $name) . '"><img src="images/edit.png" border="0"></button>';
-			echo '<button class="icon" onclick="resetPassword(' . $id . ')" title="' . get_label('Reset [0] password.', $name) . '"><img src="images/password.png" width="24" border="0"></button>';
+			echo '<button class="icon" onclick="editUserAccess(' . $id . ')" title="' . get_label('Set [0] permissions.', $name) . '">' . PageBase::icon('key') . '</button>';
+			echo '<button class="icon" onclick="mr.editUser(' . $id . ')" title="' . get_label('Edit [0] profile.', $name) . '">' . PageBase::icon('edit') . '</button>';
+			echo '<button class="icon" onclick="resetPassword(' . $id . ')" title="' . get_label('Reset [0] password.', $name) . '">' . PageBase::icon('lock') . '</button>';
 			echo '</td>';
 
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($this->user_pic, $id, $name, $icon, '') .
@@ -128,13 +128,13 @@ class Page extends GeneralPageBase
 			echo '<td class="p2 dim">' . $email . '</td>';
 			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 
-			echo '<td class="num">';
+			echo '<td class="num perms">';
 			$image_title = '';
-			// echo $clubs_manager . ':' . $clubs_moder . ':' . $clubs_player;
-			echo '<img width="32" height="32" src="images/';
+			// The highest permission the user has, and all of them in its title.
+			$perm = 0;
 			if ($flags & USER_PERM_ADMIN)
 			{
-				echo 'admin.png';
+				$perm = USER_PERM_ADMIN;
 				$image_title = get_label('Admin');
 			}
 			
@@ -143,7 +143,7 @@ class Page extends GeneralPageBase
 			{
 				if (empty($image_title))
 				{
-					echo 'manager.png';
+					$perm = USER_PERM_MANAGER;
 				}
 				else
 				{
@@ -167,7 +167,7 @@ class Page extends GeneralPageBase
 			{
 				if (empty($image_title))
 				{
-					echo 'referee.png';
+					$perm = USER_PERM_REFEREE;
 				}
 				else
 				{
@@ -191,7 +191,7 @@ class Page extends GeneralPageBase
 			{
 				if (empty($image_title))
 				{
-					echo 'player.png';
+					$perm = USER_PERM_PLAYER;
 				}
 				else
 				{
@@ -211,11 +211,7 @@ class Page extends GeneralPageBase
 				}
 			}
 			
-			if (empty($image_title))
-			{
-				echo 'transp.png';
-			}
-			echo '" title="' . $image_title . '">';
+			echo PageBase::perm_icon($perm, $image_title);
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';

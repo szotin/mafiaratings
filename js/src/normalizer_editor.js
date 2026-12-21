@@ -693,7 +693,7 @@ function refreshNormalizerEditor(isDirty)
 	}
 
 	html += maxGamesHtml();
-	html += '<tr class="darker"><td width="32" align="center"><button class="icon" title="' + str.policyAdd + '" onclick="createPolicy()"><img src="images/create.png"></button></td>';
+	html += '<tr class="darker"><td width="32" align="center"><button class="icon" title="' + str.policyAdd + '" onclick="createPolicy()">' + siteIcon('plus') + '</button></td>';
 	html += '<td colspan="2">' + str.policies + '</td></tr>';
 	if (norm.policies)
 	{
@@ -702,7 +702,7 @@ function refreshNormalizerEditor(isDirty)
 			var policy = norm.policies[i];
 			var condName = getPolicyCondName(policy);
 
-			html += '<tr style="border-bottom: none;"><td valign="top" rowspan="2"><button class="icon" title="' + str.policyDel + '" onclick="deletePolicy(' + i + ')"><img src="images/delete.png"></button><td width="400" valign="top">';
+			html += '<tr style="border-bottom: none;"><td valign="top" rowspan="2"><button class="icon" title="' + str.policyDel + '" onclick="deletePolicy(' + i + ')">' + siteIcon('trash') + '</button><td width="400" valign="top">';
 			html += '<p><select id="policy-cond-' + i + '" onchange="onPolicyConditionChange(' + i + ')">';
 			html += '<option value=""' + (condName == null ? ' selected' : '') + '>' + str.condAll + '</option>';
 			html += '<option value="games"' + (condName == 'games' ? ' selected' : '') + '>' + str.condGames + '</option>';

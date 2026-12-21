@@ -38,7 +38,7 @@ class Page extends GeneralPageBase
 		
 			echo '<tr align="center">';
 			echo '<td valign="middle">';
-			echo '<button class="icon" onclick="deleteBug(' . $bug_id .  ')" title="Resolved"><img src="images/delete.png" border="0"></button>';
+			echo '<button class="icon" onclick="deleteBug(' . $bug_id .  ')" title="Resolved">' . PageBase::icon('trash') . '</button>';
 			echo '</td>';
 			
 			echo '<td align="center">';

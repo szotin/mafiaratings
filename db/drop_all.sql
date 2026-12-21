@@ -28,6 +28,7 @@ DROP TABLE IF EXISTS `log`;
 DROP TABLE IF EXISTS `mafiosos`;
 DROP TABLE IF EXISTS `news`;
 DROP TABLE IF EXISTS `notifications`;
+DROP TABLE IF EXISTS `account_claims`;
 DROP TABLE IF EXISTS `alter243_users_backup`;
 DROP TABLE IF EXISTS `alter243_club_regs_backup`;
 DROP TABLE IF EXISTS `registrations`;

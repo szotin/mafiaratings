@@ -728,7 +728,7 @@ class Page extends SeriesPageBase
 			echo '<br>' . format_date($start, $timezone, true) . '</a>';
 			if ($video_id != NULL)
 			{
-				echo '</td><td align="right"><a href="javascript:mr.watchGameVideo(' . $game_id . ')" title="' . get_label('Watch game [0] video', $game_id) . '"><img src="images/video.png" width="40" height="40"></a>';
+				echo '</td><td align="right"><a class="ic-link" href="javascript:mr.watchGameVideo(' . $game_id . ')" title="' . get_label('Watch game [0] video', $game_id) . '">' . PageBase::icon('video') . '</a>';
 				echo '</td></tr></table>';
 			}
 			echo '</td>';

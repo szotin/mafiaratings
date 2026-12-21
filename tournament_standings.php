@@ -689,7 +689,7 @@ class Page extends TournamentPageBase
 		echo $this->moment_select();
 		if ($this->is_manager)
 		{
-			echo '<button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()"><img src="images/refresh.png"></button>';
+			echo '<button class="icon" title="'.get_label('Refresh scoring table').'" onclick="clearCache()">' . PageBase::icon('refresh') . '</button>';
 		}
 		echo '</td></tr></table>';
 		

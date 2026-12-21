@@ -117,7 +117,7 @@ try
 	echo '<tr id="form-rounds-row"><td valign="top">' . get_label('Rounds') . ':</td><td>';
 	echo '<table class="bordered light" width="100%">';
 	echo '<tr class="th darker">';
-	echo '<td width="32" align="center"><button class="icon" onclick="addRound()" title="' . get_label('Add round') . '"><img src="images/create.png" border="0"></button></td>';
+	echo '<td width="32" align="center"><button class="icon" onclick="addRound()" title="' . get_label('Add round') . '">' . PageBase::icon('plus') . '</button></td>';
 	echo '<td>' . get_label('Round') . '</td>';
 	echo '<td>' . get_label('Players') . '</td>';
 	echo '<td>' . get_label('Tables') . '</td>';
@@ -266,7 +266,7 @@ try
 		{
 			var r = rounds[i];
 			var inp = ' type="number" style="width:60px;"';
-			html += '<tr><td align="center"><button class="icon" onclick="deleteRound(' + i + ')" title="<?php echo get_label('Delete round'); ?>"><img src="images/delete.png" border="0"></button></td>';
+			html += '<tr><td align="center"><button class="icon" onclick="deleteRound(' + i + ')" title="<?php echo get_label('Delete round'); ?>">' + siteIcon('trash') + '</button></td>';
 			html += '<td><b>' + (r.round in roundNames ? roundNames[r.round] : r.round) + '</b></td>';
 			html += '<td><input' + inp + ' min="10" data-field="players" value="' + (r.players ? r.players : '') + '"></td>';
 			html += '<td><input' + inp + ' min="1" data-field="tables" value="' + (r.tables ? r.tables : '') + '"></td>';

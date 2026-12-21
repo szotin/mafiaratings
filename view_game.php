@@ -595,7 +595,7 @@ class Page extends PageBase
 			{
 				echo 'currentGameBonus(' . $this->event_id . ', ' . $this->table_num . ', ' . $this->game_num . ', ' . $num . ')';
 			}
-			echo '" title="' . get_label('Set bonus for [0]', $player_name) . '"><img src="images/award.png" width="24"></button></td>';
+			echo '" title="' . get_label('Set bonus for [0]', $player_name) . '">' . PageBase::icon('award') . '</button></td>';
 		}
 		echo '</tr></table>';
 	}
@@ -696,20 +696,20 @@ class Page extends PageBase
 		$actions = '';
 		if ($this->id > 0 && is_permitted(PERMISSION_USER))
 		{
-			$actions .= '<button class="icon" onclick="gotoObjections(' . $this->id . ')" title="' . get_label('File an objection to the game [0] results.', $this->id) . '"><img src="images/objection.png" border="0"></button>';
+			$actions .= '<button class="icon" onclick="gotoObjections(' . $this->id . ')" title="' . get_label('File an objection to the game [0] results.', $this->id) . '">' . PageBase::icon('alert') . '</button>';
 			if ($this->is_editor)
 			{
-				$actions .= '<button class="icon" onclick="mr.editGame(' . $this->id . ')" title="' . get_label('Edit game [0]', $this->id) . '"><img src="images/edit.png" border="0"></button>';
+				$actions .= '<button class="icon" onclick="mr.editGame(' . $this->id . ')" title="' . get_label('Edit game [0]', $this->id) . '">' . PageBase::icon('edit') . '</button>';
 				if ($this->video_id == NULL)
 				{
-					$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Add game [0] video', $this->id) . '"><img src="images/film-add.png" border="0"></button>';
+					$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Add game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
 				}
 				else
 				{
-					$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Change game [0] video', $this->id) . '"><img src="images/film.png" border="0"></button>';
-					$actions .= '<button class="icon" onclick="mr.deleteVideo(' . $this->video_id . ', \'' . get_label('Are you sure you want to remove video from the game [0]?', $this->id) . '\')" title="' . get_label('Remove game [0] video', $this->id) . '"><img src="images/film-delete.png" border="0"></button>';
+					$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Change game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
+					$actions .= '<button class="icon" onclick="mr.deleteVideo(' . $this->video_id . ', \'' . get_label('Are you sure you want to remove video from the game [0]?', $this->id) . '\')" title="' . get_label('Remove game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
 				}
-				$actions .= '<button class="icon" onclick="deleteGame(' . $this->id . ')" title="' . get_label('Delete game [0]', $this->id) . '"><img src="images/delete.png" border="0"></button>';
+				$actions .= '<button class="icon" onclick="deleteGame(' . $this->id . ')" title="' . get_label('Delete game [0]', $this->id) . '">' . PageBase::icon('trash') . '</button>';
 			}
 		}
 		$h->actions = $actions;
@@ -1087,11 +1087,11 @@ class Page extends PageBase
 		echo '<table class="transp" width="100%"><tr><td width="48">';
 		if ($is_day)
 		{
-			echo '<button class="icon" onclick="goTo({day:undefined})"><img src="images/prev.png"></button>';
+			echo '<button class="icon" onclick="goTo({day:undefined})">' . PageBase::icon('chev-l') . '</button>';
 		}
 		else if ($this->round > 0)
 		{
-			echo '<button class="icon" onclick="goTo({day:1,round:' . ($this->round - 1) . '})"><img src="images/prev.png"></button>';
+			echo '<button class="icon" onclick="goTo({day:1,round:' . ($this->round - 1) . '})">' . PageBase::icon('chev-l') . '</button>';
 		}
 		echo '</td><td align="center"><h3>';
 		if ($is_day)
@@ -1107,11 +1107,11 @@ class Page extends PageBase
 		{
 			if ($is_day)
 			{
-				echo '<button class="icon" onclick="goTo({day:undefined,round:' . ($this->round + 1) . '})"><img src="images/next.png"></button>';
+				echo '<button class="icon" onclick="goTo({day:undefined,round:' . ($this->round + 1) . '})">' . PageBase::icon('chev-r') . '</button>';
 			}
 			else
 			{
-				echo '<button class="icon" onclick="goTo({day:1})"><img src="images/next.png"></button>';
+				echo '<button class="icon" onclick="goTo({day:1})">' . PageBase::icon('chev-r') . '</button>';
 			}
 		}
 		echo '</td></tr></table>';
@@ -1399,11 +1399,11 @@ class Page extends PageBase
 		echo '<table class="transp" width="100%"><tr>';
 		if ($this->player_num > 1)
 		{
-			echo '<td><button class="icon" onclick="goTo({player_num:'.($this->player_num-1).'})" title="' . get_label('Player #[0]', $this->player_num - 1) . '"><img src="images/prev.png"></button></td>';
+			echo '<td><button class="icon" onclick="goTo({player_num:'.($this->player_num-1).'})" title="' . get_label('Player #[0]', $this->player_num - 1) . '">' . PageBase::icon('chev-l') . '</button></td>';
 		}
 		if ($this->player_num < 10)
 		{
-			echo '<td align="right"><button class="icon" onclick="goTo({player_num:'.($this->player_num+1).'})" title="' . get_label('Player #[0]', $this->player_num + 1) . '"><img src="images/next.png"></button></td>';
+			echo '<td align="right"><button class="icon" onclick="goTo({player_num:'.($this->player_num+1).'})" title="' . get_label('Player #[0]', $this->player_num + 1) . '">' . PageBase::icon('chev-r') . '</button></td>';
 		}
 		echo '</tr></table>';
 		

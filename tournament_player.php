@@ -171,7 +171,7 @@ class Page extends TournamentPageBase
 		if ($this->player->id > 0 && is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $this->club_id, $this->id))
 		{
 			echo '</td><td align="right" width="20"><button class="icon" onclick="changeTournamentPlayer(' . $this->id . ', ' . $this->player->id . ', \'' . $this->player->name . '\')" title="' . get_label('Replace [0] with someone else in [1].', $this->player->name, $this->name) . '">';
-			echo '<img src="images/user_change.png" border="0"></button>';
+			echo PageBase::icon('swap') . '</button>';
 		}
 		echo '</td></tr></table>';
 		

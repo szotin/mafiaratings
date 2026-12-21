@@ -89,7 +89,7 @@ try
 			{
 				$text = 
 					get_label('[0] get points according to the formula:', get_scoring_roles_label($roles)).
-				 	'<p><button class="small_icon" onclick="mr.functionHelp()"><img src="images/function.png" width="12"></button> '.
+				 	'<p><button class="small_icon" onclick="mr.functionHelp()">' . PageBase::icon('fx') . '</button> '.
 					'<code>' . $points . ' </code></p>';
 			}
 			else if ($points == 1)

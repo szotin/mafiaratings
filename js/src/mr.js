@@ -1317,21 +1317,25 @@ class NameControl
 		{
 			oldValues = this.getValues();
 		}
+		// What a field is for is marked inside it, at its left edge - the globe on the name for all
+		// languages, the three letters of a language on the name for it - so that the field starts
+		// where the other fields of the form do (see .nc-field in site.css).
 		var html = 
-			'<table class="transp"><tr><td width="36" align="center"><img src="images/sync.png" width="20"></td><td><input id="' + this.controlId +
-			'"></td><td><button id="' + this.controlId + 
+			'<table class="transp name-ctl"><tr><td><span class="nc-field"><span class="nc-mark">' + siteIcon('globe') +
+			'</span><input id="' + this.controlId +
+			'"></span></td><td><button id="' + this.controlId + 
 			'-lang" class="icon" onMouseEnter="' + this.varName + 
-			'.showLangMenu()"><img src="images/create.png"></button></td></tr>';
+			'.showLangMenu()">' + siteIcon('plus') + '</button></td></tr>';
 		for (const i in this.langs)
 		{
 			var code = this.langs[i];
 			var langName = this.langNames[code] ? this.langNames[code] : code.toUpperCase();
 			html +=
-				'<tr><td align="center"><b>' + langName +
-				'</b></td><td><input id="' + this.controlId +
+				'<tr><td><span class="nc-field"><span class="nc-mark">' + langName +
+				'</span><input id="' + this.controlId +
 				'-' + code + 
-				'"></td><td><button class="icon" onClick="' + this.varName + 
-				'.removeLang(\'' + code + '\')"><img src="images/delete.png"></button></td></tr>';
+				'"></span></td><td><button class="icon" onClick="' + this.varName + 
+				'.removeLang(\'' + code + '\')">' + siteIcon('close') + '</button></td></tr>';
 		}
 		html += '</table>';
 		$('#' + this.controlId + '-div').html(html);

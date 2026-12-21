@@ -108,15 +108,15 @@ class Page extends PageBase
 		echo '<tr class="darker">';
 		
 		echo '<td width="84">';
-		echo '<button class="icon" onclick="editCalculator(0)" title="' . get_label('Create new calculator') . '"><img src="images/create.png" border="0"></button>';
+		echo '<button class="icon" onclick="editCalculator(0)" title="' . get_label('Create new calculator') . '">' . PageBase::icon('plus') . '</button>';
 		if ($this->id > 0 && ($_profile->user_id == $this->owner_id || $_profile->is_admin()))
 		{
-			echo '<button class="icon" onclick="editCalculator(' . $this->id . ')" title="' . get_label('Edit calculator \'[0]\'.', $this->name) . '"><img src="images/edit.png" border="0"></button>';
-			echo '<button class="icon" onclick="deleteCalculator(' . $this->id . ')" title="' . get_label('Delete calculator \'[0]\'.', $this->name) . '"><img src="images/delete.png" border="0"></button>';
+			echo '<button class="icon" onclick="editCalculator(' . $this->id . ')" title="' . get_label('Edit calculator \'[0]\'.', $this->name) . '">' . PageBase::icon('edit') . '</button>';
+			echo '<button class="icon" onclick="deleteCalculator(' . $this->id . ')" title="' . get_label('Delete calculator \'[0]\'.', $this->name) . '">' . PageBase::icon('trash') . '</button>';
 		}
 		else
 		{
-			echo '<button class="icon" onclick="viewCalculator(' . $this->id . ')" title="' . get_label('View the code of calculator \'[0]\'.', $this->name) . '"><img src="images/details.png" border="0"></button>';
+			echo '<button class="icon" onclick="viewCalculator(' . $this->id . ')" title="' . get_label('View the code of calculator \'[0]\'.', $this->name) . '">' . PageBase::icon('info') . '</button>';
 		}
 		echo '</td><td>';
 

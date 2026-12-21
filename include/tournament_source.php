@@ -264,8 +264,8 @@ trait TournamentSourceTabs
 
 			echo '<tr>';
 			echo '<td class="tb-btns">';
-			echo '<button class="icon" onclick="removeScore(' . $user_id . ')" title="' . get_label('Remove [0]', get_label('score')) . '"><img src="images/delete.png" border="0"></button>';
-			echo '<button class="icon" onclick="setScore(' . $user_id . ')" title="' . get_label('Edit [0]', get_label('score')) . '"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="removeScore(' . $user_id . ')" title="' . get_label('Remove [0]', get_label('score')) . '">' . PageBase::icon('trash') . '</button>';
+			echo '<button class="icon" onclick="setScore(' . $user_id . ')" title="' . get_label('Edit [0]', get_label('score')) . '">' . PageBase::icon('edit') . '</button>';
 			echo '</td>';
 
 			echo '<td class="rk"><span class="medal' . ($place <= 3 ? ' m' . $place : '') . '">' . ($place) . '</span></td>';
@@ -571,7 +571,7 @@ trait TournamentSourceTabs
 		echo '<div class="sheet"><table class="tbl"><tbody>';
 		foreach ($this->src_mwt_players as $player)
 		{
-			echo '<tr><td class="tb-btns"><button class="icon" onclick="createUser(\'' . $player->name . '\', ' . $player->id . ')" title="' . get_label('Create new user') . '"><img src="images/create.png"></button></td><td>';
+			echo '<tr><td class="tb-btns"><button class="icon" onclick="createUser(\'' . $player->name . '\', ' . $player->id . ')" title="' . get_label('Create new user') . '">' . PageBase::icon('plus') . '</button></td><td>';
 			if (is_null($player->mwt_id))
 			{
 				echo $player->name;
@@ -582,7 +582,7 @@ trait TournamentSourceTabs
 			}
 			echo '</td>';
 
-			echo '<td class="tb-btns"><button class="big_icon" onclick="mapMwtPlayer('.$player->id.')"><img src="images/right.png" width="32"></button></td>';
+			echo '<td class="tb-btns"><button class="big_icon" onclick="mapMwtPlayer('.$player->id.')">' . PageBase::icon('chev-r') . '</button></td>';
 			if ($player->id > 0)
 			{
 				list($user_id, $user_name, $user_icon, $user_city) = $users[$player->id];
@@ -853,7 +853,7 @@ trait TournamentSourceTabs
 
 			$foreign_id = isset($player->$id_field) ? $player->$id_field : NULL;
 			$foreign_name = isset($player->$name_field) ? $player->$name_field : (isset($player->name) ? $player->name : '');
-			echo '<tr><td class="tb-btns"><button class="icon" onclick="createUser(\'' . $foreign_name . '\', ' . (int)$foreign_id . ')" title="' . get_label('Create new user') . '"><img src="images/create.png"></button></td><td>';
+			echo '<tr><td class="tb-btns"><button class="icon" onclick="createUser(\'' . $foreign_name . '\', ' . (int)$foreign_id . ')" title="' . get_label('Create new user') . '">' . PageBase::icon('plus') . '</button></td><td>';
 			if (!is_null($foreign_id) && $foreign_id > 0)
 			{
 				echo '<a href="' . $site->player_url . $foreign_id . '" target="_blank">' . $foreign_name . '</a>';
@@ -864,7 +864,7 @@ trait TournamentSourceTabs
 			}
 			echo '</td>';
 
-			echo '<td class="tb-btns"><button class="big_icon" onclick="mapPlayer(' . (int)$foreign_id . ')"><img src="images/right.png" width="32"></button></td>';
+			echo '<td class="tb-btns"><button class="big_icon" onclick="mapPlayer(' . (int)$foreign_id . ')">' . PageBase::icon('chev-r') . '</button></td>';
 			if (isset($player->id))
 			{
 				$icon = isset($icons[$player->id]) ? $icons[$player->id] : NULL;

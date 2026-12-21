@@ -18,13 +18,13 @@ function show_league_buttons($id, $name, $flags)
 		$can_manage = $_profile->is_league_manager($id);
 		if (($flags & LEAGUE_FLAG_CLOSED) != 0)
 		{
-			echo '<button class="icon" onclick="mr.restoreLeague(' . $id . ')" title="' . get_label('Restore [0]', $name) . '"><img src="images/undelete.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.restoreLeague(' . $id . ')" title="' . get_label('Restore [0]', $name) . '">' . PageBase::icon('restore') . '</button>';
 			$no_buttons = false;
 		}
 		else
 		{
-			echo '<button class="icon" onclick="mr.editLeague(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></button>';
-			echo '<button class="icon" onclick="mr.closeLeague(' . $id . ')" title="' . get_label('Close [0]', $name) . '"><img src="images/delete.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.editLeague(' . $id . ')" title="' . get_label('Edit [0]', $name) . '">' . PageBase::icon('edit') . '</button>';
+			echo '<button class="icon" onclick="mr.closeLeague(' . $id . ')" title="' . get_label('Close [0]', $name) . '">' . PageBase::icon('trash') . '</button>';
 			$no_buttons = false;
 		}
 	}

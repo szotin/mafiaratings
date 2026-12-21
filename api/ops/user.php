@@ -182,8 +182,13 @@ class ApiPage extends OpsApiPageBase
 		Db::exec(get_label('video'), 'UPDATE user_videos SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('video'), 'UPDATE videos SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('objection'), 'UPDATE objections SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
+		// The requests the source was given by to a player (include/account_claim.php) do not come with it: the
+		// one who merges says the two are one person, which settles them, and one canceled afterwards would take
+		// the email and the password away from the account that stays. They are in the log.
+		Db::exec(get_label('user'), 'DELETE FROM account_claims WHERE user_id = ?', $src_id);
+		Db::exec(get_label('user'), 'UPDATE account_claims SET canceled_by = ? WHERE canceled_by = ?', $dst_id, $src_id);
 		Db::exec(get_label('user'), 'DELETE FROM users WHERE id = ?', $src_id);
-		
+
 		$log_details = new stdClass();
 		$log_details->id = (int)$src_id;
 		$log_details->name = $src_name;
@@ -223,6 +228,8 @@ class ApiPage extends OpsApiPageBase
 		
 		Db::exec(get_label('email'), 'DELETE FROM emails WHERE user_id = ?', $user_id);
 		Db::exec(get_label('notification'), 'DELETE FROM notifications WHERE user_id = ?', $user_id);
+		Db::exec(get_label('user'), 'DELETE FROM account_claims WHERE user_id = ?', $user_id);
+		Db::exec(get_label('user'), 'UPDATE account_claims SET canceled_by = NULL WHERE canceled_by = ?', $user_id);
 		Db::exec(get_label('mailing'), 'DELETE FROM event_mailing_recipients WHERE user_id = ?', $user_id);
 		Db::exec(get_label('club'), 'DELETE FROM club_regs WHERE user_id = ?', $user_id);
 		Db::exec(get_label('event'), 'DELETE FROM event_regs WHERE user_id = ?', $user_id);

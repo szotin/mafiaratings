@@ -20,7 +20,7 @@ class Page extends EventPageBase
 		echo '</td>';
 		if (is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $this->club_id, $this->id, $this->tournament_id))
 		{
-			echo '<td align="right"><button class="icon" onclick="editRules()"><img src="images/edit.png"></button></td>';
+			echo '<td align="right"><button class="icon" onclick="editRules()">' . PageBase::icon('edit') . '</button></td>';
 		}
 		echo '</tr></table></p>';
 		

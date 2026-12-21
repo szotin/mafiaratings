@@ -35,9 +35,9 @@ class Page extends GeneralPageBase
 			
 			
 			echo '<td valign="top">';
-			echo '<button class="icon" onclick="rawEditGame(' . $game_id . ', ' . $feature_flags . ')" title="' . get_label('Edit game json [0]', $game_id) . '"><img src="images/edit.png" border="0"></button>';
-			echo '<button class="icon" onclick="deleteGameIssue(' . $game_id .  ', ' . $feature_flags . ')" title="' . get_label('Not an issue.') . '"><img src="images/delete.png" border="0"></button>';
-			echo '<button class="icon" onclick="reapply(' . $game_id .  ')" title="' . get_label('Try to apply it again.') . '"><img src="images/refresh.png" border="0"></button>';
+			echo '<button class="icon" onclick="rawEditGame(' . $game_id . ', ' . $feature_flags . ')" title="' . get_label('Edit game json [0]', $game_id) . '">' . PageBase::icon('edit') . '</button>';
+			echo '<button class="icon" onclick="deleteGameIssue(' . $game_id .  ', ' . $feature_flags . ')" title="' . get_label('Not an issue.') . '">' . PageBase::icon('trash') . '</button>';
+			echo '<button class="icon" onclick="reapply(' . $game_id .  ')" title="' . get_label('Try to apply it again.') . '">' . PageBase::icon('refresh') . '</button>';
 			echo '</td>';
 			
 			echo '<td>';

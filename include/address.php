@@ -128,14 +128,14 @@ function show_address_buttons($id, $name, $flags, $club_id)
 {
 	if (($flags & ADDRESS_FLAG_NOT_USED) != 0)
 	{
-		echo '<button class="icon" onclick="mr.restoreAddr(' . $id . ')" title="' . get_label('Mark [0] as used', $name) . '"><img src="images/undelete.png" border="0"></button>';
+		echo '<button class="icon" onclick="mr.restoreAddr(' . $id . ')" title="' . get_label('Mark [0] as used', $name) . '">' . PageBase::icon('restore') . '</button>';
 		$no_buttons = false;
 	}
 	else 
 	{
-		echo '<button class="icon" onclick="mr.editAddr(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></button>';
-		echo '<button class="icon" onclick="mr.genAddr(' . $id . ')" title="' . get_label('Locate [0] in google maps and generate map image.', $name) . '"><img src="images/map.png" border="0"></button>';
-		echo '<button class="icon" onclick="mr.closeAddr(' . $id . ')" title="' . get_label('Mark [0] as not used', $name) . '"><img src="images/delete.png" border="0"></button>';
+		echo '<button class="icon" onclick="mr.editAddr(' . $id . ')" title="' . get_label('Edit [0]', $name) . '">' . PageBase::icon('edit') . '</button>';
+		echo '<button class="icon" onclick="mr.genAddr(' . $id . ')" title="' . get_label('Locate [0] in google maps and generate map image.', $name) . '">' . PageBase::icon('map') . '</button>';
+		echo '<button class="icon" onclick="mr.closeAddr(' . $id . ')" title="' . get_label('Mark [0] as not used', $name) . '">' . PageBase::icon('trash') . '</button>';
 		$no_buttons = false;
 	}
 }

@@ -92,7 +92,7 @@ function show_broadcast_table($owner, $event_id, $named, $only_table = 0)
 			echo '<td><span class="broadcast-url"><a href="' . htmlspecialchars($b->url) . '" target="_blank">' .
 				htmlspecialchars($b->url) . '</a>';
 			echo '<button class="copy-url" title="' . get_label('Copy') . '" onclick="mr.copyText(' .
-				htmlspecialchars(json_encode($b->url), ENT_QUOTES) . ')"><img src="images/copy.png"></button></span>';
+				htmlspecialchars(json_encode($b->url), ENT_QUOTES) . ')">' . PageBase::icon('copy') . '</button></span>';
 
 			if (is_null($b->start))
 			{

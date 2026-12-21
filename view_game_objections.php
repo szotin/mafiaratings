@@ -23,7 +23,7 @@ class Page extends PageBase
 		echo '<tr class="darker">';
 		if (is_permitted(PERMISSION_USER))
 		{
-			echo '<td width="84"><button class="icon" onclick="createObjection(' . $game_id . ')" title="' . get_label('File an objection to the game [0] results.', $game_id) . '"><img src="images/objection.png" border="0"></button></td>';
+			echo '<td width="84"><button class="icon" onclick="createObjection(' . $game_id . ')" title="' . get_label('File an objection to the game [0] results.', $game_id) . '">' . PageBase::icon('alert') . '</button></td>';
 		}
 		echo '<td colspan="2"></td></tr>';
 		// echo '<td width="80">' . get_label('User') . '</td>';
@@ -53,14 +53,14 @@ class Page extends PageBase
 				{
 					if (is_null($parent_id))
 					{
-						echo '<button class="icon" onclick="deleteObjection(' . $objection_id . ', \'' . get_label('Are you sure you want to delete objection #[0]?', $objection_id) . '\')" title="' . get_label('Delete objection #[0].', $objection_id) . '"><img src="images/delete.png" border="0"></button>';
-						echo '<button class="icon" onclick="editObjection(' . $objection_id . ')" title="' . get_label('Edit objection #[0].', $objection_id) . '"><img src="images/edit.png" border="0"></button>';
-						echo '<button class="icon" onclick="replyObjection(' . $objection_id . ')" title="' . get_label('Reply to the objection #[0].', $objection_id) . '"><img src="images/reply.png" border="0"></button>';
+						echo '<button class="icon" onclick="deleteObjection(' . $objection_id . ', \'' . get_label('Are you sure you want to delete objection #[0]?', $objection_id) . '\')" title="' . get_label('Delete objection #[0].', $objection_id) . '">' . PageBase::icon('trash') . '</button>';
+						echo '<button class="icon" onclick="editObjection(' . $objection_id . ')" title="' . get_label('Edit objection #[0].', $objection_id) . '">' . PageBase::icon('edit') . '</button>';
+						echo '<button class="icon" onclick="replyObjection(' . $objection_id . ')" title="' . get_label('Reply to the objection #[0].', $objection_id) . '">' . PageBase::icon('reply') . '</button>';
 					}
 					else
 					{
-						echo '<button class="icon" onclick="deleteObjection(' . $objection_id . ', \'' . get_label('Are you sure you want to delete response to the objection #[0]?', $parent_id) . '\')" title="' . get_label('Delete response to the objection #[0].', $objection_id) . '"><img src="images/delete.png" border="0"></button>';
-						echo '<button class="icon" onclick="editObjection(' . $objection_id . ')" title="' . get_label('Edit response to the objection #[0].', $parent_id) . '"><img src="images/edit.png" border="0"></button>';
+						echo '<button class="icon" onclick="deleteObjection(' . $objection_id . ', \'' . get_label('Are you sure you want to delete response to the objection #[0]?', $parent_id) . '\')" title="' . get_label('Delete response to the objection #[0].', $objection_id) . '">' . PageBase::icon('trash') . '</button>';
+						echo '<button class="icon" onclick="editObjection(' . $objection_id . ')" title="' . get_label('Edit response to the objection #[0].', $parent_id) . '">' . PageBase::icon('edit') . '</button>';
 					}
 				}
 				echo '</td>';

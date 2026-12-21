@@ -22,7 +22,7 @@ class Page extends SeriesPageBase
 		// picked rather than filtered, so there is nothing here for this button to edit.
 		if ($this->owner->is_league() && is_series_manager($this->owner, $this->id))
 		{
-			echo '</td><td align="right"><button class="icon" onclick="editSeriesRules(' . $this->id . ')"><img src="images/edit.png" border="0"></button>';
+			echo '</td><td align="right"><button class="icon" onclick="editSeriesRules(' . $this->id . ')">' . PageBase::icon('edit') . '</button>';
 		}
 		echo '</td></tr></table></p>';
 		$rules = json_decode($this->rules);

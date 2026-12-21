@@ -23,8 +23,8 @@ class Page extends UserPageBase
 		
 		echo '<table class="bordered light" width="100%">';
 		echo '<tr class="th darker"><td width="56">';
-		echo '<button class="icon" onclick="mergeAllUsers(' . $this->id . ')" title="' . get_label('Merge all these users with their stats and access rights to this account.') . '"><img src="images/merge.png"></button>';
-		echo '<button class="icon" onclick="deleteAllUsers(' . $this->id . ')" title="' . get_label('Delete all these users with their stats and ratings.') . '"><img src="images/delete.png"></button>';
+		echo '<button class="icon" onclick="mergeAllUsers(' . $this->id . ')" title="' . get_label('Merge all these users with their stats and access rights to this account.') . '">' . PageBase::icon('merge') . '</button>';
+		echo '<button class="icon" onclick="deleteAllUsers(' . $this->id . ')" title="' . get_label('Delete all these users with their stats and ratings.') . '">' . PageBase::icon('trash') . '</button>';
 		echo '</td><td width="38"></td><td>'.get_label('Players with the same email').'</td><td width="100">Rating</td><td width="100">'.get_label('Games played').'</td></tr>';
 
 		$query = new DbQuery(
@@ -39,8 +39,8 @@ class Page extends UserPageBase
 			echo '<tr>';
 			
 			echo '<td>';
-			echo '<button class="icon" onclick="mergeUser(' . $id . ')" title="' . get_label('Merge all [0] games, stats and access rights to your account.', $name) . '"><img src="images/merge.png"></button>';
-			echo '<button class="icon" onclick="deleteUser(' . $id . ')" title="' . get_label('Delete [0] with all their stats and ratings.', $name) . '"><img src="images/delete.png"></button>';
+			echo '<button class="icon" onclick="mergeUser(' . $id . ')" title="' . get_label('Merge all [0] games, stats and access rights to your account.', $name) . '">' . PageBase::icon('merge') . '</button>';
+			echo '<button class="icon" onclick="deleteUser(' . $id . ')" title="' . get_label('Delete [0] with all their stats and ratings.', $name) . '">' . PageBase::icon('trash') . '</button>';
 			echo '</td>';
 			
 			echo '<td>';

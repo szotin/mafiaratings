@@ -147,30 +147,9 @@ class Page extends ClubPageBase
 			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 			
 			echo '<td class="num perms">';
-			if ($club_reg_flags & USER_PERM_PLAYER)
-			{
-				echo '<img src="images/player.png" width="32" title="' . get_label('Player') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
-			if ($club_reg_flags & USER_PERM_REFEREE)
-			{
-				echo '<img src="images/referee.png" width="32" title="' . get_label('Referee') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
-			if ($club_reg_flags & USER_PERM_MANAGER)
-			{
-				echo '<img src="images/manager.png" width="32" title="' . get_label('Manager') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
+			echo PageBase::perm_icon(($club_reg_flags & USER_PERM_PLAYER) ? USER_PERM_PLAYER : 0);
+			echo PageBase::perm_icon(($club_reg_flags & USER_PERM_REFEREE) ? USER_PERM_REFEREE : 0);
+			echo PageBase::perm_icon(($club_reg_flags & USER_PERM_MANAGER) ? USER_PERM_MANAGER : 0);
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';

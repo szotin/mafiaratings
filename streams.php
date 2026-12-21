@@ -258,7 +258,7 @@ class Page extends StreamsPageBase
 	{
 		$this->show_setting($name . ' <span class="stream-size">' . $size . '</span>',
 			'<span class="stream-url"><input id="' . $id . '" type="text" readonly value="' . htmlspecialchars($url) . '">' .
-			'<button title="' . get_label('Copy') . '" onclick="copyUrl(\'' . $id . '\')"><img src="images/copy.png"></button></span>');
+			'<button title="' . get_label('Copy') . '" onclick="copyUrl(\'' . $id . '\')">' . PageBase::icon('copy') . '</button></span>');
 	}
 
 	// Whether a round has anything to do with the table whose tab is open. A seating says how

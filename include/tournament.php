@@ -42,26 +42,26 @@ function show_tournament_buttons($id, $start_time, $duration, $flags, $club_id, 
 				$back_url = 'undefined';
 			}
 			
-			echo '<button class="icon" onclick="mr.editTournament(' . $id . ')" title="' . get_label('Edit the tournament') . '"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.editTournament(' . $id . ')" title="' . get_label('Edit the tournament') . '">' . PageBase::icon('edit') . '</button>';
 			if (($flags & TOURNAMENT_FLAG_CANCELED) != 0)
 			{
-				echo '<button class="icon" onclick="mr.restoreTournament(' . $id . ')" title="' . get_label('Restore the tournament') . '"><img src="images/undelete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.restoreTournament(' . $id . ')" title="' . get_label('Restore the tournament') . '">' . PageBase::icon('restore') . '</button>';
 			} 
-			echo '<button class="icon" onclick="mr.deleteTournament(' . $id . ', ' . $back_url . ')" title="' . get_label('Delete the tournament') . '"><img src="images/delete.png" border="0"></button>';
+			echo '<button class="icon" onclick="mr.deleteTournament(' . $id . ', ' . $back_url . ')" title="' . get_label('Delete the tournament') . '">' . PageBase::icon('trash') . '</button>';
 			
 			if (($flags & TOURNAMENT_FLAG_FINISHED) == 0 && $now < $start_time + $duration)
 			{
-				echo '<button class="icon" onclick="mr.finishTournament(' . $id . ', \'' . get_label('Are you sure you want to finish the tournament?') . '\', \'' . get_label('The tournament is finished. Results will be applyed to series within one hour') . '\')" title="' . get_label('Finish the tournament') . '"><img src="images/time.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.finishTournament(' . $id . ', \'' . get_label('Are you sure you want to finish the tournament?') . '\', \'' . get_label('The tournament is finished. Results will be applyed to series within one hour') . '\')" title="' . get_label('Finish the tournament') . '">' . PageBase::icon('status') . '</button>';
 			}
 		}
 		if (($flags & TOURNAMENT_FLAG_FINISHED) == 0 && 
 			$now < $start_time + $duration && $now >= $start_time && 
 			is_permitted(PERMISSION_CLUB_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $club_id, $id))
 		{
-			echo '<button class="icon" onclick="goTo(\'game.php\', {tournament_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '"><img src="images/game.png" border="0"></button>';
+			echo '<button class="icon" onclick="goTo(\'game.php\', {tournament_id: ' . $id . ',bck:0})" title="' . get_label('Play the game') . '">' . PageBase::icon('play') . '</button>';
 		}
 	}
-	echo '<button class="icon" onclick="window.open(\'tournament_screen.php?id=' . $id . '\' ,\'_blank\')" title="' . get_label('Open interactive standings page') . '"><img src="images/details.png" border="0"></button>';
+	echo '<button class="icon" onclick="window.open(\'tournament_screen.php?id=' . $id . '\' ,\'_blank\')" title="' . get_label('Open interactive standings page') . '">' . PageBase::icon('screen') . '</button>';
 }
 
 // What is under "Management" in the menu "≡" of a tournament: on its own page and on its card in the lists
@@ -407,11 +407,11 @@ class TournamentPageBase extends PageBase
 			echo '<p><table class="transp" width="100%"><tr><td width="32">';
 			if ($this->is_manager)
 			{
-				echo '<button onclick="goTo({show_all: null})" title="' . get_label('Show the actual scoring tables.') . '"><img src="images/attention.png"></button>';
+				echo '<button onclick="goTo({show_all: null})" title="' . get_label('Show the actual scoring tables.') . '">' . PageBase::icon('alert') . '</button>';
 			}
 			else
 			{
-				echo '<img src="images/attention.png">';
+				echo PageBase::icon('alert');
 			}
 			echo '</td><td><h3>' . $text . '</h3></td></tr></table></p>';
 		}

@@ -108,7 +108,7 @@ class CCCFilter
 		{
 			$all = CCCF_CLUB . CCCF_ALL;
 			$clear = '$(\'#' . $this->name . '\').val(\'\'); ' . (is_null($on_select) ? 'goTo({ ' . $this->name . ': \'' . $all . '\', page: undefined })' : $on_select . '(\'' . $all . '\')');
-			echo '<button type="button" class="small_icon" onclick="' . $clear . '" title="' . get_label('Clear') . '"><img src="images/clear.png" width="12"></button>';
+			echo '<button type="button" class="small_icon" onclick="' . $clear . '" title="' . get_label('Clear') . '">' . PageBase::icon('close') . '</button>';
 		}
 		echo '</span>';
 //		echo '<button class="small_icon" onclick="goTo({ccc:undefined,page:undefined})"><img src="images/clear.png" width="12"></button>';

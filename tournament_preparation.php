@@ -808,7 +808,7 @@ class Page extends TournamentPageBase
 		$num_rounds = count($this->rounds);
 		echo '<p><table class="bordered light" width="100%">';
 		echo '<tr class="th darker">';
-		echo '<td width="32" align="center"><button class="icon" onclick="addRound()" title="' . get_label('Add round') . '"><img src="images/create.png" border="0"></button></td>';
+		echo '<td width="32" align="center"><button class="icon" onclick="addRound()" title="' . get_label('Add round') . '">' . PageBase::icon('plus') . '</button></td>';
 		echo '<td>' . get_label('Round') . '</td>';
 		echo '<td>' . get_label('Players') . '</td>';
 		echo '<td>' . get_label('Tables') . '</td>';
@@ -837,7 +837,7 @@ class Page extends TournamentPageBase
 			$inp_tables_max = ($max_tables > 0) ? ' max="' . $max_tables . '"' : '';
 			$is_main = ($round_num == 0) ? '1' : '0';
 			echo '<tr data-event-id="' . $event_id . '" data-is-main="' . $is_main . '">';
-			echo '<td align="center"><button class="icon" onclick="deleteRound(' . $event_id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $round_name)) . '\')" title="' . get_label('Delete [0]', $round_name) . '"><img src="images/delete.png" border="0"></button></td>';
+			echo '<td align="center"><button class="icon" onclick="deleteRound(' . $event_id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $round_name)) . '\')" title="' . get_label('Delete [0]', $round_name) . '">' . PageBase::icon('trash') . '</button></td>';
 			echo '<td><b>' . $round_name . '</b></td>';
 			echo '<td><input' . $inp_base . ' min="10" data-field="players" value="' . $players_val . '"></td>';
 			echo '<td><input' . $inp_base . ' min="1"' . $inp_tables_max . ' data-field="tables"  value="' . $tables_val  . '"></td>';
@@ -1027,7 +1027,7 @@ class Page extends TournamentPageBase
 		foreach ($pairs as $pair)
 		{
 			echo '<tr>';
-			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
+			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '">' . PageBase::icon('trash') . '</button></td>';
 
 			$user_pic->
 				set($pair->user1_id, $pair->user1_name, 0, $pair->user1_tournament_icon, 't' . $this->id)->

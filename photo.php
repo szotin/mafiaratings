@@ -219,7 +219,7 @@ class Page extends PageBase
 		echo '<td width="20" valign="center">';
 		if ($this->prev_id > 0)
 		{
-			echo '<a href="photo.php?id=' . $this->prev_id . $this->link_str . '" title="'.get_label('Previous photo').'"><img src="images/prev.png" border="0"></a>';
+			echo '<a class="ic-link" href="photo.php?id=' . $this->prev_id . $this->link_str . '" title="'.get_label('Previous photo').'">' . PageBase::icon('chev-l') . '</a>';
 		}
 		echo '</td><td align="center">';
 		
@@ -253,7 +253,7 @@ class Page extends PageBase
 		echo '</td><td width="20" align="right" valign="center">';
 		if ($this->next_id > 0)
 		{
-			echo '<a href="photo.php?id=' . $this->next_id . $this->link_str . '" title="'.get_label('Next photo').'"><img src="images/next.png" border="0"></a>';
+			echo '<a class="ic-link" href="photo.php?id=' . $this->next_id . $this->link_str . '" title="'.get_label('Next photo').'">' . PageBase::icon('chev-r') . '</a>';
 		}
 		echo '</td></tr></table>';
 		

@@ -84,26 +84,24 @@ function isNumeric(str)
 function geHelpButton()
 {
 	return '<button class="small_icon" style="margin-left: 8px; vertical-align: middle;"' +
-		' onclick="mr.functionHelp(\'' + _data.functions + '\')"><img src="images/function.png" width="12"></button>';
+		' onclick="mr.functionHelp(\'' + _data.functions + '\')">' + siteIcon('fx') + '</button>';
 }
 
 // A button carrying its icon and its wording together, so that the whole thing is what you click
-// rather than a bare icon with loose text beside it. The icons are 24 square, which towers over
-// the text of a button, so they are asked for at about the height of a line instead.
+// rather than a bare icon with loose text beside it. The icon is a line icon of the site (siteIcon()).
 function geIconButton(onclick, icon, text)
 {
 	return '<button onclick="' + onclick + '">' +
-		'<img src="images/' + icon + '.png" border="0" width="14" style="vertical-align: middle;"> ' +
+		siteIcon(icon) + ' ' +
 		text + '</button>';
 }
 
 // An icon control at the size the delete, up and down controls of a row already are, so that one
 // standing at the head of their column lines up with them instead of looking like a different kind
-// of thing. Same shape as those too - an image in a link, which is what this project uses for them.
+// of thing. Same shape as those too - a line icon in a link (a.ic-link in site.css).
 function geRowButton(onclick, icon, title)
 {
-	return '<a href="javascript:' + onclick + '" title="' + geEscape(title) + '">' +
-		'<img src="images/' + icon + '.png" border="0" style="vertical-align: middle;"></a>';
+	return '<a class="ic-link" href="javascript:' + onclick + '" title="' + geEscape(title) + '">' + siteIcon(icon) + '</a>';
 }
 
 // Each part of the editor is its own table, so that they stand apart instead of running together
@@ -308,7 +306,7 @@ function geVarsHtml(which, title, help)
 	// rows, the same way the table editor below does.
 	var html = geSectionStart();
 	html += '<tr class="darker"><td width="1" valign="middle" nowrap>' +
-		geRowButton('geVarAdd(\'' + which + '\')', 'create', _data.strings.varAdd) +
+		geRowButton('geVarAdd(\'' + which + '\')', 'plus', _data.strings.varAdd) +
 		'</td><td colspan="2"><b>' + title + '</b> &mdash; ' + help + '</td></tr>';
 	for (var i = 0; i < list.length; ++i)
 	{
@@ -316,9 +314,9 @@ function geVarsHtml(which, title, help)
 		// width="1" shrinks the cell to its minimum, so without nowrap the three buttons stack up
 		// one under another instead of sitting in a row.
 		html += '<tr><td width="1" valign="middle" nowrap>';
-		html += '<a href="javascript:geVarDelete(\'' + which + '\', ' + i + ')" title="' + _data.strings.varDel + '"><img src="images/delete.png" border="0" style="vertical-align: middle;"></a>';
-		html += '<a href="javascript:geVarMove(\'' + which + '\', ' + i + ', -1)" title="' + _data.strings.moveUp + '"><img src="images/up.png" border="0" style="vertical-align: middle;"></a>';
-		html += '<a href="javascript:geVarMove(\'' + which + '\', ' + i + ', 1)" title="' + _data.strings.moveDown + '"><img src="images/down.png" border="0" style="vertical-align: middle;"></a>';
+		html += '<a class="ic-link" href="javascript:geVarDelete(\'' + which + '\', ' + i + ')" title="' + _data.strings.varDel + '">' + siteIcon('trash') + '</a>';
+		html += '<a class="ic-link" href="javascript:geVarMove(\'' + which + '\', ' + i + ', -1)" title="' + _data.strings.moveUp + '">' + siteIcon('up') + '</a>';
+		html += '<a class="ic-link" href="javascript:geVarMove(\'' + which + '\', ' + i + ', 1)" title="' + _data.strings.moveDown + '">' + siteIcon('down') + '</a>';
 		html += '</td>';
 		html += '<td width="160" valign="middle"><input id="' + which + '-name-' + i + '" style="width: 150px; vertical-align: middle;" value="' + geEscape(v.name) + '"' +
 			' oninput="geVarNameChange(\'' + which + '\', ' + i + ')" onchange="refreshGainingPreview()"></td>';
@@ -472,7 +470,7 @@ function geNodeHtml(node, path)
 		// another one. Without this there would be no way to build a nested table from scratch.
 		if (node.length == 0)
 		{
-			html += ' <a href="javascript:geLeafToGroup(\'' + pathStr + '\')" title="' + _data.strings.entryAddTable + '"><img src="images/create.png" border="0" style="vertical-align: middle;"></a>';
+			html += ' <a class="ic-link" href="javascript:geLeafToGroup(\'' + pathStr + '\')" title="' + _data.strings.entryAddTable + '">' + siteIcon('plus') + '</a>';
 		}
 		return html;
 	}
@@ -481,8 +479,8 @@ function geNodeHtml(node, path)
 	// under the entries.
 	html += '<table class="bordered light" width="100%">';
 	html += '<tr class="dark"><td colspan="2">';
-	html += geIconButton('geEntryAdd(\'' + pathStr + '\', 0)', 'create', _data.strings.entryAddRow);
-	html += ' ' + geIconButton('geEntryAdd(\'' + pathStr + '\', 1)', 'create', _data.strings.entryAddTable);
+	html += geIconButton('geEntryAdd(\'' + pathStr + '\', 0)', 'plus', _data.strings.entryAddRow);
+	html += ' ' + geIconButton('geEntryAdd(\'' + pathStr + '\', 1)', 'plus', _data.strings.entryAddTable);
 	html += '</td></tr>';
 	for (var i = 0; i < node.length; ++i)
 	{
@@ -493,9 +491,9 @@ function geNodeHtml(node, path)
 		// against the buttons, which are images and would otherwise sit on the baseline.
 		html += '<tr><td width="1" class="dark" valign="middle" nowrap>';
 		html += '<b style="vertical-align: middle;">' + i + '</b> ';
-		html += '<a href="javascript:geEntryDelete(\'' + childStr + '\')" title="' + _data.strings.entryDel + '"><img src="images/delete.png" border="0" style="vertical-align: middle;"></a>';
-		html += '<a href="javascript:geEntryMove(\'' + childStr + '\', -1)" title="' + _data.strings.moveUp + '"><img src="images/up.png" border="0" style="vertical-align: middle;"></a>';
-		html += '<a href="javascript:geEntryMove(\'' + childStr + '\', 1)" title="' + _data.strings.moveDown + '"><img src="images/down.png" border="0" style="vertical-align: middle;"></a>';
+		html += '<a class="ic-link" href="javascript:geEntryDelete(\'' + childStr + '\')" title="' + _data.strings.entryDel + '">' + siteIcon('trash') + '</a>';
+		html += '<a class="ic-link" href="javascript:geEntryMove(\'' + childStr + '\', -1)" title="' + _data.strings.moveUp + '">' + siteIcon('up') + '</a>';
+		html += '<a class="ic-link" href="javascript:geEntryMove(\'' + childStr + '\', 1)" title="' + _data.strings.moveDown + '">' + siteIcon('down') + '</a>';
 		html += '</td><td valign="middle">';
 		html += geNodeHtml(node[i], childPath);
 		html += '</td></tr>';
@@ -512,8 +510,8 @@ function geTableHtml()
 	var html = geSectionStart();
 	html += '<tr class="darker"><td width="1" valign="middle" nowrap>';
 	html += present
-		? geRowButton('geTableDrop()', 'delete', _data.strings.tableDrop)
-		: geRowButton('geTableAdd()', 'create', _data.strings.tableAdd);
+		? geRowButton('geTableDrop()', 'trash', _data.strings.tableDrop)
+		: geRowButton('geTableAdd()', 'plus', _data.strings.tableAdd);
 	html += '</td><td><b>' + _data.strings.table + '</b> &mdash; ' + _data.strings.tableHelp + '</td></tr>';
 	if (present)
 	{

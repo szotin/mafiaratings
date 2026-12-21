@@ -382,26 +382,26 @@ trait PreparationTabs
 		$buttons = array();
 		if (!$has_seating)
 		{
-			$buttons[] = '<button onclick="makeSeating(' . $event_id . ')"><img src="images/create.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Make seating') . '</button>';
+			$buttons[] = '<button onclick="makeSeating(' . $event_id . ')">' . PageBase::icon('plus') . get_label('Make seating') . '</button>';
 		}
 		else
 		{
-			$buttons[] = '<button onclick="clearSeating(' . $event_id . ', \'' . addslashes(get_label('Are you sure you want to delete the seating?')) . '\')"><img src="images/delete.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Clear seating') . '</button>';
+			$buttons[] = '<button onclick="clearSeating(' . $event_id . ', \'' . addslashes(get_label('Are you sure you want to delete the seating?')) . '\')">' . PageBase::icon('trash') . get_label('Clear seating') . '</button>';
 		}
 		// Uploading stands whether there is a seating or not. A file can be uploaded over one that
 		// is already there - that is how a sheet comes back after being moved about in a
 		// spreadsheet - and doUploadSeating asks before the old one is thrown away.
-		$buttons[] = '<button onclick="uploadSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Upload a seating: either a file from [0] or one exported from here.', $url)) . '"><img src="images/upload_file.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Upload file') . '</button>';
+		$buttons[] = '<button onclick="uploadSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Upload a seating: either a file from [0] or one exported from here.', $url)) . '">' . PageBase::icon('upload') . get_label('Upload file') . '</button>';
 		if ($has_seating)
 		{
-			$buttons[] = '<button onclick="exportSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Save the seating as a file: a sheet of nicknames to read and to hand back, or a schedule for [0].', 'DimTom')) . '"><img src="images/download.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Download file') . '</button>';
+			$buttons[] = '<button onclick="exportSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Save the seating as a file: a sheet of nicknames to read and to hand back, or a schedule for [0].', 'DimTom')) . '">' . PageBase::icon('download') . get_label('Download file') . '</button>';
 		}
 		// Last, and only when there is one to take: a better version of this very arrangement has
 		// turned up in the seatings table since it was taken from there.
 		if ($has_improved)
 		{
 			$title = htmlspecialchars(get_label('An improved seating version [0] is available.', $current_version));
-			$buttons[] = '<button onclick="makeSeating(' . $event_id . ')" title="' . $title . '"><img src="images/refresh.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Update seating') . '</button>';
+			$buttons[] = '<button onclick="makeSeating(' . $event_id . ')" title="' . $title . '">' . PageBase::icon('refresh') . get_label('Update seating') . '</button>';
 		}
 		echo implode('', $buttons);
 
@@ -413,8 +413,8 @@ trait PreparationTabs
 			// The matrix on its own page, and in this very tab: bck=1 so that it carries a way
 			// back to the preparation, which is a walk through tabs in an order and this is a
 			// step out of it.
-			echo '<button onclick="window.location = \'seating_matrix.php?bck=1&event_id=' . $event_id . '\'" title="' . htmlspecialchars(get_label('Who sits with whom, and how often: a square for every pair of players.')) . '"><img src="images/table.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('PvP matrix') . '</button>';
-			echo '<button onclick="editSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Rearrange the seating: exchange two players, two games or two tables.')) . '"><img src="images/edit.png" border="0" style="vertical-align:middle"> &nbsp;' . get_label('Edit seating') . '</button>';
+			echo '<button onclick="window.location = \'seating_matrix.php?bck=1&event_id=' . $event_id . '\'" title="' . htmlspecialchars(get_label('Who sits with whom, and how often: a square for every pair of players.')) . '">' . PageBase::icon('table') . get_label('PvP matrix') . '</button>';
+			echo '<button onclick="editSeating(' . $event_id . ')" title="' . htmlspecialchars(get_label('Rearrange the seating: exchange two players, two games or two tables.')) . '">' . PageBase::icon('edit') . get_label('Edit seating') . '</button>';
 		}
 		echo '</div><p>';
 

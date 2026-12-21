@@ -218,7 +218,7 @@ try
 						{
 							echo '<td width="' . (100 / $cols) . '%" valign="top"><table class="bordered light" width="100%">';
 							echo '<tr class="th-long darker">';
-							echo '<td width="20"><button class="icon" onclick="window.location.replace(\'tournament_screen.php?id=' . $tournament_id . '&settings\')" title="' . get_label('Settings') . '"><img src="images/settings.png" border="0"></button></td>';
+							echo '<td width="20"><button class="icon" onclick="window.location.replace(\'tournament_screen.php?id=' . $tournament_id . '&settings\')" title="' . get_label('Settings') . '">' . PageBase::icon('settings') . '</button></td>';
 							echo '<td colspan="3">'.get_label('Player').'</td>';
 							echo '<td width="60" align="center">'.get_label('Rating').'</td>';
 							echo '<td width="60" align="center">'.get_label('Games played').'</td>';
@@ -271,7 +271,7 @@ try
 							echo '<td width="20" rowspan="2">';
 							if ($is_manager)
 							{
-								echo '<button class="icon" onclick="window.location.replace(\'tournament_screen.php?id=' . $tournament_id . '&settings\')" title="' . get_label('Settings') . '"><img src="images/settings.png" border="0"></button>';
+								echo '<button class="icon" onclick="window.location.replace(\'tournament_screen.php?id=' . $tournament_id . '&settings\')" title="' . get_label('Settings') . '">' . PageBase::icon('settings') . '</button>';
 							}
 							echo '</td>';
 							echo '<td colspan="3" rowspan="2">'.get_label('Player').'</td>';

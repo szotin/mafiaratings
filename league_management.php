@@ -101,7 +101,7 @@ class Page extends LeaguePageBase
 			$club->icon = $icon;
 			$club->city = $city_name;
 			$club->games = $games;
-			$club->buttons = '<button class="icon" onclick="mr.removeLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
+			$club->buttons = '<button class="icon" onclick="mr.removeLeagueClub(' . $this->id . ', ' . $id . ')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '">' . PageBase::icon('trash') . '</button>';
 			if (isset($failing[(int)$id]))
 			{
 				$club->extra = $criteria->chip($id);

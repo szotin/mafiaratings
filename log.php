@@ -70,7 +70,7 @@ class Page extends GeneralPageBase
 		show_user_input('user_filter', $this->filter_user_name, '', get_label('Show actions of a specific user.'), 'filterUser');
 		if ($this->filter_obj != '' || $this->filter_obj_id > 0 || $this->filter_user_id > 0 || $ccc_filter->get_value() != NULL)
 		{
-			echo '</td><td width="32" align="right"><button class="icon" onclick="unfilter()" title="' . get_label('Remove all filters') . '"><img src="images/no_filter.png"></button></td>';
+			echo '</td><td width="32" align="right"><button class="icon" onclick="unfilter()" title="' . get_label('Remove all filters') . '">' . PageBase::icon('filter-off') . '</button></td>';
 		}
 		echo '</td></tr></table></p>';
 		
@@ -147,7 +147,7 @@ class Page extends GeneralPageBase
 			echo '<td>';
 			if ($has_details)
 			{
-				echo '<button class="icon" onclick="showDetails(' . $log_id . ')" title="' . get_label('Show details') . '"><img src="images/details.png" width="24"></button>';
+				echo '<button class="icon" onclick="showDetails(' . $log_id . ')" title="' . get_label('Show details') . '">' . PageBase::icon('info') . '</button>';
 			}
 			else
 			{
@@ -155,7 +155,7 @@ class Page extends GeneralPageBase
 			}
 			if ($obj_id != NULL)
 			{
-				echo '<a href="log.php?bck=1&obj=' . $obj . '&obj_id=' . $obj_id . '" title="' . get_label('Show all log records of [0] [1]', get_log_object_name($obj), $obj_id) . '"><img src="images/filter.png" width="24"></a>';
+				echo '<a class="ic-link" href="log.php?bck=1&obj=' . $obj . '&obj_id=' . $obj_id . '" title="' . get_label('Show all log records of [0] [1]', get_log_object_name($obj), $obj_id) . '">' . PageBase::icon('filter') . '</a>';
 			}
 			echo '</td>';
 			

@@ -106,7 +106,7 @@ function show_date_filter()
 	echo '<input type="date" id="datefilter-from" value="' . $from . '" max="' . $to . '" onchange="goTo({page:undefined,from:$(\'#datefilter-from\').val()})">';
 	echo ' - ';
 	echo '<input type="date" id="datefilter-to" value="' . $to . '" min="' . $from . '" onchange="goTo({page:undefined,to:$(\'#datefilter-to\').val()})">';
-	echo '<button class="small_icon" onclick="goTo({from:undefined,to:undefined,page:undefined})"><img src="images/clear.png" width="12"></button>';
+	echo '<button class="small_icon" onclick="goTo({from:undefined,to:undefined,page:undefined})">' . PageBase::icon('close') . '</button>';
 }
 
 ?>

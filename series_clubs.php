@@ -91,7 +91,7 @@ class Page extends SeriesPageBase
 			{
 				$club->buttons = '<button class="icon" onclick="removeSeriesClub(' . $this->id . ', ' . $club->id . ', \'' .
 					get_label('Are you sure you want to remove [0] from [1]?', $club_name, $this->name) . '\')" title="' .
-					get_label('Remove [0] from [1]', $club_name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
+					get_label('Remove [0] from [1]', $club_name, $this->name) . '">' . PageBase::icon('trash') . '</button>';
 			}
 			$tiles[] = $club;
 		}

@@ -95,7 +95,7 @@ class Page extends LeaguePageBase
 		foreach ($pairs as $pair)
 		{
 			echo '<tr>';
-			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
+			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . $pair->user1_id . ',' . $pair->user2_id . ')" title="' . get_label('Delete pair') . '">' . PageBase::icon('trash') . '</button></td>';
 			echo '<td><a class="who" href="user_info.php?id=' . $pair->user1_id . '&bck=1">' . card_avatar($user_pic, $pair->user1_id, $pair->user1_name, $pair->user1_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $pair->user1_name . '</span></span></a></td>';
 			echo '<td><a class="who" href="user_info.php?id=' . $pair->user2_id . '&bck=1">' . card_avatar($user_pic, $pair->user2_id, $pair->user2_name, $pair->user2_icon, '') .

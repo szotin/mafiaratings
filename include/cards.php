@@ -234,7 +234,8 @@ function card_seg($items, $label)
 
 // The actions of a row of a table as one button, "≡", that opens a menu of them - rather than a
 // row of icons nobody can tell apart. $items is an array of array(onclick, image, words); the
-// image is one of images/*.png the buttons used to show. site.js closes the menu on a click
+// image is one of images/*.png the buttons used to show, drawn as the line icon standing for it
+// (PageBase::image_icon()). site.js closes the menu on a click
 // anywhere else and on Escape. A single action is its own icon button instead.
 function card_row_menu($items, $label = NULL)
 {
@@ -246,7 +247,8 @@ function card_row_menu($items, $label = NULL)
 	{
 		// A menu of one item is a click for nothing: the item is a button of its own, its words the title.
 		list($onclick, $image, $words) = $items[0];
-		return '<button type="button" class="icon" onclick="' . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '" title="' . htmlspecialchars(strip_tags($words), ENT_QUOTES, 'UTF-8') . '"><img src="images/' . $image . '" alt=""></button>';
+		$icon = PageBase::image_icon($image);
+		return '<button type="button" class="icon" onclick="' . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '" title="' . htmlspecialchars(strip_tags($words), ENT_QUOTES, 'UTF-8') . '">' . ((strpos($icon, '/') === false) ? PageBase::icon($icon) : '<img src="' . $icon . '" alt="">') . '</button>';
 	}
 	if (is_null($label))
 	{
@@ -260,8 +262,8 @@ function card_row_menu($items, $label = NULL)
 	foreach ($items as $item)
 	{
 		list($onclick, $image, $words) = $item;
-		$group = PageBase::menu_button_group($image);
-		$groups[$group][] = PageBase::menu_button(htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8'), $image, $words);
+		$icon = PageBase::image_icon($image);
+		$groups[PageBase::menu_button_group($icon)][] = PageBase::menu_button(htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8'), $icon, $words);
 	}
 	ksort($groups);
 	$merged = array();
@@ -316,7 +318,7 @@ function card_search_field($search, $placeholder = NULL)
 	}
 	$html = '<div class="field grow">' . PageBase::icon('search');
 	$html .= '<input type="text" id="list-search" value="' . htmlspecialchars($search, ENT_QUOTES, 'UTF-8') . '" placeholder="' . htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8') . '" onkeydown="if (event.key == \'Enter\') listSearch()">';
-	$html .= '<button class="small_icon" onclick="$(\'#list-search\').val(\'\'); listSearch()" title="' . get_label('Clear') . '"><img src="images/clear.png" width="12"></button>';
+	$html .= '<button class="small_icon" onclick="$(\'#list-search\').val(\'\'); listSearch()" title="' . get_label('Clear') . '">' . PageBase::icon('close') . '</button>';
 	$html .= '</div>';
 	$html .= '<script>function listSearch() { var s = $.trim($("#list-search").val()); goTo({search: (s == "" ? undefined : s), page: undefined}); }</script>';
 	return $html;

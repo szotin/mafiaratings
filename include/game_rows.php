@@ -203,7 +203,7 @@ function game_search_field($search)
 {
 	$html = '<div class="field grow">' . PageBase::icon('search');
 	$html .= '<input type="text" id="games-search" value="' . htmlspecialchars($search, ENT_QUOTES, 'UTF-8') . '" placeholder="' . get_label('Filter by name') . '" title="' . get_label('Tournament, round, club or referee') . '" onkeydown="if (event.key == \'Enter\') gamesSearch()">';
-	$html .= '<button class="small_icon" onclick="$(\'#games-search\').val(\'\'); gamesSearch()" title="' . get_label('Clear') . '"><img src="images/clear.png" width="12"></button>';
+	$html .= '<button class="small_icon" onclick="$(\'#games-search\').val(\'\'); gamesSearch()" title="' . get_label('Clear') . '">' . PageBase::icon('close') . '</button>';
 	$html .= '</div>';
 	$html .= '<script>function gamesSearch() { var s = $.trim($("#games-search").val()); goTo({search: (s == "" ? undefined : s), page: undefined}); }</script>';
 	return $html;

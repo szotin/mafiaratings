@@ -332,16 +332,9 @@ class Page extends EventPageBase
 			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 
 			echo '<td class="num perms">';
-			foreach (array(USER_PERM_PLAYER => 'player.png', USER_PERM_REFEREE => 'referee.png', USER_PERM_MANAGER => 'manager.png') as $perm => $icon)
+			foreach (array(USER_PERM_PLAYER, USER_PERM_REFEREE, USER_PERM_MANAGER) as $perm)
 			{
-				if ($event_reg_flags & $perm)
-				{
-					echo '<img src="images/' . $icon . '" width="32">';
-				}
-				else
-				{
-					echo '<img src="images/transp.png" width="32">';
-				}
+				echo PageBase::perm_icon(($event_reg_flags & $perm) ? $perm : 0);
 			}
 			echo '</td></tr>';
 		}
@@ -386,8 +379,8 @@ class Page extends EventPageBase
 			{
 				case MAILING_WAITING:
 					echo '<td class="dark">';
-					echo '<button class="icon" onclick="editEventMailing(' . $mail_id . ')" title="' . get_label('Edit mailing') . '"><img src="images/edit.png" border="0"></button>';
-					echo '<button class="icon" onclick="deleteMailing(' . $mail_id . ')" title="' . get_label('Delete mailing') . '"><img src="images/delete.png" border="0"></button>';
+					echo '<button class="icon" onclick="editEventMailing(' . $mail_id . ')" title="' . get_label('Edit mailing') . '">' . PageBase::icon('edit') . '</button>';
+					echo '<button class="icon" onclick="deleteMailing(' . $mail_id . ')" title="' . get_label('Delete mailing') . '">' . PageBase::icon('trash') . '</button>';
 					echo '</td>';
 					echo '<td>' . $when . '</td>';
 					echo '<td>' . get_email_recipients($flags, $langs) . '</td>';

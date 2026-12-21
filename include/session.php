@@ -95,7 +95,13 @@ class Profile
 	public $clubs;
 	public $user_last_active;
 	public $user_accounts_count;
-	
+	// The request the account was given by to the one signed in - an account without an email that a player
+	// asked for (include/account_claim.php); NULL for any other. A manager or an administrator may cancel it
+	// whenever they like, and then whoever is in the account must be out of it - so while this is set, every
+	// request asks whether it has been canceled (see initiate_session()). Not a reason to raise VERSION: a
+	// profile written before it is NULL here, and no account had been given by a request then.
+	public $claim_id;
+
 	function __construct($user_id)
 	{
 		global $_lang;
@@ -130,11 +136,35 @@ class Profile
 		
 		list($this->user_accounts_count) = Db::record(get_label('user'), 'SELECT count(*) FROM users WHERE email = ?', $this->user_email);
 		$this->user_accounts_count = (int)$this->user_accounts_count;
-		
+
+		$this->read_claim();
 		$this->version = self::VERSION;
 		$this->update_clubs();
 		$this->user_last_active = time();
 		$this->new_event = NULL;
+	}
+
+	// See $claim_id.
+	function read_claim()
+	{
+		$this->claim_id = NULL;
+		$query = new DbQuery('SELECT id FROM account_claims WHERE user_id = ? AND confirm_time IS NOT NULL AND cancel_time IS NULL ORDER BY id DESC LIMIT 1', $this->user_id);
+		if ($row = $query->next())
+		{
+			$this->claim_id = (int)$row[0];
+		}
+	}
+
+	// Whether the account was given by a request that has been canceled since - see $claim_id.
+	function is_claim_canceled()
+	{
+		if (empty($this->claim_id))
+		{
+			return false;
+		}
+		$query = new DbQuery('SELECT cancel_time FROM account_claims WHERE id = ?', $this->claim_id);
+		$row = $query->next();
+		return !$row || !is_null($row[0]);
 	}
 	
 	function update()
@@ -165,7 +195,8 @@ class Profile
 		}
 		$this->city_id = (int)$this->city_id;
 		$this->country_id = (int)$this->country_id;
-			
+
+		$this->read_claim();
 		$this->version = self::VERSION;
 		$this->update_clubs();
 		$this->user_last_active = time();
@@ -782,6 +813,15 @@ function initiate_session($lang_code = NULL)
 			$_lang = $lang;
 			$_profile->update_clubs();
 			$_SESSION['profile'] = $_profile;
+		}
+		// Whoever got this account by asking for it is out of it once the request is canceled - see
+		// Profile::$claim_id. Not logout(): the session goes on, without anybody in it; the key that
+		// kept them signed in is gone from the account already (account_claim_cancel()).
+		if ($_profile->is_claim_canceled())
+		{
+			set_auth_key_cookie('', time() - 3600);
+			unset($_SESSION['profile']);
+			$_profile = NULL;
 		}
 	}
 

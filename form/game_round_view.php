@@ -220,11 +220,11 @@ try
 	echo '<table class="transp" width="100%"><tr>';
 	if ($is_day || $round > 0)
 	{
-		echo '<td><button class="icon" onclick="go_prev()"><img src="images/prev.png"></button></td>';
+		echo '<td><button class="icon" onclick="go_prev()">' . PageBase::icon('chev-l') . '</button></td>';
 	}
 	if ($game->compare_gametimes($game->get_last_gametime(true), $end) >= 0)
 	{
-		echo '<td align="right"><button class="icon" onclick="go_next()"><img src="images/next.png"></button></td>';
+		echo '<td align="right"><button class="icon" onclick="go_next()">' . PageBase::icon('chev-r') . '</button></td>';
 	}
 	echo '</tr></table>';
 	

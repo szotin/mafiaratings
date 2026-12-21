@@ -100,11 +100,11 @@ try
 	echo '<table class="transp" width="100%"><tr>';
 	if ($player_num > 1)
 	{
-		echo '<td><button class="icon" onclick="go_prev()" title="' . get_label('Player #[0]', $player_num - 1) . '"><img src="images/prev.png"></button></td>';
+		echo '<td><button class="icon" onclick="go_prev()" title="' . get_label('Player #[0]', $player_num - 1) . '">' . PageBase::icon('chev-l') . '</button></td>';
 	}
 	if ($player_num < 10)
 	{
-		echo '<td align="right"><button class="icon" onclick="go_next()" title="' . get_label('Player #[0]', $player_num + 1) . '"><img src="images/next.png"></button></td>';
+		echo '<td align="right"><button class="icon" onclick="go_next()" title="' . get_label('Player #[0]', $player_num + 1) . '">' . PageBase::icon('chev-r') . '</button></td>';
 	}
 	echo '</tr></table>';
 	

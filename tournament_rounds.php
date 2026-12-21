@@ -140,12 +140,12 @@ class Page extends TournamentPageBase
 				{
 				if ($user_event_flags & USER_PERM_MANAGER)
 				{
-					echo '<button class="icon" onclick="mr.editEvent(' . $event_id . ')" title="' . get_label('Edit the event') . '"><img src="images/edit.png" border="0"></button>';
+					echo '<button class="icon" onclick="mr.editEvent(' . $event_id . ')" title="' . get_label('Edit the event') . '">' . PageBase::icon('edit') . '</button>';
 					if (($event_flags & EVENT_FLAG_CANCELED) != 0)
 					{
-						echo '<button class="icon" onclick="mr.restoreEvent(' . $event_id . ')"><img src="images/undelete.png" border="0"></button>';
+						echo '<button class="icon" onclick="mr.restoreEvent(' . $event_id . ')">' . PageBase::icon('restore') . '</button>';
 					}
-					echo '<button class="icon" onclick="mr.deleteEvent(' . $event_id . ')" title="' . get_label('Delete round') . '"><img src="images/delete.png" border="0"></button>';
+					echo '<button class="icon" onclick="mr.deleteEvent(' . $event_id . ')" title="' . get_label('Delete round') . '">' . PageBase::icon('trash') . '</button>';
 				}
 				if ($user_event_flags & USER_PERM_REFEREE)
 				{

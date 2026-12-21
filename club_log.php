@@ -71,7 +71,7 @@ class Page extends ClubPageBase
 		echo '<table class="transp" width="100%"><tr>';
 		if ($filtered)
 		{
-			echo '<td width="36"><button class="icon" onclick="unfilter()" title="' . get_label('Remove all filters') . '"><img src="images/no_filter.png"></button></td>';
+			echo '<td width="36"><button class="icon" onclick="unfilter()" title="' . get_label('Remove all filters') . '">' . PageBase::icon('filter-off') . '</button></td>';
 		}
 		echo '<td><select id="obj" onChange="filterObj()">';
 		show_option('', $this->filter_obj, 'All objects');
@@ -112,7 +112,7 @@ class Page extends ClubPageBase
 			echo '<td>';
 			if ($has_details)
 			{
-				echo '<button class="icon" onclick="showDetails(' . $log_id . ')" title="' . get_label('Show details') . '"><img src="images/details.png" width="24"></button>';
+				echo '<button class="icon" onclick="showDetails(' . $log_id . ')" title="' . get_label('Show details') . '">' . PageBase::icon('info') . '</button>';
 			}
 			else
 			{
@@ -120,7 +120,7 @@ class Page extends ClubPageBase
 			}
 			if ($obj_id != NULL)
 			{
-				echo '<a href="club_log.php?bck=1&id=' . $this->id . '&obj=' . $obj . '&obj_id=' . $obj_id . '" title="' . get_label('Show all log records of [0] [1]', get_log_object_name($obj), $obj_id) . '"><img src="images/filter.png" width="24"></a>';
+				echo '<a class="ic-link" href="club_log.php?bck=1&id=' . $this->id . '&obj=' . $obj . '&obj_id=' . $obj_id . '" title="' . get_label('Show all log records of [0] [1]', get_log_object_name($obj), $obj_id) . '">' . PageBase::icon('filter') . '</a>';
 			}
 			echo '</td>';
 			

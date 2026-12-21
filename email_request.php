@@ -3,6 +3,7 @@
 require_once 'include/page_base.php';
 require_once 'include/notification.php';
 require_once 'include/url.php';
+require_once 'include/account_claim.php';
 
 class Page extends PageBase
 {
@@ -47,7 +48,14 @@ class Page extends PageBase
 			throw new FatalExc(get_label('Your email has expired.'));
 		}
 		list ($obj, $obj_id, $sent_to, $send_time, $flags, $auth_key) = $row;
-		
+
+		// The link to take an account that a player asked for: before signing in by it, not after - it lets in
+		// only while the account is still there to be taken (see account_claim_confirm()).
+		if ($obj == EMAIL_OBJ_ACCOUNT_CLAIM)
+		{
+			account_claim_confirm((int)$obj_id, $user_id);
+		}
+
 		// The session only: the key that keeps the user signed in elsewhere is not changed - see remember_user().
 		if (!login($user_id, NULL))
 		{
@@ -56,6 +64,11 @@ class Page extends PageBase
 
 		switch ($obj)
 		{
+			case EMAIL_OBJ_ACCOUNT_CLAIM:
+				// It has no password yet: the site asks for one at once (mr.initProfile()).
+				$this->message = '<p>' . get_label('The account is yours now. Please set a password for it.') . '</p>';
+				break;
+
 			case EMAIL_OBJ_DIGEST:
 				// A link of the daily email of the notifications: n - the notification, which is read
 				// now; to - the page to go to, one of the links of its text. Without them - all of them.

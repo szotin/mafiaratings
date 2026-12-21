@@ -92,7 +92,7 @@ class Page extends ClubPageBase
 				echo '<div class="tiles wide">';
 			}
 			$league_pic->set($league_id, $league_name, $league_flags, $league_icon);
-			$menu = card_menu('<button class="icon" onclick="mr.removeLeagueClub(' . $league_id . ', ' . $this->id . ')" title="' . get_label('Remove [0] from [1]', $this->name, $league_name) . '"><img src="images/delete.png" border="0"></button>');
+			$menu = card_menu('<button class="icon" onclick="mr.removeLeagueClub(' . $league_id . ', ' . $this->id . ')" title="' . get_label('Remove [0] from [1]', $this->name, $league_name) . '">' . PageBase::icon('trash') . '</button>');
 			echo '<div class="tile' . (($league_flags & LEAGUE_FLAG_CLOSED) ? ' is-off' : '') . '">' . $menu . card_logo($league_pic, $league_name);
 			echo '<div class="who-txt"><a class="who-name" href="league_main.php?bck=1&id=' . $league_id . '">' . $league_name . '</a>';
 			if (!empty($league_url))

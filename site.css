@@ -108,7 +108,10 @@ a:hover { color: var(--red); }
   box-shadow: 0 1px 0 rgba(11,20,34,.06), 0 8px 24px -18px rgba(11,20,34,.35);
 }
 .hd .wrap { height: var(--hd-h); display: flex; align-items: center; gap: 18px; }
-.hd-lock img { width: 32px; height: 32px; }
+/* the site is locked: the admin sees a spanner in the header, which unlocks it; everybody else a big one */
+.hd-lock { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--red); color: #fff; cursor: pointer; }
+.hd-lock .ic { width: 20px; height: 20px; }
+.lock-ic .ic { width: 96px; height: 96px; margin: 12px 0; color: var(--slate); stroke-width: 1.4; }
 
 .brand { display: inline-flex; align-items: baseline; gap: .28em; padding: 4px 0; flex: none;
   font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height: 1; letter-spacing: .03em;
@@ -455,9 +458,6 @@ a.back:active span { padding: 0; }
 .mast .eh-actions button.icon { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.18); transition: background .15s, border-color .15s; }
 .mast .eh-actions button.icon:hover { background: rgba(255,255,255,.26); border-color: rgba(255,255,255,.34); }
 .mast .eh-actions button.icon img { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
-/* the few pictures drawn in black would vanish on the dark band: drawn white there */
-.mast button.icon img[src*="clear.png"], .mast button.icon img[src*="game.png"], .mast button.icon img[src*="function.png"],
-.mast button.icon img[src*="objection.png"], .mast button.icon img[src*="user.png"] { filter: invert(1); }
 .eh-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; }
 .eh-facts > div { display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--night-line); color: var(--night-text); font-size: 13.5px; min-width: 0; }
 .eh-facts dt { display: contents; }
@@ -1508,7 +1508,7 @@ button.upload:not(:has(br)) { min-width: 0; padding: 8px; }
    rearranging it on the right, in one line - a size smaller, so that four of them fit the card */
 .site-look .seat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
 .site-look .seat-bar > div { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
-.site-look .seat-bar button:not([class]) { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.site-look .seat-bar button:not([class]) { min-height: 32px; padding: 0 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 button.upload img { width: 56px !important; height: 56px !important; border-radius: 8px; object-fit: cover; }
 /* an entity with no picture wears its initials on the button that changes it, as it does in a
    list and on its band - see card_picture() */
@@ -1534,6 +1534,42 @@ button.upload .art-ini { display: grid; place-items: center; width: 56px; height
 .site-look button.icon[checked], .site-look button.big_icon[checked], .ui-dialog button.icon[checked] { background: var(--red); }
 .site-look button.icon:disabled, .ui-dialog button.icon:disabled { opacity: .4; cursor: default; transform: none; }
 @media (prefers-reduced-motion: reduce) { .site-look button.icon, .ui-dialog button.icon { transition: none; } .site-look button.icon:hover { transform: none; } }
+/* the line icons on those buttons (PageBase::icon()), which took the place of the coloured pictures of
+   the old look: in ink, white where the button is (red when on, the dark band, the dark head of a table) */
+.site-look :is(button.icon, a.icon, button.small_icon, button.big_icon) > .ic, .ui-dialog :is(button.icon, button.small_icon, button.big_icon) > .ic { color: var(--ink); }
+.site-look button.small_icon > .ic, .ui-dialog button.small_icon > .ic { width: 14px; height: 14px; stroke-width: 2.2; }
+.site-look button.big_icon > .ic, .ui-dialog button.big_icon > .ic { width: 26px; height: 26px; }
+.site-look button.icon[checked] > .ic, .site-look button.big_icon[checked] > .ic, .ui-dialog button.icon[checked] > .ic, .mast button.icon > .ic { color: #fff; }
+:is(.site-look table.bordered > tbody > tr.darker:first-child, .site-look table.bordered > tbody > tr.th, .site-look table.bordered > tbody > tr.th-short, .site-look table.bordered > tbody > tr.th-long, .site-look table.bordered > thead > tr)
+  :is(button.icon, button.small_icon, button.big_icon, a.ic-link) > .ic { color: #fff; }
+.site-look .wz-form :is(table.bordered > tbody > tr.darker:first-child, table.bordered > tbody > tr.th, table.bordered > tbody > tr.th-short, table.bordered > tbody > tr.th-long, table.bordered > thead > tr)
+  :is(button.icon, button.small_icon, button.big_icon, a.ic-link) > .ic { color: var(--ink); }
+/* a plain button with a line icon: alone (copying a link), or before its words (the seating, the editor of the gainings) */
+.site-look button:not([class]) > .ic, .ui-dialog .ui-dialog-content button:not([class]) > .ic { width: 16px; height: 16px; vertical-align: -3px; }
+/* a link that is just an icon - a row of the log, the controls of a row of an editor: the icon in a
+   small circle that shows on hover, smaller than an icon button, for they stand several in a row */
+a.ic-link { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0 1px; border-radius: 50%; color: var(--ink); vertical-align: middle; cursor: pointer; transition: background .15s; }
+a.ic-link:hover { background: rgba(19,35,58,.12); }
+a.ic-link > .ic { width: 17px; height: 17px; }
+/* the marks of the permissions in a column (PageBase::perm_icon()): muted, a gap as wide for one not had */
+span.perm { display: inline-grid; place-items: center; width: 28px; height: 28px; vertical-align: middle; color: var(--slate); }
+span.perm > .ic { width: 20px; height: 20px; }
+/* the name control (NameControl in mr.js, the name of a policy in js/src/scoring_editor.js): what a field
+   is for is marked inside it at its left edge - the globe on the name for all languages, the letters or
+   the flag of a language on the name for it -, so that the field starts where the other fields of the
+   form do */
+.nc-field { position: relative; display: inline-block; vertical-align: middle; }
+.nc-field > input { text-indent: 30px; }  /* not padding: that would widen the field past the others */
+.nc-mark { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--slate); font: 650 11px/1 var(--font); letter-spacing: .04em; pointer-events: none; }
+.nc-mark > .ic { width: 17px; height: 17px; }
+.nc-mark > img { width: 18px !important; height: auto; border-radius: 2px; }
+/* the next and the previous video over their pictures */
+a.vid-step { position: relative; display: inline-block; line-height: 0; }
+a.vid-step > img { border-radius: 6px; }
+.vid-arrow { position: absolute; top: 0; bottom: 0; width: 30px; display: grid; place-items: center; background: rgba(11,20,34,.45); color: #fff; }
+.vid-prev { left: 0; border-radius: 6px 0 0 6px; }
+.vid-next { right: 0; border-radius: 0 6px 6px 0; }
+.vid-arrow > .ic { width: 22px; height: 22px; stroke-width: 2.2; }
 
 /* the tabs inside a page (see tabs.js): a line of uppercase labels, the open one underlined in red;
    what they open is a sheet */
@@ -1608,6 +1644,7 @@ body.scr table.bordered img + img { display: none; }
 body.scr button.icon { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); cursor: pointer; }
 body.scr button.icon:hover { background: rgba(255,255,255,.22); }
 body.scr button.icon img { width: 16px; height: 16px; border-radius: 0; }
+body.scr button.icon > .ic { width: 16px; height: 16px; color: #fff; }
 body.scr > h1 { margin-bottom: 18px; font-size: 34px; }
 body.scr table.dialog_form { max-width: 560px; border-collapse: collapse; }
 body.scr table.dialog_form, body.scr table.dialog_form tr, body.scr table.dialog_form td { border: 0; background: transparent; }
@@ -1813,14 +1850,16 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
    (NameControl, js/src/mr.js), say: the paper of the page rather than the gray of the old theme */
 .ui-menu.ui-widget-content { background: var(--paper); background-image: none; color: var(--ink); font: 500 14px var(--font); }
 .ui-menu.ui-widget-content a, .ui-menu.ui-widget-content a:link, .ui-menu.ui-widget-content a:visited { color: var(--ink); text-decoration: none; }
+/* no background of the cell a menu stands in - the beige of td.light (common.css) under the languages of a
+   name control - and as specific as that rule, so that the hover of an item above still wins */
+.ui-menu a:link, .ui-menu a:visited { background: none; }
 .ui-menu .ui-menu-item { border-radius: 8px; }
 /* a line between groups of items: the theme draws it in the colour of the menu itself */
 .ui-menu .ui-menu-divider { height: 0; margin: 6px 4px !important; border: 0; border-top: 1px solid var(--rule-strong) !important; background: none; }
 /* the names of something in several languages (NameControl, js/src/mr.js): a row for each, with
-   room between them, the language beside its field */
-table.transp:has(img[src="images/sync.png"]) { border-spacing: 0 8px; border-collapse: separate; margin: -8px 0; }
-table.transp:has(img[src="images/sync.png"]) td { padding: 0 6px 0 0; vertical-align: middle; }
-table.transp:has(img[src="images/sync.png"]) td:first-child { min-width: 36px; font-size: 13px; color: var(--slate); }
+   room between them (what each is for is marked inside its field - see .nc-field) */
+table.name-ctl { border-spacing: 0 8px; border-collapse: separate; margin: -8px 0; }
+table.name-ctl td { padding: 0 6px 0 0; vertical-align: middle; }
 
 
 /* the photos of an album, an event, a player */

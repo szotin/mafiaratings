@@ -86,30 +86,9 @@ class Page extends SeriesPageBase
 			// same width rather than nothing, so the icons line up down the column. The exhibition
 			// flag has no icon anywhere and is left to the dialog.
 			echo '<td class="num perms">';
-			if ($reg_flags & USER_PERM_PLAYER)
-			{
-				echo '<img src="images/player.png" width="32" title="' . get_label('Player') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
-			if ($reg_flags & USER_PERM_REFEREE)
-			{
-				echo '<img src="images/referee.png" width="32" title="' . get_label('Referee') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
-			if ($reg_flags & USER_PERM_MANAGER)
-			{
-				echo '<img src="images/manager.png" width="32" title="' . get_label('Manager') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
+			echo PageBase::perm_icon(($reg_flags & USER_PERM_PLAYER) ? USER_PERM_PLAYER : 0);
+			echo PageBase::perm_icon(($reg_flags & USER_PERM_REFEREE) ? USER_PERM_REFEREE : 0);
+			echo PageBase::perm_icon(($reg_flags & USER_PERM_MANAGER) ? USER_PERM_MANAGER : 0);
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';

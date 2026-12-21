@@ -122,7 +122,7 @@ try
 		if ($can_untag)
 		{
 			echo '</tr><tr><td align="center">';
-			echo '<br><button class="icon" onclick="mr.untagVideo(' . $user_id . ', ' . $video_id . ')" title="' . get_label('Untag [0]', $user_name) . '"><img src="images/delete.png" border="0"></button>';
+			echo '<br><button class="icon" onclick="mr.untagVideo(' . $user_id . ', ' . $video_id . ')" title="' . get_label('Untag [0]', $user_name) . '">' . PageBase::icon('close') . '</button>';
 			echo '</td></tr></table>';
 		}
 		echo '</p></td>';

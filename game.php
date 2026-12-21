@@ -687,7 +687,7 @@ class Page extends PageBase
 		echo '<button id="ops" class="ops">';
 		if ($this->event_id <= 0 && $_profile == NULL)
 		{
-			echo '<img src="images/user.png">';
+			echo PageBase::icon('user');
 		}
 		else
 		{
@@ -770,9 +770,9 @@ class Page extends PageBase
 		echo '</div>';
 		
 		echo '<div class="btn-panel"><table class="transp" width="100%"><tr>';
-		echo '<td><button class="game-btn" id="game-back" onclick="uiBack()"><img src="images/prev.png" class="text" title="' . get_label('Back') . '"></button></td>';
+		echo '<td><button class="game-btn" id="game-back" onclick="uiBack()" title="' . get_label('Back') . '">' . PageBase::icon('chev-l') . '</button></td>';
 		echo '<td align="center"><span id="pause-box"></span><div id="scene-btns"></div></td>';
-		echo '<td align="right"><button class="game-btn" id="game-next" onclick="uiNext()" title="' . get_label('Next') . '"><img src="images/next.png" class="text"></button></td>';
+		echo '<td align="right"><button class="game-btn" id="game-next" onclick="uiNext()" title="' . get_label('Next') . '">' . PageBase::icon('chev-r') . '</button></td>';
 		echo '</tr></table></div>';
 		echo '<span id="sound"></span>';
 	}

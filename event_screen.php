@@ -223,7 +223,7 @@ try
 							echo '<td width="20">';
 							if ($is_manager)
 							{
-								echo '<button class="icon" onclick="window.location.replace(\'event_screen.php?id=' . $event_id . '&settings\')" title="' . get_label('Settings') . '"><img src="images/settings.png" border="0"></button>';
+								echo '<button class="icon" onclick="window.location.replace(\'event_screen.php?id=' . $event_id . '&settings\')" title="' . get_label('Settings') . '">' . PageBase::icon('settings') . '</button>';
 							}
 							echo '</td>';
 							echo '<td colspan="3">'.get_label('Player').'</td>';
@@ -276,7 +276,7 @@ try
 						{
 							echo '<td width="' . (100 / $cols) . '%" valign="top"><table class="bordered light" width="100%">';
 							echo '<tr class="th darker">';
-							echo '<td width="20" rowspan="2"><button class="icon" onclick="window.location.replace(\'event_screen.php?id=' . $event_id . '&settings\')" title="' . get_label('Settings') . '"><img src="images/settings.png" border="0"></button></td>';
+							echo '<td width="20" rowspan="2"><button class="icon" onclick="window.location.replace(\'event_screen.php?id=' . $event_id . '&settings\')" title="' . get_label('Settings') . '">' . PageBase::icon('settings') . '</button></td>';
 							echo '<td colspan="3" rowspan="2">'.get_label('Player').'</td>';
 							echo '<td align="center" colspan="6">'.get_label('Points').'</td>';
 							echo '<td width="36" align="center" rowspan="2">'.get_label('Games played').'</td>';

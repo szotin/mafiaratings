@@ -60,8 +60,8 @@ class Page extends EventPageBase
 			
 			echo '<tr>';
 			echo '<td class="tb-btns">';
-			echo '<button class="icon" onclick="deletePoints(' . $points_id . ')"><img src="images/delete.png" border="0"></button>';
-			echo '<button class="icon" onclick="editPoints(' . $points_id . ')"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="deletePoints(' . $points_id . ')">' . PageBase::icon('trash') . '</button>';
+			echo '<button class="icon" onclick="editPoints(' . $points_id . ')">' . PageBase::icon('edit') . '</button>';
 			echo '</td>';
 			$event_reg_pic->
 				set($user_id, $user_nickname, 0, $event_reg_icon, 'e' . $this->id)->

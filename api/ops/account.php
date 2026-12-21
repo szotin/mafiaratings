@@ -6,6 +6,7 @@ require_once '../../include/city.php';
 require_once '../../include/country.php';
 require_once '../../include/image.php';
 require_once '../../include/oauth.php';
+require_once '../../include/account_claim.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -313,6 +314,88 @@ class ApiPage extends OpsApiPageBase
 	}
 	
 	//-------------------------------------------------------------------------------------------------------
+	// claim
+	//-------------------------------------------------------------------------------------------------------
+	// A player who has played on the site already asks for their account instead of making a new one - see
+	// include/account_claim.php.
+	function claim_op()
+	{
+		$user_id = (int)get_required_param('user_id');
+		if ($user_id <= 0)
+		{
+			throw new Exc(get_label('Please find your account.'));
+		}
+		echo account_claim_request($user_id, get_required_param('email'));
+	}
+
+	function claim_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Ask for an account that is already there: one somebody made for the player when they played. When it has an email, it must be this one, and a new password is sent to it. When it has none, a link is sent to this email; opening it gives the account to the player, with this email, and the managers of its club and the administrators are told.');
+		$help->request_param('user_id', 'The account.');
+		$help->request_param('email', 'The email of the player.');
+		$help->response_param('message', 'Localized message saying what has been sent where.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// oauth_claim
+	//-------------------------------------------------------------------------------------------------------
+	// The same with Google (see form/oauth_account.php): the email being confirmed by it, the account is given
+	// at once, and the player is signed in to it.
+	function oauth_claim_op()
+	{
+		$identity = ApiPage::oauth_identity_or_fail();
+		$user_id = (int)get_required_param('user_id');
+		if ($user_id <= 0)
+		{
+			throw new Exc(get_label('Please find your account.'));
+		}
+
+		list ($account_email) = Db::record(get_label('user'), 'SELECT email FROM users WHERE id = ?', $user_id);
+		if ($account_email != '')
+		{
+			// With the email of Google the player would have been signed in to it already.
+			throw new Exc(get_label('This account has a different email. Please log in with it, or reset the password of the account.'));
+		}
+
+		Db::begin();
+		$claim_id = account_claim_give(0, $user_id, $identity->email, true);
+		Db::commit();
+
+		$ret = $identity->ret;
+		if (!login($user_id, 1)) // login() empties the session, the identity with it
+		{
+			throw new Exc(get_label('Login attempt failed'));
+		}
+		db_log(LOG_OBJECT_LOGIN, 'logged in with ' . $identity->provider, NULL, $user_id);
+		$this->response['ret'] = $ret;
+	}
+
+	function oauth_claim_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_EVERYONE, 'Take an account without an email, with the email that Google has just confirmed (see form/oauth_account.php), and log in to it. The managers of its club and the administrators are told. Works only in the session that logged in with Google, for a limited time.');
+		$help->request_param('user_id', 'The account. It must have no email.');
+		$help->response_param('ret', 'The page to go to.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// claim_cancel
+	//-------------------------------------------------------------------------------------------------------
+	function claim_cancel_op()
+	{
+		check_permissions(PERMISSION_USER);
+		account_claim_cancel((int)get_required_param('claim_id'));
+	}
+
+	function claim_cancel_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_ADMIN | PERMISSION_CLUB_MANAGER, 'Cancel the giving of an account to the player who asked for it, because it is not theirs. The account is left with no email and no password, and whoever has it is logged out of it.');
+		$help->request_param('claim_id', 'The request (see account_claim.php).');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// password_reset
 	//-------------------------------------------------------------------------------------------------------
 	function password_reset_op()
@@ -331,18 +414,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		list ($id) = $row;
-		$password = rand_string(8);
-		Db::begin();
-		Db::exec(get_label('user'), 'UPDATE users SET password = ? WHERE id = ?', md5($password), $id);
-		if (Db::affected_rows() > 0)
-		{
-			db_log(LOG_OBJECT_USER, 'reset password', NULL, $id);
-		}
-		Db::commit();
-		
-		$body = get_label('Your password at') . ' <a href="' . PRODUCT_URL . '">' . PRODUCT_NAME .'</a> ' . get_label('has been reset to') . ' <b>' . $password . '</b>';
-		$text_body = get_label('Your password at') . ' ' . PRODUCT_URL . ' ' . get_label('has been reset to') . ' ' . $password . "\r\n\r\n";
-		send_email($email, $body, $text_body, 'Mafia');
+		reset_password((int)$id, $email);
 		echo  get_label('Your password has been reset. Please check your email for the new password.');
 	}
 	

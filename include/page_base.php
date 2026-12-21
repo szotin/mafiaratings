@@ -264,7 +264,7 @@ class PageBase
 		global $_profile;
 		
 		echo '<h3>' . get_label('[0] is under maintenance. Please come again later.', PRODUCT_NAME) . '</h3>';
-		echo '<img src="images/repairs.png" width="160">';
+		echo '<div class="lock-ic">' . PageBase::icon('tool') . '</div>';
 		if ($_profile != NULL && $_profile->is_admin())
 		{
 			echo '<p><input type="submit" class="btn norm" value="Unlock the site" onclick="mr.lockSite(false)"></p>';
@@ -336,7 +336,7 @@ class PageBase
 		echo '<header class="hd"><div class="wrap">';
 		if ($this->_locked && $this->_admin)
 		{
-			echo '<a class="hd-lock" onclick="mr.lockSite(false)" title="The site is locked"><img src="images/repairs.png" alt=""></a>';
+			echo '<a class="hd-lock" onclick="mr.lockSite(false)" title="The site is locked">' . PageBase::icon('tool') . '</a>';
 		}
 		echo '<a class="brand" href="index.php?bck=0" title="' . get_label('Home') . '"><span class="wm-a">Mafia</span><span class="wm-b">Ratings</span></a>';
 
@@ -949,10 +949,79 @@ class PageBase
 		case 'award':
 			$path = '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>';
 			break;
+		// The icons of the buttons that wore the pictures of the old look (see image_icon()).
+		case 'refresh':
+			$path = '<path d="M20 4.5V9h-4.5"/><path d="M19.2 15a7.8 7.8 0 1 1-1.6-8.4L20 9"/>';
+			break;
+		case 'filter':
+			$path = '<path d="M4 5h16l-6.2 7.5V19l-3.6-1.8v-4.7z"/>';
+			break;
+		case 'filter-off':
+			$path = '<path d="M4 5h16l-6.2 7.5V19l-3.6-1.8v-4.7z"/><path d="M3.5 3.5l17 17"/>';
+			break;
+		case 'check':
+			$path = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+			break;
+		case 'reply':
+			$path = '<path d="M10 7l-5 5 5 5"/><path d="M5 12h9a5 5 0 0 1 5 5v1.5"/>';
+			break;
+		case 'upload':
+			$path = '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4.5 19.5h15"/>';
+			break;
+		case 'down':
+			$path = '<path d="M12 5v14M6 13l6 6 6-6"/>';
+			break;
+		case 'fx':
+			$path = '<path d="M13 4.5h-1.2A2.8 2.8 0 0 0 9 7.3v10.4a2.8 2.8 0 0 1-2.8 2.8H5M6 10h6"/><path d="M14 11.5l5 6M19 11.5l-5 6"/>';
+			break;
+		case 'key':
+			$path = '<circle cx="8" cy="15.5" r="4"/><path d="M10.9 12.6l8.6-8.6M16 7.5l2.5 2.5M13.8 9.7l2 2"/>';
+			break;
+		case 'shield':
+			$path = '<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z"/>';
+			break;
+		case 'briefcase':
+			$path = '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>';
+			break;
+		case 'whistle':
+			$path = '<circle cx="9.5" cy="14" r="5.5"/><path d="M13 9.8l7.5-1.8v4.2l-5.3 1.1"/><circle cx="9.5" cy="14" r="1.2"/>';
+			break;
+		case 'info':
+			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>';
+			break;
 		default:
 			return '';
 		}
 		return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' . $path . '</svg>';
+	}
+
+	// The mark of a permission in a column of them - the player, the referee, the manager, the admin
+	// (USER_PERM_*) - with its name as the title unless $title says more. 0 is a gap as wide, for a
+	// permission not had, so that the marks line up down the column.
+	static function perm_icon($perm, $title = NULL)
+	{
+		switch ($perm)
+		{
+		case USER_PERM_PLAYER:
+			$icon = 'user';
+			$name = get_label('Player');
+			break;
+		case USER_PERM_REFEREE:
+			$icon = 'whistle';
+			$name = get_label('Referee');
+			break;
+		case USER_PERM_MANAGER:
+			$icon = 'briefcase';
+			$name = get_label('Manager');
+			break;
+		case USER_PERM_ADMIN:
+			$icon = 'shield';
+			$name = get_label('Admin');
+			break;
+		default:
+			return '<span class="perm"></span>';
+		}
+		return '<span class="perm" title="' . (is_null($title) ? $name : $title) . '">' . PageBase::icon($icon) . '</span>';
 	}
 
 	// The menu of a club, an event, a tournament... shown as the row of tabs under its name.
@@ -1031,7 +1100,7 @@ class PageBase
 	// The entries go by kind, in the groups the MENU_* above make: playing and editing; the page it
 	// is prepared or managed on; the pages it is managed on, in the groups they are given in; the
 	// other buttons and the screen of the hall; finishing it and last, in red, deleting it. Every
-	// entry has an icon: a button the line icon that stands for its picture (menu_button_icon()), the
+	// entry has an icon: a button the line icon that stands for its picture (image_icon()), the
 	// page it is prepared on 'settings', the pages the one their MenuItem names. An entry with none
 	// keeps the place of one, so that the words of all of them start in one column.
 	//
@@ -1040,14 +1109,10 @@ class PageBase
 	static function manage_menu($buttons, $items, $lead = NULL)
 	{
 		$rest = trim(preg_replace('#<img src="images/transp.png"[^>]*>#', '', $buttons));
-		// The page the entity is prepared or managed on has the fields of the entity as its first
-		// tab, so the button that edited them in a dialog goes.
-		if (!is_null($lead))
-		{
-			$rest = preg_replace('#<button\b[^>]*\bonclick="mr\.edit[A-Za-z]*\([^>]*>\s*<img\b[^>]*\bsrc="images/edit\.png"[^>]*>\s*</button>#', '', $rest);
-		}
 		$groups = array();
-		if (preg_match_all('#<button\b([^>]*)>\s*<img\b[^>]*\bsrc="images/([^"]+)"[^>]*>\s*</button>#', $rest, $matches, PREG_SET_ORDER))
+		// A button holds one picture: a line icon of the site (icon()), or one of images/*.png the
+		// buttons of the old look wore.
+		if (preg_match_all('#<button\b([^>]*)>\s*(?:<img\b[^>]*\bsrc="images/([^"]+)"[^>]*>|(<svg class="ic"[^>]*>.*?</svg>))\s*</button>#s', $rest, $matches, PREG_SET_ORDER))
 		{
 			foreach ($matches as $m)
 			{
@@ -1055,9 +1120,20 @@ class PageBase
 				{
 					continue;
 				}
-				$title = preg_match('#\btitle="([^"]*)"#', $m[1], $t) ? $t[1] : '';
-				$groups[PageBase::menu_button_group($m[2])][] = PageBase::menu_button($onclick[1], $m[2], $title);
+				$icon = (isset($m[3]) && $m[3] != '') ? PageBase::svg_icon_name($m[3]) : PageBase::image_icon($m[2]);
+				if (is_null($icon))
+				{
+					continue;
+				}
 				$rest = str_replace($m[0], '', $rest);
+				// The page the entity is prepared or managed on has the fields of the entity as its
+				// first tab, so the button that edited them in a dialog goes.
+				if (!is_null($lead) && $icon == 'edit' && preg_match('#^mr\.edit[A-Za-z]*\(#', $onclick[1]))
+				{
+					continue;
+				}
+				$title = preg_match('#\btitle="([^"]*)"#', $m[1], $t) ? $t[1] : '';
+				$groups[PageBase::menu_button_group($icon)][] = PageBase::menu_button($onclick[1], $icon, $title);
 			}
 		}
 		$rest = trim($rest);
@@ -1127,34 +1203,32 @@ class PageBase
 		return $html;
 	}
 
-	// The kind of a button by its picture (see the MENU_* above).
-	static function menu_button_group($image)
+	// The kind of a button by its icon (see the MENU_* above).
+	static function menu_button_group($icon)
 	{
-		switch ($image)
+		switch ($icon)
 		{
-		case 'game.png':
-		case 'undelete.png':
-		case 'resume.png':
+		case 'play':
+		case 'restore':
 			return PageBase::MENU_PLAY;
-		case 'details.png':
-		case 'log.png':
+		case 'screen':
+		case 'log':
 			return PageBase::MENU_SCREEN;
-		case 'edit.png':
+		case 'edit':
 			return PageBase::MENU_EDIT;
-		case 'time.png':
+		case 'status':
 			return PageBase::MENU_STATE;
-		case 'delete.png':
+		case 'trash':
 			return PageBase::MENU_DANGER;
 		}
 		return PageBase::MENU_OTHER;
 	}
 
-	// The line icon standing in a menu for the picture of a button. The pictures of the buttons are
-	// of the old look, coloured and each drawn its own way; a menu shows them all in the one line of
-	// the icons of the site. One not known here is shown as it is.
-	private static function menu_button_icon($image)
+	// The pictures the buttons wore in the old look - coloured, each drawn its own way - and the line
+	// icons of the site standing for them now.
+	private static function image_icons()
 	{
-		$icons = array(
+		return array(
 			'game.png' => 'play',
 			'resume.png' => 'play',
 			'details.png' => 'screen',
@@ -1163,25 +1237,72 @@ class PageBase
 			'undo.png' => 'restore',
 			'edit.png' => 'edit',
 			'delete.png' => 'trash',
+			'create.png' => 'plus',
 			'time.png' => 'status',
 			'map.png' => 'map',
 			'objection.png' => 'alert',
+			'attention.png' => 'alert',
 			'film.png' => 'video',
 			'film-add.png' => 'video',
 			'film-delete.png' => 'video',
+			'video.png' => 'video',
 			'photo.png' => 'photo',
 			'award.png' => 'award',
 			'user.png' => 'user',
-			'up.png' => 'up');
+			'up.png' => 'up',
+			'down.png' => 'down',
+			'settings.png' => 'settings',
+			'refresh.png' => 'refresh',
+			'merge.png' => 'merge',
+			'copy.png' => 'copy',
+			'reply.png' => 'reply',
+			'access.png' => 'key',
+			'password.png' => 'lock',
+			'user_change.png' => 'swap',
+			'prev.png' => 'chev-l',
+			'next.png' => 'chev-r',
+			'right.png' => 'chev-r',
+			'clear.png' => 'close',
+			'filter.png' => 'filter',
+			'no_filter.png' => 'filter-off',
+			'function.png' => 'fx',
+			'upload_file.png' => 'upload',
+			'download.png' => 'download',
+			'table.png' => 'table',
+			'accept.png' => 'check',
+			'repairs.png' => 'tool');
+	}
+
+	// The line icon standing for a picture of the old look (image_icons()); one not known there is its
+	// path, and is shown as it is.
+	static function image_icon($image)
+	{
+		$icons = PageBase::image_icons();
 		return isset($icons[$image]) ? $icons[$image] : 'images/' . $image;
 	}
 
-	// A button of a menu "≡". $onclick is the script as it stands in an attribute, escaped already;
-	// $image the picture the button had, $title its words.
-	static function menu_button($onclick, $image, $title)
+	// The name of a line icon by its drawing - for the code that reads buttons back out of their html
+	// (manage_menu()). NULL for a drawing that is none of the icons of the buttons.
+	static function svg_icon_name($svg)
 	{
-		$class = (PageBase::menu_button_group($image) == PageBase::MENU_DANGER) ? ' class="danger"' : '';
-		return '<button type="button" role="menuitem"' . $class . ' onclick="this.closest(\'details\').open = false; ' . $onclick . '">' . PageBase::menu_icon(PageBase::menu_button_icon($image)) . '<span>' . $title . '</span></button>';
+		static $names = NULL;
+		if (is_null($names))
+		{
+			$names = array();
+			foreach (array_unique(array_values(PageBase::image_icons())) as $name)
+			{
+				$names[PageBase::icon($name)] = $name;
+			}
+		}
+		return isset($names[$svg]) ? $names[$svg] : NULL;
+	}
+
+	// A button of a menu "≡". $onclick is the script as it stands in an attribute, escaped already;
+	// $icon the line icon of the button (or the path of a picture), $title its words.
+	static function menu_button($onclick, $icon, $title)
+	{
+		$class = (PageBase::menu_button_group($icon) == PageBase::MENU_DANGER) ? ' class="danger"' : '';
+		return '<button type="button" role="menuitem"' . $class . ' onclick="this.closest(\'details\').open = false; ' . $onclick . '">' . PageBase::menu_icon($icon) . '<span>' . $title . '</span></button>';
 	}
 
 	// A link of a menu "≡".
@@ -1541,6 +1662,14 @@ class PageBase
 		echo "\n<script>\n";
 		// For loginDialog() in js/src/common.js: the same Google button as in the header.
 		echo 'var oauthButtons = ' . json_encode(oauth_buttons_html(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . ";\n";
+		// For siteIcon() in js/src/common.js: the line icons the scripts draw buttons with, from the one
+		// place the site keeps them.
+		$icons = array();
+		foreach (array('plus', 'trash', 'edit', 'close', 'globe', 'up', 'down', 'fx', 'chev-l', 'chev-r') as $name)
+		{
+			$icons[$name] = PageBase::icon($name);
+		}
+		echo 'var siteIcons = ' . json_encode($icons, JSON_HEX_TAG) . ";\n";
 ?>
 		var currentMenu = null;
 		var setCurrentMenu = function(menu)

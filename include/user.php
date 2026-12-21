@@ -26,6 +26,25 @@ function send_activation_email($user_id, $name, $email)
 	}
 }
 
+// A new random password for the account, sent to $email, its address - for whoever has forgotten theirs
+// (password_reset in api/ops/account.php), and for whoever asks for their account and knows its email
+// (account_claim_request() in include/account_claim.php).
+function reset_password($user_id, $email)
+{
+	$password = rand_string(8);
+	Db::begin();
+	Db::exec(get_label('user'), 'UPDATE users SET password = ? WHERE id = ?', md5($password), $user_id);
+	if (Db::affected_rows() > 0)
+	{
+		db_log(LOG_OBJECT_USER, 'reset password', NULL, $user_id);
+	}
+	Db::commit();
+
+	$body = get_label('Your password at') . ' <a href="' . PRODUCT_URL . '">' . PRODUCT_NAME .'</a> ' . get_label('has been reset to') . ' <b>' . $password . '</b>';
+	$text_body = get_label('Your password at') . ' ' . PRODUCT_URL . ' ' . get_label('has been reset to') . ' ' . $password . "\r\n\r\n";
+	send_email($email, $body, $text_body, 'Mafia');
+}
+
 // $send_activation is false when the email is confirmed already - by Google, see oauth_create in api/ops/account.php.
 function create_user($names, $email, $club_id, $city_id, $flags = NEW_USER_FLAGS, $send_activation = true)
 {
@@ -243,7 +262,7 @@ class UserPageBase extends PageBase
 		$h->art = card_art($user_pic, $this->name);
 		if (is_permitted(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $this->id, $this->club_id))
 		{
-			$h->actions = '<button class="icon" onclick="mr.editUser(' . $this->id . ')" title="' . get_label('Account settings') . '"><img src="images/edit.png" border="0"></button>';
+			$h->actions = '<button class="icon" onclick="mr.editUser(' . $this->id . ')" title="' . get_label('Account settings') . '">' . PageBase::icon('edit') . '</button>';
 		}
 
 		if (!is_null($this->mwt_id))
@@ -289,7 +308,7 @@ function show_user_input($name, $value, $condition, $title, $js_function = 'mr.g
 	$clear_function_name = str_replace('-', '_', $name) . '_clear';
 
 	echo '<input type="text" id="' . $name . '" placeholder="' . get_label('Select player') . '" title="' . $title . '"/>';
-	echo '<button class="small_icon" onclick="' . $clear_function_name . '()"><img src="images/clear.png" width="12"></button>';
+	echo '<button class="small_icon" onclick="' . $clear_function_name . '()">' . PageBase::icon('close') . '</button>';
 	$url = 'api/control/user.php?control=' . $name;
 	if (!empty($condition))
 	{

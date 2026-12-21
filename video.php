@@ -208,15 +208,15 @@ class Page extends PageBase
 				{
 					$url = get_back_page();
 				}
-				echo '<a onclick="mr.deleteVideo(' . $this->video_id . ', \'' . get_label('Are you sure you want to delete video?') . '\', \'' . $url . '\')"><img src="images/delete.png" style="margin:3px 3px" title="' . get_label("Delete video") . '"></a>';
+				echo '<a class="ic-link" onclick="mr.deleteVideo(' . $this->video_id . ', \'' . get_label('Are you sure you want to delete video?') . '\', \'' . $url . '\')" title="' . get_label("Delete video") . '">' . PageBase::icon('trash') . '</a>';
 			}
 			if ($game_icon)
 			{
-				echo '<a href="view_game.php?bck=1&id=' . $this->game_id . '"><img src="images/game.png" style="margin:3px 3px" title="' . get_label("View game [0] log and stats on [1].", $this->game_id, PRODUCT_NAME) . '"></a>';
+				echo '<a class="ic-link" href="view_game.php?bck=1&id=' . $this->game_id . '" title="' . get_label("View game [0] log and stats on [1].", $this->game_id, PRODUCT_NAME) . '">' . PageBase::icon('play') . '</a>';
 			}
 			else if ($can_manage)
 			{
-				echo '<a onclick="editVideo(' . $this->video_id . ')"><img src="images/edit.png" style="margin:3px 3px" title="' . get_label("Edit video") . '"></a>';
+				echo '<a class="ic-link" onclick="editVideo(' . $this->video_id . ')" title="' . get_label("Edit video") . '">' . PageBase::icon('edit') . '</a>';
 			}
 			echo '</td></tr></table>';
 		}
@@ -225,19 +225,19 @@ class Page extends PageBase
 		if ($prev_id > 0)
 		{
 			$title = get_label('Previous video: [0]', $prev_title);
-			echo '<span style="position:relative;"><a href="' . $this->get_video_url($prev_id) . '">';
+			echo '<a class="vid-step" href="' . $this->get_video_url($prev_id) . '">';
 			echo '<img src="https://img.youtube.com/vi/' . $prev_video . '/0.jpg" width="100" height="70" title="' . $title . '">';
-			echo '<img src="images/prev.png" width="30" height="70" style="position:absolute; margin-left:-100px;">';
-			echo '</a><span>';
+			echo '<span class="vid-arrow vid-prev">' . PageBase::icon('chev-l') . '</span>';
+			echo '</a>';
 		}
 		echo '</td><td width="100" align="center">';
 		if ($next_id > 0)
 		{
 			$title = get_label('Next video: [0]', $next_title);
-			echo '<span style="position:relative;"><a href="' . $this->get_video_url($next_id) . '">';
+			echo '<a class="vid-step" href="' . $this->get_video_url($next_id) . '">';
 			echo '<img src="https://img.youtube.com/vi/' . $next_video . '/0.jpg" width="100" height="70" title="' . $title . '">';
-			echo '<img src="images/next.png" width="30" height="70" style="position:absolute; margin-left:-30px;">';
-			echo '</a><span>';
+			echo '<span class="vid-arrow vid-next">' . PageBase::icon('chev-r') . '</span>';
+			echo '</a>';
 		}
 		echo '</td></tr></table></td><tr></table>';
 		

@@ -25,7 +25,7 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 		{
 			if ($_profile->is_admin() || ($memb_flags != NULL && ($memb_flags & USER_PERM_MANAGER) != 0))
 			{
-				echo '<button class="icon" onclick="mr.restoreClub(' . $id . ')" title="' . get_label('Restore [0]', $name) . '"><img src="images/undelete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.restoreClub(' . $id . ')" title="' . get_label('Restore [0]', $name) . '">' . PageBase::icon('restore') . '</button>';
 				$no_buttons = false;
 			}
 		}
@@ -42,8 +42,8 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 			
 			if ($can_manage)
 			{
-				echo '<button class="icon" onclick="mr.editClub(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></button>';
-				echo '<button class="icon" onclick="mr.closeClub(' . $id . ')" title="' . get_label('Close [0]', $name) . '"><img src="images/delete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.editClub(' . $id . ')" title="' . get_label('Edit [0]', $name) . '">' . PageBase::icon('edit') . '</button>';
+				echo '<button class="icon" onclick="mr.closeClub(' . $id . ')" title="' . get_label('Close [0]', $name) . '">' . PageBase::icon('trash') . '</button>';
 				$no_buttons = false;
 			}
 			// Playing the game is not here: the red button of the header starts it, and the menu of a

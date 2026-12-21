@@ -42,7 +42,7 @@ class Page extends PageBase
 			list ($user1_id, $user1_name, $user1_icon,
 			      $user2_id, $user2_name, $user2_icon, $policy) = $row;
 			echo '<tr>';
-			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . (int)$user1_id . ',' . (int)$user2_id . ')" title="' . get_label('Delete pair') . '"><img src="images/delete.png"></button></td>';
+			echo '<td class="tb-btns"><button class="icon" onclick="deletePair(' . (int)$user1_id . ',' . (int)$user2_id . ')" title="' . get_label('Delete pair') . '">' . PageBase::icon('trash') . '</button></td>';
 			echo '<td><a class="who" href="user_info.php?id=' . (int)$user1_id . '&bck=1">' . card_avatar($user_pic, (int)$user1_id, $user1_name, $user1_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $user1_name . '</span></span></a></td>';
 			echo '<td><a class="who" href="user_info.php?id=' . (int)$user2_id . '&bck=1">' . card_avatar($user_pic, (int)$user2_id, $user2_name, $user2_icon, '') .

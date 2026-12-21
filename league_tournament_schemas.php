@@ -17,8 +17,8 @@ class Page extends LeaguePageBase
 		echo '<p><button onclick="copySchemas()">' . get_label('Copy from another league') . '</button></p>';
 
 		echo '<table class="bordered light" width="100%">';
-		echo '<tr class="darker"><td width="48"><a href="#" onclick="createSchema()" title="' . get_label('New tournament schema') . '">';
-		echo '<img src="images/create.png" border="0"></a></td>';
+		echo '<tr class="darker"><td width="48"><a class="ic-link" href="#" onclick="createSchema()" title="' . get_label('New tournament schema') . '">';
+		echo PageBase::icon('plus') . '</a></td>';
 		echo '<td>' . get_label('Tournament schema name') . '</td>';
 		echo '<td>' . get_label('Rounds') . '</td></tr>';
 
@@ -27,8 +27,8 @@ class Page extends LeaguePageBase
 		{
 			list($id, $name, $schema) = $row;
 			echo '<tr><td class="dark" align="center" nowrap>';
-			echo '<a href="#" onclick="deleteSchema(' . $id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $name)) . '\')" title="' . get_label('Delete [0]', $name) . '"><img src="images/delete.png" border="0"></a>';
-			echo '<a href="#" onclick="editSchema(' . $id . ')" title="' . get_label('Edit [0]', $name) . '"><img src="images/edit.png" border="0"></a>';
+			echo '<a class="ic-link" href="#" onclick="deleteSchema(' . $id . ', \'' . addslashes(get_label('Are you sure you want to delete [0]?', $name)) . '\')" title="' . get_label('Delete [0]', $name) . '">' . PageBase::icon('trash') . '</a>';
+			echo '<a class="ic-link" href="#" onclick="editSchema(' . $id . ')" title="' . get_label('Edit [0]', $name) . '">' . PageBase::icon('edit') . '</a>';
 			echo '</td><td>' . htmlspecialchars($name, ENT_QUOTES) . '</td>';
 			echo '<td>' . tournament_schema_summary($schema) . '</td></tr>';
 		}

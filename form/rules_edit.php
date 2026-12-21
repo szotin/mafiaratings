@@ -553,12 +553,12 @@ try
 			html += '</td><td valign="top" style="vertical-align: top"><table width="100%"><tr><td align="left" width="32">';
 			if (prev >= 0)
 			{
-				html += '<button class="icon" onclick="showRule(' + prev + ')"><img src="images/prev.png" border="0"></button>';
+				html += '<button class="icon" onclick="showRule(' + prev + ')">' + siteIcon('chev-l') + '</button>';
 			}
 			html += '</td><td><b>' + op[1] + ". " + op[0] + '</b></td><td align="right">';
 			if (next >= 0)
 			{
-				html += '<button class="icon" onclick="showRule(' + next + ')"><img src="images/next.png" border="0"></button>';
+				html += '<button class="icon" onclick="showRule(' + next + ')">' + siteIcon('chev-r') + '</button>';
 			}
 			html += '</td></tr>';
 			

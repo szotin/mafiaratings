@@ -53,8 +53,8 @@ class Page extends SeriesPageBase
 			
 			echo '<tr>';
 			echo '<td class="tb-btns">';
-			echo '<button class="icon" onclick="deletePoints(' . $points_id . ')"><img src="images/delete.png" border="0"></button>';
-			echo '<button class="icon" onclick="editPoints(' . $points_id . ')"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="deletePoints(' . $points_id . ')">' . PageBase::icon('trash') . '</button>';
+			echo '<button class="icon" onclick="editPoints(' . $points_id . ')">' . PageBase::icon('edit') . '</button>';
 			echo '</td>';
 			echo '<td><a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar($this->user_pic, $user_id, $user_name, $user_icon, '') .
 				'<span class="who-txt"><span class="who-name">' . $user_name . '</span></span></a></td>';

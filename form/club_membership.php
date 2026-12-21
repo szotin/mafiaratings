@@ -44,36 +44,15 @@ try
 		list ($c_id, $c_name, $c_flags, $c_icon, $uc_flags) = $row;
 		$loses_rights = (!$keeps_rights && $c_id == $club_id) ? 1 : 0;
 		echo '<tr><td class="darker" width="60">';
-		echo '<button class="icon" onclick="quitClub(' . $c_id . ', ' . $loses_rights . ')" title="' . get_label('Quit club [0]', $c_name) . '"><img src="images/delete.png" border="0"></button>';
+		echo '<button class="icon" onclick="quitClub(' . $c_id . ', ' . $loses_rights . ')" title="' . get_label('Quit club [0]', $c_name) . '">' . PageBase::icon('trash') . '</button>';
 
 		echo '</td><td><table class="transp" width="100%"><tr><td width="48">';
 		$club_pic->set($c_id, $c_name, $c_flags, $c_icon);
 		$club_pic->show(ICONS_DIR, false, 36);
 		echo '</td><td>' . $c_name . '</td><td align="right">';
-		if ($uc_flags & USER_PERM_MANAGER)
-		{
-			echo '<img src="images/manager.png" width="24" title="' . get_label('Manager') . '">';
-		}
-		else
-		{
-			echo '<img src="images/transp.png" width="24">';
-		}
-		if ($uc_flags & USER_PERM_REFEREE)
-		{
-			echo '<img src="images/referee.png" width="24" title="' . get_label('Referee') . '">';
-		}
-		else
-		{
-			echo '<img src="images/transp.png" width="24">';
-		}
-		if ($uc_flags & USER_PERM_PLAYER)
-		{
-			echo '<img src="images/player.png" width="24" title="' . get_label('Player') . '">';
-		}
-		else
-		{
-			echo '<img src="images/transp.png" width="24">';
-		}
+		echo PageBase::perm_icon(($uc_flags & USER_PERM_MANAGER) ? USER_PERM_MANAGER : 0);
+		echo PageBase::perm_icon(($uc_flags & USER_PERM_REFEREE) ? USER_PERM_REFEREE : 0);
+		echo PageBase::perm_icon(($uc_flags & USER_PERM_PLAYER) ? USER_PERM_PLAYER : 0);
 		echo '</tr></table></td></tr>';
 	}
 	echo '</table>';

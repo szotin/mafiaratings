@@ -204,7 +204,7 @@ class Page extends SeriesPageBase
 			$main_class = $now <= $tournament->time ? ' class="dark"' : '';
 			
 			echo '<td align="center" width="30"' . $main_class . '><b>' . ++$num . '</b></td>';
-			echo '<td width="20"><button class="icon" onclick="paymentClicked(' . $tournament->id . ')" title="' . get_label('Edit tournament payment.') . '"><img src="images/edit.png"></button></td>';
+			echo '<td width="20"><button class="icon" onclick="paymentClicked(' . $tournament->id . ')" title="' . get_label('Edit tournament payment.') . '">' . PageBase::icon('edit') . '</button></td>';
 			echo '<td' . $main_class . '><table width="100%" class="transp"><tr>';
 			echo '<td width="80" align="center" valign="center">';
 			$tournament_pic->set($tournament->id, $tournament->name, $tournament->flags, $tournament->icon);

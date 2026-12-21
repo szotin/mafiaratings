@@ -295,7 +295,7 @@ function seNameChange(controlId)
 function sectionHtml(sectionName)
 {
     var section = _data.scoring[sectionName];
-    var html = '<tr class="darker"><td width="32" align="center"><button class="icon" title="' + _data.strings.policyAdd + '" onclick="createPolicy(\'' + sectionName + '\')"><img src="images/create.png"></button></td><td colspan="4"><b>' + _data.sections[sectionName] + '</b></td></tr>';
+    var html = '<tr class="darker"><td width="32" align="center"><button class="icon" title="' + _data.strings.policyAdd + '" onclick="createPolicy(\'' + sectionName + '\')">' + siteIcon('plus') + '</button></td><td colspan="4"><b>' + _data.sections[sectionName] + '</b></td></tr>';
 	if (section)
 	{
 		for (var i = 0; i < section.length; ++i)
@@ -307,16 +307,16 @@ function sectionHtml(sectionName)
 				policy.message = _data.strings.actionErr;
 			
 			delete policy.message;
-			html += '<tr valign="top"><td align="center" rowspan="2"><button class="icon" title="' + _data.strings.policyDel + '" onclick="deletePolicy(\'' + sectionName + '\', ' + i + ')"><img src="images/delete.png"></button></td>';
+			html += '<tr valign="top"><td align="center" rowspan="2"><button class="icon" title="' + _data.strings.policyDel + '" onclick="deletePolicy(\'' + sectionName + '\', ' + i + ')">' + siteIcon('trash') + '</button></td>';
 			
 			html += '<td width="300" valign="top"><p>' + _data.strings.policyName + ':<br>';
 			
-			html += '<table class="transp"><tr><td width="24"><img src="images/sync.png" width="20"></td><td><input id="' + controlId + '-name" oninput="seNameChange(\'' + controlId + '-name' + '\')" value="';
+			html += '<table class="transp name-ctl"><tr><td><span class="nc-field"><span class="nc-mark">' + siteIcon('globe') + '</span><input id="' + controlId + '-name" oninput="seNameChange(\'' + controlId + '-name' + '\')" value="';
 			if (policy.name)
 			{
 				html += policy.name;
 			}
-			html += '"></td><td><button id="' + controlId + '-lang" class="icon" onMouseEnter="seShowLangMenu(\'' +  controlId + '\')"><img src="images/create.png"></button></td></tr>';
+			html += '"></span></td><td><button id="' + controlId + '-lang" class="icon" onMouseEnter="seShowLangMenu(\'' +  controlId + '\')">' + siteIcon('plus') + '</button></td></tr>';
 			for (const l in _data.langs)
 			{
 				var code = _data.langs[l];
@@ -325,9 +325,9 @@ function sectionHtml(sectionName)
 				{
 					var cn = controlId + '-' + n;
 					html += 
-						'<tr><td><img src="images/' + code + '.png" width="20"></td>' +
-						'<td><input id="' + cn + '" value="' + policy[n] + '" oninput="seNameChange(\'' + cn + '\')"></td>' +
-						'<td><button class="icon" onClick="seRemoveLang(\'' + cn + '\')"><img src="images/delete.png"></button></td></tr>';
+						'<tr><td><span class="nc-field"><span class="nc-mark"><img src="images/' + code + '.png" width="20"></span>' +
+						'<input id="' + cn + '" value="' + policy[n] + '" oninput="seNameChange(\'' + cn + '\')"></span></td>' +
+						'<td><button class="icon" onClick="seRemoveLang(\'' + cn + '\')">' + siteIcon('close') + '</button></td></tr>';
 				}
 			}
 			html += '</table></p></td>';
@@ -356,7 +356,7 @@ function sectionHtml(sectionName)
 				var controlId = base + '-points';
 				var mvpId = base + '-mvp';
 				html += '<td rowspan="2" align="center"><table class="transp" width="100%">';
-				html += '<tr><td><p>' + _data.strings.points + ':</p></td><td><p><input id="' + controlId + '" style="width: 350px;" oninput="pointsChange(\'' + controlId + '\')"><button class="small_icon" onclick="mr.functionHelp()"><img src="images/function.png" width="12"></button></p></td></tr>';
+				html += '<tr><td><p>' + _data.strings.points + ':</p></td><td><p><input id="' + controlId + '" style="width: 350px;" oninput="pointsChange(\'' + controlId + '\')"><button class="small_icon" onclick="mr.functionHelp()">' + siteIcon('fx') + '</button></p></td></tr>';
 				html += '<tr><td colspan="2">';
 				html += '<p><input type="radio" name="' + mvpId + '"' + (mvp == 0 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 0)""> ' + _data.strings.noMvp;
 				html += '<br><input type="radio" name="' + mvpId + '"' + (mvp == 1 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 1)"> ' + _data.strings.yesMvp;
@@ -364,7 +364,7 @@ function sectionHtml(sectionName)
 				html += '</p></td></tr>';
 				if (mvp == 2)
 				{
-					html += '<tr><td><p>' + _data.strings.mvpPoints + ':</p></td><td><p><input id="' + mvpId + '" style="width: 350px;" oninput="mvpPointsChange(\'' + mvpId + '\')"><button class="small_icon" onclick="mr.functionHelp()"><img src="images/function.png" width="12"></button></p></td></tr>';
+					html += '<tr><td><p>' + _data.strings.mvpPoints + ':</p></td><td><p><input id="' + mvpId + '" style="width: 350px;" oninput="mvpPointsChange(\'' + mvpId + '\')"><button class="small_icon" onclick="mr.functionHelp()">' + siteIcon('fx') + '</button></p></td></tr>';
 				}
 				html += '<tr><td colspan="2"><input id="' + base + '-noweight" type="checkbox" class="toggle"' + (isSet(policy.noWeight) && policy.noWeight ? ' checked' : '') + ' onclick="noWeightChange(\'' + base + '-noweight\')"> ' + _data.strings.noWeight + '</td></tr>';
 				html += '</table>';
@@ -390,13 +390,13 @@ function sectionHtml(sectionName)
 function countersHtml()
 {
     var counters = _data.scoring.counters;
-    var html = '<tr class="darker"><td width="32" align="center"><button class="icon" title="' + _data.strings.counterAdd + '" onclick="createPolicy(\'counters\')"><img src="images/create.png"></button></td><td colspan="4"><b>' + _data.strings.counters + '</b></td></tr>';
+    var html = '<tr class="darker"><td width="32" align="center"><button class="icon" title="' + _data.strings.counterAdd + '" onclick="createPolicy(\'counters\')">' + siteIcon('plus') + '</button></td><td colspan="4"><b>' + _data.strings.counters + '</b></td></tr>';
 	if (counters)
 	{
 		for (var i = 0; i < counters.length; ++i)
 		{
 			var counter = counters[i];
-			html += '<tr valign="top"><td align="center"><button class="icon" title="' + _data.strings.counterDel + '" onclick="deletePolicy(\'counters\',' + i + ')"><img src="images/delete.png"></button></td>';
+			html += '<tr valign="top"><td align="center"><button class="icon" title="' + _data.strings.counterDel + '" onclick="deletePolicy(\'counters\',' + i + ')">' + siteIcon('trash') + '</button></td>';
 			html += '<td width="100">';
 			html += rolesHtml('counters', i);
 			html += '</td><td width="140" colspan="2">';

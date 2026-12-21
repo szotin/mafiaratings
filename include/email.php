@@ -15,6 +15,7 @@ define('EMAIL_OBJ_EVENT_INVITATION', 5);
 define('EMAIL_OBJ_DIGEST', 6); // the daily email of the notifications - see include/notification.php
 define('EMAIL_OBJ_VIDEO', 7);
 define('EMAIL_OBJ_DIGEST_FAILED', 8); // a daily email that could not be sent: no email, only a mark that it failed - see send_notification_digests()
+define('EMAIL_OBJ_ACCOUNT_CLAIM', 9); // the link that gives a player the account they asked for - obj_id: account_claims.id, see include/account_claim.php
 
 $_unsubs_strings = array(
 	LANG_ENGLISH => array(

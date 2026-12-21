@@ -15,7 +15,7 @@ class Page extends GeneralPageBase
 		echo '<audio id="snd" preload></audio>';
 		echo '<table class="bordered" width="100%">';
 		echo '<tr class="darker"><th width="56">';
-		echo '<button class="icon" onclick="mr.createSound()" title="' . get_label('Create [0]', get_label('sound')) . '"><img src="images/create.png" border="0"></button></th>';
+		echo '<button class="icon" onclick="mr.createSound()" title="' . get_label('Create [0]', get_label('sound')) . '">' . PageBase::icon('plus') . '</button></th>';
 		echo '<th align="left">' . get_label('Name') . '</th></tr>';
 		while ($row = $query->next())
 		{
@@ -27,11 +27,11 @@ class Page extends GeneralPageBase
 
 			echo '<tr class="light">';
 			echo '<td width="84" valign="top">';
-			echo '<button class="icon" onclick="playSound(' . $id . ')" title="' . get_label('Play sound') . '"><img src="images/resume.png" border="0"></button>';
-			echo '<button class="icon" onclick="mr.editSound(' . $id . ')" title="' . get_label('Edit [0]', get_label('sound')) . '"><img src="images/edit.png" border="0"></button>';
+			echo '<button class="icon" onclick="playSound(' . $id . ')" title="' . get_label('Play sound') . '">' . PageBase::icon('play') . '</button>';
+			echo '<button class="icon" onclick="mr.editSound(' . $id . ')" title="' . get_label('Edit [0]', get_label('sound')) . '">' . PageBase::icon('edit') . '</button>';
 			if ($id > 3)
 			{
-				echo '<button class="icon" onclick="mr.deleteSound(' . $id . ', \'' . get_label('Are you sure you want to delete the sound?') . '\')" title="' . get_label('Delete [0]', get_label('sound')) . '"><img src="images/delete.png" border="0"></button>';
+				echo '<button class="icon" onclick="mr.deleteSound(' . $id . ', \'' . get_label('Are you sure you want to delete the sound?') . '\')" title="' . get_label('Delete [0]', get_label('sound')) . '">' . PageBase::icon('trash') . '</button>';
 			}
 			echo '</td>';
 			echo '<td>' . $name . '</td>';

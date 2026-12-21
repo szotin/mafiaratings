@@ -36,6 +36,13 @@ function isArray(v)
 	return Array.isArray(v);
 }
 
+// A line icon of the site by its name, for a button a script draws. The page hands the drawings over
+// in siteIcons - see _js() in include/page_base.php, which says which ones there are.
+function siteIcon(name)
+{
+	return (typeof siteIcons != 'undefined' && siteIcons[name]) ? siteIcons[name] : '';
+}
+
 //------------------------------------------------------------------------------------------
 // localization
 //------------------------------------------------------------------------------------------

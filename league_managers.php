@@ -50,8 +50,8 @@ class Page extends LeaguePageBase
 		
 			echo '<tr>';
 			echo '<td class="tb-btns">';
-			echo '<button class="icon" onclick="removeLeagueUser(' . $this->id . ', ' . $id . ', \'' . get_label('Are you sure you want to remove [0] from [1]?', $name, $this->name) . '\')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '"><img src="images/delete.png" border="0"></button>';
-			echo '<button class="icon" onclick="editLeagueAccess(' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] permissions.', $name) . '"><img src="images/access.png" border="0"></button>';
+			echo '<button class="icon" onclick="removeLeagueUser(' . $this->id . ', ' . $id . ', \'' . get_label('Are you sure you want to remove [0] from [1]?', $name, $this->name) . '\')" title="' . get_label('Remove [0] from [1]', $name, $this->name) . '">' . PageBase::icon('trash') . '</button>';
+			echo '<button class="icon" onclick="editLeagueAccess(' . $id . ', ' . $this->id . ')" title="' . get_label('Set [0] permissions.', $name) . '">' . PageBase::icon('key') . '</button>';
 			echo '</td>';
 			
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($user_pic, $id, $name, $icon, '') .
@@ -66,22 +66,8 @@ class Page extends LeaguePageBase
 						// A permission the user does not have is a gap of the same width rather than nothing, so
 			// the icons line up down the column.
 			echo '<td class="num perms">';
-			if ($league_flags & USER_PERM_REFEREE)
-			{
-				echo '<img src="images/referee.png" width="32" title="' . get_label('Referee') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
-			if ($league_flags & USER_PERM_MANAGER)
-			{
-				echo '<img src="images/manager.png" width="32" title="' . get_label('Manager') . '">';
-			}
-			else
-			{
-				echo '<img src="images/transp.png" width="32">';
-			}
+			echo PageBase::perm_icon(($league_flags & USER_PERM_REFEREE) ? USER_PERM_REFEREE : 0);
+			echo PageBase::perm_icon(($league_flags & USER_PERM_MANAGER) ? USER_PERM_MANAGER : 0);
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';
