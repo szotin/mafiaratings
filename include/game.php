@@ -7,7 +7,7 @@ require_once __DIR__ . '/game_ratings.php';
 require_once __DIR__ . '/game_players_stats.php';
 require_once __DIR__ . '/names.php';
 require_once __DIR__ . '/notification.php';
-require_once __DIR__ . '/red_wins.php';
+require_once __DIR__ . '/town_wins.php';
 
 // GAME_CURRENT_VERSION must exactly match to the value of version var in js/game.js
 define('GAME_CURRENT_VERSION', '1.3'); // Major version means that the format of the game has been changed. Minor version means that the game client has been changed and need to be updated.
@@ -5693,7 +5693,7 @@ class Game
 			}
 		}
 
-		// What happened in it that the page of the red wins counts - see include/red_wins.php.
+		// What happened in it that the page of the town wins counts - see include/town_wins.php.
 		$situations = game_situations($data, $this->flags);
 
 		Db::exec(get_label('game'),

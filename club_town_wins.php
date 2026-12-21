@@ -1,9 +1,9 @@
 <?php
 
-require_once 'include/address.php';
-require_once 'include/red_wins_view.php';
+require_once 'include/club.php';
+require_once 'include/town_wins_view.php';
 
-class Page extends AddressPageBase
+class Page extends ClubPageBase
 {
 	protected $login_required = true; // see PageBase
 
@@ -12,7 +12,7 @@ class Page extends AddressPageBase
 		parent::prepare();
 		
 		// the dates of the filter are where the games were
-		list($timezone) = Db::record(get_label('address'), 'SELECT c.timezone FROM addresses a JOIN cities c ON a.city_id = c.id WHERE a.id = ?', $this->id);
+		list($timezone) = Db::record(get_label('club'), 'SELECT i.timezone FROM clubs c JOIN cities i ON c.city_id = i.id WHERE c.id = ?', $this->id);
 		date_default_timezone_set($timezone);
 	}
 	
@@ -23,13 +23,13 @@ class Page extends AddressPageBase
 		$ccc_filter = NULL;
 		show_stats_toolbar($ccc_filter, $kinds, $filter);
 		
-		$condition = new SQL(' AND g.event_id IN (SELECT id FROM events WHERE address_id = ?)', $this->id);
+		$condition = new SQL(' AND g.club_id = ?', $this->id);
 		$condition->add(stats_filter_condition($kinds, $filter));
-		show_red_wins($condition, 'address_games.php?bck=1&id=' . $this->id);
+		show_town_wins($condition, 'club_games.php?bck=1&id=' . $this->id);
 	}
 }
 
 $page = new Page();
-$page->run(get_label('Red wins'));
+$page->run(get_label('Town wins'));
 
 ?>

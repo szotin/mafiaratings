@@ -2,7 +2,7 @@
 
 // What happened in a game that the town's chances may turn on: the bits of games.situations, worked out of the
 // deaths of the game when it is saved (Game::save()) - who left the table, how and in which round. The page of
-// the red wins (include/red_wins_view.php) counts how often the town won after each.
+// the town wins (include/town_wins_view.php) counts how often the town won after each.
 //
 // A round is the night and then the day of the same number: night 0, the arrangement, then day 0; night 1, the
 // first shooting, then day 1, and so on. Who is at the table when a day votes is the ten less everybody gone

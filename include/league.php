@@ -100,7 +100,7 @@ class LeaguePageBase extends PageBase
 			new MenuItem('#stats', get_label('Stats'), NULL, array
 			(
 				new MenuItem('league_stats.php?id=' . $this->id, get_label('General~stats'), get_label('General statistics. How many games played, mafia winning percentage, how many players, etc.', PRODUCT_NAME)),
-				new MenuItem('league_red_wins.php?id=' . $this->id, get_label('Red wins'), get_label('How often the town wins after a broken round 0, a miss, a self-shot, a sheriff shot the first night and more, against how often it wins at all.')),
+				new MenuItem('league_town_wins.php?id=' . $this->id, get_label('Town wins'), get_label('How often the town wins after a broken round 0, a miss, a self-shot, a sheriff shot the first night and more, against how often it wins at all.')),
 				new MenuItem('league_by_numbers.php?id=' . $this->id, get_label('By numbers'), get_label('Statistics by table numbers. What is the most winning number, or what number is shot more often.')),
 				new MenuItem('player_compare.php?league_id=' . $this->id, get_label('Compare players'), get_label('Compare two players in these games: how each of them plays, and how they play together.')),
 				new MenuItem('league_nominations.php?id=' . $this->id, get_label('Nomination winners'), get_label('Custom nomination winners. For example who had most warnings, or who was checked by sheriff most often.')),

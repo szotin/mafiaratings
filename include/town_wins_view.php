@@ -1,10 +1,10 @@
 <?php
 
 require_once __DIR__ . '/general_stats_view.php';
-require_once __DIR__ . '/red_wins.php';
+require_once __DIR__ . '/town_wins.php';
 
-// The red wins: how often the town wins after what may decide a game - see game_situations() in red_wins.php -
-// against how often it wins at all. red_wins.php and the pages of an address, a club, an event, a league, a
+// The town wins: how often the town wins after what may decide a game - see game_situations() in town_wins.php -
+// against how often it wins at all. town_wins.php and the pages of an address, a club, an event, a league, a
 // series and a tournament, each with its $condition on the games as g.
 
 // A line of the page: the town won $won of the $games with the situation, and $average percent of all the games,
@@ -54,7 +54,7 @@ function rw_condition($line)
 	return implode(' AND ', $conditions);
 }
 
-function show_red_wins($condition, $games_url)
+function show_town_wins($condition, $games_url)
 {
 	$finished = ' FROM games g WHERE (g.flags & ' . GAME_FLAG_CANCELED . ') = 0 AND g.result > 0';
 

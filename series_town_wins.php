@@ -1,9 +1,9 @@
 <?php
 
-require_once 'include/general_page_base.php';
-require_once 'include/red_wins_view.php';
+require_once 'include/series.php';
+require_once 'include/town_wins_view.php';
 
-class Page extends GeneralPageBase
+class Page extends SeriesPageBase
 {
 	protected $login_required = true; // see PageBase
 
@@ -18,18 +18,18 @@ class Page extends GeneralPageBase
 	protected function show_body()
 	{
 		$filter = isset($_REQUEST['filter']) ? (int)$_REQUEST['filter'] : 0;
-		$kinds = array('tournament', 'rating');
+		$kinds = array('rating');
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		show_stats_toolbar($ccc_filter, $kinds, $filter);
 		
-		$condition = new SQL();
+		$condition = new SQL(' AND g.tournament_id IN (SELECT tournament_id FROM series_tournaments WHERE series_id IN (' . get_subseries_csv($this->id) . '))');
 		$condition->add(stats_filter_condition($kinds, $filter));
 		$condition->add(stats_ccc_condition($ccc_filter));
-		show_red_wins($condition, 'games.php?bck=1');
+		show_town_wins($condition, 'series_games.php?bck=1&id=' . $this->id);
 	}
 }
 
 $page = new Page();
-$page->run(get_label('Red wins'));
+$page->run(get_label('Town wins'));
 
 ?>
