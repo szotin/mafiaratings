@@ -5556,7 +5556,8 @@ class Game
 		{
 			throw new Exc(get_label('Game number is not set.'));
 		}
-		list($flags, $old_end_time, $old_event_id, $old_tournament_id) = Db::record(get_label('game'), 'SELECT flags, end_time, event_id, tournament_id FROM games WHERE id = ?', $data->id);
+		list($flags, $old_end_time, $old_event_id, $old_tournament_id, $old_table_num, $old_game_num) = Db::record(get_label('game'),
+			'SELECT flags, end_time, event_id, tournament_id, table_num, game_num FROM games WHERE id = ?', $data->id);
 		$flags = (int)$flags;
 		$old_end_time = (int)$old_end_time;
 				
@@ -5759,6 +5760,7 @@ class Game
 		{
 			Db::exec(get_label('event'), 'UPDATE events SET flags = (flags & ~' . EVENT_FLAG_FINISHED . ') WHERE id = ?', $old_event_id);
 			Db::exec(get_label('score'), 'DELETE FROM event_scores_cache WHERE event_id = ?', $old_event_id);
+			Game::close_up_numbers($old_event_id, $old_table_num, $old_game_num);
 		}
 		if (!is_null($old_tournament_id) && $old_tournament_id != $tournament_id)
 		{
@@ -5768,6 +5770,53 @@ class Game
 
 		db_log(LOG_OBJECT_GAME, 'updated', NULL, $data->id, $data->clubId);
 		return $rebuild_ratings;
+	}
+
+	// A game has left a game day: the games after it at its table move a number down, so that the numbers
+	// go on with no gap. The number is in the json of a game too. The games being played are left alone - their
+	// numbers are in the game screens - and so are the test ones.
+	//
+	// Not in a game day with a seating: there the number of a game is its tour of the seating (see the test game
+	// in api/ops/game.php), and a tour without a game is a game that is not in yet - the one moved away, as a
+	// rule, entered here by mistake.
+	static function close_up_numbers($event_id, $table_num, $game_num)
+	{
+		if (is_null($game_num) || (int)$game_num == GAME_NUM_TEST)
+		{
+			return;
+		}
+		list ($misc) = Db::record(get_label('event'), 'SELECT misc FROM events WHERE id = ?', $event_id);
+		$misc = is_null($misc) ? NULL : json_decode($misc);
+		if (is_object($misc) && isset($misc->seating) && isset($misc->seating->rounds))
+		{
+			return;
+		}
+		$game_num = (int)$game_num;
+		if (is_null($table_num))
+		{
+			$query = new DbQuery('SELECT id, json, game_num FROM games WHERE event_id = ? AND table_num IS NULL AND game_num > ? ORDER BY game_num', $event_id, $game_num);
+		}
+		else
+		{
+			$query = new DbQuery('SELECT id, json, game_num FROM games WHERE event_id = ? AND table_num = ? AND game_num > ? ORDER BY game_num', $event_id, (int)$table_num, $game_num);
+		}
+		$games = array();
+		while ($row = $query->next())
+		{
+			$games[] = $row;
+		}
+		foreach ($games as $row)
+		{
+			list ($id, $json, $num) = $row;
+			$num = (int)$num - 1;
+			$game_data = json_decode($json);
+			if (is_object($game_data))
+			{
+				$game_data->gameNum = $num;
+				$json = json_encode($game_data);
+			}
+			Db::exec(get_label('game'), 'UPDATE games SET game_num = ?, json = ? WHERE id = ?', $num, $json, $id);
+		}
 	}
 	
 	function create()

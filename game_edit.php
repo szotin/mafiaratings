@@ -3,6 +3,7 @@
 require_once 'include/general_page_base.php';
 require_once 'include/game.php';
 require_once 'include/event.php';
+require_once 'include/seating.php';
 
 // The editor of a game that is written down: who sat where, the roles, the bonuses, what was entered into the
 // game and, round by round, what happened in it. It is drawn by js/src/game-editor.js, which knows nothing of
@@ -33,7 +34,6 @@ class Page extends GeneralPageBase
 		list ($json, $feature_flags, $club_id, $user_id, $this->event_id, $tournament_id, $start_time, $end_time, $table_num, $game_num) = Db::record(get_label('game'),
 			'SELECT json, feature_flags, club_id, user_id, event_id, tournament_id, start_time, end_time, table_num, game_num FROM games WHERE id = ?', $this->id);
 		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $this->event_id, $tournament_id);
-		$this->events = $this->movable_to((int)$club_id, (int)$tournament_id, (int)$start_time, (int)$end_time);
 
 		$this->game = new Game($json, (int)$feature_flags);
 		$data = $this->game->data;
@@ -46,6 +46,7 @@ class Page extends GeneralPageBase
 		// So are the table and the number of the game: they are the ones on the site.
 		$this->set_num($data, 'tableNum', $table_num);
 		$this->set_num($data, 'gameNum', $game_num);
+		$this->events = $this->movable_to((int)$club_id, (int)$tournament_id, (int)$start_time, (int)$end_time);
 
 		// Whom the seats can be given to without searching: who is registered for the game day, and who played
 		// the game - they may have played it without being registered (see the test game in api/ops/game.php).
@@ -101,7 +102,7 @@ class Page extends GeneralPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT e.id, ne.name, e.start_time, e.club_id, nc.name, e.tournament_id, nt.name, ct.timezone' .
+			'SELECT e.id, ne.name, e.start_time, e.club_id, nc.name, e.tournament_id, nt.name, ct.timezone, e.misc' .
 			' FROM events e' .
 			' JOIN names ne ON ne.id = e.name_id AND (ne.langs & ' . $_lang . ') <> 0' .
 			' JOIN clubs c ON c.id = e.club_id' .
@@ -115,9 +116,10 @@ class Page extends GeneralPageBase
 			' ORDER BY e.start_time, e.id',
 			$this->event_id, $end_time, $start_time);
 		$events = array();
+		$seatings = array();
 		while ($row = $query->next())
 		{
-			list ($id, $name, $start, $e_club_id, $club_name, $e_tournament_id, $tournament_name, $timezone) = $row;
+			list ($id, $name, $start, $e_club_id, $club_name, $e_tournament_id, $tournament_name, $timezone, $misc) = $row;
 			$e_tournament_id = is_null($e_tournament_id) ? 0 : (int)$e_tournament_id;
 			if ($id != $this->event_id && !is_permitted(PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $e_club_id, $id, $e_tournament_id))
 			{
@@ -134,6 +136,14 @@ class Page extends GeneralPageBase
 			$event->rank = ($tournament_id > 0 && $e_tournament_id == $tournament_id) ? 0 : ($e_club_id == $club_id ? 1 : 2);
 			$event->order = count($events);
 			$event->used = array();
+			// Whether it has a seating, and where the seating puts the players of the game - see below.
+			$seating = event_seating_by_users($misc);
+			$event->seated = !is_null($seating);
+			$event->place = NULL;
+			if ($event->seated)
+			{
+				$seatings[$event->id] = $seating;
+			}
 			$events[] = $event;
 		}
 
@@ -154,6 +164,42 @@ class Page extends GeneralPageBase
 			{
 				list ($e_id, $table_num, $game_num) = $row;
 				$by_id[$e_id]->used[] = array(is_null($table_num) ? NULL : (int)$table_num, (int)$game_num);
+			}
+		}
+
+		// The game moved to a game day with a seating takes the table and the number the seating gives its players.
+		// Only where the games there are numbered by it: some were played in another order, or came from another
+		// site that seated the players its own way, and the seating says nothing of their numbers there.
+		if (count($seatings) > 0)
+		{
+			$seats = array();
+			foreach ($this->game->data->players as $player)
+			{
+				$seats[] = isset($player->id) ? (int)$player->id : 0;
+			}
+			$games = array();
+			$query = new DbQuery(
+				'SELECT g.id, g.event_id, g.table_num, g.game_num, p.number, p.user_id FROM games g JOIN players p ON p.game_id = g.id' .
+				' WHERE g.event_id IN (' . implode(',', array_keys($seatings)) . ') AND g.id <> ? AND g.table_num IS NOT NULL AND g.game_num IS NOT NULL AND g.game_num <> ' . GAME_NUM_TEST,
+				$this->id);
+			while ($row = $query->next())
+			{
+				list ($g_id, $e_id, $table_num, $game_num, $number, $user_id) = $row;
+				if (!isset($games[$e_id][$g_id]))
+				{
+					$games[$e_id][$g_id] = array((int)$table_num, (int)$game_num, array_fill(0, 10, 0));
+				}
+				if ($number >= 1 && $number <= 10)
+				{
+					$games[$e_id][$g_id][2][$number - 1] = (int)$user_id;
+				}
+			}
+			foreach ($seatings as $e_id => $seating)
+			{
+				if (seating_numbers_games($seating, isset($games[$e_id]) ? $games[$e_id] : array()))
+				{
+					$by_id[$e_id]->place = seating_place($seating, $seats);
+				}
 			}
 		}
 
@@ -249,6 +295,9 @@ class Page extends GeneralPageBase
 			'moderator' => get_label('Referee'),
 			'event' => get_label('Game day'),
 			'eventMoved' => get_label('The game is moved from [0]. The game day and the tournament it is moved from are worked out again.'),
+			'closeUp' => get_label('The games after it at its table there move a number down.'),
+			'keepNums' => get_label('The games there keep their numbers: they are the games of its seating.'),
+			'bySeating' => get_label('The table and the number are the ones the seating of this game day gives these players.'),
 			'tableNum' => get_label('Table'),
 			'gameNum' => get_label('Game'),
 			'numTaken' => get_label('Game [0] at table [1] is in this game day already.'),

@@ -238,7 +238,18 @@ var gameEditor = new function()
 		let was = _eventById(_data.game.eventId);
 		if (_game.eventId != _data.game.eventId && was != null)
 		{
-			html += '<em class="ge-hint">' + _esc(_s.eventMoved.replace('[0]', _eventName(was))) + '</em>';
+			let hint = _s.eventMoved.replace('[0]', _eventName(was));
+			if (_gameNum(_data.game) != null)
+			{
+				// What happens to the numbers there - see Game::close_up_numbers() in include/game.php.
+				hint += ' ' + (was.seated ? _s.keepNums : _s.closeUp);
+			}
+			let place = _eventById(_game.eventId).place;
+			if (place != null && place[0] == _tableNum(_game) && place[1] == _gameNum(_game))
+			{
+				hint += ' ' + _s.bySeating;
+			}
+			html += '<em class="ge-hint">' + _esc(hint) + '</em>';
 		}
 		return html + '</label>';
 	}
@@ -262,11 +273,18 @@ var gameEditor = new function()
 			delete _game.tournamentId;
 		}
 
-		// Back where it was, the game takes its numbers back; elsewhere it is the next game at its table.
+		// Back where it was, the game takes its numbers back. Elsewhere it is where the seating there puts its
+		// players (see movable_to() in game_edit.php), and when it does not, the next game at its table.
+		let place = e.id == _data.game.eventId ? null : e.place;
 		if (e.id == _data.game.eventId)
 		{
 			_setNum('tableNum', _data.game.tableNum);
 			_setNum('gameNum', _data.game.gameNum);
+		}
+		else if (place != null)
+		{
+			_game.tableNum = place[0];
+			_game.gameNum = place[1];
 		}
 		else if (isSet(_game.gameNum))
 		{

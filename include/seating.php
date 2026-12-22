@@ -3182,6 +3182,106 @@ function seating_slots_by_user($mapping)
 	return $by_user;
 }
 
+// The seating of a game day as who sits where: [game][table] => the ids of the users by seat, 0 for a seat
+// nobody is given, and the referee of the table after them when the seating names one. The game N at the
+// table T is the one the seating has at [N - 1][T - 1] - see the test game in api/ops/game.php. NULL when the
+// game day has no seating.
+function event_seating_by_users($misc)
+{
+	if (is_string($misc))
+	{
+		$misc = json_decode($misc);
+	}
+	if (!is_object($misc) || !isset($misc->seating) || !isset($misc->seating->rounds))
+	{
+		return NULL;
+	}
+	$mapping = isset($misc->seating->mapping) ? (array)$misc->seating->mapping : NULL;
+	$rounds = reindex_seating(json_decode(json_encode($misc->seating->rounds), true));
+	foreach ($rounds as $r => $round)
+	{
+		foreach ($round as $t => $table)
+		{
+			$users = array();
+			foreach ($table as $seat)
+			{
+				$user_id = (int)$seat;
+				if (!is_null($mapping))
+				{
+					$entry = isset($mapping[$user_id]) ? $mapping[$user_id] : 0;
+					$user_id = is_object($entry) ? (isset($entry->id) ? (int)$entry->id : 0) : (int)$entry;
+				}
+				$users[] = max($user_id, 0);
+			}
+			$rounds[$r][$t] = $users;
+		}
+	}
+	return $rounds;
+}
+
+// Where the seating of a game day puts the players of a game - $seats are their user ids by seat, from the
+// first one: array(table, game) counting from 1, or NULL when it puts them nowhere. A substitute may have
+// played for somebody, so it is the table of the tour where most of them sit, seven at least. In a final the
+// same players sit at every tour, and the seats tell the tour then.
+function seating_place($seating, $seats)
+{
+	$ids = array();
+	foreach ($seats as $user_id)
+	{
+		if ($user_id > 0)
+		{
+			$ids[$user_id] = true;
+		}
+	}
+	$best = 0;
+	$place = NULL;
+	foreach ($seating as $r => $round)
+	{
+		foreach ($round as $t => $table)
+		{
+			$score = 0;
+			foreach ($table as $k => $user_id)
+			{
+				if (isset($ids[$user_id]))
+				{
+					$score += 100;
+				}
+				if ($k < 10 && $user_id > 0 && isset($seats[$k]) && $seats[$k] == $user_id)
+				{
+					++$score;
+				}
+			}
+			if ($score > $best)
+			{
+				$best = $score;
+				$place = array($t + 1, $r + 1);
+			}
+			else if ($score == $best)
+			{
+				$place = NULL;
+			}
+		}
+	}
+	return $best >= 700 ? $place : NULL;
+}
+
+// Whether the games of a game day are numbered by its seating - $games are array(table, game, seats) - so
+// that it can tell the numbers of a game added there. Not every game day is: the games of some were played
+// in another order, or came from another site that seated the players its own way.
+function seating_numbers_games($seating, $games)
+{
+	foreach ($games as $game)
+	{
+		list ($table_num, $game_num, $seats) = $game;
+		$place = seating_place($seating, $seats);
+		if (is_null($place) || $place[0] != $table_num || $place[1] != $game_num)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 // Names of the given users, keyed by id, for the language asked for. Used where a dialog has to
 // name the players a plan would move about.
 function seating_user_names($user_ids, $lang)
