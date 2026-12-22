@@ -9,14 +9,9 @@ require_once 'include/game_rows.php';
 
 define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
-define('FLAG_FILTER_VIDEO', 0x0001);
-define('FLAG_FILTER_NO_VIDEO', 0x0002);
-define('FLAG_FILTER_RATING', 0x0004);
-define('FLAG_FILTER_NO_RATING', 0x0008);
-define('FLAG_FILTER_CANCELED', 0x0010);
-define('FLAG_FILTER_NO_CANCELED', 0x0020);
-
-define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
+// The filters of include/game_rows.php without the one of tournament games (see
+// games_filter_without_tournament()): with video 0x01/0x02, rating 0x04/0x08, canceled 0x10/0x20.
+define('FLAG_FILTER_DEFAULT', 0x0020); // no canceled games
 
 class Page extends EventPageBase
 {
@@ -83,39 +78,9 @@ class Page extends EventPageBase
 			$condition->add(' AND g.result = ?', $result_filter);
 		}
 		
-		if ($filter & FLAG_FILTER_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		if ($filter & FLAG_FILTER_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		}
+		games_filter_condition($condition, games_filter_without_tournament($filter));
 		
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
+		games_dates_condition($condition);
 		if ($table_filter > 0)
 		{
 			$condition->add(' AND g.table_num = ?', $table_filter);
@@ -171,12 +136,13 @@ class Page extends EventPageBase
 				$event_referee_nickname, $event_referee_icon, $tournament_referee_icon, $club_referee_icon, $g->table_num, $g->game_num) = $row;
 			
 			// The game opens among the games of this round - of this table when the list is narrowed to
-			// it - so that its arrows lead to the next game of the same.
+			// it - so that its arrows lead to the next game of the same, and of the same filters of the list.
 			$href = '&event_id=' . $this->id;
 			if ($table_filter != 0)
 			{
 				$href .= '&table=' . $table_filter;
 			}
+			$href .= games_list_url(games_filter_without_tournament($filter), $result_filter);
 			$game_cell = game_row_cell($g, array('time'), $href);
 			
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';

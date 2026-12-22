@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/cards.php';
+require_once __DIR__ . '/ccc_filter.php';
+require_once __DIR__ . '/datetime.php';
 require_once __DIR__ . '/localization.php';
 
 // The cells of the lists of games, the way games.php shows them (the preview of the v3 design):
@@ -176,6 +178,164 @@ function game_actions_cell($g, $can_edit)
 	}
 	$items[] = array('mr.deleteGame(' . $g->id . ', \'' . get_label('Are you sure you want to delete the game [0]?', $g->id) . '\')', 'delete.png', get_label('Delete game [0]', $g->id));
 	return '<td class="tb-btns">' . card_row_menu($items) . '</td>';
+}
+
+// The three-state filters of the lists of games (show_checkbox_filter()), in the order of the lists
+// that have the one of tournament games: with video, tournament games, rating games, canceled games.
+// Each filter has two bits - only the games that are, only the ones that are not.
+define('GAMES_FILTER_VIDEO', 0x0001);
+define('GAMES_FILTER_NO_VIDEO', 0x0002);
+define('GAMES_FILTER_TOURNAMENT', 0x0004);
+define('GAMES_FILTER_NO_TOURNAMENT', 0x0008);
+define('GAMES_FILTER_RATING', 0x0010);
+define('GAMES_FILTER_NO_RATING', 0x0020);
+define('GAMES_FILTER_CANCELED', 0x0040);
+define('GAMES_FILTER_NO_CANCELED', 0x0080);
+
+// The lists of a tournament, a round, a series and a league have no filter of tournament games, and
+// their rating and canceled games are two bits lower. This gives their filter the bits above.
+function games_filter_without_tournament($filter)
+{
+	return ($filter & 0x03) | (($filter & 0x3c) << 2);
+}
+
+// Adds to $condition (a list of games aliased g) what the three-state filters ask, $filter in the
+// bits above.
+function games_filter_condition($condition, $filter)
+{
+	if ($filter & GAMES_FILTER_VIDEO)
+	{
+		$condition->add(' AND g.video_id IS NOT NULL');
+	}
+	if ($filter & GAMES_FILTER_NO_VIDEO)
+	{
+		$condition->add(' AND g.video_id IS NULL');
+	}
+	if ($filter & GAMES_FILTER_TOURNAMENT)
+	{
+		$condition->add(' AND g.tournament_id IS NOT NULL');
+	}
+	if ($filter & GAMES_FILTER_NO_TOURNAMENT)
+	{
+		$condition->add(' AND g.tournament_id IS NULL');
+	}
+	if ($filter & GAMES_FILTER_RATING)
+	{
+		$condition->add(' AND (g.flags & ' . GAME_FLAG_RATING . ') <> 0');
+	}
+	if ($filter & GAMES_FILTER_NO_RATING)
+	{
+		$condition->add(' AND (g.flags & ' . GAME_FLAG_RATING . ') = 0');
+	}
+	if ($filter & GAMES_FILTER_CANCELED)
+	{
+		$condition->add(' AND (g.flags & ' . GAME_FLAG_CANCELED . ') <> 0');
+	}
+	if ($filter & GAMES_FILTER_NO_CANCELED)
+	{
+		$condition->add(' AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0');
+	}
+}
+
+// Adds to $condition the dates of show_date_filter(): the games started from the day "from" to the
+// day "to" of the request, both included.
+function games_dates_condition($condition)
+{
+	if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
+	{
+		$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
+	}
+	if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
+	{
+		$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
+	}
+}
+
+// Adds to $condition the club, city or country of a CCCFilter: a club, the clubs of the viewer, a
+// city with the cities of its region, a country. All of them adds nothing.
+function games_ccc_condition($condition, $ccc_filter)
+{
+	global $_profile;
+
+	$ccc_id = $ccc_filter->get_id();
+	switch ($ccc_filter->get_type())
+	{
+	case CCCF_CLUB:
+		if ($ccc_id > 0)
+		{
+			$condition->add(' AND g.club_id = ?', $ccc_id);
+		}
+		else if ($ccc_id == 0 && $_profile != NULL)
+		{
+			$condition->add(' AND g.club_id IN (' . $_profile->get_comma_sep_clubs() . ')');
+		}
+		break;
+	case CCCF_CITY:
+		$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.id = ? OR i.area_id = ?)', $ccc_id, $ccc_id);
+		break;
+	case CCCF_COUNTRY:
+		$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.country_id = ?)', $ccc_id);
+		break;
+	}
+}
+
+// What a list hands to view_game.php with every game it links to, so that the previous and the next
+// game there are the previous and the next of the list, not of all the games of its club or round:
+// a list of games with video leads from one game with video to another. view_game.php applies it
+// with games_list_condition(). $filter is in the bits above; $result is the result of the switch
+// (GAME_RESULT_*, anything else is all); $ccc_filter the club/city/country, if the list has one. The
+// dates and the filter by name are taken from the request, where they have the same names. Returns
+// the part of the address to add after the context of the list ('&club_id=59').
+function games_list_url($filter, $result, $ccc_filter = NULL)
+{
+	$params = array();
+	if ($filter != 0)
+	{
+		$params['gf'] = $filter;
+	}
+	if ($result == GAME_RESULT_TOWN || $result == GAME_RESULT_MAFIA || $result == GAME_RESULT_TIE)
+	{
+		$params['results'] = $result;
+	}
+	if (!is_null($ccc_filter) && !($ccc_filter->get_type() == CCCF_CLUB && $ccc_filter->get_id() < 0))
+	{
+		$params['ccc'] = $ccc_filter->get_code();
+	}
+	foreach (array('from', 'to', 'search') as $name)
+	{
+		if (isset($_REQUEST[$name]) && trim($_REQUEST[$name]) != '')
+		{
+			$params[$name] = trim($_REQUEST[$name]);
+		}
+	}
+	if (count($params) == 0)
+	{
+		return '';
+	}
+	return '&' . http_build_query($params);
+}
+
+// The other half: the condition of what games_list_url() handed over, for view_game.php.
+function games_list_condition($condition)
+{
+	if (isset($_REQUEST['gf']))
+	{
+		games_filter_condition($condition, (int)$_REQUEST['gf']);
+	}
+	if (isset($_REQUEST['results']))
+	{
+		$result = (int)$_REQUEST['results'];
+		if ($result == GAME_RESULT_TOWN || $result == GAME_RESULT_MAFIA || $result == GAME_RESULT_TIE)
+		{
+			$condition->add(' AND g.result = ?', $result);
+		}
+	}
+	if (isset($_REQUEST['ccc']))
+	{
+		games_ccc_condition($condition, new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL));
+	}
+	games_dates_condition($condition);
+	game_search_condition($condition);
 }
 
 // The filter by name of the preview, asked of the database rather than of the rows on the page:

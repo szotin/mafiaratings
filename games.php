@@ -13,16 +13,8 @@ require_once 'include/game_rows.php';
 
 define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
-define('FLAG_FILTER_VIDEO', 0x0001);
-define('FLAG_FILTER_NO_VIDEO', 0x0002);
-define('FLAG_FILTER_TOURNAMENT', 0x0004);
-define('FLAG_FILTER_NO_TOURNAMENT', 0x0008);
-define('FLAG_FILTER_RATING', 0x0010);
-define('FLAG_FILTER_NO_RATING', 0x0020);
-define('FLAG_FILTER_CANCELED', 0x0040);
-define('FLAG_FILTER_NO_CANCELED', 0x0080);
-
-define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
+// The filters of include/game_rows.php (GAMES_FILTER_*).
+define('FLAG_FILTER_DEFAULT', GAMES_FILTER_NO_CANCELED);
 
 class Page extends PlacePageBase
 {
@@ -63,38 +55,7 @@ class Page extends PlacePageBase
 			$condition->add(' AND g.result = ?', $this->result_filter);
 		}
 		
-		if ($this->flag_filter & FLAG_FILTER_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NOT NULL');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NULL');
-		}
-		if ($this->flag_filter & FLAG_FILTER_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NOT NULL');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NULL');
-		}
-		if ($this->flag_filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		if ($this->flag_filter & FLAG_FILTER_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') <> 0');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		}
+		games_filter_condition($condition, $this->flag_filter);
 		
 		// The filter by name of the preview (include/game_rows.php).
 		$search = game_search_condition($condition);
@@ -115,35 +76,9 @@ class Page extends PlacePageBase
 		show_checkbox_filter(array(get_label('with video'), get_label('tournament games'), get_label('rating games'), get_label('canceled games')), $this->flag_filter);
 		echo '</div></div>';
 		
-		$ccc_id = $ccc_filter->get_id();
-		switch($ccc_filter->get_type())
-		{
-		case CCCF_CLUB:
-			if ($ccc_id > 0)
-			{
-				$condition->add(' AND g.club_id = ?', $ccc_id);
-			}
-			else if ($ccc_id == 0 && $_profile != NULL)
-			{
-				$condition->add(' AND g.club_id IN (' . $_profile->get_comma_sep_clubs() . ')');
-			}
-			break;
-		case CCCF_CITY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.id = ? OR i.area_id = ?)', $ccc_id, $ccc_id);
-			break;
-		case CCCF_COUNTRY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.country_id = ?)', $ccc_id);
-			break;
-		}
+		games_ccc_condition($condition, $ccc_filter);
 		
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
+		games_dates_condition($condition);
 		
 		list ($count) = Db::record(get_label('game'), 'SELECT count(*) FROM games g WHERE 1', $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
@@ -184,7 +119,7 @@ class Page extends PlacePageBase
 			list ($g->id, $g->club_id, $g->club_name, $g->club_icon, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->timezone, $g->moder_id, $g->moder_name, $g->moder_icon, $g->start, $duration, $g->result, $g->video_id, $g->flags, $g->table_num, $g->game_num) = $row;
 			// The cells of include/game_rows.php, shared by every list of games.
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
-			echo game_row_cell($g, array('time')) . game_result_cell($g) . game_club_cell($g) . game_tournament_cell($g) . game_event_cell($g, 'p4') . game_referee_cell($g);
+			echo game_row_cell($g, array('time'), games_list_url($this->flag_filter, $this->result_filter, $ccc_filter)) . game_result_cell($g) . game_club_cell($g) . game_tournament_cell($g) . game_event_cell($g, 'p4') . game_referee_cell($g);
 			if ($this->is_admin)
 			{
 				echo game_actions_cell($g, true);

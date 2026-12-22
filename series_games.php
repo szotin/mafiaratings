@@ -12,14 +12,9 @@ require_once 'include/game_rows.php';
 
 define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
-define('FLAG_FILTER_VIDEO', 0x0001);
-define('FLAG_FILTER_NO_VIDEO', 0x0002);
-define('FLAG_FILTER_RATING', 0x0004);
-define('FLAG_FILTER_NO_RATING', 0x0008);
-define('FLAG_FILTER_CANCELED', 0x0010);
-define('FLAG_FILTER_NO_CANCELED', 0x0020);
-
-define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
+// The filters of include/game_rows.php without the one of tournament games (see
+// games_filter_without_tournament()): with video 0x01/0x02, rating 0x04/0x08, canceled 0x10/0x20.
+define('FLAG_FILTER_DEFAULT', 0x0020); // no canceled games
 
 class Page extends SeriesPageBase
 {
@@ -63,39 +58,9 @@ class Page extends SeriesPageBase
 			$condition->add(' AND g.result = ?', $this->result_filter);
 		}
 		
-		if ($this->flag_filter & FLAG_FILTER_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NOT NULL');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NULL');
-		}
-		if ($this->flag_filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		if ($this->flag_filter & FLAG_FILTER_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') <> 0');
-		}
-		if ($this->flag_filter & FLAG_FILTER_NO_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		}
+		games_filter_condition($condition, games_filter_without_tournament($this->flag_filter));
 		
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
+		games_dates_condition($condition);
 		
 		// The filter by name and the toolbar of games.php (include/game_rows.php): the name, the
 		// club/city/country and the result on the first line, the dates and the three-state filters
@@ -111,26 +76,7 @@ class Page extends SeriesPageBase
 		show_checkbox_filter(array(get_label('with video'), get_label('rating games'), get_label('canceled games')), $this->flag_filter);
 		echo '</div></div>';
 		
-		$ccc_id = $ccc_filter->get_id();
-		switch($ccc_filter->get_type())
-		{
-		case CCCF_CLUB:
-			if ($ccc_id > 0)
-			{
-				$condition->add(' AND g.club_id = ?', $ccc_id);
-			}
-			else if ($ccc_id == 0 && $_profile != NULL)
-			{
-				$condition->add(' AND g.club_id IN (' . $_profile->get_comma_sep_clubs() . ')');
-			}
-			break;
-		case CCCF_CITY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.id = ? OR i.area_id = ?)', $ccc_id, $ccc_id);
-			break;
-		case CCCF_COUNTRY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.country_id = ?)', $ccc_id);
-			break;
-		}
+		games_ccc_condition($condition, $ccc_filter);
 		
 		list ($count) = Db::record(get_label('game'), 'SELECT count(*) FROM games g JOIN series_tournaments st ON st.tournament_id = g.tournament_id', $condition);
 		show_pages_navigation(PAGE_SIZE, $count);
@@ -173,7 +119,7 @@ class Page extends SeriesPageBase
 			
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 			// The game opens in the context of the page, as it did.
-			echo game_row_cell($g, array('time'), '&series_id=' . $this->id);
+			echo game_row_cell($g, array('time'), '&series_id=' . $this->id . games_list_url(games_filter_without_tournament($this->flag_filter), $this->result_filter, $ccc_filter));
 			echo game_result_cell($g) . game_club_cell($g) . game_tournament_cell($g) . game_event_cell($g, 'p4') . game_referee_cell($g);
 			if ($this->is_admin)
 			{

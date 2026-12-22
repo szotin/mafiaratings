@@ -10,16 +10,8 @@ require_once 'include/game_rows.php';
 
 define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
-define('FLAG_FILTER_VIDEO', 0x0001);
-define('FLAG_FILTER_NO_VIDEO', 0x0002);
-define('FLAG_FILTER_TOURNAMENT', 0x0004);
-define('FLAG_FILTER_NO_TOURNAMENT', 0x0008);
-define('FLAG_FILTER_RATING', 0x0010);
-define('FLAG_FILTER_NO_RATING', 0x0020);
-define('FLAG_FILTER_CANCELED', 0x0040);
-define('FLAG_FILTER_NO_CANCELED', 0x0080);
-
-define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
+// The filters of include/game_rows.php (GAMES_FILTER_*).
+define('FLAG_FILTER_DEFAULT', GAMES_FILTER_NO_CANCELED);
 
 class Page extends ClubPageBase
 {
@@ -49,47 +41,9 @@ class Page extends ClubPageBase
 			$condition->add(' AND g.result = ?', $result_filter);
 		}
 
-		if ($filter & FLAG_FILTER_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		if ($filter & FLAG_FILTER_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		}
+		games_filter_condition($condition, $filter);
 
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
+		games_dates_condition($condition);
 
 		// The filter by name and the toolbar of games.php (include/game_rows.php): the name and the
 		// result on the first line, the dates and the three-state filters on the second.
@@ -142,7 +96,7 @@ class Page extends ClubPageBase
 
 			echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 			// The game opens in the context of the club, as it did.
-			echo game_row_cell($g, array('time'), '&club_id=' . $this->id);
+			echo game_row_cell($g, array('time'), '&club_id=' . $this->id . games_list_url($filter, $result_filter));
 			echo game_result_cell($g) . game_tournament_cell($g) . game_event_cell($g, 'p4');
 
 			// The referee in their photo of this club, as before.

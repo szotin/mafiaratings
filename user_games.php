@@ -11,16 +11,8 @@ require_once 'include/game_rows.php';
 
 define('PAGE_SIZE', GAMES_PAGE_SIZE);
 
-define('FLAG_FILTER_VIDEO', 0x0001);
-define('FLAG_FILTER_NO_VIDEO', 0x0002);
-define('FLAG_FILTER_TOURNAMENT', 0x0004);
-define('FLAG_FILTER_NO_TOURNAMENT', 0x0008);
-define('FLAG_FILTER_RATING', 0x0010);
-define('FLAG_FILTER_NO_RATING', 0x0020);
-define('FLAG_FILTER_CANCELED', 0x0040);
-define('FLAG_FILTER_NO_CANCELED', 0x0080);
-
-define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
+// The filters of include/game_rows.php (GAMES_FILTER_*).
+define('FLAG_FILTER_DEFAULT', GAMES_FILTER_NO_CANCELED);
 
 class Page extends UserPageBase
 {
@@ -94,68 +86,11 @@ class Page extends UserPageBase
 		show_checkbox_filter(array(get_label('with video'), get_label('tournament games'), get_label('rating games'), get_label('canceled games')), $filter, 'filterChanged');
 		echo '</div></div>';
 		
-		$ccc_id = $ccc_filter->get_id();
-		switch($ccc_filter->get_type())
-		{
-		case CCCF_CLUB:
-			if ($ccc_id > 0)
-			{
-				$condition->add(' AND g.club_id = ?', $ccc_id);
-			}
-			else if ($ccc_id == 0 && $_profile != NULL)
-			{
-				$condition->add(' AND g.club_id IN (' . $_profile->get_comma_sep_clubs() . ')');
-			}
-			break;
-		case CCCF_CITY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.id = ? OR i.area_id = ?)', $ccc_id, $ccc_id);
-			break;
-		case CCCF_COUNTRY:
-			$condition->add(' AND g.event_id IN (SELECT e.id FROM events e JOIN addresses a ON a.id = e.address_id JOIN cities i ON i.id = a.city_id WHERE i.country_id = ?)', $ccc_id);
-			break;
-		}
+		games_ccc_condition($condition, $ccc_filter);
 		
-		if ($filter & FLAG_FILTER_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_VIDEO)
-		{
-			$condition->add(' AND g.video_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NOT NULL');
-		}
-		if ($filter & FLAG_FILTER_NO_TOURNAMENT)
-		{
-			$condition->add(' AND g.tournament_id IS NULL');
-		}
-		if ($filter & FLAG_FILTER_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_RATING)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_RATING.') = 0');
-		}
-		if ($filter & FLAG_FILTER_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') <> 0');
-		}
-		if ($filter & FLAG_FILTER_NO_CANCELED)
-		{
-			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
-		}
+		games_filter_condition($condition, $filter);
 		
-		if (isset($_REQUEST['from']) && !empty($_REQUEST['from']))
-		{
-			$condition->add(' AND g.start_time >= ?', get_datetime($_REQUEST['from'])->getTimestamp());
-		}
-		if (isset($_REQUEST['to']) && !empty($_REQUEST['to']))
-		{
-			$condition->add(' AND g.start_time < ?', get_datetime($_REQUEST['to'])->getTimestamp() + 86200);
-		}
+		games_dates_condition($condition);
 		
 		if ($moder != 0)
 		{
@@ -197,7 +132,7 @@ class Page extends UserPageBase
 				list ($g->id, $g->club_id, $g->club_name, $g->club_icon, $g->timezone, $g->start, $duration, $g->result, $g->flags, $g->video_id, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->table_num, $g->game_num) = $row;
 				echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 				// The game opens on the referee's side, as it always did. The round and the tournament have columns of their own.
-				echo game_row_cell($g, array('time'), '&moderator_id=' . $this->id);
+				echo game_row_cell($g, array('time'), '&moderator_id=' . $this->id . games_list_url($filter, $result_filter, $ccc_filter));
 				echo game_result_cell($g) . game_club_cell($g) . game_tournament_cell($g) . game_event_cell($g, 'p4');
 				echo '</tr>';
 			}
@@ -253,6 +188,18 @@ class Page extends UserPageBase
 				' WHERE p.user_id = ?', 
 				$this->id, $condition);
 			$query->add(' ORDER BY g.end_time DESC, g.id DESC LIMIT ' . ($_page * PAGE_SIZE) . ',' . PAGE_SIZE);
+			// The filters of the list go with the game, and with them whether the player won and their
+			// role, which view_game.php asks of the player of user_id: the results 3 and 4 of the switch
+			// are a win and a loss of the player, not a result of the game.
+			$game_url = '&user_id=' . $this->id . games_list_url($filter, $result_filter <= GAME_RESULT_MAFIA ? $result_filter : 0, $ccc_filter);
+			if ($result_filter == 3 || $result_filter == 4)
+			{
+				$game_url .= '&won=' . ($result_filter == 3 ? 1 : 0);
+			}
+			if ($roles != POINTS_ALL)
+			{
+				$game_url .= '&roles=' . $roles;
+			}
 			$num = $_page * PAGE_SIZE;
 			while ($row = $query->next())
 			{
@@ -261,7 +208,7 @@ class Page extends UserPageBase
 					$g->result, $g->flags, $role, $rating_before, $rating_earned, $g->video_id, $g->event_id, $g->event_name, $g->event_flags, $g->event_icon, $g->tournament_id, $g->tournament_name, $g->tournament_flags, $g->tournament_icon, $g->table_num, $g->game_num) = $row;
 				echo '<tr' . (($g->flags & GAME_FLAG_CANCELED) ? ' class="off"' : '') . '><td class="rk">' . ++$num . '</td>';
 				// The game opens on the player's side, as it always did. The round and the tournament have columns of their own.
-				echo game_row_cell($g, array('time'), '&user_id=' . $this->id);
+				echo game_row_cell($g, array('time'), $game_url);
 				echo game_result_cell($g);
 				
 				// The role, and whether the player won in it: a role of the town wins with the town.

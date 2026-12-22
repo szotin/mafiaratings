@@ -6,6 +6,8 @@ require_once 'include/game_log.php';
 require_once 'include/series.php';
 require_once 'include/table_hiding.php';
 require_once 'include/cards.php';
+require_once 'include/game_rows.php';
+require_once 'include/scoring.php';
 
 define('VIEW_GENERAL', 0);
 define('VIEW_LOG', 1);
@@ -425,7 +427,18 @@ class Page extends PageBase
 		if (isset($_REQUEST['user_id']))
 		{
 			$user_id = (int)$_REQUEST['user_id'];
-			$condition->add(' AND g.id IN (SELECT game_id FROM players WHERE user_id = ?)', $user_id);
+			// From the games of a player (user_games.php) narrowed to their role or to their wins or losses.
+			$player_condition = new SQL(' AND g.id IN (SELECT p.game_id FROM players p WHERE p.user_id = ?', $user_id);
+			if (isset($_REQUEST['roles']))
+			{
+				$player_condition->add(get_roles_condition((int)$_REQUEST['roles']));
+			}
+			if (isset($_REQUEST['won']))
+			{
+				$player_condition->add((int)$_REQUEST['won'] ? ' AND p.won > 0' : ' AND p.won = 0');
+			}
+			$player_condition->add(')');
+			$condition->add($player_condition);
 			$this->url_base .= $separator . 'user_id=' . $user_id;
 			$separator = '&';
 		}
@@ -438,20 +451,36 @@ class Page extends PageBase
 			$separator = '&';
 		}
 		
+		// The filters of the list the game was opened from - with video, the result, the dates and the
+		// rest (games_list_url()) - so that the previous and the next game are of that list.
+		games_list_condition($condition);
+
 		$this->url_base .= $separator . 'id=';
 		$this->prev_game_id = $this->next_game_id = 0;
 		// The games before and after are found by when this one ended, and a game still being played (one of
 		// current_games) has not ended yet: it has no endTime, and no games before and after it either.
+		// Among the games that ended at the same time the order is by id, as in the lists: with <= and >=
+		// two such games were each other's previous and next.
+		$end_time = NULL;
 		if (isset($this->game->data->endTime))
 		{
-			$query = new DbQuery('SELECT g.id FROM games g WHERE g.id <> ? AND g.end_time <= ?', $this->id, $this->game->data->endTime, $condition);
+			// The end of the row the lists are sorted by, for a game whose json says another time.
+			$query = new DbQuery('SELECT end_time FROM games WHERE id = ?', $this->id);
+			if ($row = $query->next())
+			{
+				list($end_time) = $row;
+			}
+		}
+		if (!is_null($end_time))
+		{
+			$query = new DbQuery('SELECT g.id FROM games g WHERE (g.end_time < ? OR (g.end_time = ? AND g.id < ?))', $end_time, $end_time, $this->id, $condition);
 			$query->add(' ORDER BY g.end_time DESC, g.id DESC');
 			if ($row = $query->next())
 			{
 				list($this->prev_game_id) = $row;
 			}
 
-			$query = new DbQuery('SELECT g.id FROM games g WHERE g.id <> ? AND g.end_time >= ?', $this->id, $this->game->data->endTime, $condition);
+			$query = new DbQuery('SELECT g.id FROM games g WHERE (g.end_time > ? OR (g.end_time = ? AND g.id > ?))', $end_time, $end_time, $this->id, $condition);
 			$query->add(' ORDER BY g.end_time, g.id');
 			if ($row = $query->next())
 			{
