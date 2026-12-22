@@ -218,11 +218,11 @@ try
 	}
 	if (isset($params['ratingSum']))
 	{
-		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating" value="' . round($field->rating) . '" onChange="onChangeParams()"> ' . get_label('average rating');
+		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating" value="' . round(USER_INITIAL_RATING + $field->rating) . '" onChange="onChangeParams()"> ' . get_label('average rating');
 	}
 	if (isset($params['ratingSum20']))
 	{
-		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating20" value="' . round($field->rating20) . '" onChange="onChangeParams()"> ' . get_label('average rating of the 20 strongest');
+		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating20" value="' . round(USER_INITIAL_RATING + $field->rating20) . '" onChange="onChangeParams()"> ' . get_label('average rating of the 20 strongest');
 	}
 	if (isset($params['travelingDistance']))
 	{
@@ -279,6 +279,10 @@ try
 	?>;
 	var gainingPlace = <?php echo $place; ?>;
 
+	// A rating is shown the way the site shows it, with the 1000 everybody starts with; the formulas read
+	// it without - see USER_INITIAL_RATING.
+	var ratingBase = <?php echo USER_INITIAL_RATING; ?>;
+
 	function numberOf(id, def)
 	{
 		var v = parseFloat($(id).val());
@@ -299,8 +303,8 @@ try
 		{
 			$('#form-stars').val(c.stars);
 			$('#form-players').val(c.players);
-			$('#form-rating').val(Math.round(c.rating_sum / c.players));
-			$('#form-rating20').val(Math.round(c.rating_sum20 / Math.min(c.players, 20)));
+			$('#form-rating').val(Math.round(ratingBase + c.rating_sum / c.players));
+			$('#form-rating20').val(Math.round(ratingBase + c.rating_sum20 / Math.min(c.players, 20)));
 			$('#form-distance').val(Math.round(c.trav_dist / c.players));
 			$('#form-guest').val(Math.round(c.guest_coef / c.players * 100) / 100);
 			$('#form-series').prop('checked', c.series);
@@ -346,8 +350,8 @@ try
 		}
 		else
 		{
-			params.rating_sum = numberOf('#form-rating', <?php echo json_encode((float)$field->rating); ?>) * players;
-			params.rating_sum20 = numberOf('#form-rating20', <?php echo json_encode((float)$field->rating20); ?>) * Math.min(players, 20);
+			params.rating_sum = (numberOf('#form-rating', ratingBase + <?php echo json_encode((float)$field->rating); ?>) - ratingBase) * players;
+			params.rating_sum20 = (numberOf('#form-rating20', ratingBase + <?php echo json_encode((float)$field->rating20); ?>) - ratingBase) * Math.min(players, 20);
 			params.trav_dist = numberOf('#form-distance', <?php echo json_encode((float)$field->distance); ?>) * players;
 			params.guest_coef = numberOf('#form-guest', <?php echo json_encode((float)$field->guest); ?>) * players;
 		}
