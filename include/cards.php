@@ -7,6 +7,17 @@ require_once __DIR__ . '/localization.php';
 // tournaments and series, the tiles of clubs and leagues, small date stamps and the like.
 // Everything here returns a string; nothing prints.
 
+// The city of a card (.pc-meta, .meta) with its pin: a link to the page of the city (place_main.php)
+// when its id is known, the bare name otherwise.
+function card_city($city, $city_id)
+{
+	if (is_null($city_id))
+	{
+		return '<span>' . PageBase::icon('pin') . $city . '</span>';
+	}
+	return '<a href="place_main.php?bck=1&city=' . (int)$city_id . '">' . PageBase::icon('pin') . $city . '</a>';
+}
+
 // Two letters standing in for a missing picture: "GG" for Golden Gate, "Cr" for Craig.
 function card_initials($name, $upper = true)
 {

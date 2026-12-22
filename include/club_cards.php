@@ -9,7 +9,8 @@ require_once __DIR__ . '/cards.php';
 // A page reads its clubs with its own query into objects with these fields:
 //   id, name, flags, icon, city, games
 // and optionally:
-//   mine    - whether the viewer is a member (the chip "My club");
+//   city_id - the city is then a link to its page (place_main.php);
+//   mine   - whether the viewer is a member (the chip "My club");
 //   buttons - the html of the buttons of a manager, drawn under the name;
 //   extra   - the html of a line of the tile under the city (a player's result in the club, the
 //             state of a club in a league);
@@ -56,7 +57,7 @@ function club_tile_show($club)
 	$club_pic->set($club->id, $club->name, $club->flags, $club->icon);
 	echo '<div class="tile' . ($closed ? ' is-off' : '') . '">' . club_card_menu($club) . card_logo($club_pic, $club->name);
 	echo '<div class="who-txt"><a class="who-name" href="club_main.php?bck=1&id=' . $club->id . '">' . $club->name . '</a>';
-	echo '<span class="who-sub">' . PageBase::icon('pin') . $club->city . '</span>';
+	echo '<span class="who-sub">' . PageBase::icon('pin') . (isset($club->city_id) ? '<a href="place_main.php?bck=1&city=' . (int)$club->city_id . '">' . $club->city . '</a>' : $club->city) . '</span>';
 	// The clubs of the viewer say so in words: a coloured edge alone said nothing anybody could read.
 	if ($mine || $closed)
 	{

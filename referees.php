@@ -1,10 +1,10 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/ccc_filter.php';
 require_once 'include/referees_view.php';
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	protected $login_required = true; // see PageBase
 

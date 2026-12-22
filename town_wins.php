@@ -1,9 +1,9 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/town_wins_view.php';
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	protected $login_required = true; // see PageBase
 
@@ -25,7 +25,7 @@ class Page extends GeneralPageBase
 		$condition = new SQL();
 		$condition->add(stats_filter_condition($kinds, $filter));
 		$condition->add(stats_ccc_condition($ccc_filter));
-		show_town_wins($condition, 'games.php?bck=1');
+		show_town_wins($condition, $this->place_url('games.php?bck=1'));
 	}
 }
 

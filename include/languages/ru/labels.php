@@ -2673,6 +2673,18 @@ $labelMenu = array (
 'Killing all' => 'Подъём', // include/town_wins_view.php
 'Four killed all, in any round' => 'Подняты четверо, в любом раунде', // include/town_wins_view.php
 'Two killed all with four at the table' => 'Подняты двое при четверых', // include/town_wins_view.php
+'Ratings of the players of [0]' => '[0]: рейтинг игроков', // include/place.php
+'Clubs of [0]' => '[0]: клубы', // include/place.php
+'Cities of [0]' => '[0]: города', // include/place.php
+'Region' => 'Регион', // include/place.php
+'Full rating' => 'Весь рейтинг', // place_main.php
+'All cities' => 'Все города', // place_main.php
+'No cities found.' => 'Городов не найдено.', // place_cities.php
+'City page' => 'Страница города', // include/ccc_filter.php
+'Country page' => 'Страница страны', // include/ccc_filter.php
+'Countries list' => 'Список стран', // include/page_base.php
+'Cities list' => 'Список городов', // include/page_base.php
+'No countries found.' => 'Стран не найдено.', // place_countries.php
 );
 $labelMenu['~lang'] = 'ru'; // whose words.php get_label() takes the forms of words from
 

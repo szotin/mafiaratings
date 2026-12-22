@@ -2673,6 +2673,18 @@ $labelMenu = array (
 'Killing all' => 'Підйом', // include/town_wins_view.php
 'Four killed all, in any round' => 'Підняли чотирьох, у будь-якому раунді', // include/town_wins_view.php
 'Two killed all with four at the table' => 'Підняли двох при чотирьох', // include/town_wins_view.php
+'Ratings of the players of [0]' => '[0]: рейтинг гравців', // include/place.php
+'Clubs of [0]' => '[0]: клуби', // include/place.php
+'Cities of [0]' => '[0]: міста', // include/place.php
+'Region' => 'Регіон', // include/place.php
+'Full rating' => 'Увесь рейтинг', // place_main.php
+'All cities' => 'Усі міста', // place_main.php
+'No cities found.' => 'Міст не знайдено.', // place_cities.php
+'City page' => 'Сторінка міста', // include/ccc_filter.php
+'Country page' => 'Сторінка країни', // include/ccc_filter.php
+'Countries list' => 'Список країн', // include/page_base.php
+'Cities list' => 'Список міст', // include/page_base.php
+'No countries found.' => 'Країн не знайдено.', // place_countries.php
 );
 $labelMenu['~lang'] = 'ua'; // whose words.php get_label() takes the forms of words from
 

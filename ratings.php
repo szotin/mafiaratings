@@ -1,6 +1,6 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/pages.php';
 require_once 'include/image.php';
 require_once 'include/club.php';
@@ -16,7 +16,7 @@ define('SORT_BY_REDNESS', 3);
 define('SORT_BY_BLACKNESS', 4);
 define('SORT_BY_NEUTRAL', 5);
 	
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	private $role;
 	private $user_id;
@@ -45,7 +45,12 @@ class Page extends GeneralPageBase
 		
 		$this->ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		$this->ccc_value = $this->ccc_filter->get_value();
-		if ($this->ccc_value != NULL)
+		if ($this->place != PLACE_NONE)
+		{
+			// The name of the place is on its band already.
+			$this->_title = get_label('Players');
+		}
+		else if ($this->ccc_value != NULL)
 		{
 			$this->_title = $this->ccc_value . '.';
 		}

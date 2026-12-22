@@ -1,12 +1,12 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/picture.php';
 require_once 'include/race.php';
 
 // The race of the rating: whoever was ever among the top twenty, played back from the first rating
 // game to now.
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	protected $login_required = true; // see PageBase
 

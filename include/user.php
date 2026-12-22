@@ -176,6 +176,8 @@ class UserPageBase extends PageBase
 	protected $title;
 	protected $city;
 	protected $country;
+	protected $city_id;
+	protected $country_id;
 	protected $club_id;
 	protected $club;
 	protected $club_flags;
@@ -194,9 +196,9 @@ class UserPageBase extends PageBase
 		}
 		$this->id = $_REQUEST['id'];
 
-		list ($this->name, $this->email, $this->flags, $this->icon, $this->games_moderated, $this->reg_date, $this->langs, $this->city, $this->country, $this->club_id, $this->club, $this->club_flags, $this->club_icon, $this->mwt_id, $this->imafia_id, $this->emo_id) = 
+		list ($this->name, $this->email, $this->flags, $this->icon, $this->games_moderated, $this->reg_date, $this->langs, $this->city, $this->country, $this->club_id, $this->club, $this->club_flags, $this->club_icon, $this->mwt_id, $this->imafia_id, $this->emo_id, $this->city_id, $this->country_id) = 
 			Db::record(get_label('user'),
-				'SELECT nu.name, u.email, u.flags, u.icon, u.games_moderated, u.reg_time, u.languages, ni.name, no.name, c.id, nc.name, c.flags, c.icon, u.mwt_id, u.imafia_id, u.emo_id FROM users u' .
+				'SELECT nu.name, u.email, u.flags, u.icon, u.games_moderated, u.reg_time, u.languages, ni.name, no.name, c.id, nc.name, c.flags, c.icon, u.mwt_id, u.imafia_id, u.emo_id, i.id, o.id FROM users u' .
 					' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 					' JOIN cities i ON i.id = u.city_id' .
 					' JOIN countries o ON o.id = i.country_id' .
@@ -278,7 +280,7 @@ class UserPageBase extends PageBase
 			$h->sub .= '<a class="eh-ext" href="https://tournament.emotion.games/players/' . $this->emo_id . '" target="_blank"><img src="images/emo.png" width="20" title="' . get_label('[0] link', 'Emotion.games') . '"></a>';
 		}
 
-		$h->fact('pin', $this->city . ', ' . $this->country);
+		$h->fact('pin', place_links($this->city_id, $this->city, $this->country_id, $this->country));
 		if ($this->club != NULL)
 		{
 			$this->club_pic->set($this->club_id, $this->club, $this->club_flags, $this->club_icon);

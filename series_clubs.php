@@ -25,7 +25,7 @@ class Page extends SeriesPageBase
 		// league afterwards, and then it is on the series twice over.
 		$clubs = array();
 		$query = new DbQuery(
-			'SELECT c.id, nc.name, c.flags, c.icon, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) FROM clubs c' .
+			'SELECT c.id, nc.name, c.flags, c.icon, ni.name, i.id, (SELECT count(*) FROM games g WHERE g.club_id = c.id) FROM clubs c' .
 			' JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0' .
 			' JOIN cities i ON i.id = c.city_id' .
 			' JOIN names ni ON ni.id = i.name_id AND (ni.langs & ' . $_lang . ') <> 0' .
@@ -45,7 +45,7 @@ class Page extends SeriesPageBase
 		if (count($permanent) > 0)
 		{
 			$query = new DbQuery(
-				'SELECT c.id, nc.name, c.flags, c.icon, ni.name, (SELECT count(*) FROM games g WHERE g.club_id = c.id) FROM clubs c' .
+				'SELECT c.id, nc.name, c.flags, c.icon, ni.name, i.id, (SELECT count(*) FROM games g WHERE g.club_id = c.id) FROM clubs c' .
 				' JOIN names nc ON nc.id = c.name_id AND (nc.langs & ' . $_lang . ') <> 0' .
 				' JOIN cities i ON i.id = c.city_id' .
 				' JOIN names ni ON ni.id = i.name_id AND (ni.langs & ' . $_lang . ') <> 0' .
@@ -75,13 +75,14 @@ class Page extends SeriesPageBase
 		$tiles = array();
 		foreach ($clubs as $row)
 		{
-			list ($club_id, $club_name, $club_flags, $club_icon, $city_name, $games) = $row;
+			list ($club_id, $club_name, $club_flags, $club_icon, $city_name, $city_id, $games) = $row;
 			$club = new stdClass();
 			$club->id = (int)$club_id;
 			$club->name = $club_name;
 			$club->flags = $club_flags;
 			$club->icon = $club_icon;
 			$club->city = $city_name;
+			$club->city_id = $city_id;
 			$club->games = $games;
 			if (isset($permanent[$club->id]))
 			{

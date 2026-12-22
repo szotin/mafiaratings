@@ -551,6 +551,8 @@ class PageBase
 			(
 				new MenuItem('games.php' . $ccc, get_label('Games'), get_label('List of all played games')),
 				new MenuItem('events.php' . $ccc, get_label('Events'), get_label('Events history')),
+				new MenuItem('place_countries.php', get_label('Countries'), get_label('Countries list')),
+				new MenuItem('place_cities.php' . $ccc, get_label('Cities'), get_label('Cities list')),
 				new MenuItem('broadcasts.php', get_label('Broadcasts'), get_label('Broadcasts from various events.')),
 				new MenuItem('seatings.php', get_label('Seatings'), get_label('Seating arrangements')),
 				new MenuItem(NULL, get_label('Stats'), NULL),
@@ -1889,6 +1891,12 @@ class EntityHeader
 			$this->facts[] = array($icon, $html);
 		}
 	}
+}
+
+// "City, Country" with each of them leading to its page (include/place.php).
+function place_links($city_id, $city_name, $country_id, $country_name)
+{
+	return '<span><a href="place_main.php?bck=1&city=' . (int)$city_id . '">' . $city_name . '</a>, <a href="place_main.php?bck=1&country=' . (int)$country_id . '">' . $country_name . '</a></span>';
 }
 
 /* template

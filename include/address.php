@@ -263,10 +263,16 @@ class AddressPageBase extends PageBase
 			$h->actions = PageBase::capture(function() { show_address_buttons($this->id, $this->name, $this->flags, $this->club_id); });
 		}
 
-		$where = addr_label($this->address, $this->city_name, $this->country_name);
-		if ($this->url != '')
+		// The street leads to the map, the city and the country to their pages.
+		$where = place_links($this->city_id, $this->city_name, $this->country_id, $this->country_name);
+		if ($this->address != '')
 		{
-			$where = '<a href="' . $this->url . '" target="_blank">' . $where . '</a>';
+			$street = $this->address;
+			if ($this->url != '')
+			{
+				$street = '<a href="' . $this->url . '" target="_blank">' . $street . '</a>';
+			}
+			$where = '<span>' . $street . ', ' . $where . '</span>';
 		}
 		$h->fact('pin', $where);
 		$this->club_pic->set($this->club_id, $this->club_name, $this->club_flags, $this->club_icon);

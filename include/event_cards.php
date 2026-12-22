@@ -11,7 +11,7 @@ require_once __DIR__ . '/tournament_cards.php';
 //   tournament_id, tournament_name, tournament_flags, tournament_icon (NULL for an event of no
 //   tournament),
 //   games_count, users_count, videos_count
-// and optionally buttons - the html of the buttons of a manager, drawn on the cover - and extra,
+// and optionally city_id - the city is then a link to its page -, buttons - the html of the buttons of a manager, drawn on the cover - and extra,
 // the html a list adds of its own under the place (the result of the player of user_events.php).
 // Then it calls event_cards_show() to print them, grouped by month or by year as tournaments are.
 
@@ -113,7 +113,7 @@ function event_cards_show($events, $future, $empty)
 		{
 			echo '<a href="tournament.php?bck=1&id=' . $event->tournament_id . '">' . PageBase::icon('trophy') . $event->tournament_name . '</a>';
 		}
-		echo '<span>' . PageBase::icon('pin') . $event->city . '</span><span>' . PageBase::icon('users') . $event->club_name . '</span></div>';
+		echo card_city($event->city, isset($event->city_id) ? $event->city_id : NULL) . '<span>' . PageBase::icon('users') . $event->club_name . '</span></div>';
 		if (isset($event->extra))
 		{
 			echo $event->extra;

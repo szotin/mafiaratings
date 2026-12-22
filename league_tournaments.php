@@ -170,7 +170,7 @@ class Page extends LeaguePageBase
 		}
 		
 		$query = new DbQuery(
-			'SELECT DISTINCT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, i.timezone, c.id, nc.name, c.flags, c.icon, t.langs, t.num_players, a.id, a.address, a.flags, ni.name,' .
+			'SELECT DISTINCT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, i.timezone, c.id, nc.name, c.flags, c.icon, t.langs, t.num_players, a.id, a.address, a.flags, ni.name, a.city_id,' .
 			' (SELECT count(*) FROM games WHERE tournament_id = t.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 			' (SELECT count(*) FROM events WHERE tournament_id = t.id AND (flags & ' . EVENT_FLAG_CANCELED . ') = 0) as events,' .
 			' (SELECT count(*) FROM videos WHERE tournament_id = t.id) as videos',
@@ -185,7 +185,7 @@ class Page extends LeaguePageBase
 			list (
 				$tournament->id, $tournament->name, $tournament->flags, $tournament->icon, $tournament->time, $tournament->duration, $tournament->timezone, 
 				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon, $tournament->languages, $tournament->num_players,
-				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->city,
+				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->city, $tournament->city_id,
 				$tournament->games_count, $tournament->rounds_count, $tournament->videos_count) = $row;
 			$tournaments[] = $tournament;
 		}

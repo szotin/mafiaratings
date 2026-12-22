@@ -1,6 +1,6 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/by_numbers_view.php';
 require_once 'include/club.php';
 require_once 'include/scoring.php';
@@ -14,7 +14,7 @@ define('FLAG_FILTER_NO_RATING', 0x0008);
 
 define('FLAG_FILTER_DEFAULT', 0);
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	protected $login_required = true; // see PageBase
 

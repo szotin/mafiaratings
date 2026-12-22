@@ -37,6 +37,8 @@ rebuild a single file, run its one line from inside `js/src`.
 - Database access goes through `DbQuery` class (`include/db.php`) — always use parameterized queries.
 - Server environment is auto-detected in `include/server.php` (localhost = testing, otherwise production).
 
+- **Pages of a city, a region, a country** are not separate files per tab: the lists of the whole site (`ratings.php`, `clubs.php`, `tournaments.php`, `events.php`, `games.php`, the stats pages, `photo_albums.php`, `videos.php`) extend `PlacePageBase` (`include/place.php`); given `?city=<id>` or `?country=<id>` they draw the band of the place with its tabs and fix the club/city/country filter on it (`CCCFilter::$fixed`). Only `place_main.php` and `place_cities.php` are its own (`place_cities.php` without a place is the list of all the cities, as `place_countries.php` is of the countries; `cities.php` / `countries.php` are the admin's). Without a place, a city or a country chosen in the filter of such a list gets a link to the same list on the page of the place (`CCCFilter::$place_page`). A region is a city other cities point to with `cities.area_id`.
+
 ### Permissions
 Bit-flag based, defined in `include/constants.php`. Eight levels from player to superadmin. Permission checks via `include/security.php`.
 

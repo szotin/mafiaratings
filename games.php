@@ -1,6 +1,6 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/club.php';
 require_once 'include/event.php';
 require_once 'include/pages.php';
@@ -24,7 +24,7 @@ define('FLAG_FILTER_NO_CANCELED', 0x0080);
 
 define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NO_CANCELED);
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	private $result_filter;
 	private $is_admin;

@@ -1,6 +1,6 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/pages.php';
 require_once 'include/club.php';
 require_once 'include/event.php';
@@ -10,7 +10,7 @@ require_once 'include/video_cards.php';
 
 define('PAGE_SIZE', 24);
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	private $video_type;
 	private $langs;

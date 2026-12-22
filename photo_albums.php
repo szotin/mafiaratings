@@ -1,12 +1,12 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/pages.php';
 require_once 'include/club.php';
 require_once 'include/image.php';
 require_once 'include/photo_album.php';
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	private $link_params = array();
 

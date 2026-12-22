@@ -11,7 +11,7 @@ require_once __DIR__ . '/cards.php';
 //   id, name, flags, icon, time, duration, timezone,
 //   club_id, club_name, club_flags, club_icon, city,
 //   num_players, games_count, videos_count
-// and optionally buttons - the html of the buttons of a manager, drawn on the cover - and extra,
+// and optionally city_id - the city is then a link to its page -,buttons - the html of the buttons of a manager, drawn on the cover - and extra,
 // the html of a line of the card under its place and club. Then it calls
 // tournament_cards_load() for their series and winners and tournament_cards_show() to print them.
 
@@ -208,7 +208,7 @@ function tournament_cards_show($tournaments, $future, $empty)
 		}
 		echo tournament_card_menu($tournament);
 		echo '</div><div class="pc-body"><h3><a href="' . $url . '">' . $tournament->name . '</a></h3>';
-		echo '<div class="pc-meta"><span>' . PageBase::icon('pin') . $tournament->city . '</span><span>' . PageBase::icon('users') . $tournament->club_name . '</span></div>';
+		echo '<div class="pc-meta">' . card_city($tournament->city, isset($tournament->city_id) ? $tournament->city_id : NULL) . '<span>' . PageBase::icon('users') . $tournament->club_name . '</span></div>';
 		// What the list adds of its own: the result of the player of user_tournaments.php, the stage
 		// of a series in series_tournaments.php.
 		if (isset($tournament->extra))

@@ -1,6 +1,6 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/ccc_filter.php';
 require_once 'include/nominations_view.php';
 require_once 'include/user.php';
@@ -15,7 +15,7 @@ define('FLAG_FILTER_NO_RATING', 0x0008);
 
 define('FLAG_FILTER_DEFAULT', FLAG_FILTER_RATING);
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	protected $login_required = true; // see PageBase
 

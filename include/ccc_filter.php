@@ -93,7 +93,45 @@ class CCCFilter
 		}
 	}
 	
+	// The page of a city, a region or a country (include/place.php) is the list of the whole site
+	// with the filter fixed on the place: there is nothing to choose, so the field is not drawn.
+	static $fixed = false;
+
+	// The list of the whole site this is the filter of, when it is also a page of a place
+	// (PlacePageBase sets it): a city or a country chosen in it leads to the same list on the page of
+	// that city or country.
+	static $place_page = NULL;
+
 	function show($title, $on_select = NULL)
+	{
+		if (CCCFilter::$fixed)
+		{
+			return;
+		}
+		$this->show_field($title, $on_select);
+		if (!is_null(CCCFilter::$place_page) && is_null($on_select) && $this->id > 0)
+		{
+			$params = $_GET;
+			unset($params[$this->name], $params['page'], $params['bck']);
+			if ($this->type == CCCF_CITY)
+			{
+				$params = array('bck' => 1, 'city' => (int)$this->id) + $params;
+				$label = get_label('City page');
+			}
+			else if ($this->type == CCCF_COUNTRY)
+			{
+				$params = array('bck' => 1, 'country' => (int)$this->id) + $params;
+				$label = get_label('Country page');
+			}
+			else
+			{
+				return;
+			}
+			echo '<a class="ccc-place" href="' . htmlspecialchars(CCCFilter::$place_page . '?' . http_build_query($params), ENT_QUOTES, 'UTF-8') . '">' . PageBase::icon('pin') . $label . '</a>';
+		}
+	}
+
+	private function show_field($title, $on_select)
 	{
 		// The field and its button go together, the button drawn over the right end of the field
 		// whatever is around them. The list opens as soon as the field is focused, so the button is

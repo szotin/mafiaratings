@@ -2982,6 +2982,20 @@ span.cmp-scope-at { padding-left: 14px; color: var(--night-dim); }
 .rw-m.rw-sub .ps-m-l { padding-left: 16px; color: var(--ink-soft); font-weight: 400; }
 .rw-note { margin: 0 0 18px; font-size: 14px; color: var(--slate); }
 
+/* the page of a city, a region, a country (include/place.php): the flag of a country instead of a
+   logo, and a small one beside its name; the place of the filter it does not have stays out */
+.eh-art img.place-flag { object-fit: cover; }
+.place-flag-sm { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; vertical-align: -2px; }
+.toolbar .tb-field:empty { display: none; }
+/* a link of a tile beside the link of the whole tile: the city of a club, the clubs of a city */
+.tile .who-sub a, .tile-meta a { position: relative; z-index: 1; }
+.site-look .tile .who-sub a:link, .site-look .tile .who-sub a:visited, .site-look .tile-meta a:link, .site-look .tile-meta a:visited { color: var(--slate); }
+.site-look .tile .who-sub a:hover, .site-look .tile-meta a:hover { color: var(--red); }
+/* the way from a list filtered by a city or a country to the page of the place (CCCFilter::show) */
+.ccc-place { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; }
+.toolbar .tb-field:has(> .ccc-place) { flex-basis: auto; gap: 10px; }
+.ccc-place .ic { width: 14px; height: 14px; }
+
 /* whom a part is about */
 .ps .ps-c-civ { background: var(--red-hi); }
 .ps .ps-c-maf { background: #1B2433; }

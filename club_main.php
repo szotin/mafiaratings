@@ -254,7 +254,7 @@ class Page extends ClubPageBase
 		global $_lang;
 
 		$query = new DbQuery(
-			'SELECT c.id, n.name, c.flags, c.icon, ni.name,' .
+			'SELECT c.id, n.name, c.flags, c.icon, ni.name, i.id,' .
 				' (SELECT count(*) FROM games g WHERE g.club_id = c.id AND (g.flags & ' . GAME_FLAG_CANCELED . ') = 0)' .
 				' FROM clubs c' .
 				' JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0' .
@@ -266,7 +266,7 @@ class Page extends ClubPageBase
 		while ($row = $query->next())
 		{
 			$club = new stdClass();
-			list ($club->id, $club->name, $club->flags, $club->icon, $club->city, $club->games) = $row;
+			list ($club->id, $club->name, $club->flags, $club->icon, $club->city, $club->city_id, $club->games) = $row;
 			$clubs[] = $club;
 		}
 		if (count($clubs) == 0)

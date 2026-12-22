@@ -112,6 +112,8 @@ class ClubPageBase extends PageBase
 	protected $is_manager;
 	protected $is_referee;
 	protected $timezone;
+	protected $city_id;
+	protected $country_id;
 	protected $parent_id;
 	protected $parent_name;
 	protected $parent_flags;
@@ -140,10 +142,10 @@ class ClubPageBase extends PageBase
 			$this->is_referee = $_profile->is_club_referee($this->id);
 		}
 		
-		list ($this->name, $this->flags, $this->icon, $this->url, $this->langs, $this->rules_code, $this->email, $this->phone, $this->fee, $this->currency_id, $this->currency_pattern, $this->country, $this->city, $this->memb_flags, $this->scoring_id, $this->timezone, $this->parent_id, $this->parent_name, $this->parent_flags, $this->parent_icon) =
+		list ($this->name, $this->flags, $this->icon, $this->url, $this->langs, $this->rules_code, $this->email, $this->phone, $this->fee, $this->currency_id, $this->currency_pattern, $this->country, $this->city, $this->memb_flags, $this->scoring_id, $this->timezone, $this->parent_id, $this->parent_name, $this->parent_flags, $this->parent_icon, $this->city_id, $this->country_id) =
 			Db::record(
 				get_label('club'),
-				'SELECT nc.name, c.flags, c.icon, c.web_site, c.langs, c.rules, c.email, c.phone, c.fee, c.currency_id, cu.pattern, ncr.name, nct.name, u.flags, c.scoring_id, ct.timezone, p.id, np.name, p.flags, p.icon FROM clubs c ' .
+				'SELECT nc.name, c.flags, c.icon, c.web_site, c.langs, c.rules, c.email, c.phone, c.fee, c.currency_id, cu.pattern, ncr.name, nct.name, u.flags, c.scoring_id, ct.timezone, p.id, np.name, p.flags, p.icon, ct.id, cr.id FROM clubs c ' .
 					'JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 ' .
 					'JOIN cities ct ON ct.id = c.city_id ' .
 					'JOIN countries cr ON cr.id = ct.country_id ' .
@@ -215,7 +217,7 @@ class ClubPageBase extends PageBase
 			$h->sub = '<span class="chip off">' . get_label('closed') . '</span>';
 		}
 
-		$h->fact('pin', $this->city . ', ' . $this->country);
+		$h->fact('pin', place_links($this->city_id, $this->city, $this->country_id, $this->country));
 		if ($this->url != '')
 		{
 			$h->fact('link', '<a href="' . $this->url . '" target="_blank">' . PageBase::url_host($this->url) . '</a>');

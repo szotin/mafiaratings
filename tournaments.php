@@ -1,6 +1,6 @@
 <?php
 
-require_once 'include/general_page_base.php';
+require_once 'include/place.php';
 require_once 'include/club.php';
 require_once 'include/languages.php';
 require_once 'include/pages.php';
@@ -22,7 +22,7 @@ define('FLAG_FILTER_NOT_CANCELED', 0x0020);
 
 define('FLAG_FILTER_DEFAULT', FLAG_FILTER_NOT_CANCELED | FLAG_FILTER_NOT_EMPTY);
 
-class Page extends GeneralPageBase
+class Page extends PlacePageBase
 {
 	// The button that makes a tournament, beside the menu "≡" of the band. See PageBase::create_button().
 	protected function title_actions()
@@ -158,7 +158,7 @@ class Page extends GeneralPageBase
 		
 		$colunm_counter = 0;
 		$query = new DbQuery(
-			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, t.langs, t.num_players, a.id, a.address, a.flags, ni.name,' .
+			'SELECT t.id, nt.name, t.flags, t.icon, t.start_time, t.duration, ct.timezone, c.id, nc.name, c.flags, c.icon, t.langs, t.num_players, a.id, a.address, a.flags, ni.name, a.city_id,' .
 			' (SELECT count(*) FROM games WHERE tournament_id = t.id AND (flags & '.GAME_FLAG_CANCELED.') = 0) as games,' .
 			' (SELECT count(*) FROM events WHERE tournament_id = t.id AND (flags & ' . EVENT_FLAG_CANCELED . ') = 0) as events,' .
 			' (SELECT count(*) FROM videos WHERE tournament_id = t.id) as videos',
@@ -173,7 +173,7 @@ class Page extends GeneralPageBase
 			list (
 				$tournament->id, $tournament->name, $tournament->flags, $tournament->icon, $tournament->time, $tournament->duration, $tournament->timezone, 
 				$tournament->club_id, $tournament->club_name, $tournament->club_flags, $tournament->club_icon, $tournament->languages, $tournament->num_players, 
-				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->city,
+				$tournament->addr_id, $tournament->addr, $tournament->addr_flags, $tournament->city, $tournament->city_id,
 				$tournament->games_count, $tournament->rounds_count, $tournament->videos_count) = $row;
 			$tournaments[] = $tournament;
 		}
