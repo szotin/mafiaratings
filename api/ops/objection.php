@@ -8,53 +8,40 @@ require_once '../../include/game.php';
 
 define('CURRENT_VERSION', 0);
 
+// An accepted objection cancels the game; when none is left accepted, the game is back. The game says it is
+// canceled in its json, and Game::update() does the rest: the players, the stats and the ratings, the game day
+// and the tournament.
+function set_game_canceled($game_id, $club_id, $canceled)
+{
+	$game = new Game($game_id);
+	$was_canceled = Game::is_canceled($game->data);
+	if ($was_canceled == $canceled)
+	{
+		return;
+	}
+	if ($canceled)
+	{
+		$game->data->canceled = true;
+	}
+	else
+	{
+		unset($game->data->canceled);
+	}
+	$game->update();
+
+	$log_details = new stdClass();
+	$log_details->canceled = $canceled;
+	db_log(LOG_OBJECT_GAME, 'changed', $log_details, $game_id, $club_id);
+}
+
 function cancel_game($game_id, $club_id)
 {
-	Db::exec(get_label('game'), 'UPDATE games SET flags = flags | '.GAME_FLAG_CANCELED.' WHERE id = ?', $game_id);
-	if (Db::affected_rows() > 0)
-	{
-		list($end_time, $flags) = Db::record(get_label('game'), 'SELECT end_time, flags FROM games WHERE id = ?', $game_id);
-		
-		Db::exec(get_label('user'), 'UPDATE users SET games_moderated = games_moderated - 1 WHERE id = (SELECT moderator_id FROM games WHERE id = ?)', $game_id);
-		Db::exec(get_label('user'), 'UPDATE players p JOIN users u ON u.id = p.user_id SET u.games = u.games - 1, u.games_won = u.games_won - p.won, u.rating = u.rating - p.rating_earned WHERE p.game_id = ?', $game_id);
-		Db::exec(get_label('player'), 'DELETE FROM dons WHERE game_id = ?', $game_id);
-		Db::exec(get_label('player'), 'DELETE FROM sheriffs WHERE game_id = ?', $game_id);
-		Db::exec(get_label('player'), 'DELETE FROM mafiosos WHERE game_id = ?', $game_id);
-		$user_ids = query_user_ids(new DbQuery('SELECT user_id FROM players WHERE game_id = ?', $game_id));
-		Db::exec(get_label('player'), 'DELETE FROM players WHERE game_id = ?', $game_id);
-		Db::exec(get_label('game'), 'UPDATE games SET flags = flags & ~' . GAME_FLAG_RATING . ' WHERE id = ?', $game_id);
-
-		// A canceled game is not played: its players may become rating players later, or stop being them.
-		refresh_rating_players($user_ids);
-		if ($flags & GAME_FLAG_RATING)
-		{
-			$prev_game_id = NULL;
-			$query = new DbQuery('SELECT id FROM games WHERE end_time < ? OR (end_time = ? AND id < ?) ORDER BY end_time DESC, id DESC', $end_time, $end_time, $game_id);
-			if ($row = $query->next())
-			{
-				list($prev_game_id) = $row;
-			}
-			Game::rebuild_ratings($prev_game_id, $end_time);
-		}
-		
-		$log_details = new stdClass();
-		$log_details->canceled = true;
-		db_log(LOG_OBJECT_GAME, 'changed', $log_details, $game_id, $club_id);
-	}
+	set_game_canceled($game_id, $club_id, true);
 }
 
 function uncancel_game($game_id, $club_id)
 {
-	Db::exec(get_label('game'), 'UPDATE games SET flags = flags & ~'.GAME_FLAG_CANCELED.' WHERE id = ?', $game_id);
-	if (Db::affected_rows() > 0)
-	{
-		Db::exec(get_label('user'), 'UPDATE users SET games_moderated = games_moderated + 1 WHERE id = (SELECT moderator_id FROM games WHERE id = ?)', $game_id);
-		$game = new Game($game_id);
-		$game->update();
-		$log_details = new stdClass();
-		$log_details->canceled = false;
-		db_log(LOG_OBJECT_GAME, 'changed', $log_details, $game_id, $club_id);
-	}
+	set_game_canceled($game_id, $club_id, false);
 }
 
 class ApiPage extends OpsApiPageBase

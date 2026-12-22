@@ -5540,6 +5540,12 @@ class Game
 		return $timezone;
 	}
 	
+	// Whether the game is canceled - see update().
+	static function is_canceled($data)
+	{
+		return isset($data->canceled) && $data->canceled;
+	}
+
 	// returns true if the ratings are to be rebuild as the result of the update
 	function update()
 	{
@@ -5551,6 +5557,10 @@ class Game
 		// tournament. The name is older than the rating games: whether a game goes into the ratings is
 		// worked out from its players, see update_game_rating_flag().
 		$is_counted = !isset($data->rating) || $data->rating;
+		// "canceled": true is a game that is as if it was not played - an objection to it was accepted (see
+		// api/ops/objection.php): no players, no stats, no ratings. It is in the json, as everything else of the game,
+		// so that the game stays canceled whoever saves it again.
+		$is_canceled = Game::is_canceled($data);
 		
 		if (!isset($data->id))
 		{
@@ -5703,7 +5713,7 @@ class Game
 				'rules = ?, flags = ?, table_num = ?, game_num = ?, maf_alive = ?, civ_alive = ?, situations = ? WHERE id = ?',
 			$json, $this->flags, $data->clubId, $data->eventId, $tournament_id, $data->moderator->id,
 			$language, $data->startTime, $data->endTime, $game_result,
-			$data->rules, ($is_counted ? GAME_FLAG_COUNTED : 0) | ($team_kick_out ? GAME_FLAG_TEAM_KICK_OUT : 0),
+			$data->rules, ($is_counted ? GAME_FLAG_COUNTED : 0) | ($team_kick_out ? GAME_FLAG_TEAM_KICK_OUT : 0) | ($is_canceled ? GAME_FLAG_CANCELED : 0),
 			$table_num, $game_num, $maf_alive, $civ_alive, $situations, $data->id);
 
 		// A game of a finished tournament has changed - added by an import, edited afterwards - so
@@ -5717,7 +5727,7 @@ class Game
 				$tournament_id);
 		}
 		
-		if (($flags & GAME_FLAG_CANCELED) == 0)
+		if (!$is_canceled)
 		{
 			$stats = new GamePlayersStats($this);
 			$stats->save();
@@ -5747,6 +5757,20 @@ class Game
 			Db::exec(get_label('user'), 'UPDATE players p JOIN users u ON u.id = p.user_id SET u.games = u.games + 1, u.games_won = u.games_won + p.won, u.rating = u.rating + p.rating_earned, u.red_rating = u.red_rating + p.rating_earned, u.flags = u.flags & ~' . USER_FLAG_RESET_RED_RATING . ' WHERE p.game_id = ? AND p.role <= ' . ROLE_SHERIFF, $data->id);
 			Db::exec(get_label('user'), 'UPDATE players p JOIN users u ON u.id = p.user_id SET u.games = u.games + 1, u.games_won = u.games_won + p.won, u.rating = u.rating + p.rating_earned, u.black_rating = u.black_rating + p.rating_earned, u.flags = u.flags & ~' . USER_FLAG_RESET_BLACK_RATING . ' WHERE p.game_id = ? AND p.role >= ' . ROLE_MAFIA, $data->id);
 			Db::exec(get_label('user'), 'UPDATE users SET games_moderated = games_moderated + 1 WHERE id = ?', $data->moderator->id);
+		}
+		else
+		{
+			// Canceled now: its players are gone from it, and may stop being rating players or become them later. The
+			// games after it have to be rebuilt if it was a rating game.
+			$rebuild_from = update_rating_since($old_user_ids);
+			if (($flags & GAME_FLAG_RATING) != 0)
+			{
+				$rebuild_from = is_null($rebuild_from) ? $old_end_time : min($rebuild_from, $old_end_time);
+			}
+			if (!is_null($rebuild_from))
+			{
+				$rebuild_ratings = Game::rebuild_ratings_from_time($rebuild_from, $data->id);
+			}
 		}
 
 		Db::exec(get_label('event'), 'UPDATE events SET flags = (flags & ~' . EVENT_FLAG_FINISHED . ') WHERE id = ?', $data->eventId);
@@ -6028,6 +6052,7 @@ class Game
 		$param->sub_param('eventId', 'Event id. Unique event identifier.');
 		$param->sub_param('tournamentId', 'Tournament id. Unique tournament identifier. Event in this case is a tournament round - semifinal, final, etc.', 'this is not a tournament game.');
 		$param->sub_param('rating', 'When false the game is out of competition: it is kept in the database for user stats but it does not count in the tournament/event scoring. Whether the game goes into the ratings does not depend on it: a game is a rating one when all ten players at the table are rating players - the ones who played ' . RATING_PLAYER_GAMES . ' games, or a game in any tournament.', 'True. The game counts in its event and tournament.');
+		$param->sub_param('canceled', 'True when the game is canceled - an objection to it was accepted: it is as if it was not played, it is in no stats and no ratings. Only the managers of its club, event or tournament can change it.', 'False. The game is not canceled.');
 		$param->sub_param('startTime', 'Game start in ISO-8601.');
 		$param->sub_param('endTime', 'Game end in ISO-8601.');
 		$param->sub_param('timezone', 'Timezone in text format. For example "America/New_York".');
