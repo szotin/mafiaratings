@@ -31,6 +31,7 @@ define('NOTIFICATION_ADMIN', 13); // obj_id - whatever it is about; for the admi
 define('NOTIFICATION_TOURNAMENT_SEATING', 14); // obj_id - tournament; the background optimizer has found a better seating for it
 define('NOTIFICATION_ACCOUNT_CLAIM', 15); // obj_id - account_claims.id; a player has got the account they asked for, the managers of its club and the administrators may cancel it
 define('NOTIFICATION_OBJECTION', 16); // obj_id - objections.id of the objection; filed, answered, decided, appealed - see include/objection.php
+define('NOTIFICATION_TEST', 17); // obj_id - 0; a user tries their Telegram (api/ops/telegram.php, test)
 
 // How soon the daily email with a notification should go. The hosting lets a few dozen emails go in an
 // hour, and a mailing of a big club fills the queue for days: what is urgent goes first, and does not

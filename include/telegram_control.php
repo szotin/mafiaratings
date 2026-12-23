@@ -2,7 +2,8 @@
 
 // The Telegram of an account in a form - the settings (form/account_edit.php), the questions of a new account
 // (form/profile_init.php), the dialog after signing up with Google (form/telegram_link.php): which Telegram is
-// linked, with a switch for the notifications there and a button that unlinks it; or the button that links one.
+// linked, with a switch for the notifications there, a button that unlinks it and the buttons that send the user
+// a test notification; or the button that links one.
 // See include/telegram.php.
 //
 // Only the user themselves can link their Telegram: the link opens the bot with the code of the account, and
@@ -45,10 +46,20 @@ function telegram_control_html($user_id)
 	if (!is_null($chat_id))
 	{
 		$name = ($chat_name == '') ? get_label('linked') : $chat_name;
-		return
+		$html =
 			'<span class="tg-name" data-linked="1">' . PageBase::icon('send') . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</span>' .
 			'<button class="icon" onclick="tgUnlink(' . $user_id . ')" title="' . get_label('Unlink Telegram') . '">' . PageBase::icon('close') . '</button>' .
 			notification_switch('form-telegram-notify', ($flags & USER_FLAG_TELEGRAM) != 0, get_label('The notifications in Telegram: the urgent ones at once, the others once an hour.'));
+		// The user tries it on themselves (api/ops/telegram.php, test): an urgent notification, and one that waits
+		// for the hourly message.
+		if (!is_null($_profile) && $_profile->user_id == $user_id)
+		{
+			$html .=
+				'<div class="tg-test"><span>' . get_label('Send a test notification') . ':</span>' .
+				'<button onclick="tgTest(true)" title="' . get_label('As an urgent notification: it comes at once.') . '">' . get_label('now~test') . '</button>' .
+				'<button onclick="tgTest(false)" title="' . get_label('As any other notification: it comes with the others, once an hour.') . '">' . get_label('within an hour') . '</button></div>';
+		}
+		return $html;
 	}
 	if (is_null($_profile) || $_profile->user_id != $user_id)
 	{
@@ -112,6 +123,29 @@ function show_telegram_control($user_id)
 		dlg.yesNo("<?php echo get_label('Unlink Telegram? The notifications will not come there any more.'); ?>", null, null, function()
 		{
 			json.post("api/ops/telegram.php", { op: "unlink", user_id: userId }, function() { tgRefresh(userId); });
+		});
+	}
+
+	// A notification to themselves, to see that Telegram works. It goes as the switch is saved, not as it is in
+	// the form: turned off, the notifications do not go there - and the site says so.
+	function tgTest(urgent)
+	{
+		json.post("api/ops/telegram.php", { op: "test", urgent: urgent ? 1 : 0 }, function(obj)
+		{
+			var text;
+			if (!urgent)
+			{
+				text = <?php echo json_encode(get_label('The notification will come to Telegram with the others, within the hour.')); ?>;
+			}
+			else if (obj.sent)
+			{
+				text = <?php echo json_encode(get_label('The notification has been sent to Telegram.')); ?>;
+			}
+			else
+			{
+				text = <?php echo json_encode(get_label('Telegram has not taken the notification now. It will try again with the others, within the hour.')); ?>;
+			}
+			dlg.info(text);
 		});
 	}
 

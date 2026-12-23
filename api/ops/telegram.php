@@ -7,6 +7,9 @@ require_once '../../include/notification.php';
 
 define('CURRENT_VERSION', 0);
 
+// How many seconds a user waits between two test notifications (test).
+define('TELEGRAM_TEST_PAUSE', 60);
+
 class ApiPage extends OpsApiPageBase
 {
 	//-------------------------------------------------------------------------------------------------------
@@ -82,14 +85,15 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	// test
 	//-------------------------------------------------------------------------------------------------------
-	// A notification to the administrator who asks, and to nobody else: the way the others go, through notify(), so
-	// that what reaches Telegram is what the users get - an urgent one at once, the others with the next run of
-	// send_emails.php. It is not for the daily email: it is there to try Telegram. See telegram_setup.php.
+	// A notification to the user who asks, and to nobody else: the way the others go, through notify(), so that
+	// what reaches Telegram is what comes there for real - an urgent one at once, the others with the next run of
+	// send_emails.php. It is not for the daily email: it is there to try Telegram. The buttons are in the Telegram
+	// of the account (include/telegram_control.php).
 	function test_op()
 	{
 		global $_profile;
 
-		check_permissions(PERMISSION_ADMIN);
+		check_permissions(PERMISSION_USER);
 		if (!is_telegram_on())
 		{
 			throw new Exc(get_label('There is no Telegram bot: TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_NAME are not set.'));
@@ -97,6 +101,13 @@ class ApiPage extends OpsApiPageBase
 		$urgent = (bool)get_optional_param('urgent', false);
 
 		$user_id = $_profile->user_id;
+		// Each test is a message from the bot, and Telegram limits how many the bot sends: not one more test
+		// while the last one is fresh.
+		$query = new DbQuery('SELECT id FROM notifications WHERE user_id = ? AND type = ? AND time > ?', $user_id, NOTIFICATION_TEST, time() - TELEGRAM_TEST_PAUSE);
+		if ($query->next())
+		{
+			throw new Exc(get_label('A test notification has just been sent. Try again in a minute.'));
+		}
 		list($chat_id, $flags) = Db::record(get_label('user'), 'SELECT telegram_id, flags FROM users WHERE id = ?', $user_id);
 		if (is_null($chat_id))
 		{
@@ -111,7 +122,7 @@ class ApiPage extends OpsApiPageBase
 			get_label('A test notification that goes to Telegram at once.') :
 			get_label('A test notification that goes to Telegram with the others, once an hour.');
 		Db::begin();
-		if (notify($user_id, NOTIFICATION_ADMIN, 0, $text, 'telegram_setup.php', $urgent ? NOTIFICATION_PRIORITY_URGENT : NOTIFICATION_PRIORITY_NORMAL) <= 0)
+		if (notify($user_id, NOTIFICATION_TEST, 0, $text, 'notifications.php', $urgent ? NOTIFICATION_PRIORITY_URGENT : NOTIFICATION_PRIORITY_NORMAL) <= 0)
 		{
 			throw new Exc(get_label('Notifications are only for an account with an email.'));
 		}
@@ -129,7 +140,7 @@ class ApiPage extends OpsApiPageBase
 
 	function test_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_ADMIN, 'Send a test notification to the Telegram of the administrator who asks. It goes through the notifications as any other, but not to the daily email.');
+		$help = new ApiHelp(PERMISSION_USER, 'Send a test notification to the Telegram of the user who asks - not more often than once a minute. It goes through the notifications as any other, but not to the daily email.');
 		$help->request_param('urgent', 'When set, the notification is urgent and goes to Telegram at once; otherwise it goes with the next run of send_emails.php, within the hour.', 'not urgent');
 		$help->response_param('sent', 'Only for an urgent one: whether Telegram has taken it. When not, the error is in the log of the site, and the notification goes with the next run of send_emails.php.');
 		return $help;

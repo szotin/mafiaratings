@@ -62,11 +62,6 @@ class Page extends GeneralPageBase
 		echo '</table>';
 
 		echo '<p><button onclick="setupBot()">' . PageBase::icon('send') . get_label('Set the bot up') . '</button></p>';
-
-		// A notification to this administrator alone, to see what the users get (api/ops/telegram.php, test).
-		echo '<p>' . get_label('A test notification goes to your own Telegram, linked in the settings of your account, and nowhere else. It stays among your notifications on the site.') . '</p>';
-		echo '<p><button onclick="testBot(true)">' . get_label('Send a test notification now') . '</button> ';
-		echo '<button onclick="testBot(false)">' . get_label('Send a test notification in the digest') . '</button></p>';
 	}
 
 	protected function js()
@@ -75,27 +70,6 @@ class Page extends GeneralPageBase
 		function setupBot()
 		{
 			json.post("api/ops/telegram.php", { op: "setup" }, refr);
-		}
-
-		function testBot(urgent)
-		{
-			json.post("api/ops/telegram.php", { op: "test", urgent: urgent ? 1 : 0 }, function(obj)
-			{
-				var text;
-				if (!urgent)
-				{
-					text = <?php echo json_encode(get_label('The notification will come to Telegram with the next run of send_emails.php, within the hour.')); ?>;
-				}
-				else if (obj.sent)
-				{
-					text = <?php echo json_encode(get_label('The notification has been sent to Telegram.')); ?>;
-				}
-				else
-				{
-					text = <?php echo json_encode(get_label('Telegram has not taken the notification: the error is in the log of the site. It will go with the next run of send_emails.php.')); ?>;
-				}
-				dlg.info(text);
-			});
 		}
 <?php
 	}
