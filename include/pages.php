@@ -41,47 +41,17 @@ function show_pages_navigation($page_size, $count, $exclude_param = NULL, $side 
 		return;
 	}
 	
-	$base_url = '';
-	$delim = '?';
-	foreach ($_GET as $key => $value)
+	// The address of the page with every parameter it was opened with but the page, each encoded: a
+	// value may hold a & or a # (a name to filter by), or a json (the options of a scoring), and a
+	// parameter may be an array (key[]=...).
+	$params = $_GET;
+	unset($params['page']);
+	if ($exclude_param != NULL)
 	{
-		if ($key != 'page' && ($exclude_param == NULL || $key != $exclude_param))
-		{
-			$base_url .= $delim . $key . '=' . $value;
-			$delim = '&';
-		}
+		unset($params[$exclude_param]);
 	}
-	$base_url .= $delim . 'page=';
-	
-/*	$base_url = get_page_url();
-	$page_pos = strpos($base_url, '?page=');
-	if ($page_pos === false)
-	{
-		$page_pos = strpos($base_url, '&page=');
-	}
-	if ($page_pos === false)
-	{
-		if (strpos($base_url, '?') === false)
-		{
-			$base_url .= '?page=';
-		}
-		else
-		{
-			$base_url .= '&page=';
-		}
-	}
-	else
-	{
-		$page_end = strpos($base_url, '&', $page_pos + 6);
-		if ($page_end === false)
-		{
-			$base_url = substr($base_url, 0, $page_pos + 1) . 'page=';
-		}
-		else
-		{
-			$base_url = substr($base_url, 0, $page_pos + 1) . substr($base_url, $page_end + 1) . '&page=';
-		}
-	}*/
+	$base_url = http_build_query($params);
+	$base_url = '?' . ($base_url == '' ? '' : $base_url . '&') . 'page=';
 
 	$current = (int)$_page;
 	$middle = floor(PAGE_THUMBNAILS_COUNT / 2);
