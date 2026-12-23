@@ -197,18 +197,37 @@ class RulesManagement
 	// The first cell of a row: what can be done with it, under "≡" - see card_row_menu(). The default
 	// one is only edited, so it gets the button of editing alone.
 	// $delete is the call of deleting up to its last argument, the question asking whether to.
-	private static function actions_cell($name, $edit, $delete = NULL, $delete_message = NULL)
+	// $make_default is the call making the system the default of the site, without its question -
+	// see default_call().
+	private static function actions_cell($name, $edit, $delete = NULL, $delete_message = NULL, $make_default = NULL)
 	{
 		$items = array();
 		if (!is_null($edit))
 		{
 			$items[] = array($edit, 'edit.png', get_label('Edit [0]', $name));
 		}
+		if (!is_null($make_default))
+		{
+			$items[] = array($make_default, 'star.png', get_label('Make default'));
+		}
 		if (!is_null($delete))
 		{
 			$items[] = array($delete . json_encode($delete_message) . ')', 'delete.png', get_label('Delete [0]', $name));
 		}
 		echo '<td class="tb-btns" align="center">' . card_row_menu($items, $name) . '</td>';
+	}
+
+	// The call making a system of the site the default of the site - see set_site_default_system().
+	// Only the site has it: a club or a league edits its default, it does not pick another. Nor does
+	// a deprecated system, which is not offered for anything new.
+	private function default_call($kind, $id, $name, $flags)
+	{
+		if ($this->club_id != NULL || $this->league_id != NULL || ((int)$flags & SYSTEM_FLAG_DEPRECATED))
+		{
+			return NULL;
+		}
+		$message = get_label('Make [0] the default? New clubs and leagues will get a copy of it. The ones that already have a copy of the current default keep it.', $name);
+		return 'setDefaultSystem(\'' . $kind . '\', ' . (int)$id . ', ' . json_encode($message) . ')';
 	}
 
 	function show()
@@ -323,7 +342,7 @@ class RulesManagement
 		{
 			list ($id, $name, $version, $flags) = $row;
 			echo '<tr>';
-			self::actions_cell($name, 'mr.editScoringSystem(' . $id . ')', 'mr.deleteScoringSystem(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name));
+			self::actions_cell($name, 'mr.editScoringSystem(' . $id . ')', 'mr.deleteScoringSystem(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name), $this->default_call('scoring', $id, $name, $flags));
 			echo '<td><a href="javascript:showScoring(' . $id . ', ' . $version . ')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->deprecated_cell('scoring', $id, $flags);
 			echo '</tr>';
@@ -363,7 +382,7 @@ class RulesManagement
 		{
 			list ($id, $name, $version, $flags) = $row;
 			echo '<tr>';
-			self::actions_cell($name, 'mr.editNormalizer(' . $id . ')', 'mr.deleteNormalizer(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name));
+			self::actions_cell($name, 'mr.editNormalizer(' . $id . ')', 'mr.deleteNormalizer(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name), $this->default_call('normalizer', $id, $name, $flags));
 			echo '<td><a href="javascript:showNormalizer(' . $id . ', ' . (int)$version . ')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->deprecated_cell('normalizer', $id, $flags);
 			echo '</tr>';
@@ -395,7 +414,7 @@ class RulesManagement
 		{
 			list ($id, $name, $version, $flags) = $row;
 			echo '<tr>';
-			self::actions_cell($name, 'mr.editGainingSystem(' . $id . ')', 'mr.deleteGainingSystem(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name));
+			self::actions_cell($name, 'mr.editGainingSystem(' . $id . ')', 'mr.deleteGainingSystem(' . $id . ', ', get_label('Are you sure you want to delete [0]?', $name), $this->default_call('gaining', $id, $name, $flags));
 			echo '<td><a href="javascript:showGaining(' . $id . ', ' . $version . ')">' . self::system_name($name, $flags) . '</a></td>';
 			$this->series_types_cells($id, $flags);
 			$this->deprecated_cell('gaining', $id, $flags);
@@ -486,6 +505,17 @@ class RulesManagement
 			var params = { op: 'deprecate', deprecated: box.checked ? 1 : 0 };
 			params[kind + '_id'] = id;
 			json.post("api/ops/" + kind + ".php", params, refr, function() { box.checked = !box.checked; });
+		}
+
+		// kind as above. The page is drawn again: the system goes to the first row.
+		function setDefaultSystem(kind, id, message)
+		{
+			dlg.yesNo(message, null, null, function()
+			{
+				var params = { op: 'set_default' };
+				params[kind + '_id'] = id;
+				json.post("api/ops/" + kind + ".php", params, refr);
+			});
 		}
 <?php
 	}

@@ -734,6 +734,40 @@ function set_system_deprecated($table, $id, $deprecated, $log_object)
 	return true;
 }
 
+// Makes a system of the site the default of the site - see get_site_system_id(): the flag
+// SYSTEM_FLAG_SITE_DEFAULT moves to it from the one that had it. A system of a club or a league
+// can not be the default of the site - it has to be copied to the site first; nor a deprecated one,
+// which is not offered for anything new. The clubs and the leagues that have a copy of the old
+// default keep it; only the new ones get a copy of this one. Returns whether anything changed.
+function set_site_default_system($table, $id, $log_object)
+{
+	list($club_id, $league_id, $flags) = check_system_permissions($table, $id);
+
+	if (!is_null($club_id) || !is_null($league_id))
+	{
+		throw new Exc(get_label('Only a system of the site can be its default.'));
+	}
+	if ($flags & SYSTEM_FLAG_DEPRECATED)
+	{
+		throw new Exc(get_label('A deprecated system can not be the default.'));
+	}
+	$old_id = get_site_system_id($table);
+	if ($old_id == $id && ($flags & SYSTEM_FLAG_SITE_DEFAULT))
+	{
+		return false;
+	}
+	Db::exec(get_label('scoring system'), 'UPDATE ' . $table . ' SET flags = flags & ~' . SYSTEM_FLAG_SITE_DEFAULT . ' WHERE club_id IS NULL AND league_id IS NULL AND id <> ? AND (flags & ' . SYSTEM_FLAG_SITE_DEFAULT . ') <> 0', $id);
+	Db::exec(get_label('scoring system'), 'UPDATE ' . $table . ' SET flags = flags | ' . SYSTEM_FLAG_SITE_DEFAULT . ' WHERE id = ?', $id);
+	$log_details = new stdClass();
+	$log_details->site_default = 1;
+	if (!is_null($old_id) && $old_id != $id)
+	{
+		$log_details->old_default_id = $old_id;
+	}
+	db_log($log_object, 'changed', $log_details, $id, NULL, NULL);
+	return true;
+}
+
 // The names of a system of $table ('scorings', 'normalizers' or 'gainings') from the request: name, and name_xx
 // for the languages that have their own. $label is what the name is called in the messages. Every name is checked
 // the way a system name always was - it is given, it holds only the characters a name may have, and no other

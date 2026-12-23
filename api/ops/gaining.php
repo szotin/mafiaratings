@@ -372,6 +372,25 @@ class ApiPage extends OpsApiPageBase
 	}
 
 	//-------------------------------------------------------------------------------------------------------
+	// set_default
+	//-------------------------------------------------------------------------------------------------------
+	function set_default_op()
+	{
+		$gaining_id = (int)get_required_param('gaining_id');
+
+		Db::begin();
+		set_site_default_system('gainings', $gaining_id, LOG_OBJECT_GAINING_SYSTEM);
+		Db::commit();
+	}
+
+	function set_default_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_ADMIN, 'Make a gaining system of the site the default gaining system of the site. New clubs and leagues get a copy of it; the ones that have a copy of the old default keep it.');
+		$help->request_param('gaining_id', 'Gaining system id. It must belong to the site, not to a club or a league, and must not be deprecated.');
+		return $help;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// set_series_types
 	//-------------------------------------------------------------------------------------------------------
 	function set_series_types_op()

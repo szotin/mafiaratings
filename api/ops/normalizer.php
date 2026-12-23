@@ -377,6 +377,25 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('deprecated', '1 to deprecate, 0 to bring it back.', '1.');
 		return $help;
 	}
+
+	//-------------------------------------------------------------------------------------------------------
+	// set_default
+	//-------------------------------------------------------------------------------------------------------
+	function set_default_op()
+	{
+		$normalizer_id = (int)get_required_param('normalizer_id');
+
+		Db::begin();
+		set_site_default_system('normalizers', $normalizer_id, LOG_OBJECT_SCORING_NORMALIZER);
+		Db::commit();
+	}
+
+	function set_default_op_help()
+	{
+		$help = new ApiHelp(PERMISSION_ADMIN, 'Make a scoring normalizer of the site the default scoring normalizer of the site. New clubs and leagues get a copy of it; the ones that have a copy of the old default keep it.');
+		$help->request_param('normalizer_id', 'Scoring normalizer id. It must belong to the site, not to a club or a league, and must not be deprecated.');
+		return $help;
+	}
 }
 
 $page = new ApiPage();

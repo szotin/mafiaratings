@@ -1280,6 +1280,7 @@ class PageBase
 			'download.png' => 'download',
 			'table.png' => 'table',
 			'accept.png' => 'check',
+			'star.png' => 'star',
 			'repairs.png' => 'tool');
 	}
 
