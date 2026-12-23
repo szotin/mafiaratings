@@ -151,7 +151,10 @@ class ApiPageBase
 			}
 			catch (LoginExc $e)
 			{
-				if ($e->user_name != null)
+				// "login" makes json.post() offer the login and send the request again after it (see
+				// loginDialog() in js/src/common.js): to a guest always - posting a comment, say - and to
+				// someone signed in only when the exception names who to sign in as.
+				if ($e->user_name != null || $_profile == NULL)
 				{
 					$this->response['login'] = $e;
 				}

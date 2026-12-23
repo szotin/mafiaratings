@@ -687,6 +687,23 @@ function loginDialog(message, userName, onSuccess, onError)
 
 var json = new function()
 {
+	// onSuccess, and after it the follow-up, when there is one.
+	function _then(onSuccess, after)
+	{
+		if (!isSet(after))
+		{
+			return onSuccess;
+		}
+		return function(obj)
+		{
+			if (isSet(onSuccess))
+			{
+				onSuccess(obj);
+			}
+			after();
+		};
+	}
+
 	function _success(text, onSuccess, onError, retry)
 	{
 		let result = null;
@@ -697,7 +714,9 @@ var json = new function()
 			{
 				if (isSet(obj.login))
 				{
-					loginDialog('', obj.login, retry, onError);
+					// Signed in, the request goes again, and once it has gone through the page is opened
+					// again too: it is still drawn for the guest - the header, what they may do on it.
+					loginDialog('', obj.login, function() { retry(refr); }, onError);
 				}
 				else if (isString(obj.error))
 				{
@@ -738,7 +757,7 @@ var json = new function()
 	{
 		http.post(page, params, function(text)
 		{
-			return _success(text, onSuccess, onError, function() { json.post(page, params, onSuccess, onError, timeout); });
+			return _success(text, onSuccess, onError, function(after) { json.post(page, params, _then(onSuccess, after), onError, timeout); });
 		}, onError, timeout);
 	}
 	
@@ -746,7 +765,7 @@ var json = new function()
 	{
 		http.upload(page, params, maxSize, function(text)
 		{
-			return _success(text, onSuccess, onError, function() { json.upload(page, params, maxSize, onSuccess, onError, onProgress); });
+			return _success(text, onSuccess, onError, function(after) { json.upload(page, params, maxSize, _then(onSuccess, after), onError, onProgress); });
 		}, onError, onProgress);
 	}
 	
@@ -754,7 +773,7 @@ var json = new function()
 	{
 		http.get(page, function(text)
 		{
-			return _success(text, onSuccess, onError, function() { json.get(page, onSuccess, onError); });
+			return _success(text, onSuccess, onError, function(after) { json.get(page, _then(onSuccess, after), onError); });
 		}, onError);
 	}
 } // json
