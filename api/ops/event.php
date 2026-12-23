@@ -547,21 +547,32 @@ class ApiPage extends OpsApiPageBase
 		
 		if ($tournament_id != $old_tournament_id)
 		{
+			// The games being played keep the tournament they were started in, in their json, and go
+			// there when they are over: moved now, the event would leave them behind. The test game of
+			// a table does not count - it leaves nothing behind (see GAME_NUM_TEST).
+			list ($current_count) = Db::record(get_label('game'), 'SELECT COUNT(*) FROM current_games WHERE event_id = ? AND game_num <> ' . GAME_NUM_TEST, $event_id);
+			if ($current_count > 0)
+			{
+				throw new Exc(get_label('The event has unfinished games. Its tournament can be changed once they are finished or canceled.'));
+			}
+
 			if (is_null($tournament_id))
 			{
 				// Make event visible if it was not
 				$flags &= ~EVENT_MASK_HIDDEN;
 				
-				// move event games out of the tournament
+				// Move the games of the event that are in its tournament out of it. A game of the event in
+				// another tournament - one that takes single games, for instance - stays there.
 				$query = new DbQuery('SELECT id, json FROM games WHERE event_id = ? AND tournament_id = ?', $event_id, $old_tournament_id);
 				while ($row = $query->next())
 				{
 					list ($game_id, $game) = $row;
-					if (is_null($game))
+					$game = is_null($game) ? NULL : json_decode($game);
+					if (!is_object($game))
 					{
+						Db::exec(get_label('game'), 'UPDATE games SET tournament_id = NULL WHERE id = ?', $game_id);
 						continue;
 					}
-					$game = json_decode($game);
 					if (isset($game->tournamentId))
 					{
 						unset($game->tournamentId);
@@ -620,7 +631,8 @@ class ApiPage extends OpsApiPageBase
 					$flags &= ~EVENT_MASK_HIDDEN;
 				}
 				
-				// move event games that belonged to the old tournament to the new tournament
+				// Move the games of the event that were in its old tournament - or in none, when it had none
+				// - to the new one. A game of the event in another tournament stays there.
 				if (is_null($old_tournament_id))
 				{
 					$query = new DbQuery('SELECT id, json FROM games WHERE event_id = ? AND tournament_id IS NULL', $event_id);
@@ -632,21 +644,38 @@ class ApiPage extends OpsApiPageBase
 				while ($row = $query->next())
 				{
 					list ($game_id, $game) = $row;
-					if (is_null($game))
+					$game = is_null($game) ? NULL : json_decode($game);
+					if (!is_object($game))
 					{
+						Db::exec(get_label('game'), 'UPDATE games SET tournament_id = ? WHERE id = ?', $tournament_id, $game_id);
 						continue;
 					}
-					$game = json_decode($game);
 					$game->tournamentId = (int)$tournament_id;
 					Db::exec(get_label('game'), 'UPDATE games SET tournament_id = ?, json = ? WHERE id = ?', $tournament_id, json_encode($game), $game_id);
 				}
+			}
+
+			// The tournament the event has left has to be worked out again without its games: its
+			// standings, and the places complete_competitions.php gave in it. The new one is below; both
+			// are asked again whether their rounds were played to their seating, as when a game of them
+			// is saved - see Game::update().
+			if (!is_null($old_tournament_id))
+			{
+				Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = (flags & ~' . (TOURNAMENT_FLAG_FINISHED | TOURNAMENT_FLAG_SEATING_EXTRACTED) . ') WHERE id = ?', $old_tournament_id);
+				Db::exec(get_label('score'), 'DELETE FROM tournament_scores_cache WHERE tournament_id = ?', $old_tournament_id);
+			}
+			if (!is_null($tournament_id))
+			{
+				Db::exec(get_label('tournament'), 'UPDATE tournaments SET flags = (flags & ~' . TOURNAMENT_FLAG_SEATING_EXTRACTED . ') WHERE id = ?', $tournament_id);
 			}
 
 			// A game in a tournament makes its players rating players, so its players may have become
 			// them earlier, or later, now that the games are in another one, or in none.
 			refresh_rating_players(query_user_ids(new DbQuery('SELECT DISTINCT p.user_id FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = ?', $event_id)));
 		}
-		else if ($scoring_version <= 0)
+		// Taken out of a tournament the event keeps the scoring it had - the tournament's - and the
+		// version of it too: without this the version stayed -1, and the event could not be saved.
+		if ($scoring_version <= 0)
 		{
 			if ($scoring_id != $old_scoring_id)
 			{
