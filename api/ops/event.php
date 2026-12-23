@@ -594,22 +594,7 @@ class ApiPage extends OpsApiPageBase
 					throw new Exc(get_label('Event can not be moved to the tournament of another club.'));
 				}
 				check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $new_club_id, $tournament_id);
-				
-				// Update tournament start time and duration to contain the event
-				$new_tournament_start = min($start_timestamp, $tournament_start);
-				$new_tournament_duration = max($start_timestamp + $duration, $tournament_start + $tournament_duration) - $new_tournament_start;
-				Db::exec(
-					get_label('tournament'), 
-					'UPDATE tournaments SET start_time = ?, duration = ? WHERE id = ?',
-					$new_tournament_start, $new_tournament_duration, $tournament_id);
-				if (Db::affected_rows() > 0)
-				{
-					$log_details = new stdClass();
-					$log_details->start = $new_tournament_start;
-					$log_details->duration = $new_tournament_duration;
-					db_log(LOG_OBJECT_TOURNAMENT, 'changed', $log_details, $tournament_id, $club_id);
-				}
-				
+
 				// Add event registrations to tournament registrations
 				$query = new DbQuery('SELECT e.user_id, e.flags, u.city_id, u.rating FROM event_regs e JOIN users u ON u.id = e.user_id WHERE e.event_id = ?', $event_id);
 				while ($row = $query->next())
@@ -673,6 +658,32 @@ class ApiPage extends OpsApiPageBase
 			// them earlier, or later, now that the games are in another one, or in none.
 			refresh_rating_players(query_user_ids(new DbQuery('SELECT DISTINCT p.user_id FROM players p JOIN games g ON g.id = p.game_id WHERE g.event_id = ?', $event_id)));
 		}
+
+		// An event of a tournament lies within the dates of the tournament. Put into one, or moved in time
+		// while in one, it stretches the tournament to hold it - as a round created for a tournament is fitted
+		// into it (create_op() above), a tournament made shorter takes its rounds in (the change op of
+		// api/ops/tournament.php), and an event going on longer takes its tournament along (keep_event_going()
+		// in include/event.php). A tournament that now ends later is not finished any more.
+		if (!is_null($tournament_id) && ($tournament_id != $old_tournament_id || $start_timestamp != $old_start_timestamp || $duration != $old_duration))
+		{
+			list ($tournament_start, $tournament_duration) = Db::record(get_label('tournament'), 'SELECT start_time, duration FROM tournaments WHERE id = ?', $tournament_id);
+			$tournament_start = (int)$tournament_start;
+			$tournament_end = $tournament_start + (int)$tournament_duration;
+			$new_tournament_start = min($start_timestamp, $tournament_start);
+			$new_tournament_end = max($start_timestamp + $duration, $tournament_end);
+			if ($new_tournament_start != $tournament_start || $new_tournament_end != $tournament_end)
+			{
+				$finished_flag = $new_tournament_end > $tournament_end ? TOURNAMENT_FLAG_FINISHED : 0;
+				Db::exec(get_label('tournament'), 'UPDATE tournaments SET start_time = ?, duration = ?, flags = (flags & ~' . $finished_flag . ') WHERE id = ?',
+					$new_tournament_start, $new_tournament_end - $new_tournament_start, $tournament_id);
+				$log_details = new stdClass();
+				$log_details->start = $new_tournament_start;
+				$log_details->duration = $new_tournament_end - $new_tournament_start;
+				$log_details->event_id = $event_id;
+				db_log(LOG_OBJECT_TOURNAMENT, 'changed', $log_details, $tournament_id, $club_id);
+			}
+		}
+
 		// Taken out of a tournament the event keeps the scoring it had - the tournament's - and the
 		// version of it too: without this the version stayed -1, and the event could not be saved.
 		if ($scoring_version <= 0)

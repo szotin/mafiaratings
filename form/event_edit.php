@@ -75,7 +75,9 @@ try
 	$query = new DbQuery('SELECT t.id, n.name FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.club_id = ? AND t.start_time <= ? AND t.start_time + t.duration >= ? ORDER BY n.name', $club_id, $start_time, $start_time);
 	echo '<tr><td>' . get_label('Tournament') . ':</td><td><select id="form-tournament" onchange="tournamentChange()">';
 	show_option(0, $tour_id, '');
-	$tournament_found = is_null($tour_id);
+	// The tournament of the event is in the list even when the event lies outside its dates; no
+	// tournament is the empty option above. ($tour_id is a number by now: 0 for none.)
+	$tournament_found = $tour_id <= 0;
 	while ($row = $query->next())
 	{
 		list($tid, $tname) = $row;
