@@ -4,6 +4,7 @@ require_once __DIR__ . '/email.php';
 require_once __DIR__ . '/url.php';
 require_once __DIR__ . '/localization.php';
 require_once __DIR__ . '/constants.php';
+require_once __DIR__ . '/telegram.php';
 
 // What the site tells a user, shown on notifications.php, counted on the bell in the header, and sent
 // once a day in one email (send_notification_digests()) to whoever wants it (USER_FLAG_NOTIFY). It
@@ -124,6 +125,12 @@ function in_lang($lang, $make)
 // that their application has been accepted. An alert (NOTIFICATION_PRIORITY_ALERT) is for the email
 // either way.
 //
+// Telegram is the same (telegram_time): a notification is for it when the user has a chat linked and the
+// notifications there on (USER_FLAG_TELEGRAM) when it is made. An urgent one (NOTIFICATION_PRIORITY_URGENT and
+// above) goes there as soon as what made it is committed (TelegramNotificationCommiter); the others go once an
+// hour, together, with send_emails.php (send_telegram_digests()). Telegram does not stop the email, nor the email
+// Telegram: the user has asked for both.
+//
 // Returns how many notifications it made: 1, or 0 - the user has no email, or is not there.
 function notify($user_id, $type, $obj_id, $text, $url, $priority = NULL)
 {
@@ -132,10 +139,21 @@ function notify($user_id, $type, $obj_id, $text, $url, $priority = NULL)
 		$priority = notification_priority($type);
 	}
 	Db::exec(get_label('notification'),
-		'INSERT INTO notifications (user_id, time, type, obj_id, text, url, priority, email_time)' .
-		' SELECT id, UNIX_TIMESTAMP(), ?, ?, ?, ?, ?, IF((flags & ' . USER_FLAG_NOTIFY . ') <> 0 OR ? >= ' . NOTIFICATION_PRIORITY_ALERT . ', NULL, 0) FROM users WHERE id = ? AND email <> \'\'',
+		'INSERT INTO notifications (user_id, time, type, obj_id, text, url, priority, email_time, telegram_time)' .
+		' SELECT id, UNIX_TIMESTAMP(), ?, ?, ?, ?, ?, IF((flags & ' . USER_FLAG_NOTIFY . ') <> 0 OR ? >= ' . NOTIFICATION_PRIORITY_ALERT . ', NULL, 0),' .
+		' IF((flags & ' . USER_FLAG_TELEGRAM . ') <> 0 AND telegram_id IS NOT NULL, NULL, 0) FROM users WHERE id = ? AND email <> \'\'',
 		$type, $obj_id, $text, $url, (int)$priority, (int)$priority, $user_id);
-	return Db::affected_rows();
+	$count = Db::affected_rows();
+	if ($count > 0 && $priority >= NOTIFICATION_PRIORITY_URGENT && is_telegram_on())
+	{
+		// LAST_INSERT_ID() stays the one of the notification: notify_urgent() reads it after this too.
+		$query = new DbQuery('SELECT id FROM notifications WHERE id = LAST_INSERT_ID() AND telegram_time IS NULL');
+		if ($row = $query->next())
+		{
+			Db::add_commiter(new TelegramNotificationCommiter((int)$row[0]));
+		}
+	}
+	return $count;
 }
 
 // A notification that cannot wait for the daily email, nor for the hour of send_emails.php: an appeal against
@@ -654,6 +672,238 @@ function _digest_error($e, $on_error, $what)
 	{
 		$on_error($what . ': ' . $e->getMessage());
 	}
+}
+
+//-------------------------------------------------------------------------------------------------------
+// Telegram - see include/telegram.php
+//-------------------------------------------------------------------------------------------------------
+
+// How many urgent notifications one request sends to Telegram at once (TelegramNotificationCommiter). Each is a
+// call to Telegram that the request waits for; what is made for many users at a time - a mailing of a big club -
+// would keep it for minutes. The rest go with the next run of send_emails.php, within the hour.
+define('TELEGRAM_URGENT_PER_REQUEST', 20);
+// How many messages one run of send_emails.php sends to Telegram (send_telegram_digests()).
+define('TELEGRAM_DIGESTS_PER_RUN', 1000);
+// How many notifications a message of send_telegram_digests() lists; the rest it only counts.
+define('TELEGRAM_DIGEST_SIZE', 10);
+
+// Sends an urgent notification to Telegram once what made it is committed - see notify(). Not when it is
+// rolled back: the notification is not there.
+class TelegramNotificationCommiter extends DbCommiter
+{
+	private $notification_id;
+
+	public function __construct($notification_id)
+	{
+		$this->notification_id = $notification_id;
+	}
+
+	public function commit()
+	{
+		send_telegram_notification($this->notification_id);
+	}
+}
+
+// The links of a message in Telegram sign the user in as those of the daily email (email_request.php with a
+// code of EMAIL_OBJ_TELEGRAM): it is opened on a phone, often in the browser of Telegram, where nobody is
+// signed in. This is the beginning of them.
+function _telegram_base($user_id, $code)
+{
+	return get_server_url() . '/email_request.php?user_id=' . $user_id . '&code=' . $code;
+}
+
+// The chat with the bot is gone - blocked, deleted: no account has it any more, and what was waiting to go
+// there does not wait.
+function telegram_chat_gone($chat_id)
+{
+	$query = new DbQuery('SELECT id FROM users WHERE telegram_id = ?', $chat_id);
+	$user_ids = array();
+	while ($row = $query->next())
+	{
+		$user_ids[] = (int)$row[0];
+	}
+	if (count($user_ids) > 0)
+	{
+		Db::exec(get_label('user'), 'UPDATE users SET telegram_id = NULL, telegram_name = NULL WHERE telegram_id = ?', $chat_id);
+		Db::exec(get_label('notification'), 'UPDATE notifications SET telegram_time = 0 WHERE telegram_time IS NULL AND user_id IN (' . implode(',', $user_ids) . ')');
+	}
+}
+
+// What is waiting to go to Telegram for a user is not for it any more: they have turned it off, or unlinked the
+// chat. When they turn it on again, it tells what happens from then on.
+function notifications_not_for_telegram($user_id)
+{
+	Db::exec(get_label('notification'), 'UPDATE notifications SET telegram_time = 0 WHERE user_id = ? AND telegram_time IS NULL', $user_id);
+}
+
+// One notification to Telegram, now: its text, and a link that opens it. Called after the commit, from
+// Db::commit() itself, as send_urgent_notification(): it begins no transaction and throws nothing - a failure
+// is logged, and the notification waits for send_emails.php. Returns whether it went.
+function send_telegram_notification($notification_id)
+{
+	static $sent = 0;
+	if ($sent >= TELEGRAM_URGENT_PER_REQUEST || !is_telegram_on())
+	{
+		return false;
+	}
+	try
+	{
+		$query = new DbQuery(
+			'SELECT n.user_id, n.text, u.telegram_id, u.def_lang FROM notifications n JOIN users u ON u.id = n.user_id' .
+			' WHERE n.id = ? AND n.is_read = 0 AND n.telegram_time IS NULL AND (u.flags & ' . USER_FLAG_TELEGRAM . ') <> 0 AND u.telegram_id IS NOT NULL',
+			$notification_id);
+		if (!($row = $query->next()))
+		{
+			return false;
+		}
+		list($user_id, $text, $chat_id, $user_lang) = $row;
+		++$sent;
+
+		$code = generate_email_code();
+		$base = _telegram_base($user_id, $code);
+		$html = in_lang($user_lang, function() use ($text, $base, $notification_id)
+		{
+			return
+				'<b>' . htmlspecialchars(PRODUCT_NAME, ENT_QUOTES, 'UTF-8') . "</b>\n" .
+				telegram_html(_digest_links($text, $base, $notification_id)) . "\n\n" .
+				'<a href="' . htmlspecialchars($base . '&n=' . $notification_id, ENT_QUOTES, 'UTF-8') . '">' . get_label('Open') . '</a>';
+		});
+
+		// The code first: the link works as soon as the message arrives.
+		add_email_code($user_id, $code, EMAIL_OBJ_TELEGRAM, $notification_id);
+		try
+		{
+			telegram_send($chat_id, $html);
+		}
+		catch (Throwable $e)
+		{
+			if (is_telegram_chat_gone($e))
+			{
+				telegram_chat_gone($chat_id);
+				return false;
+			}
+			throw $e;
+		}
+		Db::exec(get_label('notification'), 'UPDATE notifications SET telegram_time = ? WHERE id = ?', time(), $notification_id);
+		return true;
+	}
+	catch (Throwable $e)
+	{
+		Exc::log($e, true);
+		return false;
+	}
+}
+
+// The notifications that wait for Telegram, one message for each user with all of theirs: called from
+// send_emails.php every hour, outside of a transaction. What is urgent has gone already, unless it could not
+// (TELEGRAM_URGENT_PER_REQUEST, Telegram not answering): it goes now, first. One made in the last minute waits
+// for the next run - its request may be sending it at this very moment. Returns how many messages went; not
+// more than $max. $on_error - as for send_notification_digests().
+function send_telegram_digests($max, $on_error = NULL)
+{
+	if ($max <= 0 || !is_telegram_on())
+	{
+		return 0;
+	}
+
+	$now = time();
+	$query = new DbQuery(
+		'SELECT n.user_id FROM notifications n JOIN users u ON u.id = n.user_id' .
+		' WHERE n.is_read = 0 AND n.telegram_time IS NULL AND n.time <= ? AND (u.flags & ' . USER_FLAG_TELEGRAM . ') <> 0 AND u.telegram_id IS NOT NULL' .
+		' GROUP BY n.user_id ORDER BY MAX(n.priority) DESC, MIN(n.time) LIMIT ' . (int)$max,
+		$now - 60);
+	$user_ids = array();
+	while ($row = $query->next())
+	{
+		$user_ids[] = (int)$row[0];
+	}
+
+	$count = 0;
+	foreach ($user_ids as $user_id)
+	{
+		if ($count > 0)
+		{
+			usleep(TELEGRAM_SEND_PAUSE);
+		}
+		$chat_id = NULL;
+		try
+		{
+			list($chat_id, $user_lang) = Db::record(get_label('user'), 'SELECT telegram_id, def_lang FROM users WHERE id = ?', $user_id);
+			if (is_null($chat_id))
+			{
+				continue;
+			}
+
+			$notifications = array();
+			$ids = array();
+			$query = new DbQuery(
+				'SELECT id, text FROM notifications WHERE user_id = ? AND is_read = 0 AND telegram_time IS NULL AND time <= ?' .
+				' ORDER BY priority >= ' . NOTIFICATION_PRIORITY_URGENT . ' DESC, id DESC',
+				$user_id, $now - 60);
+			while ($row = $query->next())
+			{
+				$ids[] = (int)$row[0];
+				if (count($notifications) < TELEGRAM_DIGEST_SIZE)
+				{
+					$notifications[] = $row;
+				}
+			}
+			if (count($ids) == 0)
+			{
+				continue;
+			}
+
+			$code = generate_email_code();
+			$base = _telegram_base($user_id, $code);
+			$html = in_lang($user_lang, function() use ($notifications, $ids, $base)
+			{
+				$html = '<b>' . htmlspecialchars(get_label('New on [0]:', PRODUCT_NAME), ENT_QUOTES, 'UTF-8') . '</b>';
+				$listed = 0;
+				foreach ($notifications as $n)
+				{
+					list($id, $text) = $n;
+					$item = "\n\n• " . telegram_html(_digest_links($text, $base, $id)) .
+						' - <a href="' . htmlspecialchars($base . '&n=' . $id, ENT_QUOTES, 'UTF-8') . '">' . get_label('Open') . '</a>';
+					// A message has a size; one that would not fit is counted with the rest.
+					if ($listed > 0 && mb_strlen($html . $item, 'UTF-8') > TELEGRAM_MESSAGE_SIZE)
+					{
+						break;
+					}
+					$html .= $item;
+					++$listed;
+				}
+				$more = count($ids) - $listed;
+				if ($more > 0)
+				{
+					$html .= "\n\n" . htmlspecialchars(get_label('And [0] more.', $more), ENT_QUOTES, 'UTF-8');
+				}
+				$html .= "\n\n" . '<a href="' . htmlspecialchars($base . '&to=notifications.php', ENT_QUOTES, 'UTF-8') . '">' . get_label('All notifications') . '</a>';
+				return $html;
+			});
+
+			add_email_code($user_id, $code, EMAIL_OBJ_TELEGRAM, 0);
+			telegram_send($chat_id, $html);
+			++$count;
+			Db::exec(get_label('notification'), 'UPDATE notifications SET telegram_time = ? WHERE id IN (' . implode(',', $ids) . ')', time());
+		}
+		catch (Throwable $e)
+		{
+			if (!is_null($chat_id) && is_telegram_chat_gone($e))
+			{
+				try
+				{
+					telegram_chat_gone($chat_id);
+				}
+				catch (Throwable $e1)
+				{
+					_digest_error($e1, $on_error, 'Telegram chat of user ' . $user_id);
+				}
+				continue;
+			}
+			_digest_error($e, $on_error, 'Telegram message to user ' . $user_id);
+		}
+	}
+	return $count;
 }
 
 ?>

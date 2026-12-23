@@ -127,6 +127,21 @@ class ApiPage extends OpsApiPageBase
 		return $help;
 	}
 	
+	// The flags of a new account with what its notifications were asked to be (show_signup_notification_switches()
+	// in include/telegram_control.php): notify - the daily email, telegram - Telegram, once it is linked.
+	private static function signup_flags($flags)
+	{
+		if (isset($_REQUEST['notify']) && !$_REQUEST['notify'])
+		{
+			$flags &= ~USER_FLAG_NOTIFY;
+		}
+		if (!empty($_REQUEST['telegram']))
+		{
+			$flags |= USER_FLAG_TELEGRAM;
+		}
+		return $flags;
+	}
+
 	//-------------------------------------------------------------------------------------------------------
 	// oauth_login
 	//-------------------------------------------------------------------------------------------------------
@@ -198,6 +213,7 @@ class ApiPage extends OpsApiPageBase
 		// The provider has confirmed the email, so the account needs no activation email.
 		// It is activated, and has a random password, which the person can reset if they ever want one.
 		$flags = NEW_USER_FLAGS & ~USER_FLAG_NO_PASSWORD;
+		$flags = ApiPage::signup_flags($flags);
 		$names = new Names(0, get_label('user name'), 'users', 0, new SQL(' AND o.city_id = ?', $city_id));
 		$user_id = create_user($names, $identity->email, 0, $city_id, $flags, false);
 		Db::commit();
@@ -208,6 +224,12 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('Login attempt failed'));
 		}
 		db_log(LOG_OBJECT_LOGIN, 'signed up with ' . $identity->provider, NULL, $user_id);
+		// Telegram is linked from a dialog that the next page opens (form/telegram_link.php): login() has
+		// emptied the session, so this is written after it.
+		if (($flags & USER_FLAG_TELEGRAM) != 0 && is_telegram_on())
+		{
+			$_SESSION['offer_telegram'] = true;
+		}
 		$this->response['ret'] = $ret;
 	}
 
@@ -217,6 +239,8 @@ class ApiPage extends OpsApiPageBase
 		Names::help($help, 'User', false);
 		$help->request_param('country', 'Country name.');
 		$help->request_param('city', 'City name.');
+		$help->request_param('notify', '0 not to send the daily email with the notifications.', 'sent');
+		$help->request_param('telegram', '1 to send the notifications to Telegram, once the user links it in the settings of the account.', 'not sent');
 		$help->response_param('ret', 'The page to go to.');
 		return $help;
 	}
@@ -290,7 +314,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		$names = new Names(0, get_label('user name'), 'users', 0, new SQL(' AND o.city_id = ?', $city_id));
-		create_user($names, $email, 0, $city_id);
+		create_user($names, $email, 0, $city_id, ApiPage::signup_flags(NEW_USER_FLAGS));
 		Db::commit();
 		
 		echo
@@ -308,6 +332,8 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('country', 'Country name. An alternative to <q>country_id</q>. It is used only if <q>country_id</q> is not set.', 'remains the same unless <q>country_id</q> is set');
 		$help->request_param('city_id', 'City id.', 'remains the same unless <q>city</q> is set');
 		$help->request_param('city', 'City name. An alternative to <q>city_id</q>. It is used only if <q>city_id</q> is not set.', 'remains the same unless <q>city_id</q> is not set');
+		$help->request_param('notify', '0 not to send the daily email with the notifications.', 'sent');
+		$help->request_param('telegram', '1 to send the notifications to Telegram, once the user links it in the settings of the account.', 'not sent');
 
 		$help->response_param('message', 'Localized user message sayings that the account is created.');
 		return $help;

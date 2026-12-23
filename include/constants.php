@@ -117,7 +117,7 @@ define('USER_SERIES_NEW_PLAYER_FLAGS', 0x1); // USER_PERM_PLAYER
 // 09 - 0x00100 -    256 - the daily email of the notifications (see include/notification.php)
 // 10 - 0x00200 -    512 - available (was the emails about changes in what the user manages; alter243 joined it with 0x100)
 // 11 - 0x00400 -   1024 - immunity
-// 12 - 0x00800 -   2048 - available
+// 12 - 0x00800 -   2048 - the notifications in Telegram, when a chat is linked (users.telegram_id - see include/telegram.php)
 // 13 - 0x01000 -   4096 - available
 // 14 - 0x02000 -   8192 - available
 // 15 - 0x04000 -  16384 - name was changed during registration
@@ -128,6 +128,7 @@ define('USER_SERIES_NEW_PLAYER_FLAGS', 0x1); // USER_PERM_PLAYER
 // 20 - 0x80000 - 524288 - a flag used in rebuilding ratings for limiting the query. MySQL does not support LIMIT in complicated update queries. This flag is used to simplify the query.
 define('USER_FLAG_NO_PASSWORD', 0x20);
 define('USER_FLAG_NOTIFY', 0x100);
+define('USER_FLAG_TELEGRAM', 0x800);
 define('USER_FLAG_IMMUNITY', 0x400);
 define('USER_FLAG_NAME_CHANGED', 0x4000);
 define('USER_FLAG_IMPORTED', 0x10000);

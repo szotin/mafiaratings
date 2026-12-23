@@ -11,6 +11,7 @@ require_once '../include/country.php';
 require_once '../include/timezone.php';
 require_once '../include/image.php';
 require_once '../include/languages.php';
+require_once '../include/telegram_control.php';
 
 initiate_session();
 
@@ -36,6 +37,7 @@ try
 	echo '</td></tr>';
 
 	echo '<tr><td class="dark" width="140">' . get_label('Email') . ':</td><td class="light"><input id="form-email"></td></tr>';
+	show_signup_notification_switches();
 	echo '</table>';
 
 	echo '<table class="dialog_form" width="100%" id="form-old" style="display:none">';
@@ -79,6 +81,8 @@ try
 			, email: $("#form-email").val()
 			, country: $("#form-country").val()
 			, city: $("#form-city").val()
+			, notify: ($("#form-notify").prop("checked") ? 1 : 0)
+			, telegram: ($("#form-telegram").prop("checked") ? 1 : 0)
 		};
 		nameControl.fillRequest(request);
 		json.post("api/ops/account.php", request, onSuccess);

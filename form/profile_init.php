@@ -6,6 +6,7 @@ require_once '../include/city.php';
 require_once '../include/country.php';
 require_once '../include/user.php';
 require_once '../include/image.php';
+require_once '../include/telegram_control.php';
 
 initiate_session();
 
@@ -69,6 +70,12 @@ try
 		
 	echo '<tr><td>'.get_label('Password').':</td><td><input type="password" id="form-pwd"></td></tr>';
 	echo '<tr><td>'.get_label('Confirm password').':</td><td><input type="password" id="form-confirm"></td></tr>';
+	if (is_telegram_on())
+	{
+		echo '<tr><td>Telegram:</td><td>';
+		show_telegram_control($_profile->user_id);
+		echo '</td></tr>';
+	}
 		
 	echo '</table>';
 		
@@ -109,6 +116,10 @@ try
 			, langs: languages
 			, club_id: clubId
 		};
+		if (typeof tgFillRequest == "function")
+		{
+			tgFillRequest(params);
+		}
 		json.post("api/ops/user.php", params, onSuccess);
 	}
 	

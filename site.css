@@ -1563,6 +1563,16 @@ span.perm > .ic { width: 20px; height: 20px; }
 .nc-mark { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; color: var(--slate); font: 650 11px/1 var(--font); letter-spacing: .04em; pointer-events: none; }
 .nc-mark > .ic { width: 17px; height: 17px; }
 .nc-mark > img { width: 18px !important; height: auto; border-radius: 2px; }
+
+/* the Telegram of an account and the switches of its notifications, next to the address and the chat
+   (include/telegram_control.php): one line, the switch after what it is about */
+.tg-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 34px; }
+label.ntf-switch { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13.5px; color: var(--slate); white-space: nowrap; cursor: pointer; }
+.tg-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+.tg-name > .ic { width: 17px; height: 17px; color: var(--slate); }
+.tg-ctl > button:not([class]) { display: inline-flex; align-items: center; gap: 6px; }
+.tg-wait, .tg-none { font-size: 13.5px; color: var(--slate); }
+
 /* the next and the previous video over their pictures */
 a.vid-step { position: relative; display: inline-block; line-height: 0; }
 a.vid-step > img { border-radius: 6px; }
@@ -1793,6 +1803,13 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
    is given something to call on a click) is drawn as the box it is, like the boxes beside it. */
 .ui-dialog input[type=checkbox].toggle, .ui-dialog input[type=checkbox].toggle:checked, .ui-dialog input[type=checkbox].toggle:hover { appearance: auto; -webkit-appearance: checkbox; margin: 0 6px 0 0; border-radius: 0; background: none; box-shadow: none; transition: none; }
 .ui-dialog input[type=checkbox].toggle::after { content: none; }
+/* but not the switches of the notifications - by email, in Telegram (include/telegram_control.php): they are drawn
+   as switches wherever they are, by the wish of the owner of the site, the same in the settings as in the dialog
+   of signing up */
+.ui-dialog label.ntf-switch input[type=checkbox].toggle { appearance: none; -webkit-appearance: none; width: 36px; height: 20px; margin: 0 2px; vertical-align: middle;
+  border-radius: 999px; background: var(--rule); box-shadow: inset 0 0 0 1px var(--rule-strong); transition: background-color .14s; }
+.ui-dialog label.ntf-switch input[type=checkbox].toggle::after { content: ""; }
+.ui-dialog label.ntf-switch input[type=checkbox].toggle:checked { background: var(--slate); box-shadow: none; }
 /* a checkbox on a line of its own, whose words wrap under themselves rather than under the box -
    form/game_settings.php; the box is lowered to stand by the first line of them */
 .ui-dialog label.check-line { display: flex; align-items: flex-start; margin: 3px 0; cursor: pointer; }

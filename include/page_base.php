@@ -999,6 +999,9 @@ class PageBase
 		case 'info':
 			$path = '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>';
 			break;
+		case 'send': // a paper plane - Telegram
+			$path = '<path d="M21 3.5L3 10.8l6.6 2.6L12.2 20z"/><path d="M9.6 13.4L21 3.5"/>';
+			break;
 		default:
 			return '';
 		}
@@ -1502,6 +1505,7 @@ class PageBase
 			new MenuItem('currencies.php' . $ccc, get_label('Currencies'), get_label('Manage currencies'), NULL, false, 'coin'),
 			new MenuItem(NULL, NULL, NULL),
 			new MenuItem('maintenance_tasks.php' . $ccc, get_label('Maintenance tasks'), get_label('Manage recuring maintanance scripts'), NULL, false, 'tool'),
+			new MenuItem('telegram_setup.php' . $ccc, 'Telegram', get_label('The bot of the site that sends the notifications to Telegram'), NULL, false, 'send'),
 			new MenuItem('log.php' . $ccc, get_label('Log'), get_label('Log'), NULL, false, 'log'),
 		);
 	}
@@ -1808,6 +1812,13 @@ class PageBase
 		if ($_profile != NULL && ($_profile->user_flags & USER_FLAG_NO_PASSWORD) != 0)
 		{
 			echo "\n\t\tmr.initProfile();\n\n";
+		}
+		else if ($_profile != NULL && !empty($_SESSION['offer_telegram']))
+		{
+			// Signed up with Google, with the notifications in Telegram asked for (oauth_create in
+			// api/ops/account.php): the Telegram is linked here, once.
+			unset($_SESSION['offer_telegram']);
+			echo "\n\t\tdlg.form(\"form/telegram_link.php\", refr, 520);\n\n";
 		}
 		$this->js_on_load();
 		echo "\n\t});\n";

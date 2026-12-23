@@ -7,6 +7,7 @@ require_once '../include/country.php';
 require_once '../include/timezone.php';
 require_once '../include/image.php';
 require_once '../include/languages.php';
+require_once '../include/telegram_control.php';
 
 initiate_session();
 
@@ -65,7 +66,16 @@ try
 		' JOIN names ncr ON ncr.id = cr.name_id AND (ncr.langs & '.$_lang.') <> 0' .
 		' WHERE ct.id = ?', $user_city_id);
 	
-	echo '<tr><td class="dark" width="140">' . get_label('Email') . ':</td><td class="light"><input id="form-email" value="' . $user_email . '"></td></tr>';
+	// The notifications by email and in Telegram are turned on and off next to the address and the chat.
+	echo '<tr><td class="dark" width="140">' . get_label('Email') . ':</td><td class="light"><div class="tg-ctl"><input id="form-email" value="' . $user_email . '">';
+	echo notification_switch('form-notify', ($user_flags & USER_FLAG_NOTIFY) != 0, get_label('A daily email with the notifications you have not read.'));
+	echo '</div></td></tr>';
+	if (is_telegram_on())
+	{
+		echo '<tr><td class="dark">Telegram:</td><td class="light">';
+		show_telegram_control($user_id);
+		echo '</td></tr>';
+	}
 	
 	echo '<tr><td>' . get_label('Country') . ':</td><td>';
 	show_country_input('form-country', $country_name, 'form-city');
@@ -85,14 +95,7 @@ try
 	echo '<tr><td class="dark">' . get_label('Phone') . ':</td><td class="light"><input id="form-phone" value="' . $user_phone . '"></td></tr>';
 	echo '<tr><td class="dark">' . get_label('MWT account id') . ':</td><td class="light"><input id="form-mwt" value="' . $mwt_id . '"></td></tr>';
 	echo '</table>';
-	
-	echo '<p><input type="checkbox" id="form-notify"';
-	if (($user_flags & USER_FLAG_NOTIFY) != 0)
-	{
-		echo ' checked';
-	}
-	echo '>'.get_label('Send me a daily email with the notifications I have not read.').'</p>';
-	
+
 ?>
 	<script>
 	
@@ -190,8 +193,12 @@ try
 			, phone: $("#form-phone").val()
 			, mwt_id: $("#form-mwt").val()
 			, langs: languages
-			, notify: ($("#form-notify").attr("checked") ? 1 : 0)
+			, notify: ($("#form-notify").prop("checked") ? 1 : 0)
 		};
+		if (typeof tgFillRequest == "function")
+		{
+			tgFillRequest(request);
+		}
 		nameControl.fillRequest(request);
 		return request;
 	}

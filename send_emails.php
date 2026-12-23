@@ -531,6 +531,33 @@ class SendEmails extends Updater
 	}
 
 	//-------------------------------------------------------------------------------------------------------
+	// SendEmails.telegram - the notifications that wait for Telegram, one message a user.
+	//-------------------------------------------------------------------------------------------------------
+	// Before the daily emails: Telegram has no limit of the hosting, and what is made by the tasks above - the
+	// mailings, the photos - goes there in the same run. See send_telegram_digests().
+	function telegram_task($items_count)
+	{
+		try
+		{
+			$sent = send_telegram_digests(TELEGRAM_DIGESTS_PER_RUN, function($message)
+			{
+				$this->error($message);
+			});
+			if ($sent > 0)
+			{
+				$this->log($sent . ' Telegram message(s) of the notifications sent');
+			}
+		}
+		catch (Throwable $ex)
+		{
+			Db::rollback();
+			Exc::log($ex, true);
+			$this->error($ex->getMessage());
+		}
+		return 0;
+	}
+
+	//-------------------------------------------------------------------------------------------------------
 	// SendEmails.digests - the daily emails of the notifications, as many as the hosting lets this run send.
 	//-------------------------------------------------------------------------------------------------------
 	// Once a run, in one batch: each email is sent and marked on its own - see send_notification_digests().

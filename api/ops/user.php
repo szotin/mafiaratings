@@ -142,6 +142,16 @@ class ApiPage extends OpsApiPageBase
 		{
 			notifications_not_for_email($src_id);
 		}
+		// The Telegram of the source goes to the account that stays when that one has none. What of the source
+		// waits for Telegram goes there when the account that stays has it on, and does not when it has not.
+		Db::exec(get_label('user'),
+			'UPDATE users d JOIN users s ON s.id = ? SET d.telegram_id = s.telegram_id, d.telegram_name = s.telegram_name, d.flags = (d.flags | (s.flags & ' . USER_FLAG_TELEGRAM . '))' .
+			' WHERE d.id = ? AND d.telegram_id IS NULL AND s.telegram_id IS NOT NULL', $src_id, $dst_id);
+		list($dst_flags, $dst_chat_id) = Db::record(get_label('user'), 'SELECT flags, telegram_id FROM users WHERE id = ?', $dst_id);
+		if (($dst_flags & USER_FLAG_TELEGRAM) == 0 || is_null($dst_chat_id))
+		{
+			notifications_not_for_telegram($src_id);
+		}
 		Db::exec(get_label('notification'), 'UPDATE notifications SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
 		Db::exec(get_label('mailing'), 'DELETE FROM event_mailing_recipients WHERE user_id = ? AND mailing_id IN (SELECT mailing_id FROM (SELECT mailing_id FROM event_mailing_recipients WHERE user_id = ?) x)', $src_id, $dst_id);
 		Db::exec(get_label('mailing'), 'UPDATE event_mailing_recipients SET user_id = ? WHERE user_id = ?', $dst_id, $src_id);
@@ -645,7 +655,25 @@ class ApiPage extends OpsApiPageBase
 		// Turned on again, the daily email does not bring what came while it was off: notify() made that
 		// not for the email from the start. What was waiting before it was turned off still goes.
 
+		// Telegram is turned on and off here; linked and unlinked by the bot (telegram_bot.php) and by
+		// api/ops/telegram.php. Turned off, what waits for it does not go - that is what turning it off is for.
+		if (isset($_REQUEST['telegram']))
+		{
+			if ($_REQUEST['telegram'])
+			{
+				$flags |= USER_FLAG_TELEGRAM;
+			}
+			else
+			{
+				$flags &= ~USER_FLAG_TELEGRAM;
+			}
+		}
+
 		Db::begin();
+		if (($old_flags & USER_FLAG_TELEGRAM) != 0 && ($flags & USER_FLAG_TELEGRAM) == 0)
+		{
+			notifications_not_for_telegram($user_id);
+		}
 		$names = new Names(0, get_label('user name'), 'users', $user_id, new SQL(' AND o.city_id = ?', $city_id));
 		$name_id = $names->get_id();
 		if ($name_id <= 0)
@@ -831,6 +859,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('pwd1', 'User password.', 'remains the same');
 		$help->request_param('pwd2', 'Password confirmation. Must be the same as <q>pwd1</q>. Must be set when <q>pwd1</q> is set. Ignored when <q>pwd1</q> is not set.', '-');
 		$help->request_param('notify', '1 to send the user a daily email with the notifications they have not read, 0 not to. The notifications are on the site either way.', 'remains the same');
+		$help->request_param('telegram', '1 to send the notifications to the Telegram linked to the account, 0 not to. Nothing goes there while no Telegram is linked.', 'remains the same');
 		$help->request_param('mwt_id', 'Id of this user on the MWT site. It can be either integer or MWT site URL for user profile (for example: <a href="https://mafiaworldtour.com/user/9715/show">https://mafiaworldtour.com/user/9715/show</a>).', "remains the same");
 
 		$help->response_param('message', 'Localized user message when there is something to tell user.');

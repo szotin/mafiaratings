@@ -15,6 +15,7 @@ require_once '../include/country.php';
 require_once '../include/picture.php';
 require_once '../include/cards.php';
 require_once '../include/oauth.php';
+require_once '../include/telegram_control.php';
 
 initiate_session();
 
@@ -96,6 +97,7 @@ try
 		echo '<tr><td>' . get_label('City') . ':</td><td>';
 		show_city_input('form-city', '', 'form-country');
 		echo '</td></tr>';
+		show_signup_notification_switches();
 		echo '</table>';
 ?>
 		<script>
@@ -131,6 +133,8 @@ try
 				op: 'oauth_create'
 				, country: $("#form-country").val()
 				, city: $("#form-city").val()
+				, notify: ($("#form-notify").prop("checked") ? 1 : 0)
+				, telegram: ($("#form-telegram").prop("checked") ? 1 : 0)
 			};
 			nameControl.fillRequest(request);
 			json.post("api/ops/account.php", request, onSuccess);

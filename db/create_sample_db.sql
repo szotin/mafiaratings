@@ -547,7 +547,8 @@ CREATE TABLE `notifications` (
   `url` varchar(512) NOT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `email_time` int(11) DEFAULT NULL,
-  `priority` tinyint(1) NOT NULL DEFAULT 1
+  `priority` tinyint(1) NOT NULL DEFAULT 1,
+  `telegram_time` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `account_claims`;
@@ -1080,7 +1081,9 @@ CREATE TABLE `users` (
   `emo_id` int(11) DEFAULT NULL,
   `emo_name` varchar(128) NOT NULL DEFAULT '',
   `rating_since` int(11) DEFAULT NULL,
-  `icon` int(11) DEFAULT NULL
+  `icon` int(11) DEFAULT NULL,
+  `telegram_id` bigint(20) DEFAULT NULL,
+  `telegram_name` varchar(64) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `user_photos`;
@@ -2324,6 +2327,7 @@ ALTER TABLE `users`
   ADD UNIQUE KEY `mwt_id` (`mwt_id`),
   ADD UNIQUE KEY `imafia_id` (`imafia_id`),
   ADD UNIQUE KEY `emo_id` (`emo_id`),
+  ADD KEY `user_telegram` (`telegram_id`),
   ADD KEY `user_moderated` (`games_moderated`),
   ADD KEY `city_id` (`city_id`),
   ADD KEY `club_id` (`club_id`),
