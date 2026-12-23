@@ -27,7 +27,7 @@ class ApiPage extends GetApiPageBase
 		// tournament with none has nothing to return.
 		if ($tournament_id > 0)
 		{
-			list($normalizer_id, $normalizer_version) = Db::record('tournament', 'SELECT normalizer_id, normalizer_version FROM tournaments WHERE id = ?', $tournament_id);
+			list($normalizer_id, $normalizer_version) = Db::record(get_label('tournament'), 'SELECT normalizer_id, normalizer_version FROM tournaments WHERE id = ?', $tournament_id);
 			if (is_null($normalizer_id))
 			{
 				$this->response['count'] = 0;

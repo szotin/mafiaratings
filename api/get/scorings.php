@@ -25,7 +25,7 @@ class ApiPage extends GetApiPageBase
 		// uses it with.
 		if ($tournament_id > 0)
 		{
-			$row = Db::record('tournament', 'SELECT scoring_id, scoring_version, scoring_options FROM tournaments WHERE id = ?', $tournament_id);
+			$row = Db::record(get_label('tournament'), 'SELECT scoring_id, scoring_version, scoring_options FROM tournaments WHERE id = ?', $tournament_id);
 			list($scoring_id, $scoring_version, $scoring_options) = $row;
 			$scoring_id = (int)$scoring_id;
 			$scoring_version = (int)$scoring_version;
