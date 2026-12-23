@@ -8,6 +8,7 @@ require_once 'include/table_hiding.php';
 require_once 'include/cards.php';
 require_once 'include/game_rows.php';
 require_once 'include/scoring.php';
+require_once 'include/objection.php';
 
 define('VIEW_GENERAL', 0);
 define('VIEW_LOG', 1);
@@ -16,7 +17,8 @@ define('VIEW_PLAYER', 3);
 define('VIEW_MR_POINTS', 4);
 define('VIEW_MR_POINTS_LOG', 5);
 define('VIEW_RULES', 6);
-define('VIEW_COUNT', 7);
+define('VIEW_OBJECTIONS', 7);
+define('VIEW_COUNT', 8);
 
 define('REDNESS_WIDTH', 150);
 
@@ -253,7 +255,18 @@ class Page extends PageBase
 			$this->show_all = '&show_all';
 			$this->tournament_flags &= ~(TOURNAMENT_HIDE_TABLE_MASK | TOURNAMENT_HIDE_BONUS_MASK);
 		}
-		
+
+		// The objections to the game: a game still being played has none, and its tab is not there.
+		$this->objections_count = 0;
+		if ($this->id > 0)
+		{
+			list ($this->objections_count) = Db::record(get_label('objection'), 'SELECT count(*) FROM objections WHERE game_id = ? AND objection_id IS NULL', $this->id);
+		}
+		else if ($this->view == VIEW_OBJECTIONS)
+		{
+			$this->view = VIEW_GENERAL;
+		}
+
 		// See include/table_hiding.php: a game is hidden by the round it is played in and by
 		// its tour.
 		$this->hide_bonus = is_game_hidden(bonus_hiding($this->tournament_id, $this->tournament_flags), $this->round_num, $this->game_num);
@@ -647,31 +660,35 @@ class Page extends PageBase
 		$event_pic = $this->event_pic;
 		$h->art = card_art($event_pic, $this->event_name);
 
+		// A canceled game says so first and loud; its result is crossed out - it counts nowhere -, and that
+		// it is not rated goes without saying.
+		$canceled = ($this->flags & GAME_FLAG_CANCELED) != 0;
 		$sub = '';
+		if ($canceled)
+		{
+			$sub .= '<span class="chip canceled">' . PageBase::icon('ban') . get_label('Game canceled') . '</span>';
+			$h->off = true;
+		}
+		$void = $canceled ? ' void' : '';
 		switch ($this->result)
 		{
 			case GAME_RESULT_TOWN:
-				$sub .= '<span class="chip win-town">' . get_label('Town wins~result') . '</span>';
+				$sub .= '<span class="chip win-town' . $void . '">' . get_label('Town wins~result') . '</span>';
 				break;
 			case GAME_RESULT_MAFIA:
-				$sub .= '<span class="chip win-maf">' . get_label('Mafia wins~result') . '</span>';
+				$sub .= '<span class="chip win-maf' . $void . '">' . get_label('Mafia wins~result') . '</span>';
 				break;
 			case GAME_RESULT_TIE:
-				$sub .= '<span class="chip">' . get_label('Tie') . '</span>';
+				$sub .= '<span class="chip' . $void . '">' . get_label('Tie') . '</span>';
 				break;
 		}
 		if (!$this->is_counted)
 		{
 			$sub .= '<span class="chip">' . get_label('out of competition') . '</span>';
 		}
-		if ($this->flags !== false && !$this->is_rating)
+		if ($this->flags !== false && !$this->is_rating && !$canceled)
 		{
 			$sub .= '<span class="chip">' . get_label('non-rating') . '</span>';
-		}
-		if ($this->flags & GAME_FLAG_CANCELED)
-		{
-			$sub .= '<span class="chip off">' . get_label('Game canceled') . '</span>';
-			$h->off = true;
 		}
 		$h->sub = $sub;
 
@@ -721,25 +738,22 @@ class Page extends PageBase
 			$h->side = '<div class="game-steps">' . $side . '</div>';
 		}
 
-		// What can be done with the game: under "≡", see manage_menu().
+		// What can be done with the game: under "≡", see manage_menu(). The objections are not here: all
+		// of them is in their tab.
 		$actions = '';
-		if ($this->id > 0 && is_permitted(PERMISSION_USER))
+		if ($this->id > 0 && $this->is_editor)
 		{
-			$actions .= '<button class="icon" onclick="gotoObjections(' . $this->id . ')" title="' . get_label('File an objection to the game [0] results.', $this->id) . '">' . PageBase::icon('alert') . '</button>';
-			if ($this->is_editor)
+			$actions .= '<button class="icon" onclick="mr.editGame(' . $this->id . ')" title="' . get_label('Edit game [0]', $this->id) . '">' . PageBase::icon('edit') . '</button>';
+			if ($this->video_id == NULL)
 			{
-				$actions .= '<button class="icon" onclick="mr.editGame(' . $this->id . ')" title="' . get_label('Edit game [0]', $this->id) . '">' . PageBase::icon('edit') . '</button>';
-				if ($this->video_id == NULL)
-				{
-					$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Add game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
-				}
-				else
-				{
-					$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Change game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
-					$actions .= '<button class="icon" onclick="mr.deleteVideo(' . $this->video_id . ', \'' . get_label('Are you sure you want to remove video from the game [0]?', $this->id) . '\')" title="' . get_label('Remove game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
-				}
-				$actions .= '<button class="icon" onclick="deleteGame(' . $this->id . ')" title="' . get_label('Delete game [0]', $this->id) . '">' . PageBase::icon('trash') . '</button>';
+				$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Add game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
 			}
+			else
+			{
+				$actions .= '<button class="icon" onclick="mr.setGameVideo(' . $this->id . ')" title="' . get_label('Change game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
+				$actions .= '<button class="icon" onclick="mr.deleteVideo(' . $this->video_id . ', \'' . get_label('Are you sure you want to remove video from the game [0]?', $this->id) . '\')" title="' . get_label('Remove game [0] video', $this->id) . '">' . PageBase::icon('video') . '</button>';
+			}
+			$actions .= '<button class="icon" onclick="deleteGame(' . $this->id . ')" title="' . get_label('Delete game [0]', $this->id) . '">' . PageBase::icon('trash') . '</button>';
 		}
 		$h->actions = $actions;
 
@@ -752,6 +766,11 @@ class Page extends PageBase
 			VIEW_ROUND => get_label('Per round'),
 			VIEW_PLAYER => get_label('Per player'),
 			VIEW_RULES => get_label('Rules'));
+		if ($this->id > 0)
+		{
+			// How many there are, beside the name of the tab: an objection should not wait unseen.
+			$views[VIEW_OBJECTIONS] = get_label('Objections') . ($this->objections_count > 0 ? '<span class="tab-n">' . $this->objections_count . '</span>' : '');
+		}
 		echo '<nav class="tabs"><div class="tabs-inner">';
 		foreach ($views as $view => $text)
 		{
@@ -771,6 +790,23 @@ class Page extends PageBase
 		return get_label('Table [0]', $this->table_num) . ', ' . mb_strtolower(get_label('Game [0]', $game_num), 'UTF-8');
 	}
 
+	// Over every tab of a canceled game: what it means, and the objection it was canceled by, if it was.
+	private function show_canceled_notice()
+	{
+		$text = '<b>' . get_label('Game canceled') . '.</b> ' . get_label('As if it was not played: it is in no stats and no ratings, and does not count in its game day and tournament.');
+		$query = new DbQuery('SELECT IFNULL(objection_id, id) FROM objections WHERE game_id = ? AND accept = ' . OBJECTION_ACCEPT_CANCEL . ' ORDER BY id LIMIT 1', $this->id);
+		if ($row = $query->next())
+		{
+			$by = get_label('Canceled by the objection #[0].', $row[0]);
+			if ($this->view != VIEW_OBJECTIONS)
+			{
+				$by = '<a href="#" onclick="goTo({view:' . VIEW_OBJECTIONS . '}); return false;">' . $by . '</a>';
+			}
+			$text .= ' ' . $by;
+		}
+		echo '<div class="game-note is-canceled">' . PageBase::icon('ban') . '<span>' . $text . '</span></div>';
+	}
+
 	// A notice over the game: it or its bonus points are hidden until the tournament ends.
 	private function show_hidden_notice($text)
 	{
@@ -785,6 +821,11 @@ class Page extends PageBase
 	protected function show_body()
 	{
 		global $_profile;
+
+		if ($this->flags & GAME_FLAG_CANCELED)
+		{
+			$this->show_canceled_notice();
+		}
 
 		if (($this->tournament_flags & TOURNAMENT_FLAG_FINISHED) == 0)
 		{
@@ -827,6 +868,9 @@ class Page extends PageBase
 		case VIEW_RULES:
 			$this->show_game_rules();
 			break;
+		case VIEW_OBJECTIONS:
+			$this->show_objections();
+			break;
 		}
 		echo '<section class="comments-sec"><div id="comments"></div></section>';
 	}
@@ -846,6 +890,176 @@ class Page extends PageBase
 			array(card_url(array('rules_view' => NULL)), get_label('shorter'), $view == RULES_VIEW_SHORT),
 			array(card_url(array('rules_view' => RULES_VIEW_SHORTEST)), get_label('shortest'), $view == RULES_VIEW_SHORTEST)), get_label('Game Rules')) . '</div>';
 		show_rules(upgrade_rules_code($this->game->get_rules()), $view);
+	}
+
+	// The objections to the results of the game, each with what is written under it. Whoever is logged in
+	// files one from their own account; the referees of the game answer and decide - accept it, canceling
+	// the game or not, or decline it -, a declined one may be appealed once. Who may do what is in
+	// include/objection.php.
+	private function show_objections()
+	{
+		global $_lang, $_profile;
+
+		$me = is_null($_profile) ? 0 : $_profile->user_id;
+		if ($me > 0)
+		{
+			echo '<div class="toolbar"><button type="button" class="btn" onclick="createObjection(' . $this->id . ')" title="' . get_label('File an objection to the game [0] results.', $this->id) . '">' . PageBase::icon('alert') . '<span>' . get_label('File an objection') . '</span></button></div>';
+		}
+
+		$threads = array();
+		$query = new DbQuery(
+			'SELECT o.id, o.timestamp, o.objection_id, o.accept, u.id, nu.name, u.icon, o.message' .
+			' FROM objections o' .
+			' JOIN users u ON u.id = o.user_id' .
+			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
+			' WHERE o.game_id = ?' .
+			' ORDER BY o.timestamp, o.id', $this->id);
+		while ($row = $query->next())
+		{
+			$o = new stdClass();
+			list ($o->id, $o->timestamp, $o->parent_id, $o->accept, $o->user_id, $o->user_name, $o->user_icon, $o->message) = $row;
+			if (is_null($o->parent_id))
+			{
+				$o->replies = array();
+				$threads[$o->id] = $o;
+			}
+			else if (isset($threads[$o->parent_id]))
+			{
+				$threads[$o->parent_id]->replies[] = $o;
+			}
+		}
+
+		if (count($threads) == 0)
+		{
+			echo '<p class="empty">' . get_label('No objections to this game.') . '</p>';
+			return;
+		}
+
+		$judge = objection_judge($me, objection_game($this->id));
+		$user_pic = new Picture(USER_PICTURE);
+		echo '<div class="objections">';
+		foreach ($threads as $o)
+		{
+			$messages = array_merge(array($o), $o->replies);
+			$status = objection_status($messages);
+			switch ($status)
+			{
+				case OBJECTION_ACCEPTED:
+					$class = 'is-accepted';
+					$chip = $this->objection_accepted_chip(OBJECTION_ACCEPT);
+					foreach ($messages as $m)
+					{
+						if ($m->accept == OBJECTION_ACCEPT_CANCEL)
+						{
+							$chip = $this->objection_accepted_chip(OBJECTION_ACCEPT_CANCEL);
+							break;
+						}
+					}
+					break;
+				case OBJECTION_DECLINED:
+					$class = 'is-declined';
+					$chip = '<span class="chip obj-declined">' . get_label('declined~objection') . '</span>';
+					break;
+				case OBJECTION_FINAL:
+					$class = 'is-declined';
+					$chip = '<span class="chip obj-declined">' . get_label('declined finally~objection') . '</span>';
+					break;
+				case OBJECTION_APPEALED:
+					$class = 'is-waiting';
+					$chip = '<span class="chip">' . ($judge->has_appeal_referees ? get_label('appealed to the chief and the video referees') : get_label('appealed, waiting for a decision')) . '</span>';
+					break;
+				default:
+					$class = 'is-waiting';
+					$chip = '<span class="chip">' . get_label('waiting for a decision') . '</span>';
+					break;
+			}
+			echo '<article class="objection ' . $class . '">';
+			$this->show_objection_message($user_pic, $messages, $o, $chip, $me);
+			if (count($o->replies) > 0)
+			{
+				echo '<div class="obj-replies">';
+				foreach ($o->replies as $reply)
+				{
+					$chip = '';
+					if ($reply->accept > 0)
+					{
+						$chip = $this->objection_accepted_chip($reply->accept);
+					}
+					else if ($reply->accept < 0)
+					{
+						$chip = '<span class="chip obj-declined">' . get_label('declined~objection') . '</span>';
+					}
+					$this->show_objection_message($user_pic, $messages, $reply, $chip, $me);
+				}
+				echo '</div>';
+			}
+
+			switch (objection_write_mode($messages, $me, $judge))
+			{
+				case OBJECTION_WRITE_DECIDE:
+				case OBJECTION_WRITE_REPLY:
+					echo '<div class="obj-actions"><button type="button" class="btn" onclick="replyObjection(' . $o->id . ')">' . PageBase::icon('reply') . '<span>' . get_label('Reply') . '</span></button></div>';
+					break;
+				case OBJECTION_WRITE_APPEAL:
+					echo '<div class="obj-actions"><button type="button" class="btn" onclick="replyObjection(' . $o->id . ')" title="' . get_label('An objection can be appealed only once. If it is declined again, the decision is final.') . '">' . PageBase::icon('alert') . '<span>' . get_label('Appeal') . '</span></button></div>';
+					break;
+			}
+			echo '</article>';
+		}
+		echo '</div>';
+	}
+
+	// The mark of an accepted objection: accepting it and canceling the game are two decisions.
+	private function objection_accepted_chip($accept)
+	{
+		if ($accept == OBJECTION_ACCEPT_CANCEL)
+		{
+			return '<span class="chip obj-accepted">' . get_label('accepted, the game is canceled') . '</span>';
+		}
+		return '<span class="chip obj-accepted">' . get_label('accepted~objection') . '</span>';
+	}
+
+	// One message of the objections: the objection, an answer to it or the appeal - who, when, what was
+	// decided ($chip), and the words. Its author changes or deletes it while it is the last one.
+	private function show_objection_message($user_pic, $messages, $o, $chip, $me)
+	{
+		$is_reply = !is_null($o->parent_id);
+		if (!$is_reply)
+		{
+			$what = get_label('Objection #[0]', $o->id);
+		}
+		else if ($o->is_appeal)
+		{
+			$what = get_label('Appeal of the objection #[0]', $o->parent_id);
+		}
+		else
+		{
+			$what = get_label('Response to the objection #[0]', $o->parent_id);
+		}
+		echo '<div class="obj-msg">';
+		echo '<div class="obj-head">';
+		echo '<a class="who" href="user_info.php?bck=1&id=' . $o->user_id . '">' . card_avatar($user_pic, $o->user_id, $o->user_name, $o->user_icon) . '<span class="who-txt"><span class="who-name">' . $o->user_name . '</span>';
+		echo '<span class="who-sub">' . $what . ' · ' . format_date($o->timestamp, $this->timezone, true) . '</span></span></a>';
+		echo $chip;
+
+		if (objection_can_change($messages, $o->id, $me))
+		{
+			$items = array();
+			if ($is_reply)
+			{
+				$items[] = array('editObjection(' . $o->id . ')', 'edit.png', get_label('Edit response to the objection #[0].', $o->parent_id));
+				$items[] = array('deleteObjection(' . $o->id . ', \'' . get_label('Are you sure you want to delete response to the objection #[0]?', $o->parent_id) . '\')', 'delete.png', get_label('Delete response to the objection #[0].', $o->parent_id));
+			}
+			else
+			{
+				$items[] = array('editObjection(' . $o->id . ')', 'edit.png', get_label('Edit objection #[0].', $o->id));
+				$items[] = array('deleteObjection(' . $o->id . ', \'' . get_label('Are you sure you want to delete objection #[0]?', $o->id) . '\')', 'delete.png', get_label('Delete objection #[0].', $o->id));
+			}
+			echo '<span class="obj-menu">' . card_row_menu($items) . '</span>';
+		}
+		echo '</div>';
+		echo '<div class="obj-text">' . nl2br(htmlspecialchars(stripslashes($o->message), ENT_QUOTES, 'UTF-8')) . '</div>';
+		echo '</div>';
 	}
 
 	// The bonus of a player as it is shown in the table: points with their sign, or the mark of the
@@ -2323,12 +2537,29 @@ class Page extends PageBase
 			dlg.form("form/game_bonus.php?event_id=" + eventId + '&table_num=' + tableNum + '&game_num=' + gameNum + '&player_num=' + playerNum, refr, 500);
 		}
 
-		function gotoObjections(gameId, back)
+		// The objections, in their tab: a new one, an answer, a change, deleting. After any of them the
+		// tab is drawn again - and so is the band, which says whether the game is canceled.
+		function createObjection(gameId)
 		{
-			var url = "view_game_objections.php?auto&gametime=-1&id=" + gameId;
-			if (!isBool(back) || back)
-				url += "&bck=1";
-			goTo(url);
+			dlg.form("form/objection_create.php?game_id=" + gameId, refr, 600);
+		}
+
+		function replyObjection(objectionId)
+		{
+			dlg.form("form/objection_create.php?parent_id=" + objectionId, refr, 600);
+		}
+
+		function editObjection(objectionId)
+		{
+			dlg.form("form/objection_edit.php?objection_id=" + objectionId, refr, 600);
+		}
+
+		function deleteObjection(objectionId, confirmMessage)
+		{
+			dlg.yesNo(confirmMessage, null, null, function()
+			{
+				json.post("api/ops/objection.php", { op: 'delete', objection_id: objectionId }, refr);
+			});
 		}
 
 		function viewPlayer(num)

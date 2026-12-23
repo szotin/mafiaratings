@@ -29,6 +29,7 @@ define('NOTIFICATION_CLUB_CLOSED', 12); // obj_id - club
 define('NOTIFICATION_ADMIN', 13); // obj_id - whatever it is about; for the administrators
 define('NOTIFICATION_TOURNAMENT_SEATING', 14); // obj_id - tournament; the background optimizer has found a better seating for it
 define('NOTIFICATION_ACCOUNT_CLAIM', 15); // obj_id - account_claims.id; a player has got the account they asked for, the managers of its club and the administrators may cancel it
+define('NOTIFICATION_OBJECTION', 16); // obj_id - objections.id of the objection; filed, answered, decided, appealed - see include/objection.php
 
 // How soon the daily email with a notification should go. The hosting lets a few dozen emails go in an
 // hour, and a mailing of a big club fills the queue for days: what is urgent goes first, and does not
@@ -40,7 +41,9 @@ define('NOTIFICATION_PRIORITY_URGENT', 2); // a registration accepted, an event 
 // consistency issues, a backup ready (notify_admins() with $main_only). These were emails that always
 // went, at once, whether the administrator wanted the emails or not. So it goes into the email even with
 // the daily email off, and waits neither NOTIFICATION_DIGEST_DELAY nor NOTIFICATION_DIGEST_PERIOD: it
-// goes with the next run of send_emails.php, within the hour - see send_notification_digests().
+// goes with the next run of send_emails.php, within the hour - see send_notification_digests(). And what
+// cannot wait for anybody (notify_urgent()): an appeal against the decline of an objection goes by email at
+// once, and as an alert when that email fails.
 define('NOTIFICATION_PRIORITY_ALERT', 3);
 
 // The priority of a notification of this type, when the one who makes it does not say.
@@ -133,6 +136,97 @@ function notify($user_id, $type, $obj_id, $text, $url, $priority = NULL)
 		' SELECT id, UNIX_TIMESTAMP(), ?, ?, ?, ?, ?, IF((flags & ' . USER_FLAG_NOTIFY . ') <> 0 OR ? >= ' . NOTIFICATION_PRIORITY_ALERT . ', NULL, 0) FROM users WHERE id = ? AND email <> \'\'',
 		$type, $obj_id, $text, $url, (int)$priority, (int)$priority, $user_id);
 	return Db::affected_rows();
+}
+
+// A notification that cannot wait for the daily email, nor for the hour of send_emails.php: an appeal against
+// the decline of an objection waits for the referees while the tournament goes on. It is made as an alert
+// (NOTIFICATION_PRIORITY_ALERT), so it is for the email whether the user wants the daily email or not, and
+// the email with it alone is sent as soon as what made it is committed (UrgentNotificationCommiter). If that
+// email fails - the hosting may refuse it -, send_emails.php sends it within the hour, as any alert.
+// $subject - of that email, in the language of the user, as the text. Returns what notify() does.
+function notify_urgent($user_id, $type, $obj_id, $text, $url, $subject)
+{
+	if (notify($user_id, $type, $obj_id, $text, $url, NOTIFICATION_PRIORITY_ALERT) <= 0)
+	{
+		return 0;
+	}
+	list ($notification_id) = Db::record(get_label('notification'), 'SELECT LAST_INSERT_ID()');
+	Db::add_commiter(new UrgentNotificationCommiter((int)$notification_id, $subject));
+	return 1;
+}
+
+// Sends the email of an urgent notification once it is committed - see notify_urgent(). Not when it is
+// rolled back: the notification is not there.
+class UrgentNotificationCommiter extends DbCommiter
+{
+	private $notification_id;
+	private $subject;
+
+	public function __construct($notification_id, $subject)
+	{
+		$this->notification_id = $notification_id;
+		$this->subject = $subject;
+	}
+
+	public function commit()
+	{
+		send_urgent_notification($this->notification_id, $this->subject);
+	}
+}
+
+// The email of one notification, now: the notification with its link, which signs the user in as the links of
+// the daily email do (email_request.php, EMAIL_OBJ_NOTIFICATION). It is marked emailed when the email has
+// gone, and the daily email does not tell it again; one that is read already, or emailed, is not sent.
+//
+// Called after the commit, from Db::commit() itself: so it begins no transaction - a commit inside would run
+// the commiters again -, and throws nothing - what made the notification is done, and must not be told it
+// failed. A failure is logged, and the notification waits for send_emails.php. Returns whether it went.
+function send_urgent_notification($notification_id, $subject)
+{
+	try
+	{
+		$query = new DbQuery(
+			'SELECT n.user_id, n.text, u.name_id, u.email, u.def_lang FROM notifications n JOIN users u ON u.id = n.user_id' .
+			' WHERE n.id = ? AND n.is_read = 0 AND n.email_time IS NULL', $notification_id);
+		if (!($row = $query->next()))
+		{
+			return false;
+		}
+		list($user_id, $text, $user_name_id, $user_email, $user_lang) = $row;
+		$user_email = trim($user_email);
+		if (!is_email($user_email))
+		{
+			return false;
+		}
+		$user_name = html_entity_decode(notification_name_of($user_name_id, $user_lang), ENT_QUOTES, 'UTF-8');
+
+		$code = generate_email_code();
+		$base = get_server_url() . '/email_request.php?user_id=' . $user_id . '&code=' . $code;
+		list($body, $text_body) = in_lang($user_lang, function() use ($user_name, $text, $base, $notification_id)
+		{
+			$link = $base . '&n=' . $notification_id;
+			$body =
+				'<p>' . get_label('Hi [0],', htmlspecialchars($user_name, ENT_QUOTES, 'UTF-8')) . "</p>\r\n" .
+				'<p>' . _digest_links($text, $base, $notification_id) . "</p>\r\n" .
+				'<p><a href="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '">' . get_label('Open') . "</a></p>\r\n";
+			$text_body =
+				get_label('Hi [0],', $user_name) . "\r\n\r\n" .
+				_digest_text($text, $base, $notification_id) . "\r\n\r\n" .
+				get_label('Open') . ': ' . $link . "\r\n";
+			return array($body, $text_body);
+		});
+
+		// The code first: the link of the email works as soon as it arrives.
+		add_email_code($user_id, $code, EMAIL_OBJ_NOTIFICATION, $notification_id);
+		send_email($user_email, email_form($body, $user_id, $code), $text_body, $subject, email_unsubscribe_url($code), $user_lang);
+		Db::exec(get_label('notification'), 'UPDATE notifications SET email_time = ? WHERE id = ?', time(), $notification_id);
+		return true;
+	}
+	catch (Throwable $e)
+	{
+		Exc::log($e, true);
+		return false;
+	}
 }
 
 // A name of the table names in the language given - or in another one when it has none in it: a name

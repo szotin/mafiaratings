@@ -69,6 +69,7 @@ class Page extends PageBase
 				$this->message = '<p>' . get_label('The account is yours now. Please set a password for it.') . '</p>';
 				break;
 
+			case EMAIL_OBJ_NOTIFICATION: // the email of one urgent notification has the links of the daily one
 			case EMAIL_OBJ_DIGEST:
 				// A link of the daily email of the notifications: n - the notification, which is read
 				// now; to - the page to go to, one of the links of its text. Without them - all of them.

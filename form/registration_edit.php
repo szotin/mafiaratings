@@ -7,6 +7,7 @@ require_once '../include/city.php';
 require_once '../include/image.php';
 require_once '../include/picture.php';
 require_once '../include/cards.php';
+require_once '../include/tournament.php';
 
 initiate_session();
 
@@ -102,13 +103,39 @@ try
 		echo '<input id="form-team" type="hidden" value="">';
 	}
 	
+	// A player editing their own registration sees only the roles they have, to give them up - the
+	// API does not let them take one (see edit_registration in api/ops/tournament.php). A role not
+	// shown is sent as not had, which it is not.
+	$manager = is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
+	$roles = array();
+	if ($manager)
+	{
+		$roles[] = '<input type="checkbox" id="form-manager"' . (($flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager');
+	}
+	if ($manager || ($flags & USER_PERM_REFEREE))
+	{
+		$roles[] = '<input type="checkbox" id="form-referee"' . (($flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
+	}
+	if ($manager || ($flags & USER_PERM_PLAYER))
+	{
+		$roles[] = '<input type="checkbox" id="form-player"' . (($flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player');
+	}
 	echo '<tr><td colspan="2">';
-	echo '<input type="checkbox" id="form-manager"' . (($flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager');
-	echo '<br><input type="checkbox" id="form-referee"' . (($flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
-	echo '<br><input type="checkbox" id="form-player"' . (($flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player');
-	echo '<br><input type="checkbox" id="form-exhibition"' . (($flags & USER_FLAG_EXHIBITION_PLAYER) ? ' checked' : '') . '> '.get_label('Exhibition player');
-	// Shown in the tournament standings, but this tournament does not count for them in any series.
-	echo '<br><input type="checkbox" id="form-substitute"' . (($flags & USER_FLAG_SUBSTITUTE) ? ' checked' : '') . '> '.get_label('Substitute');
+	foreach ($roles as $i => $role)
+	{
+		echo ($i > 0 ? '<br>' : '') . $role;
+		if ($manager && $i == 1)
+		{
+			// The chief referee and the video referee, under the referee.
+			show_tournament_referee_roles_input($flags);
+		}
+	}
+	if ($manager)
+	{
+		echo '<br><input type="checkbox" id="form-exhibition"' . (($flags & USER_FLAG_EXHIBITION_PLAYER) ? ' checked' : '') . '> '.get_label('Exhibition player');
+		// Shown in the tournament standings, but this tournament does not count for them in any series.
+		echo '<br><input type="checkbox" id="form-substitute"' . (($flags & USER_FLAG_SUBSTITUTE) ? ' checked' : '') . '> '.get_label('Substitute');
+	}
 	echo '</td></tr>';
 
 	echo '</table>';
@@ -138,6 +165,8 @@ try
 			, access_flags: flags
 			, exhibition: ($("#form-exhibition").attr("checked") ? 1 : 0)
 			, substitute: ($("#form-substitute").attr("checked") ? 1 : 0)
+			<?php echo tournament_referee_roles_params($manager); ?>
+
 		}, onSuccess);
 	}
 	</script>

@@ -3,96 +3,61 @@
 require_once '../include/session.php';
 require_once '../include/security.php';
 require_once '../include/user.php';
+require_once '../include/objection.php';
 
 initiate_session();
 
+// Changes an objection, or what is written under one: only its author, and only while it is the last
+// message - see include/objection.php. A referee changes the decision of their answer too.
 try
 {
+	check_permissions(PERMISSION_USER);
 	if (!isset($_REQUEST['objection_id']))
 	{
 		throw new Exc(get_label('Unknown [0]', get_label('objection')));
 	}
 	$objection_id = (int)$_REQUEST['objection_id'];
-	list ($objection_id, $game_id, $message, $user_id, $user_name, $club_id, $event_id, $tournament_id, $owner_id, $parent_id, $accept) = 
-		Db::record(get_label('objection'), 
-			'SELECT o.id, o.game_id, o.message, u.id, nu.name, g.club_id, g.event_id, g.tournament_id, g.user_id, o.objection_id, o.accept FROM objections o' .
-			' JOIN users u ON u.id = o.user_id' .
-			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
-			' JOIN games g ON g.id = o.game_id' .
-			' WHERE o.id = ?', $objection_id);
-	
-	dialog_title(get_label('Edit objection [0] to the game [1] results.', $objection_id, $game_id));
-	check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $owner_id, $club_id, $event_id, $tournament_id);
-	
+	list ($game_id, $messages) = objection_thread($objection_id);
+	if (!objection_can_change($messages, $objection_id, $_profile->user_id))
+	{
+		throw new Exc(get_label('Only its author can change it, and only until it is answered.'));
+	}
+	$last = $messages[count($messages) - 1];
+	$is_decision = $last->id != $messages[0]->id && $last->user_id != $messages[0]->user_id && is_objection_referee($_profile->user_id, objection_game($game_id));
+
+	dialog_title(get_label('Edit objection [0] to the game [1] results.', $messages[0]->id, $game_id));
+
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="100" valign="top">' . get_label('Reason').':</td><td><textarea id="form-message" cols="62" rows="8">' . $message . '</textarea></td></tr>';
-	
-	echo '<tr><td>' . get_label('On behalf of') . ':</td><td>';
-	show_user_input('form-user', $user_name, '', get_label('Select user.'), 'onSelectUser');
-	echo '</td></tr>';
-	
-	echo '<tr><td colspan="2">';
-	echo '<input type="radio" name="accept" value="0"';
-	if ($accept == 0)
+	objection_status($messages); // marks the appeal
+	$field = ($last->id == $messages[0]->id || $last->is_appeal) ? get_label('Reason') : get_label('Response');
+	echo '<tr><td width="100" valign="top">' . $field . ':</td><td><textarea id="form-message" cols="62" rows="8">' . htmlspecialchars(stripslashes($last->message), ENT_QUOTES, 'UTF-8') . '</textarea></td></tr>';
+	if ($is_decision)
 	{
-		echo ' checked';
+		echo '<tr><td colspan="2">';
+		show_objection_decision_input($last->accept);
+		echo '</td></tr>';
 	}
-	echo '/> ' . get_label('postpone decision');
-	echo ' <input type="radio" id="form-decline" name="accept" value="-1"';
-	if ($accept < 0)
-	{
-		echo ' checked';
-	}
-	echo '/> ' . get_label('decline objection');
-	echo ' <input type="radio" id="form-accept" name="accept" value="1"';
-	if ($accept > 0)
-	{
-		echo ' checked';
-	}
-	echo '/> ' . get_label('accept objection');
-	echo '</td></tr>';
-		
 	echo '</table>';
-	
-	
-?>	
+
+?>
 	<script>
-	var userId = <?php echo $user_id; ?>;
-	
-	function onSelectUser(_user)
-	{
-		console.log(_user);
-		if (typeof _user.id == "number")
-		{
-			userId = _user.id;
-		}
-		else
-		{
-			userId = <?php echo $user_id; ?>;
-		}
-	}
-	
 	function commit(onSuccess)
 	{
-		var accept = 0;
-		if ($("#form-accept").attr("checked"))
-		{
-			accept = 1;
-		}
-		else if ($("#form-decline").attr("checked"))
-		{
-			accept = -1;
-		}
-		
-		json.post("api/ops/objection.php",
+		var params =
 		{
 			op: "change"
 			, objection_id: <?php echo $objection_id; ?>
-			, user_id: userId
 			, message: $("#form-message").val()
-			, accept: accept
-		},
-		onSuccess);
+		};
+<?php
+	if ($is_decision)
+	{
+?>
+		params.accept = $("input[name=accept]:checked").val() || 0;
+<?php
+	}
+?>
+		json.post("api/ops/objection.php", params, onSuccess);
 	}
 	</script>
 <?php

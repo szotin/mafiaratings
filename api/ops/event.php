@@ -2179,9 +2179,28 @@ class ApiPage extends OpsApiPageBase
 		Db::begin();
 		list($club_id, $tournament_id) = Db::record(get_label('event'), 'SELECT club_id, tournament_id FROM events WHERE id = ?', $event_id);
 		check_permissions(PERMISSION_OWNER | PERMISSION_REFEREE, $user_id, $club_id, $event_id, $tournament_id);
+		// Whoever registers gives only what they have the right to give: a referee does not make
+		// managers, and a player registering themselves only plays, and counts in the standings.
+		// The roles go on into the tournament - see register_event_user_in_tournament().
+		// Registered again: a referee keeps the manager a manager, and a player changes nothing.
+		$manager = is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $event_id, $tournament_id);
+		$referee = $manager || is_permitted(PERMISSION_REFEREE, $club_id, $event_id, $tournament_id);
+		if (!$manager)
+		{
+			$flags &= ~(USER_PERM_MASK & ~(USER_PERM_PLAYER | USER_PERM_REFEREE));
+			if (($flags & USER_PERM_MASK) == 0)
+			{
+				throw new Exc(get_label('Please choose at least one role for the user.'));
+			}
+		}
+		if (!$referee)
+		{
+			$flags = ($flags & ~(USER_PERM_MASK | USER_FLAG_EXHIBITION_PLAYER)) | USER_PERM_PLAYER;
+		}
 
-		list ($count) = Db::record(get_label('registration'), 'SELECT count(*) FROM event_regs WHERE user_id = ? AND event_id = ?', $user_id, $event_id);
-		if ($count == 0)
+		$query = new DbQuery('SELECT flags FROM event_regs WHERE user_id = ? AND event_id = ?', $user_id, $event_id);
+		$row = $query->next();
+		if (!$row)
 		{
 			Db::exec(get_label('registration'), 'INSERT INTO event_regs (user_id, event_id, flags) values (?, ?, ?)', $user_id, $event_id, $flags);
 			register_event_user_in_tournament($tournament_id, $user_id, $club_id, $flags, true);
@@ -2189,9 +2208,17 @@ class ApiPage extends OpsApiPageBase
 			$log_details->event_id = $event_id;
 			db_log(LOG_OBJECT_USER, 'joined event', $log_details, $user_id, $club_id);
 		}
+		else if ($referee)
+		{
+			if (!$manager)
+			{
+				$flags |= (int)$row[0] & USER_PERM_MANAGER;
+			}
+			Db::exec(get_label('registration'), 'UPDATE event_regs SET flags = ? WHERE user_id = ? AND event_id = ?', $flags, $user_id, $event_id);
+		}
 		else
 		{
-			Db::exec(get_label('registration'), 'UPDATE event_regs SET flags = ? WHERE user_id = ? AND event_id = ?', $flags, $user_id, $event_id);
+			$flags = (int)$row[0];
 		}
 
 		// If exhibition-player flag is set, invalidate scoring cache and re-run event/tournament
@@ -2219,7 +2246,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('event_id', 'Event id.');
 		$help->response_param('user_id', 'User id.');
 		$help->response_param('event_id', 'Event id.');
-		$help->response_param('access_flags', 'A bit-set of user permissions for this toournament. 1 - player; 2 - referee; 4 - manager.', '1 - player.');
+		$help->response_param('access_flags', 'A bit-set of user permissions for this event. 1 - player; 2 - referee; 4 - manager. Only managers make managers, and a referee registering a manager again keeps them a manager. A user registering themselves is a player, without the exhibition flag; registered already, they change nothing.', '1 - player.');
 		$help->request_param('exhibition', 'Exhibition-player flag. 1 to mark. Excludes the player from event standings while their games still count in overall statistics.', 'not set.');
 		return $help;
 	}

@@ -291,11 +291,12 @@ class ApiPage extends OpsApiPageBase
 				' JOIN addresses a ON a.id = t.address_id'.
 				' WHERE tu.tournament_id = ? AND tu.user_id = ?', $tournament_id, $user_id);
 			check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
-			$flags = access_flags($old_flags, USER_FLAG_EXHIBITION_PLAYER, USER_FLAG_SUBSTITUTE);
+			$flags = tournament_referee_roles(access_flags($old_flags, USER_FLAG_EXHIBITION_PLAYER, USER_FLAG_SUBSTITUTE), $club_id, $tournament_id);
 
 			Db::exec(get_label('user'), 'UPDATE tournament_regs SET flags = ? WHERE user_id = ? AND tournament_id = ?', $flags, $user_id, $tournament_id);
 			if (Db::affected_rows() > 0)
 			{
+				set_tournament_chief_referee($tournament_id, $user_id, $flags);
 				$log_details = new stdClass();
 				$log_details->tournament_id = $tournament_id;
 				$log_details->tournament_flags = $flags;
@@ -421,6 +422,8 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('moder', 'Moderator/referee permission. 1 to grant, 0 to revoke. Does not work when none of club_id, event_id, tournament_id, or series_id is set.', 'remains the same');
 		$help->request_param('manager', 'Manager permission. 1 to grant, 0 to revoke. Does not work when none of club_id, event_id, tournament_id, or series_id is set.', 'remains the same');
 		$help->request_param('exhibition', 'Exhibition player flag. 1 to mark, 0 to unmark. Excludes the player from standings and scoring while their games still count in overall statistics. Only accepted with event_id, tournament_id, or series_id.', 'remains the same');
+		$help->request_param('chief_referee', 'Chief referee of the tournament. 1 to mark, 0 to unmark. Only with tournament_id, and only for a referee. A tournament has one chief referee: marking one unmarks the one before. An appeal against the decline of an objection to a game goes to the chief referee and the video referees of the tournament, and only they decide it.', 'remains the same');
+		$help->request_param('video_referee', 'Video referee of the tournament. 1 to mark, 0 to unmark. Only with tournament_id, and only for a referee. There may be any number of them; see chief_referee.', 'remains the same');
 		$help->request_param('admin', 'Administrator permission for the site. 1 to grant, 0 to revoke. Does not work when club_id, event_id, tournament_id, or series_id is set.', 'remains the same');
 		return $help;
 	}

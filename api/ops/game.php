@@ -77,7 +77,7 @@ class ApiPage extends OpsApiPageBase
 		$json = check_json($json);
 		
 		Db::begin();
-		list($club_id, $user_id, $event_id, $tournament_id, $feature_flags, $old_json) = Db::record(get_label('game'), 'SELECT club_id, user_id, event_id, tournament_id, feature_flags, json FROM games WHERE id = ?', $game_id);
+		list($club_id, $user_id, $event_id, $tournament_id, $feature_flags) = Db::record(get_label('game'), 'SELECT club_id, user_id, event_id, tournament_id, feature_flags FROM games WHERE id = ?', $game_id);
 		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $event_id, $tournament_id);
 		
 		$game = new Game($json, $feature_flags);
@@ -90,13 +90,6 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('Game id does not match the one in the game'));
 		}
 		$this->move_to_event($game, $game_id, $event_id);
-
-		// Canceling a game is accepting an objection to it (see api/ops/objection.php), and the same ones can do it.
-		$old_data = json_decode($old_json);
-		if (Game::is_canceled($game->data) != (is_object($old_data) && Game::is_canceled($old_data)))
-		{
-			check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $user_id, $club_id, $event_id, $tournament_id);
-		}
 
 		$this->check_numbers($game, $game_id);
 

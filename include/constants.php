@@ -76,13 +76,19 @@ define('USER_EVENT_NEW_PLAYER_FLAGS', 0);
 // 02 - 0x0002 -      2 - perm mod
 // 03 - 0x0004 -      4 - perm manager
 // 04 - 0x0008 -      8 - reserved (not to interfere with user perm flag admin)
-// 05 - 0x0010 -     16 - available
-// 06 - 0x0020 -     32 - available
+// 05 - 0x0010 -     16 - the chief referee of the tournament: one at most; a referee (perm mod) as well
+// 06 - 0x0020 -     32 - a video referee of the tournament: any number of them; a referee (perm mod) as well
 // 07 - 0x0040 -     64 - available
 // 08 - 0x0080 -    128 - user applied by themself. They is not accepted for the tournament yet.
 // 09 - 0x0100 -    256 - tournament management is notified about this registration. It is checked only when USER_TOURNAMENT_FLAG_NOT_ACCEPTED is set.
 // 11 - 0x0400 -   1024 - USER_FLAG_EXHIBITION_PLAYER (excluded from standings and series scoring)
 // 15 - 0x4000 -  16384 - USER_FLAG_SUBSTITUTE (shown in the tournament, not counted in any series)
+// The chief referee and the video referees are referees with one more thing to do: an appeal against the
+// decline of an objection to a game of the tournament goes to them, and only they decide it. With none of
+// them, it goes to all the referees - see include/objection.php.
+define('USER_TOURNAMENT_FLAG_CHIEF_REFEREE', 0x10);
+define('USER_TOURNAMENT_FLAG_VIDEO_REFEREE', 0x20);
+define('USER_TOURNAMENT_FLAG_APPEAL_REFEREES', 0x30); // USER_TOURNAMENT_FLAG_CHIEF_REFEREE | USER_TOURNAMENT_FLAG_VIDEO_REFEREE
 define('USER_TOURNAMENT_FLAG_NOT_ACCEPTED', 0x80);
 define('USER_TOURNAMENT_MANAGER_NOTIFIED', 0x100);
 define('USER_TOURNAMENT_NEW_PLAYER_FLAGS', 0x0); // permissions are set in the request parameters

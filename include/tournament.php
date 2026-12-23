@@ -687,6 +687,87 @@ function tournament_reg_places($slots)
 	return $places;
 }
 
+// The chief referee and the video referees of a tournament - see USER_TOURNAMENT_FLAG_CHIEF_REFEREE. $flags of a
+// registration, with what the request says of them: chief_referee and video_referee, 1 or 0; one not given
+// leaves its flag as it is. Only a manager of the tournament or of its club gives them, and only to a referee:
+// one who is not a referee any more is neither. Write the flags, then call set_tournament_chief_referee().
+function tournament_referee_roles($flags, $club_id, $tournament_id)
+{
+	if (is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id))
+	{
+		foreach (array('chief_referee' => USER_TOURNAMENT_FLAG_CHIEF_REFEREE, 'video_referee' => USER_TOURNAMENT_FLAG_VIDEO_REFEREE) as $param => $flag)
+		{
+			if (isset($_REQUEST[$param]))
+			{
+				if ((int)$_REQUEST[$param])
+				{
+					$flags |= $flag;
+				}
+				else
+				{
+					$flags &= ~$flag;
+				}
+			}
+		}
+	}
+	if (($flags & USER_PERM_REFEREE) == 0)
+	{
+		$flags &= ~USER_TOURNAMENT_FLAG_APPEAL_REFEREES;
+	}
+	return $flags;
+}
+
+// A tournament has one chief referee: the one given it takes it from whoever had it. $flags - what is written
+// in the registration of the user now.
+function set_tournament_chief_referee($tournament_id, $user_id, $flags)
+{
+	if ($flags & USER_TOURNAMENT_FLAG_CHIEF_REFEREE)
+	{
+		Db::exec(get_label('registration'),
+			'UPDATE tournament_regs SET flags = flags & ~' . USER_TOURNAMENT_FLAG_CHIEF_REFEREE . ' WHERE tournament_id = ? AND user_id <> ? AND (flags & ' . USER_TOURNAMENT_FLAG_CHIEF_REFEREE . ') <> 0',
+			$tournament_id, $user_id);
+	}
+}
+
+// The boxes of the chief referee and of the video referee in the forms of a registration, under the box of the
+// referee (#form-referee): ticking one of them ticks it, and taking it away takes them. Only for a manager - see
+// tournament_referee_roles(). The form sends what they say with tournament_referee_roles_params().
+function show_tournament_referee_roles_input($flags)
+{
+	echo '<br><span style="margin-left:20px"><input type="checkbox" id="form-chief-referee"' . (($flags & USER_TOURNAMENT_FLAG_CHIEF_REFEREE) ? ' checked' : '') . '> ' . get_label('Chief referee') . '</span>';
+	echo '<br><span style="margin-left:20px"><input type="checkbox" id="form-video-referee"' . (($flags & USER_TOURNAMENT_FLAG_VIDEO_REFEREE) ? ' checked' : '') . '> ' . get_label('Video referee') . '</span>';
+?>
+	<script>
+	$("#form-chief-referee, #form-video-referee").on("change", function()
+	{
+		if (this.checked)
+		{
+			$("#form-referee").prop("checked", true);
+		}
+	});
+	$("#form-referee").on("change", function()
+	{
+		if (!this.checked)
+		{
+			$("#form-chief-referee, #form-video-referee").prop("checked", false);
+		}
+	});
+	</script>
+<?php
+}
+
+// The parameters of the boxes of show_tournament_referee_roles_input() for json.post(), as a piece of JavaScript
+// to go into the object of the parameters: ", chief_referee: ..., video_referee: ...". Nothing when the form does
+// not have them.
+function tournament_referee_roles_params($shown)
+{
+	if (!$shown)
+	{
+		return '';
+	}
+	return ', chief_referee: ($("#form-chief-referee").prop("checked") ? 1 : 0), video_referee: ($("#form-video-referee").prop("checked") ? 1 : 0)';
+}
+
 // The column a role keeps its places in. The managers have none - they are not in the scheme -, and
 // neither do the players of a team tournament, whose table goes by teams.
 function tournament_reg_slot_column($role)

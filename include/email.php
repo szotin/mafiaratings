@@ -16,6 +16,7 @@ define('EMAIL_OBJ_DIGEST', 6); // the daily email of the notifications - see inc
 define('EMAIL_OBJ_VIDEO', 7);
 define('EMAIL_OBJ_DIGEST_FAILED', 8); // a daily email that could not be sent: no email, only a mark that it failed - see send_notification_digests()
 define('EMAIL_OBJ_ACCOUNT_CLAIM', 9); // the link that gives a player the account they asked for - obj_id: account_claims.id, see include/account_claim.php
+define('EMAIL_OBJ_NOTIFICATION', 10); // the email of one notification that cannot wait, sent at once - obj_id: notifications.id, see notify_urgent(); its links are those of the daily email
 
 $_unsubs_strings = array(
 	LANG_ENGLISH => array(

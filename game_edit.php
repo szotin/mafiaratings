@@ -17,7 +17,6 @@ class Page extends GeneralPageBase
 	private $event_id;
 	private $regs;
 	private $events;
-	private $can_cancel;
 
 	protected function prepare()
 	{
@@ -35,8 +34,6 @@ class Page extends GeneralPageBase
 		list ($json, $feature_flags, $club_id, $user_id, $this->event_id, $tournament_id, $start_time, $end_time, $table_num, $game_num) = Db::record(get_label('game'),
 			'SELECT json, feature_flags, club_id, user_id, event_id, tournament_id, start_time, end_time, table_num, game_num FROM games WHERE id = ?', $this->id);
 		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $this->event_id, $tournament_id);
-		// Canceling a game is accepting an objection to it, and the same ones can do it - see change_op() in api/ops/game.php.
-		$this->can_cancel = is_permitted(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $user_id, $club_id, $this->event_id, $tournament_id);
 
 		$this->game = new Game($json, (int)$feature_flags);
 		$data = $this->game->data;
@@ -417,7 +414,6 @@ class Page extends GeneralPageBase
 			game: <?php echo json_encode($this->game->data); ?>,
 			regs: <?php echo json_encode($this->regs); ?>,
 			events: <?php echo json_encode($this->events); ?>,
-			canCancel: <?php echo $this->can_cancel ? 'true' : 'false'; ?>,
 			features: <?php echo json_encode($features); ?>,
 			strings: <?php echo json_encode($strings); ?>
 		};

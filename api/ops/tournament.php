@@ -1921,11 +1921,19 @@ class ApiPage extends OpsApiPageBase
 		
 		list($club_id, $lat, $lon, $tournament_flags, $team_size) = Db::record(get_label('tournament'), 'SELECT t.club_id, a.lat, a.lon, t.flags, t.team_size FROM tournaments t JOIN addresses a ON a.id = t.address_id WHERE t.id = ?', $tournament_id);
 
-		if (!is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id))
+		$manager = is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
+		if (!$manager)
 		{
 			if ($user_id == $owner_id)
 			{
-				$flags |= USER_TOURNAMENT_FLAG_NOT_ACCEPTED; 
+				// Applying is asking to play or to referee. Managing the tournament, and whether the
+				// player counts in the standings and in the series, are for the organizers to give.
+				$flags &= ~((USER_PERM_MASK & ~(USER_PERM_PLAYER | USER_PERM_REFEREE)) | USER_FLAG_EXHIBITION_PLAYER | USER_FLAG_SUBSTITUTE);
+				if (($flags & USER_PERM_MASK) == 0)
+				{
+					throw new Exc(get_label('Please choose at least one role for the user.'));
+				}
+				$flags |= USER_TOURNAMENT_FLAG_NOT_ACCEPTED;
 			}
 			else
 			{
@@ -1952,7 +1960,16 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		$query = new DbQuery('SELECT t.id, t.name, u.flags, u.city_id, u.rating FROM tournament_regs u LEFT OUTER JOIN tournament_teams t ON u.team_id = t.id WHERE u.user_id = ? AND u.tournament_id = ?', $user_id, $tournament_id);
-		if ($row = $query->next())
+		$row = $query->next();
+		if ($row && !$manager)
+		{
+			// Registered already: applying again changes nothing - neither takes a role, nor drops the
+			// one accepted back to an application.
+			$flags = (int)$row[2];
+		}
+		// The chief referee and the video referee: as the request says, or as they were.
+		$flags = tournament_referee_roles($row ? ($flags | ((int)$row[2] & USER_TOURNAMENT_FLAG_APPEAL_REFEREES)) : $flags, $club_id, $tournament_id);
+		if ($row)
 		{
 			list($old_team_id, $old_team, $old_flags, $old_city_id, $old_rating) = $row;
 			if ($team_size > 1 && $team != $old_team)
@@ -1989,6 +2006,7 @@ class ApiPage extends OpsApiPageBase
 			$log_details->tournament_id = $tournament_id;
 			db_log(LOG_OBJECT_USER, 'joined tournament', $log_details, $user_id, $club_id);
 		}
+		set_tournament_chief_referee($tournament_id, $user_id, $flags);
 		foreach ($slots as $role => $slot)
 		{
 			Db::exec(get_label('registration'), 'UPDATE tournament_regs SET ' . tournament_reg_slot_column($role) . ' = ? WHERE tournament_id = ? AND user_id = ?', $slot, $tournament_id, $user_id);
@@ -2030,11 +2048,13 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('tournament_id', 'Tournament id.');
 		$help->response_param('city_id', 'City where this user lives. If the caller is authorized to change user profile, this city becomes the user home city.', 'The city from user profile is used.');
 		$help->response_param('team', 'Team name for this user. Works for team tournaments only.', 'user is registered without a team.');
-		$help->response_param('access_flags', 'A bit-set of user permissions for this toournament. 1 - player; 2 - referee; 4 - manager.', '1 - player.');
+		$help->response_param('access_flags', 'A bit-set of user permissions for this toournament. 1 - player; 2 - referee; 4 - manager. A user applying by themselves asks to play or to referee only; managing, exhibition and substitute are for the managers to give. A user registered already who applies again changes nothing.', '1 - player.');
 		$help->request_param('exhibition', 'Exhibition-player flag. 1 to mark. Excludes the player from tournament standings and series scoring while their games still count in overall statistics.', 'not set.');
 		$help->request_param('substitute', 'Substitute flag. 1 to mark. The player is shown in the tournament standings, but the tournament does not count for them in any series.', 'not set.');
 		$help->request_param('player_slot', 'The row of the table of players, counted from 1, to put the player on. The players already registered stay where they are. Managers only; not in a team tournament.', 'the first free row.');
 		$help->request_param('referee_slot', 'The row of the table of referees, counted from 1, to put the referee on. The referees already registered stay where they are. Managers only.', 'the first free row.');
+		$help->request_param('chief_referee', 'Chief referee of the tournament. 1 to mark. Managers only, and only for a referee. A tournament has one chief referee: marking one unmarks the one before. An appeal against the decline of an objection to a game goes to the chief referee and the video referees, and only they decide it.', 'not set; when the user is registered already, remains the same.');
+		$help->request_param('video_referee', 'Video referee of the tournament. 1 to mark. Managers only, and only for a referee. There may be any number of them; see chief_referee.', 'not set; when the user is registered already, remains the same.');
 		return $help;
 	}
 
@@ -2069,6 +2089,14 @@ class ApiPage extends OpsApiPageBase
 		$team = get_optional_param('team', $old_team);
 		$city_id = (int)get_optional_param('city_id', $old_city_id);
 		$flags = (int)get_optional_param('access_flags', ($old_flags & USER_PERM_MASK)) & USER_PERM_MASK;
+		// A player editing their own registration changes the city and the team. Of the roles they can
+		// only give up the ones they have - up to leaving the tournament -, never take one; the roles,
+		// and whether they count in the standings and in the series, are the organizers' to give.
+		$manager = is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
+		if (!$manager)
+		{
+			$flags &= $old_flags;
+		}
 		// A role given up gives up its place in its table too - see tournament_reg_places().
 		foreach (array(USER_PERM_PLAYER, USER_PERM_REFEREE) as $role)
 		{
@@ -2097,7 +2125,7 @@ class ApiPage extends OpsApiPageBase
 		}
 		$flags += ($old_flags & ~USER_PERM_MASK);
 
-		if (isset($_REQUEST['exhibition']))
+		if ($manager && isset($_REQUEST['exhibition']))
 		{
 			if ((int)$_REQUEST['exhibition'])
 			{
@@ -2109,7 +2137,7 @@ class ApiPage extends OpsApiPageBase
 			}
 		}
 
-		if (isset($_REQUEST['substitute']))
+		if ($manager && isset($_REQUEST['substitute']))
 		{
 			if ((int)$_REQUEST['substitute'])
 			{
@@ -2120,9 +2148,11 @@ class ApiPage extends OpsApiPageBase
 				$flags &= ~USER_FLAG_SUBSTITUTE;
 			}
 		}
+		$flags = tournament_referee_roles($flags, $club_id, $tournament_id);
 
 		if ($city_id != $old_city_id || $flags != $old_flags)
 		{
+			set_tournament_chief_referee($tournament_id, $user_id, $flags);
 			if (is_permitted(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $user_id, $user_club_id))
 			{
 				Db::exec(get_label('city'), 'UPDATE users SET city_id = ? WHERE id = ?', $city_id, $user_id);
@@ -2162,8 +2192,10 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('tournament_id', 'Tournament id.');
 		$help->response_param('city_id', 'City where this user lives. If the caller is authorized to change user profile, this city becomes the user home city.', 'the city is not changed.');
 		$help->response_param('team', 'Team name for this user. Works for team tournaments only.', 'user is registered without a team.');
-		$help->response_param('access_flags', 'A bit-set of user permissions for this toournament. 1 - player; 2 - referee; 4 - manager.', 'remain the same.');
+		$help->response_param('access_flags', 'A bit-set of user permissions for this toournament. 1 - player; 2 - referee; 4 - manager. A user editing their own registration can only give up the roles they have; exhibition and substitute they can not change.', 'remain the same.');
 		$help->request_param('exhibition', 'Exhibition-player flag. 1 to mark, 0 to unmark. Excludes the player from tournament standings and series scoring while their games still count in overall statistics.', 'remain the same.');
+		$help->request_param('chief_referee', 'Chief referee of the tournament. 1 to mark, 0 to unmark. Managers only, and only for a referee. A tournament has one chief referee: marking one unmarks the one before. An appeal against the decline of an objection to a game goes to the chief referee and the video referees, and only they decide it.', 'remain the same.');
+		$help->request_param('video_referee', 'Video referee of the tournament. 1 to mark, 0 to unmark. Managers only, and only for a referee. There may be any number of them; see chief_referee.', 'remain the same.');
 		return $help;
 	}
 	

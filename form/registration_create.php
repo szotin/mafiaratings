@@ -4,6 +4,7 @@ require_once '../include/session.php';
 require_once '../include/user.php';
 require_once '../include/security.php';
 require_once '../include/city.php';
+require_once '../include/tournament.php';
 
 initiate_session();
 
@@ -110,15 +111,26 @@ try
 	// from an empty row of the preparation of a tournament - see tournament_reg_places().
 	$player_slot = isset($_REQUEST['player_slot']) ? (int)$_REQUEST['player_slot'] : 0;
 	$referee_slot = isset($_REQUEST['referee_slot']) ? (int)$_REQUEST['referee_slot'] : 0;
+	$referee_roles = isset($tournament_id) && is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_TOURNAMENT_MANAGER, $club_id, $tournament_id);
+	// A player applying for a tournament by themselves asks to play or to referee; the rest is the
+	// organizers' to give - see add_registration in api/ops/tournament.php.
+	$applying = isset($tournament_id) && !$referee_roles;
 	echo '<tr><td colspan="2">';
-	echo '<input type="checkbox" id="form-manager"' . (($default_flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager');
-	echo '<br><input type="checkbox" id="form-referee"' . (($default_flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
+	if (!$applying)
+	{
+		echo '<input type="checkbox" id="form-manager"' . (($default_flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager') . '<br>';
+	}
+	echo '<input type="checkbox" id="form-referee"' . (($default_flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
+	if ($referee_roles)
+	{
+		show_tournament_referee_roles_input(0);
+	}
 	echo '<br><input type="checkbox" id="form-player"' . (($default_flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player');
-	if (isset($event_id) || isset($tournament_id))
+	if ((isset($event_id) || isset($tournament_id)) && !$applying)
 	{
 		echo '<br><input type="checkbox" id="form-exhibition"> '.get_label('Exhibition player');
 	}
-	if (isset($tournament_id))
+	if (isset($tournament_id) && !$applying)
 	{
 		// Shown in the tournament standings, but this tournament does not count for them in any
 		// series. The same box the registration is edited with - see registration_edit.php.
@@ -204,6 +216,8 @@ try
 				, substitute: ($("#form-substitute").attr("checked") ? 1 : 0)
 				, player_slot: <?php echo $player_slot; ?>
 				, referee_slot: <?php echo $referee_slot; ?>
+				<?php echo tournament_referee_roles_params($referee_roles); ?>
+
 			}, onSuccess);
 <?php
 		}
@@ -221,6 +235,8 @@ try
 				, substitute: ($("#form-substitute").attr("checked") ? 1 : 0)
 				, player_slot: <?php echo $player_slot; ?>
 				, referee_slot: <?php echo $referee_slot; ?>
+				<?php echo tournament_referee_roles_params($referee_roles); ?>
+
 			}, onSuccess);
 <?php
 		}

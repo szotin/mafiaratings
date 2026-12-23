@@ -9,6 +9,7 @@ require_once '../include/series.php';
 require_once '../include/image.php';
 require_once '../include/picture.php';
 require_once '../include/cards.php';
+require_once '../include/tournament.php';
 
 initiate_session();
 
@@ -118,6 +119,10 @@ try
 	{
 		echo '<input type="checkbox" id="form-manager" value="1"' . ((($user_flags & USER_PERM_MANAGER) != 0) ? ' checked' : '') . '> '.get_label('Manager');
 		echo '<br><input type="checkbox" id="form-referee" value="1"' . ((($user_flags & USER_PERM_REFEREE) != 0) ? ' checked' : '') . '> '.get_label('Referee');
+		if (isset($tournament_id))
+		{
+			show_tournament_referee_roles_input($user_flags);
+		}
 		// A league has no players and no competitions of its own - only the people running it.
 		if (!isset($league_id))
 		{
@@ -169,6 +174,8 @@ try
 					player: ($("#form-player").attr("checked") ? 1 : 0),
 					exhibition: ($("#form-exhibition").attr("checked") ? 1 : 0),
 					substitute: ($("#form-substitute").attr("checked") ? 1 : 0)
+					<?php echo tournament_referee_roles_params(true); ?>
+
 				},
 				onSuccess);
 			}

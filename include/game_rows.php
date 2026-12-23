@@ -68,22 +68,25 @@ function game_row_cell($g, $show = array('tournament', 'event', 'time'), $url_ex
 // less: canceled, non-rating.
 function game_result_cell($g)
 {
+	// The result of a canceled game is struck through, and the mark of it stands out of the dimmed row.
+	$canceled = ($g->flags & GAME_FLAG_CANCELED) != 0;
+	$void = $canceled ? ' void' : '';
 	$html = '<td class="res">';
 	switch ($g->result)
 	{
 		case GAME_RESULT_TOWN:
-			$html .= '<span class="chip res town">' . get_label('Town wins~game') . '</span>';
+			$html .= '<span class="chip res town' . $void . '">' . get_label('Town wins~game') . '</span>';
 			break;
 		case GAME_RESULT_MAFIA:
-			$html .= '<span class="chip res maf">' . get_label('Mafia wins~game') . '</span>';
+			$html .= '<span class="chip res maf' . $void . '">' . get_label('Mafia wins~game') . '</span>';
 			break;
 		case GAME_RESULT_TIE:
-			$html .= '<span class="chip res tie">' . get_label('Tie') . '</span>';
+			$html .= '<span class="chip res tie' . $void . '">' . get_label('Tie') . '</span>';
 			break;
 	}
-	if ($g->flags & GAME_FLAG_CANCELED)
+	if ($canceled)
 	{
-		$html .= '<span class="chip res note">' . get_label('Canceled') . '</span>';
+		$html .= '<span class="chip res canceled">' . PageBase::icon('ban') . get_label('Canceled~game') . '</span>';
 	}
 	else
 	{

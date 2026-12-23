@@ -194,10 +194,10 @@ var gameEditor = new function()
 		let rating = !isSet(_game.rating) || _game.rating;
 		html += '<label class="ge-field ge-check"><input type="checkbox"' + (rating ? ' checked' : '') + ' onchange="gameEditor.setRating(this.checked)"> ' + _esc(_s.rating) + '</label>';
 
-		// Canceling is accepting an objection to the game, and not everybody who edits it can do it.
+		// Whoever edits the game cancels it, as a referee does by accepting an objection to it (api/ops/objection.php).
 		let canceled = isSet(_game.canceled) && _game.canceled;
 		html += '<label class="ge-field ge-check" title="' + _esc(_s.gameCanceledHint) + '"><input type="checkbox"' + (canceled ? ' checked' : '') +
-			(_data.canCancel ? '' : ' disabled') + ' onchange="gameEditor.setCanceled(this.checked)"> ' + _esc(_s.gameCanceled) + '</label>';
+			' onchange="gameEditor.setCanceled(this.checked)"> ' + _esc(_s.gameCanceled) + '</label>';
 
 		html += '<label class="ge-field ge-wide"><span>' + _esc(_s.gameComment) + '</span><textarea rows="2" onchange="gameEditor.setGameComment(this.value)">' +
 			_esc(isSet(_game.comment) ? _game.comment : '') + '</textarea></label>';

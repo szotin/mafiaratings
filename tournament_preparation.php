@@ -456,7 +456,33 @@ class Page extends TournamentPageBase
 			set($user_id, $name, 0, $club_reg_icon, 'c' . $this->club_id)->
 			set($user_id, $name, 0, $user_icon);
 		return '<a class="who" href="user_info.php?id=' . $user_id . '&bck=1">' . card_avatar_of($pic, $user_id, $name, '') .
-			'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . $this->exhibitionBadge($tr_flags) . '</span></span></a>';
+			'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span>' . $this->badges($tr_flags) . '</a>';
+	}
+
+	// The badges of a registration stand at the right edge of the cell, one under another down the
+	// table, wherever the name and the city end.
+	private function badges($tr_flags)
+	{
+		$html = $this->refereeRoleBadge($tr_flags) . $this->exhibitionBadge($tr_flags);
+		return empty($html) ? '' : '<span class="reg-badges">' . $html . '</span>';
+	}
+
+	// The chief referee and the video referees: the appeals against the declines of objections go to them.
+	private function refereeRoleBadge($tr_flags)
+	{
+		if ($tr_flags & USER_TOURNAMENT_FLAG_CHIEF_REFEREE)
+		{
+			$text = get_label('chief referee');
+		}
+		else if ($tr_flags & USER_TOURNAMENT_FLAG_VIDEO_REFEREE)
+		{
+			$text = get_label('video referee');
+		}
+		else
+		{
+			return '';
+		}
+		return '<span class="reg-role" title="' . get_label('Appeals against the declines of objections go to the chief referee and the video referees.') . '">' . $text . '</span>';
 	}
 
 	private function exhibitionBadge($tr_flags)
@@ -465,7 +491,7 @@ class Page extends TournamentPageBase
 		{
 			return '';
 		}
-		return ' <span title="' . get_label('Excluded from tournament standings and series scoring.') . '" style="margin-left:6px;background:#a06060;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">' . get_label('exhibition player') . '</span>';
+		return '<span title="' . get_label('Excluded from tournament standings and series scoring.') . '" style="background:#a06060;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">' . get_label('exhibition player') . '</span>';
 	}
 
 	private function clubCell($club_id, $club_name, $club_icon)

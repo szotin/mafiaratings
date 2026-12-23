@@ -539,7 +539,7 @@ class SendEmails extends Updater
 	// only runs that overlap apart. Five runs in an hour - a crawler, somebody reloading the page - would
 	// send five times as many, the hosting would refuse them, and their users would wait a day. So what
 	// the runs of the last MAX_EMAILS_WINDOW seconds have sent is taken off: the codes of the daily
-	// emails in emails, written as each is sent. Most of those that failed are not there
+	// emails in emails, written as each is sent - and of the urgent ones, sent at once (notify_urgent()). Most of those that failed are not there
 	// (_digest_failures()); the few that keep their codes are counted as sent, which only errs on the
 	// safe side.
 	function digests_task($items_count)
@@ -547,7 +547,7 @@ class SendEmails extends Updater
 		try
 		{
 			list($sent_recently) = Db::record(get_label('email'),
-				'SELECT COUNT(*) FROM emails WHERE obj = ' . EMAIL_OBJ_DIGEST . ' AND send_time > ?', time() - MAX_EMAILS_WINDOW);
+				'SELECT COUNT(*) FROM emails WHERE obj IN (' . EMAIL_OBJ_DIGEST . ', ' . EMAIL_OBJ_NOTIFICATION . ') AND send_time > ?', time() - MAX_EMAILS_WINDOW);
 			$max = MAX_EMAILS - (int)$sent_recently;
 			$digests = send_notification_digests($max, function($message)
 			{

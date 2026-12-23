@@ -133,7 +133,7 @@ require_once '../../include/api.php';
 	<td>Objection Operations</td>
 	<td><a href="objection.php?help"><?php echo PRODUCT_URL; ?>/api/ops/objection.php</a></td>
 	<td>
-		<p>Manipulating objections. Users can file objections to a game results. Managers of the club and game moderators can manipulate these objections - respond, accept, decline, delete, and edit. They can also file objections on behalf of other users.</p>
+		<p>Manipulating objections. Users can file objections to a game results. Always from the account of the one who files it. The referees of the game answer them, accept (with canceling the game or not) or decline; a declined objection may be appealed once. A message is edited and deleted by its author only, until it is answered.</p>
 	</td>
 </tr>
 

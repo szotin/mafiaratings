@@ -542,8 +542,13 @@ class ApiPage extends OpsApiPageBase
 		{
 			throw new Exc(get_label('Please choose at least one role for the user.'));
 		}
+		// A user joining by themselves joins as a player: the other roles are for the managers to give.
+		if (!is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
+		{
+			$flags = USER_PERM_PLAYER;
+		}
 		$flags += USER_CLUB_NEW_PLAYER_FLAGS;
-		
+
 		Db::begin();
 		list ($count) = Db::record(get_label('membership'), 'SELECT count(*) FROM club_regs WHERE user_id = ? AND club_id = ?', $user_id, $club_id);
 		if ($count == 0)
@@ -576,11 +581,12 @@ class ApiPage extends OpsApiPageBase
 		$help = new ApiHelp(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, 'Make user a club member.');
 		$help->request_param('user_id', 'User id. If the user is a member already success is returned anyway.', 'the one who is making request is used.');
 		$help->request_param('club_id', 'Club id.');
+		$help->request_param('access_flags', 'A bit-set of user permissions in the club. 1 - player; 2 - referee; 4 - manager. Managers only: a user joining by themselves joins as a player.', '1 - player.');
 		$help->response_param('user_id', 'User id.');
 		$help->response_param('club_id', 'Club id.');
 		return $help;
 	}
-	
+
 	//-------------------------------------------------------------------------------------------------------
 	// remove_member
 	//-------------------------------------------------------------------------------------------------------

@@ -548,7 +548,7 @@ class Page extends PageBase
 				}
 				else if ($r->flags & GAME_FLAG_CANCELED)
 				{
-					$state = '<span class="chip off">' . get_label('Canceled') . '</span>';
+					$state = '<span class="chip off">' . get_label('Canceled~game') . '</span>';
 				}
 				else
 				{

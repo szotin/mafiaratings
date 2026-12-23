@@ -2021,6 +2021,14 @@ table.name-ctl td { padding: 0 6px 0 0; vertical-align: middle; }
 .tbl .game-cell a.video:hover { background: var(--red); color: #fff; }
 .tbl .game-cell a.video .ic { width: 16px; height: 16px; }
 .tbl tr.off td > * { opacity: .55; }
+.tbl .chip.res.void { text-decoration: line-through; }
+.tbl .chip.res.canceled { display: flex; gap: 4px; width: max-content; margin-top: 5px; padding: 2px 9px; background: #fff; color: var(--red); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; box-shadow: inset 0 0 0 2px var(--red); }
+.tbl .chip.res.canceled .ic { width: 12px; height: 12px; }
+.tbl tr.off td > .chip.res.canceled { opacity: 1; }
+/* the chief referee, a video referee and an exhibition player in the tables of the preparation of a
+   tournament: at the right edge of the cell, so that they stand one under another down the table */
+.reg-badges { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+.reg-role { padding: 1px 6px; border-radius: 3px; background: var(--night); color: #fff; font-size: 11px; white-space: nowrap; }
 .tbl.games td .who .av { width: 30px; height: 30px; }
 /* the line under a game (tournament, round, time) wraps rather than pushing the table off the page */
 .tbl.games .who-sub { white-space: normal; }
@@ -2414,6 +2422,10 @@ button.pair-del:hover { background: var(--ink-soft); color: #fff; }
 /* how it ended, on the band: the town red, the mafia black */
 .eh-sub .chip.win-town { background: var(--red); color: #fff; }
 .eh-sub .chip.win-maf { background: #05080F; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+/* a canceled game: said first, white on the dark band so that it is not missed; its result crossed out */
+.eh-sub .chip.canceled { background: #fff; color: var(--red); font-weight: 700; box-shadow: 0 0 0 2px var(--red); }
+.eh-sub .chip.canceled .ic { width: 14px; height: 14px; }
+.eh-sub .chip.void { text-decoration: line-through; opacity: .55; }
 /* the chances of the town before the game: a red and black bar after the number */
 .odds { display: inline-flex; align-items: center; gap: 8px; }
 .odds-bar { display: inline-block; width: 48px; height: 6px; border-radius: 3px; background: #05080F; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); overflow: hidden; }
@@ -2428,6 +2440,23 @@ button.pair-del:hover { background: var(--ink-soft); color: #fff; }
 .game-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 18px; padding: 14px 18px; border-radius: var(--r-sheet); background: var(--paper); border: 1px dashed var(--rule-strong); color: var(--ink-soft); }
 .game-note > .ic { color: var(--red); }
 .game-note > span { flex: 1 1 240px; }
+.game-note.is-canceled { border: 0; border-left: 4px solid var(--red); background: #FDECEC; color: var(--ink); }
+.game-note.is-canceled b { color: var(--red); text-transform: uppercase; letter-spacing: .04em; }
+.game-note.is-canceled a { color: var(--red); text-decoration: underline; }
+/* the objections: how many beside the name of the tab; each objection a card, its answers under it */
+.tab-n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 7px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font: 600 11px/1 var(--font); vertical-align: 2px; }
+.objections { display: flex; flex-direction: column; gap: 14px; }
+.objection { padding: 16px 18px; border-radius: var(--r-sheet); background: var(--paper); box-shadow: var(--shadow-card); border-left: 3px solid var(--rule-strong); }
+.objection.is-accepted { border-left-color: var(--red); }
+.objection.is-declined { border-left-color: var(--slate); }
+.obj-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.obj-head .who { flex: 1 1 auto; min-width: 0; gap: 10px; }
+.obj-head .obj-menu { margin-left: auto; }
+.obj-text { margin-top: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+.obj-replies { margin-top: 14px; padding-left: 18px; border-left: 2px solid var(--rule); display: flex; flex-direction: column; gap: 14px; }
+.obj-actions { margin-top: 14px; display: flex; gap: 8px; }
+.page .chip.obj-accepted { background: var(--red); color: #fff; box-shadow: none; }
+.page .chip.obj-declined { background: var(--frost); color: var(--slate); }
 .game-comment { margin-bottom: 18px; padding: 14px 18px; border-radius: var(--r-sheet); background: var(--paper); border-left: 3px solid var(--red); box-shadow: var(--shadow-card); line-height: 1.55; }
 /* the ten players: the rows of the mafia dark, the sheriff marked, the ones out of the game dim */
 .tbl.game-players td { vertical-align: middle; }
