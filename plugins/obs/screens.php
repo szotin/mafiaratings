@@ -179,7 +179,10 @@ function obs_event_context($event_id, $table_num)
 	return $c;
 }
 
-// Returns NULL when the request names no table we can make sense of.
+// Returns NULL when the request names no table we can make sense of - an event or a tournament that
+// is not there included. A source left in OBS after its event was deleted asks for it every few
+// seconds; the screens then print nothing and are skipped, instead of each request writing a fatal
+// error to the log.
 function obs_context()
 {
 	global $_lang;
@@ -190,8 +193,12 @@ function obs_context()
 
 	if ($event_id > 0 && $tournament_id <= 0)
 	{
-		list ($tournament_id) = Db::record(get_label('event'), 'SELECT tournament_id FROM events WHERE id = ?', $event_id);
-		$tournament_id = (int)$tournament_id;
+		$query = new DbQuery('SELECT tournament_id FROM events WHERE id = ?', $event_id);
+		if (!($row = $query->next()))
+		{
+			return NULL;
+		}
+		$tournament_id = (int)$row[0];
 		if ($tournament_id <= 0)
 		{
 			return obs_event_context($event_id, $table_num);
@@ -202,14 +209,19 @@ function obs_context()
 		return NULL;
 	}
 
+	$query = new DbQuery(
+		'SELECT n.name, t.flags, t.icon, t.club_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options'.
+		' FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
+	if (!($row = $query->next()))
+	{
+		return NULL;
+	}
 	$c = new stdClass();
 	$c->is_tournament = true;
 	$c->table_num = $table_num;
 	$c->tournament_id = $tournament_id;
 	list ($c->tournament_name, $c->tournament_flags, $c->tournament_icon, $c->club_id, $c->scoring_id, $c->scoring_version,
-		$c->normalizer_id, $c->normalizer_version, $c->scoring_options) = Db::record(get_label('tournament'),
-		'SELECT n.name, t.flags, t.icon, t.club_id, t.scoring_id, t.scoring_version, t.normalizer_id, t.normalizer_version, t.scoring_options'.
-		' FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.id = ?', $tournament_id);
+		$c->normalizer_id, $c->normalizer_version, $c->scoring_options) = $row;
 	$c->tournament_flags = (int)$c->tournament_flags;
 	$c->logo = obs_logo(new Picture(TOURNAMENT_PICTURE), $tournament_id, $c->tournament_name, $c->tournament_icon, $c->club_id);
 
