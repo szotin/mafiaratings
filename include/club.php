@@ -31,7 +31,7 @@ function show_club_buttons($id, $name, $flags, $memb_flags)
 		}
 		else 
 		{
-			// Joining a club and leaving it are done in the profile (form/club_membership.php), not
+			// Joining a club and leaving it are done on the tab Clubs of the player (user_clubs.php), not
 			// with a button on every club: the button looked like one more control of a manager and
 			// said nothing about what it was for.
 			$can_manage = is_permitted(PERMISSION_ADMIN);

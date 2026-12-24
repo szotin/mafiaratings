@@ -151,6 +151,25 @@ class Page extends UserPageBase
 			return $b->stats->games - $a->stats->games;
 		});
 		
+		// The player joins a club and leaves it here, not in the settings of the account (form/account_edit.php has
+		// only the main club): the clubs that are not closed and not theirs yet to choose from, and "Quit" in the menu
+		// of each tile of theirs. An administrator can do it for them.
+		$can_edit = $_profile != NULL && ($_profile->user_id == $this->id || $_profile->is_admin());
+		if ($can_edit)
+		{
+			echo '<div class="toolbar"><label class="tb-field join-club">' . get_label('Join club') . ': <select id="join-club" onchange="joinClub()">';
+			show_option(0, 0, '');
+			$query = new DbQuery(
+				'SELECT c.id, n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0' .
+				' WHERE (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 AND c.id NOT IN (SELECT club_id FROM club_regs WHERE user_id = ?) ORDER BY n.name', $this->id);
+			while ($row = $query->next())
+			{
+				list ($c_id, $c_name) = $row;
+				show_option((int)$c_id, 0, $c_name);
+			}
+			echo '</select></label></div>';
+		}
+
 		$tiles = array();
 		foreach ($clubs as $club)
 		{
@@ -158,12 +177,38 @@ class Page extends UserPageBase
 			if ($club->member)
 			{
 				$club->extra .= '<span class="tile-meta">' . club_role_chip($club->user_flags) . '</span>';
+				if ($can_edit)
+				{
+					$club->buttons = '<button class="icon" onclick="quitClub(' . (int)$club->id . ')" title="' . get_label('Quit club [0]', $club->name) . '">' . PageBase::icon('trash') . '</button>';
+				}
 			}
 			$club->extra .= club_stats_html($club->stats, $role_titles);
 			$club->num = array($club->stats->games, get_label('Games'), 'user_games.php?bck=1&id=' . $this->id . '&ccc=' . CCCF_CLUB . $club->id);
 			$tiles[] = $club;
 		}
 		club_tiles_show($tiles, get_label('No clubs found.'));
+	}
+
+	protected function js()
+	{
+?>
+		function joinClub()
+		{
+			var clubId = $("#join-club").val();
+			if (clubId > 0)
+			{
+				json.post("api/ops/club.php", { op: "add_member", user_id: <?php echo $this->id; ?>, club_id: clubId }, refr);
+			}
+		}
+
+		function quitClub(clubId)
+		{
+			dlg.yesNo(<?php echo json_encode(get_label('Are you sure you want to quit club?')); ?>, null, null, function()
+			{
+				json.post("api/ops/club.php", { op: "remove_member", user_id: <?php echo $this->id; ?>, club_id: clubId }, refr);
+			});
+		}
+<?php
 	}
 }
 

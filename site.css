@@ -1572,8 +1572,8 @@ label.ntf-switch { display: inline-flex; align-items: center; gap: 6px; margin: 
 .tg-name > .ic { width: 17px; height: 17px; color: var(--slate); }
 .tg-ctl > button:not([class]) { display: inline-flex; align-items: center; gap: 6px; }
 .tg-wait, .tg-none { font-size: 13.5px; color: var(--slate); }
-.tg-test { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--slate); }
-.tg-test > span { flex-basis: 100%; }
+.ntf-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.toolbar .tb-field.join-club { gap: 8px; }
 
 /* the next and the previous video over their pictures */
 a.vid-step { position: relative; display: inline-block; line-height: 0; }

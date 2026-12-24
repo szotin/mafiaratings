@@ -76,7 +76,16 @@ try
 		show_telegram_control($user_id);
 		echo '</td></tr>';
 	}
-	
+	// The user tries the notifications on themselves (api/ops/notification.php, test): both ways at once, as they
+	// are saved - not as the switches above stand in the form.
+	if ($user_id == $owner_id)
+	{
+		echo '<tr><td class="dark">' . get_label('Test notification') . ':</td><td class="light"><div class="ntf-test">';
+		echo '<button onclick="testNotification(true)" title="' . get_label('As an urgent notification: it comes at once, by email and in Telegram.') . '">' . get_label('now~test') . '</button>';
+		echo '<button onclick="testNotification(false)" title="' . get_label('As any other notification: it comes with the others - in Telegram within the hour, by email with the daily email.') . '">' . get_label('with the others') . '</button>';
+		echo '</div></td></tr>';
+	}
+
 	echo '<tr><td>' . get_label('Country') . ':</td><td>';
 	show_country_input('form-country', $country_name, 'form-city');
 	echo '</td></tr>';
@@ -85,7 +94,8 @@ try
 	show_city_input('form-city', $city_name, 'form-country');
 	echo '</td></tr>';
 	
-	echo '<tr><td class="dark" valign="top">' . get_label('Clubs') . ':</td><td class="light"><div id="form-clubs"></div></td></tr>';
+	// Only the main club: the clubs the user is a member of are joined and left on the tab Clubs of the player
+	// (user_clubs.php). A main club chosen here makes them its member (api/ops/user.php, edit).
 	echo '<tr><td class="dark">' . get_label('Main club') . ':</td><td class="light"><div id="form-main-club-div"></div></td></tr>';
 	
 	echo '<tr><td class="dark" valign="top">'.get_label('Languages').':</td><td class="light">';
@@ -103,7 +113,6 @@ try
 
 	function refreshClubMembership()
 	{
-		http.get("form/club_membership.php?user_id=<?php echo $user_id; ?>", function(html) { $("#form-clubs").html(html); });
 		http.get("form/user_main_club.php?user_id=<?php echo $user_id; ?>", function(html) { $("#form-main-club-div").html(html); });
 	}
 
@@ -116,48 +125,13 @@ try
 		refr();
 	}
 
-	function joinClub()
+	function testNotification(urgent)
 	{
-		json.post("api/ops/club.php",
+		json.post("api/ops/notification.php", { op: "test", urgent: urgent ? 1 : 0 }, function(obj)
 		{
-			op: "add_member"
-			, user_id: <?php echo $user_id; ?>
-			, club_id: $('#form-join-club').val()
-		},
-		refreshClubMembership);
+			dlg.info(obj.message);
+		});
 	}
-	
-	function quitClub(clubId, losesRights)
-	{
-		function quit(onSuccess)
-		{
-			json.post("api/ops/club.php",
-			{
-				op: "remove_member"
-				, user_id: <?php echo $user_id; ?>
-				, club_id: clubId
-			},
-			onSuccess);
-		}
-
-		if (losesRights)
-		{
-			// Quitting the main club leaves the account without a main club, and with it the editor's right to edit it.
-			// So the rest of the form is saved first, while the right is still there.
-			dlg.yesNo(<?php echo json_encode(get_label('This is the main club of [0]. After quitting it you will no longer be able to edit the account of [0]. Are you sure you want to do this?', $user_name)); ?>, null, null, function()
-			{
-				json.post("api/ops/user.php", buildRequest(), function() { quit(leaveForm); });
-			});
-		}
-		else
-		{
-			dlg.yesNo("<?php echo get_label("Are you sure you want to quit club?"); ?>", null, null, function()
-			{
-				quit(refreshClubMembership);
-			});
-		}
-	}
-	
 
 	function setMainClub()
 	{

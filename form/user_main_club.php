@@ -22,17 +22,10 @@ try
 	// Choosing a main club they do not manage, or none, takes the right to edit the account away from them.
 	$keeps_rights = !is_null($_profile) && ($_profile->user_id == $user_id || $_profile->is_admin());
 
-	list($membership_count) = Db::record(get_label('membership'), 'SELECT count(*) FROM club_regs WHERE user_id = ?', $user_id);
-	if ($membership_count > 0)
-	{
-		// The clubs the user is a member of. The current main club is listed even if the user is not a member of it, so the select shows what is actually set.
-		$query = new DbQuery('SELECT c.id, n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id IN (SELECT club_id FROM club_regs WHERE user_id = ?) OR c.id = ? ORDER BY n.name', $user_id, $club_id);
-	}
-	else
-	{
-		// Not a member of any club: choosing one makes the user its member.
-		$query = new DbQuery('SELECT c.id, n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 OR c.id = ? ORDER BY n.name', $club_id);
-	}
+	// Any club that is not closed: choosing one the user is not a member of makes them its member (api/ops/user.php,
+	// edit) - the settings have no list of the clubs of the user any more, that is on the tab Clubs (user_clubs.php).
+	// The current main club is listed even when it is closed, so the select shows what is actually set.
+	$query = new DbQuery('SELECT c.id, n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE (c.flags & ' . CLUB_FLAG_CLOSED . ') = 0 OR c.id = ? ORDER BY n.name', $club_id);
 
 	echo '<select id="form-main-club" onChange="setMainClub()">';
 	echo '<option value="0"' . ($club_id == 0 ? ' selected' : '') . ($keeps_rights ? '' : ' data-lose="1"') . '></option>';
