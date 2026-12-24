@@ -188,12 +188,20 @@ class ApiPage extends OpsApiPageBase
 			list($club_id) = Db::record(get_label('club'), 'SELECT club_id FROM addresses WHERE id = ?', $address_id);
 			db_log(LOG_OBJECT_ADDRESS, 'marked as not used', NULL, $address_id, $club_id);
 		}
+		// An address that is not used is not offered to new events, so it can not be the one offered first.
+		Db::exec(get_label('club'), 'UPDATE clubs SET address_id = NULL WHERE id = ? AND address_id = ?', $club_id, $address_id);
+		if (Db::affected_rows() > 0)
+		{
+			$log_details = new stdClass();
+			$log_details->address_id = NULL;
+			db_log(LOG_OBJECT_CLUB, 'changed', $log_details, $club_id, $club_id);
+		}
 		Db::commit();
 	}
 	
 	function close_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, 'Mark address as closed. So it no longer appear in the list of addresses for the new events of the club. This means that this address is no longer used.');
+		$help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, 'Mark address as closed. So it no longer appear in the list of addresses for the new events of the club. This means that this address is no longer used. If it was the default address of the club, the club is left without one.');
 		$help->request_param('address_id', 'Address id.');
 		return $help;
 	}

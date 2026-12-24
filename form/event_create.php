@@ -6,6 +6,7 @@ require_once '../include/currency.php';
 require_once '../include/city.php';
 require_once '../include/country.php';
 require_once '../include/event.php';
+require_once '../include/address.php';
 require_once '../include/timespan.php';
 require_once '../include/scoring.php';
 require_once '../include/datetime.php';
@@ -98,8 +99,14 @@ try
 		
 	echo '<tr><td>'.get_label('Duration').':</td><td><input value="6h" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
 		
-	// Made from the list of the game days of an address it is played there.
+	// Made from the list of the game days of an address it is played there, otherwise at the default address
+	// of the club.
+	$default_addr_id = club_default_address_id($club_id);
 	$addr_id = isset($_REQUEST['address_id']) ? (int)$_REQUEST['address_id'] : 0;
+	if ($addr_id <= 0)
+	{
+		$addr_id = $default_addr_id;
+	}
 	$query = new DbQuery('SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & '.$_lang.') <> 0 WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $club_id);
 	echo '<tr><td>'.get_label('Address').':</td><td>';
 	echo '<select id="form-addr_id" onChange="addressClick()">';
@@ -118,7 +125,9 @@ try
 	show_country_input('form-country', $club->country, 'form-city');
 	echo ' ';
 	show_city_input('form-city', $club->city, 'form-country');
-	echo '</span></td></tr>';
+	echo '</div>';
+	show_default_address_checkbox($club_id);
+	echo '</td></tr>';
 	
 	show_fee_row(get_label('Admission rate'), $club->fee, $club->currency_id);
 	
@@ -282,6 +291,8 @@ try
 			$("#form-name").val(roundName());
 	}
 	
+	// The default address of the club, 0 for none: while it is chosen there is nothing to make default.
+	var DEFAULT_ADDR_ID = <?php echo $default_addr_id; ?>;
 	var old_address_value = "<?php echo $selected_address; ?>";
 	function newAddressChange()
 	{
@@ -305,6 +316,7 @@ try
 			$("#form-new_addr_div").hide();
 			text = $("#form-addr_id option:selected").text();
 		}
+		$("#form-default_addr_div").toggle($("#form-addr_id").val() != DEFAULT_ADDR_ID);
 		
 		if ($("#form-name").val() == old_address_value)
 		{
@@ -432,7 +444,11 @@ try
 			params['country'] = $("#form-country").val();
 			params['city'] = $("#form-city").val();
 		}
-		
+		if ($("#form-default_addr_div").is(":visible") && $("#form-default_addr").attr('checked'))
+		{
+			params['default_address'] = 1;
+		}
+
 		if ($('#form-multiple').attr('checked'))
 		{
 			var weekdays = 0;

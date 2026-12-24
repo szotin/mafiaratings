@@ -3,6 +3,7 @@
 require_once '../include/session.php';
 require_once '../include/currency.php';
 require_once '../include/club.php';
+require_once '../include/address.php';
 require_once '../include/city.php';
 require_once '../include/country.php';
 require_once '../include/image.php';
@@ -93,6 +94,21 @@ try
 
 	show_fee_row(get_label('Admission rate'), $fee, $currency_id);
 
+	// The address the forms of a new event and of a new tournament offer first. The addresses that are not
+	// used are not offered - see club_default_address_id().
+	$default_addr_id = club_default_address_id($id);
+	echo '<tr><td>' . get_label('Default address') . ':</td><td><select id="form-address">';
+	show_option(0, $default_addr_id, '');
+	$query = new DbQuery(
+		'SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & ' . $_lang . ') <> 0' .
+		' WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $id);
+	while ($row = $query->next())
+	{
+		list($a_id, $a_name) = $row;
+		show_option((int)$a_id, $default_addr_id, $a_name);
+	}
+	echo '</select></td></tr>';
+
 	echo '</table>';
 	
 ?>	
@@ -127,6 +143,7 @@ try
 			, country: $("#form-country").val()
 			, langs: languages
 			, system_league_id: $("#form-system").val()
+			, address_id: $("#form-address").val()
 		};
 		nameControl.fillRequest(request);
 		json.post("api/ops/club.php", request, onSuccess);

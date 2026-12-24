@@ -6,6 +6,7 @@ require_once '../include/currency.php';
 require_once '../include/city.php';
 require_once '../include/country.php';
 require_once '../include/tournament.php';
+require_once '../include/address.php';
 require_once '../include/timespan.php';
 require_once '../include/scoring.php';
 require_once '../include/datetime.php';
@@ -78,7 +79,6 @@ try
 	$addr_id = -1;
 	$scoring_options = '{}';
 	$query = new DbQuery('SELECT address_id, scoring_options FROM tournaments WHERE club_id = ? ORDER BY start_time DESC LIMIT 1', $club_id);
-	$row = $query->next();
 	if ($row = $query->next())
 	{
 		list($addr_id, $scoring_options) = $row;
@@ -94,10 +94,16 @@ try
 		}
 	}
 	
-	// Made from the list of the tournaments of an address it is played there.
+	// Made from the list of the tournaments of an address it is played there. Otherwise at the default
+	// address of the club, and without one where the last tournament was.
+	$default_addr_id = club_default_address_id($club_id);
 	if (isset($_REQUEST['address_id']) && (int)$_REQUEST['address_id'] > 0)
 	{
 		$addr_id = (int)$_REQUEST['address_id'];
+	}
+	else if ($default_addr_id > 0)
+	{
+		$addr_id = $default_addr_id;
 	}
 	$query = new DbQuery('SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & '.$_lang.') <> 0 WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $club_id);
 	echo '<tr><td>'.get_label('Address').':</td><td>';
@@ -117,8 +123,10 @@ try
 	show_country_input('form-country', $club->country, 'form-city');
 	echo ' ';
 	show_city_input('form-city', $club->city, 'form-country');
+	echo '</div>';
+	show_default_address_checkbox($club_id);
 	echo '</td></tr>';
-	
+
 
 	show_fee_row(get_label('Admission rate'), NULL, $club->currency_id);
 	
@@ -330,6 +338,8 @@ try
 		datesChanged();
 	}
 	
+	// The default address of the club, 0 for none: while it is chosen there is nothing to make default.
+	var DEFAULT_ADDR_ID = <?php echo $default_addr_id; ?>;
 	var oldAddressValue = "<?php echo $selected_address; ?>";
 	function newAddressChange()
 	{
@@ -353,6 +363,7 @@ try
 			$("#form-new_addr_div").hide();
 			text = $("#form-addr_id option:selected").text();
 		}
+		$("#form-default_addr_div").toggle($("#form-addr_id").val() != DEFAULT_ADDR_ID);
 		
 		if ($("#form-name").val() == oldAddressValue)
 		{
@@ -443,7 +454,11 @@ try
 			params['country'] = $("#form-country").val();
 			params['city'] = $("#form-city").val();
 		}
-	
+		if ($("#form-default_addr_div").is(":visible") && $("#form-default_addr").attr('checked'))
+		{
+			params['default_address'] = 1;
+		}
+
 		nameControl.fillRequest(params);
 		json.post("api/ops/tournament.php", params, function(obj)
 		{

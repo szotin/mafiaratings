@@ -22,6 +22,7 @@ class Page extends ClubPageBase
 		global $_profile, $_lang;
 	
 		$can_edit = $this->is_manager || $this->is_referee;
+		$default_addr_id = club_default_address_id($this->id);
 		
 		echo '<p><table class="bordered light" width="100%"><tr class="darker"><td colspan="5"><b>' . get_label('Addresses') . '</b></td></tr>';
 		$column_count = 0;
@@ -75,6 +76,10 @@ class Page extends ClubPageBase
 			
 			echo '<tr><td align="center"><a href="address_info.php?bck=1&id=' . $addr_id . '">';
 			echo '<b>' . $addr_name . '</b><br>';
+			if ($addr_id == $default_addr_id)
+			{
+				echo '<span class="reg-role" title="' . get_label('The forms of new events and tournaments offer this address first.') . '">' . get_label('default address') . '</span><br>';
+			}
 			$address_pics->set($addr_id, $addr_name, $addr_flags, $addr_icon);
 			$address_pics->show(ICONS_DIR, false);
 			echo '<br></a>' . addr_label($addr, $addr_city, $addr_country) . '<br>';

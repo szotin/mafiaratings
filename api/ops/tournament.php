@@ -303,6 +303,12 @@ class ApiPage extends OpsApiPageBase
 			}
 		}
 		
+		if (get_optional_param('default_address', 0))
+		{
+			check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, $club_id);
+			set_club_default_address($club_id, $address_id);
+		}
+
 		list($timezone) = Db::record(get_label('address'), 'SELECT c.timezone FROM addresses a JOIN cities c ON c.id = a.city_id WHERE a.id = ?', $address_id);
 		$start_datetime = get_datetime(get_required_param('start'), $timezone);
 		$end_datetime = get_datetime(get_required_param('end'), $timezone);
@@ -421,6 +427,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('address', 'When address_id is not set, <?php echo PRODUCT_NAME; ?> creates new address. This is the address line to create.', '<q>address_id</q> must be set');
 		$help->request_param('country', 'When address_id is not set, <?php echo PRODUCT_NAME; ?> creates new address. This is the country name for the new address. If <?php echo PRODUCT_NAME; ?> can not find a country with this name, new country is created.', '<q>address_id</q> must be set');
 		$help->request_param('city', 'When address_id is not set, <?php echo PRODUCT_NAME; ?> creates new address. This is the city name for the new address. If <?php echo PRODUCT_NAME; ?> can not find a city with this name, new city is created.', '<q>address_id</q> must be set');
+		$help->request_param('default_address', '1 to make the address of the tournament - the one given in <q>address_id</q>, or the new one - the default address of the club, which the forms of new events and tournaments offer first. Only for the managers and the referees of the club.', 'the default address of the club remains the same.');
 		return $help;
 	}
 	

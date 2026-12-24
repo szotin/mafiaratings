@@ -397,7 +397,12 @@ class ApiPage extends OpsApiPageBase
 			}
 			db_log(LOG_OBJECT_CLUB, 'changed', $log_details, $club_id, $club_id);
 		}
-		
+
+		if (isset($_REQUEST['address_id']))
+		{
+			set_club_default_address($club_id, (int)$_REQUEST['address_id']);
+		}
+
 		if ($old_parent_id != $parent_id)
 		{
 			if ($old_parent_id > 0)
@@ -448,9 +453,10 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('gaining_id', 'Default gaining system for the club. It is suggested by default to all new series of the club. As with the scoring system, the club gets a copy of a gaining system of someone else.', 'remains the same.');
 		$help->request_param('fee', 'Admition rate for a common event.', 'remains the same.');
 		$help->request_param('currency_id', 'Currency used in the club.', 'remains the same.');
+		$help->request_param('address_id', 'Default address of the club: the forms of new events and tournaments offer it first. An address of the club that is used; 0 for none.', 'remains the same.');
 		return $help;
 	}
-	
+
 	//-------------------------------------------------------------------------------------------------------
 	// close
 	//-------------------------------------------------------------------------------------------------------

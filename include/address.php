@@ -15,6 +15,70 @@ function addr_label($addr, $addr_city, $addr_country)
 	return $addr . ', ' . $addr_city . ', ' . $addr_country;
 }
 
+// The default address of a club - the one the forms of a new event and of a new tournament offer first - or 0
+// when it has none. One marked as not used is never it: closing an address clears it, but this does not rely
+// on that.
+function club_default_address_id($club_id)
+{
+	$query = new DbQuery(
+		'SELECT a.id FROM clubs c JOIN addresses a ON a.id = c.address_id' .
+		' WHERE c.id = ? AND a.club_id = c.id AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0', $club_id);
+	if ($row = $query->next())
+	{
+		return (int)$row[0];
+	}
+	return 0;
+}
+
+// Whoever looks after the addresses of the club chooses its default one - the same people the operations of
+// api/ops/address.php let in.
+function can_set_club_default_address($club_id)
+{
+	return is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, $club_id);
+}
+
+// Makes an address of the club its default one; 0 or less for none. The caller checks the permissions and runs
+// it inside a transaction.
+function set_club_default_address($club_id, $address_id)
+{
+	$address_id = (int)$address_id;
+	if ($address_id > 0)
+	{
+		list($addr_club_id, $addr_flags) = Db::record(get_label('address'), 'SELECT club_id, flags FROM addresses WHERE id = ?', $address_id);
+		if ((int)$addr_club_id != $club_id)
+		{
+			throw new Exc(get_label('The address does not belong to the club.'));
+		}
+		if (($addr_flags & ADDRESS_FLAG_NOT_USED) != 0)
+		{
+			throw new Exc(get_label('An address that is not used can not be the default one.'));
+		}
+	}
+	else
+	{
+		$address_id = NULL;
+	}
+
+	Db::exec(get_label('club'), 'UPDATE clubs SET address_id = ? WHERE id = ?', $address_id, $club_id);
+	if (Db::affected_rows() > 0)
+	{
+		$log_details = new stdClass();
+		$log_details->address_id = $address_id;
+		db_log(LOG_OBJECT_CLUB, 'changed', $log_details, $club_id, $club_id);
+	}
+}
+
+// The checkbox under the address of the forms of a new event and of a new tournament that makes the address
+// chosen the default one of the club. Nothing for those who can not. addressClick() of the form hides it while
+// the address chosen is the default one already.
+function show_default_address_checkbox($club_id)
+{
+	if (can_set_club_default_address($club_id))
+	{
+		echo '<div id="form-default_addr_div"><input type="checkbox" id="form-default_addr"> ' . get_label('make it the default address of the club') . '</div>';
+	}
+}
+
 function load_map_info($addr_id, $picture_dir = NULL)
 {
 	list($address, $club_id, $old_flags, $old_icon, $old_map_url, $old_lat, $old_lon, $city_id, $city_name, $country_name, $city_lat, $city_lon) = Db::record(
