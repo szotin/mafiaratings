@@ -17,10 +17,13 @@ try
 	{
 		$club_id = 0;
 	}
+	// The same who may set the main club - the user, a manager of their main club, the admin (api/ops/user.php,
+	// edit). A guest, or one whose session is over, is asked to sign in.
+	check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $user_id, $club_id);
 
 	// Someone editing another user's account can do it only as a manager of that user's main club.
 	// Choosing a main club they do not manage, or none, takes the right to edit the account away from them.
-	$keeps_rights = !is_null($_profile) && ($_profile->user_id == $user_id || $_profile->is_admin());
+	$keeps_rights = $_profile->user_id == $user_id || $_profile->is_admin();
 
 	// Any club that is not closed: choosing one the user is not a member of makes them its member (api/ops/user.php,
 	// edit) - the settings have no list of the clubs of the user any more, that is on the tab Clubs (user_clubs.php).
