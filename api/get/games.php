@@ -67,7 +67,6 @@ class ApiPage extends GetApiPageBase
 		$langs = (int)get_optional_param('langs', 0);
 		$filter_flags = (int)get_optional_param('filter_flags', FLAG_FILTER_DEFAULT);
 		$rules_code = get_optional_param('rules_code');
-		$rules = get_optional_param('rules', '');
 		$must_have = features_param('must_have');
 		// What a feature's data is in goes out with it: the round, the type and the time of a death are in the
 		// death, all of a vote is in the votes, the details of the fouls are the fouls.
@@ -234,20 +233,15 @@ class ApiPage extends GetApiPageBase
 			$condition->add(' AND (g.flags & '.GAME_FLAG_CANCELED.') = 0');
 		}
 		
-		if (!empty($rules_code))
+		// A rules code, with * for any value: ***2********1 - the 4th rule is 2 and the 13th is 1, whatever the others
+		// are. The rules after the end of the code are any too, so a whole code finds the games of exactly these rules.
+		if (is_string($rules_code) && $rules_code !== '')
 		{
-			$condition->add(' AND g.rules = ?', $rules_code);
-		}
-
-		// A rules code with * for any value: *******1***3 - the 8th rule is 1 and the 12th is 3, whatever the others
-		// are. The rules after the end of the pattern are any too.
-		if (is_string($rules) && $rules !== '')
-		{
-			if (!preg_match('/^[0-9*]+$/', $rules))
+			if (!preg_match('/^[0-9*]+$/', $rules_code))
 			{
-				throw new Exc(get_label('Invalid rules pattern "[0]". It can have only digits and *.', $rules));
+				throw new Exc(get_label('Invalid rules pattern "[0]". It can have only digits and *.', $rules_code));
 			}
-			$condition->add(' AND g.rules LIKE ?', str_replace('*', '_', $rules) . '%');
+			$condition->add(' AND g.rules LIKE ?', str_replace('*', '_', $rules_code) . '%');
 		}
 
 		if ($must_have != 0)
@@ -318,10 +312,9 @@ class ApiPage extends GetApiPageBase
 		$help->request_param('city_id', 'City id. For example: <a href="games.php?city_id=49">/api/get/games.php?city_id=49</a> returns all games played in Seattle. List of the cities and their ids can be obtained using <a href="cities.php?help">/api/get/cities.php</a>.', '-');
 		$help->request_param('area_id', 'City id. The difference with city is that when area_id is set, the games from all nearby cities are also returned. For example: <a href="games.php?area_id=1">/api/get/games.php?area_id=1</a> returns all games played in Vancouver and nearby cities. Though <a href="games.php?city_id=1">/api/get/games.php?city_id=1</a> returns only the games played in Vancouver itself.', '-');
 		$help->request_param('country_id', 'Country id. For example: <a href="games.php?country_id=2">/api/get/games.php?country_id=2</a> returns all games played in Russia. List of the countries and their ids can be obtained using <a href="countries.php?help">/api/get/countries.php</a>.', '-');
-		$help->request_param('rules_code', 'Rules code. For example: <a href="games.php?rules_code=' . DEFAULT_RULES . '">' . PRODUCT_URL . '/api/get/games.php?rules_code=' . DEFAULT_RULES . '</a> returns all games played by the rules with the code ' . DEFAULT_RULES . ' was used. Please check <a href="rules.php?help">' . PRODUCT_URL . '/api/get/rules.php?help</a> for the meaning of rules codes and getting rules list.', '-');
-		$help->request_param('rules', 'Rules code with <b>*</b> for any value. For example: <a href="games.php?rules=*******1***3">' . PRODUCT_URL . '/api/get/games.php?rules=*******1***3</a> returns the games where the 8th rule is 1 and the 12th one is 3, whatever the others are. The rules after the end of the pattern can be anything. Please check <a href="rules.php?help">' . PRODUCT_URL . '/api/get/rules.php?help</a> for the meaning of the positions of rules codes.', '-');
-		$help->request_param('must_have', 'Game features the game must have, as letters - see "features" of a game below. For example: <a href="games.php?must_have=vnd">' . PRODUCT_URL . '/api/get/games.php?must_have=vnd</a> returns only the games where the votes, the nominations and the deaths are written down.', '-');
-		$help->request_param('exclude', 'Game features to leave out of the games returned, as letters - see "features" of a game below. Their data is removed and their letters are taken out of "features". It does not filter the games. What is a part of a feature goes with it: <b>d</b> takes <b>u</b>, <b>t</b>, <b>c</b>, <b>f</b> with it, <b>v</b> takes <b>k</b>, and <b>w</b> with <b>x</b> take <b>r</b>. For example: <a href="games.php?exclude=vd">' . PRODUCT_URL . '/api/get/games.php?exclude=vd</a> returns the games without the votes and the deaths.', '-');
+		$help->request_param('rules_code', 'Rules code, where <b>*</b> stands for any value. The rules after the end of the code can be anything too. For example: <a href="games.php?rules_code=' . DEFAULT_RULES . '">' . PRODUCT_URL . '/api/get/games.php?rules_code=' . DEFAULT_RULES . '</a> returns all games played by the rules with the code ' . DEFAULT_RULES . '; <a href="games.php?rules_code=***2********1">' . PRODUCT_URL . '/api/get/games.php?rules_code=***2********1</a> returns the games where the 4th rule is 2 (a nominated player can not be withdrawn) and the 13th is 1 (there are technical fouls), whatever the others are. Please check <a href="rules.php?help">' . PRODUCT_URL . '/api/get/rules.php?help</a> for the meaning of rules codes and getting rules list.', '-');
+		$help->request_param('must_have', 'Game features the game must have, as letters. For example: <a href="games.php?must_have=vnd">' . PRODUCT_URL . '/api/get/games.php?must_have=vnd</a> returns only the games where the votes, the nominations and the deaths are written down. The letters are:' . Game::feature_letters_help(), '-');
+		$help->request_param('exclude', 'Game features to leave out of the games returned, as letters - the same as in <i>must_have</i>. Their data is removed and their letters are taken out of "features". It does not filter the games. What is a part of a feature goes with it: <b>d</b> takes <b>u</b>, <b>t</b>, <b>c</b>, <b>f</b> with it, <b>v</b> takes <b>k</b>, and <b>w</b> with <b>x</b> take <b>r</b>. For example: <a href="games.php?exclude=vd">' . PRODUCT_URL . '/api/get/games.php?exclude=vd</a> returns the games without the votes and the deaths.', '-');
 		$help->request_param('user_id', 'User id. For example: <a href="games.php?user_id=25">/api/get/games.php?user_id=25</a> returns all games where Fantomas played. If missing, all games for all users are returned.', '-');
 		$help->request_param('langs', 'Languages filter. A bit combination of language ids. For example: <a href="games.php?langs=1">/api/get/games.php?langs=1</a> returns all games played in English; <a href="games.php?club=1&langs=3">/api/get/games.php?club=1&langs=3</a> returns all English and Russian games of Vancouver Mafia Club' . valid_langs_help(), '-');
 		$param = $help->request_param('filter_flags', 'Bit flags helping to filter games. For example <a href="games.php?filter_flags=5">' . PRODUCT_URL . '/api/get/games.php?filter_flags=5</a> returns only tournament games with video. The flags are:', '-');

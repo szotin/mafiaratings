@@ -6038,8 +6038,36 @@ class Game
 		$text .= '<li><b>x</b> - the game contains technical fouls information. Players have "techFouls" field containing what technical fouls each of them has. It is not set when the rules of the game have no technical fouls.</li>';
 		$text .= '<li><b>f</b> - unlike the letters above, says what the game does not contain: of the deaths only who was killed the first night is entered (<b>d</b> must be set when <b>f</b> is set). Whether the others survived is unknown. The games imported from other sites have it.</li>';
 		$text .= '<li><b>e</b> - unlike the letters above, says what the game does not contain: "startTime" and "endTime" are estimated, not real, so how long the game was is unknown. The games imported from other sites have it.</li>';
-		$text .= '<ul>';
+		$text .= '</ul>';
 		$param->sub_param('features', $text);
+	}
+
+	// The letters of the features in short, for the parameters that take them - api/get/games.php must_have and
+	// exclude. What each one puts into a game is in the help of "features" above.
+	static function feature_letters_help()
+	{
+		return
+			'<ul>' .
+			'<li><b>a</b> - static arrangement by mafia</li>' .
+			'<li><b>g</b> - don checks</li>' .
+			'<li><b>s</b> - sheriff checks</li>' .
+			'<li><b>d</b> - who died</li>' .
+			'<li><b>u</b> - the round of each death</li>' .
+			'<li><b>t</b> - how each player died: voted out, killed in the night, warnings, technical fouls, kicked out, gave up</li>' .
+			'<li><b>c</b> - when in the game a player died of warnings, was kicked out or gave up</li>' .
+			'<li><b>l</b> - the legacy (best move) of the first killed: the players they named</li>' .
+			'<li><b>i</b> - the legacy written down only as how many of the named players were mafia</li>' .
+			'<li><b>h</b> - whom each mafia player shot</li>' .
+			'<li><b>v</b> - how everybody voted</li>' .
+			'<li><b>k</b> - how everybody voted for killing all on a split</li>' .
+			'<li><b>n</b> - who nominated whom</li>' .
+			'<li><b>w</b> - warnings</li>' .
+			'<li><b>x</b> - technical fouls</li>' .
+			'<li><b>r</b> - when in the game each warning and each technical foul was given</li>' .
+			'<li><b>o</b> - the colors players left on record</li>' .
+			'<li><b>f</b> - unlike the others, what the game does not have: of the deaths only the first night is known</li>' .
+			'<li><b>e</b> - unlike the others, what the game does not have: its start and end are estimated, not real</li>' .
+			'</ul>';
 	}
 	
 	static function api_help($param, $for_update)
