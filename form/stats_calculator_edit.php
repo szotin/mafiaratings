@@ -41,17 +41,17 @@ try
 	check_permissions(PERMISSION_OWNER, $owner_id);
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120" valign="top">' . get_label('Name') . ':</td><td><input class="longest" id="form-name" value="' . htmlspecialchars($name, ENT_QUOTES) . '"></td></tr>';
-	
-	echo '<tr><td valign="top">' . get_label('Description') . ':</td><td><textarea id="form-description" cols="93" rows="5">' . htmlspecialchars($description, ENT_QUOTES) . '</textarea></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Javascript code') . ':</td><td><textarea id="form-code" cols="93" rows="32">' . $code . '</textarea></td></tr>';
-	
-	echo '<tr><td colspan="2"><input type="checkbox" id="form-published"';
+	echo '<tr><td width="120" valign="top"><label for="form-name">' . get_label('Name') . ':</label></td><td><input class="longest" id="form-name" value="' . htmlspecialchars($name, ENT_QUOTES) . '"></td></tr>';
+
+	echo '<tr><td valign="top"><label for="form-description">' . get_label('Description') . ':</label></td><td><textarea id="form-description" cols="93" rows="5">' . htmlspecialchars($description, ENT_QUOTES) . '</textarea></td></tr>';
+	echo '<tr><td valign="top"><label for="form-code">' . get_label('Javascript code') . ':</label></td><td><textarea id="form-code" cols="93" rows="32">' . $code . '</textarea></td></tr>';
+
+	echo '<tr><td colspan="2"><label><input type="checkbox" id="form-published"';
 	if ($published)
 	{
 		echo ' checked';
 	}
-	echo '> ' . get_label('publish for others') . '</td></tr>';
+	echo '> ' . get_label('publish for others') . '</label></td></tr>';
 	echo '</table>';
 	
 	if ($id > 0)

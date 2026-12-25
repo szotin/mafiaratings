@@ -44,20 +44,20 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	if ($user_id <= 0)
 	{
-		echo '<tr><td width="160">' . get_label('Player') . ':</td><td>';
+		echo '<tr><td width="160"><label for="form-user">' . get_label('Player') . ':</label></td><td>';
 		show_user_input('form-user', '', 'tournament=' . $tournament_id, get_label('Select user.'), 'onSelect');
 		echo '</td></tr>';
 	}
 	if ($team_size > 1)
 	{
-		echo '<tr><td width="160">' . get_label('Team') . ':</td><td>';
+		echo '<tr><td width="160"><label for="form-team">' . get_label('Team') . ':</label></td><td>';
 		echo '<input type="text" id="form-team" value="' . htmlspecialchars($team_name, ENT_QUOTES) . '" placeholder="' . get_label('Select team') . '">';
 		echo '</td></tr>';
 	}
-	echo '<tr><td width="160">' . get_label('Total points') . ':</td><td><input type="number" style="width: 45px;" step="0.5" id="form-total"' . (is_null($total_points) ? '' : ' value="'.$total_points.'"') . '></td></tr>';
-	echo '<tr><td>' . get_label('Bonus points') . ':</td><td><input type="number" style="width: 45px;" step="0.5" id="form-bonus"' . (is_null($bonus_points) ? '' : ' value="'.$bonus_points.'"') . '></td></tr>';
-	echo '<tr><td>' . get_label('Points for being shot first night') . ':</td><td><input type="number" style="width: 45px;" step="0.5" id="form-shot"' . (is_null($shot_points) ? '' : ' value="'.$shot_points.'"') . '></td></tr>';
-	echo '<tr><td>' . get_label('Games played') . ':</td><td><input type="number" style="width: 45px;" step="1" min="0" id="form-games"' . (is_null($games_count) ? '' : ' value="'.$games_count.'"') . '></td></tr>';
+	echo '<tr><td width="160"><label for="form-total">' . get_label('Total points') . ':</label></td><td><input type="number" style="width: 45px;" step="0.5" id="form-total"' . (is_null($total_points) ? '' : ' value="'.$total_points.'"') . '></td></tr>';
+	echo '<tr><td><label for="form-bonus">' . get_label('Bonus points') . ':</label></td><td><input type="number" style="width: 45px;" step="0.5" id="form-bonus"' . (is_null($bonus_points) ? '' : ' value="'.$bonus_points.'"') . '></td></tr>';
+	echo '<tr><td><label for="form-shot">' . get_label('Points for being shot first night') . ':</label></td><td><input type="number" style="width: 45px;" step="0.5" id="form-shot"' . (is_null($shot_points) ? '' : ' value="'.$shot_points.'"') . '></td></tr>';
+	echo '<tr><td><label for="form-games">' . get_label('Games played') . ':</label></td><td><input type="number" style="width: 45px;" step="1" min="0" id="form-games"' . (is_null($games_count) ? '' : ' value="'.$games_count.'"') . '></td></tr>';
 	echo '</table>';
 	
 ?>

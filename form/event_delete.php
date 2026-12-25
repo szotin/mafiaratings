@@ -29,8 +29,8 @@ try
 	else
 	{
 		echo '<p>'.get_label('Do you want to?').'</p>';
-		echo '<p><input type="radio" name="option" checked> ' . get_label('cancel the event.');
-		echo '<br><input type="radio" name="option" id="form-delete"> ' . get_label('delete the event completely.');
+		echo '<p><label><input type="radio" name="option" checked> ' . get_label('cancel the event.') . '</label>';
+		echo '<br><label><input type="radio" name="option" id="form-delete"> ' . get_label('delete the event completely.') . '</label>';
 		echo '</p>';
 	}
 	

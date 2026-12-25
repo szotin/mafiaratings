@@ -51,9 +51,9 @@ try
 	}
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="80">' . get_label('Day') . '</td><td><input type="number" min="1" style="width: 45px;" id="form-day" value="1"></td></tr>';
-	echo '<tr><td>' . get_label('Table') . ':</td><td><input type="number" min="1"' . ($tables > 0 ? ' max="' . $tables . '"' : '') . ' style="width: 45px;" id="form-table" value="' . $table . '"' . ($fixed ? ' disabled' : '') . '></td></tr>';
-	echo '<tr><td>' . get_label('URL') . ':</td><td><input type="url" id="form-url"></td></tr>';
+	echo '<tr><td width="80"><label for="form-day">' . get_label('Day') . '</label></td><td><input type="number" min="1" style="width: 45px;" id="form-day" value="1"></td></tr>';
+	echo '<tr><td><label for="form-table">' . get_label('Table') . ':</label></td><td><input type="number" min="1"' . ($tables > 0 ? ' max="' . $tables . '"' : '') . ' style="width: 45px;" id="form-table" value="' . $table . '"' . ($fixed ? ' disabled' : '') . '></td></tr>';
+	echo '<tr><td><label for="form-url">' . get_label('URL') . ':</label></td><td><input type="url" id="form-url"></td></tr>';
 	echo '</table>';
 
 

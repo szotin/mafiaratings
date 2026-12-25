@@ -31,7 +31,7 @@ try
 	}
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140">' . get_label('Name') . ':</td><td><input class="longest" id="form-name" value="' . $name . '"> </td></tr>';
+	echo '<tr><td width="140"><label for="form-name">' . get_label('Name') . ':</label></td><td><input class="longest" id="form-name" value="' . $name . '"> </td></tr>';
 	echo '<tr><form method="post" enctype="multipart/form-data"><td colspan="2"><input type="file" id="form-file" accept=".mp3"></form></td></tr>';
 	echo '</table>';
 

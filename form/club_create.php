@@ -20,36 +20,36 @@ try
 	$email = $_profile->user_email;
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140" valign="top">'.get_label('Club name').':</td><td>';
+	echo '<tr><td width="140" valign="top"><label for="form-name">'.get_label('Club name').':</label></td><td>';
 	Names::show_control(new Names(0, get_label('club name')));
 	echo '</td></tr>';
 
 	// The logo, as in form/tournament_create.php: there is no club to give it to yet, so it is only
 	// chosen here - and shown - and is uploaded by commit() once the club is made. The picture is the
 	// button that chooses it.
-	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
+	echo '<tr><td><label for="form-logo">' . get_label('Logo') . ':</label></td><td>';
 	echo '<input type="file" id="form-logo" accept="image/*" style="display:none" onchange="logoChosen()">';
 	echo '<button type="button" class="upload" onclick="$(\'#form-logo\').trigger(\'click\');">';
 	echo card_new_picture('form-logo') . '</button>';
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', COUNTRY_DETECT, 'form-city');
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', CITY_DETECT, 'form-country');
 	echo '</td></tr>';
 
 	// The league whose defaults - rules and systems - the club starts from. Without one a sub-club
 	// starts from its parent, any other club from the defaults of the site.
-	echo '<tr><td>' . get_label('System') . ':</td><td>';
+	echo '<tr><td><label for="form-system">' . get_label('System') . ':</label></td><td>';
 	// Made from the list of the clubs of a league, the club starts from that league and joins it.
 	$league_id = isset($_REQUEST['league_id']) ? (int)$_REQUEST['league_id'] : 0;
 	show_system_league_select('form-system', $league_id);
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Parent club') . ':</td><td>';
+	echo '<tr><td><label for="form-parent">' . get_label('Parent club') . ':</label></td><td>';
 	echo '<select id="form-parent">';
 	show_option(0, 0, '');
 	$query = new DbQuery(
@@ -70,13 +70,13 @@ try
 	langs_checkboxes($langs);
 	echo '</td></tr>';
 
-	echo '<tr><td>'.get_label('Web site').':</td><td><input class="longest" id="form-url"> </td></tr>';
+	echo '<tr><td><label for="form-url">'.get_label('Web site').':</label></td><td><input class="longest" id="form-url"> </td></tr>';
 
-	echo '<tr><td>'.get_label('Contact email').':</td><td>';
+	echo '<tr><td><label for="form-email">'.get_label('Contact email').':</label></td><td>';
 	echo '<input class="longest" id="form-email" value="' . htmlspecialchars($email, ENT_QUOTES) . '">';
 	echo '</td></tr>';
 
-	echo '<tr><td>'.get_label('Contact phone(s)').':</td><td>';
+	echo '<tr><td><label for="form-phone">'.get_label('Contact phone(s)').':</label></td><td>';
 	echo '<input class="longest" id="form-phone">';
 	echo '</td></tr>';
 

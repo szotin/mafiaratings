@@ -30,28 +30,28 @@ try
 
 	echo '<table class="dialog_form" width="100%">';
 	
-	echo '<tr><td width="120" valign="top">'.get_label('Address name').':</td><td>';
+	echo '<tr><td width="120" valign="top"><label for="form-name">'.get_label('Address name').':</label></td><td>';
 	Names::show_control(new Names(0, get_label('Address name'), NULL, 0, NULL, 'name', false));
 	echo '</td></tr>';
 
 	// The logo, as in form/tournament_create.php: there is no address to give it to yet, so it is only
 	// chosen here - and shown - and is uploaded by commit() once the address is made. Without one the
 	// address shows the piece of the map the site makes for it. The picture is the button that chooses it.
-	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
+	echo '<tr><td><label for="form-logo">' . get_label('Logo') . ':</label></td><td>';
 	echo '<input type="file" id="form-logo" accept="image/*" style="display:none" onchange="logoChosen()">';
 	echo '<button type="button" class="upload" onclick="$(\'#form-logo\').trigger(\'click\');">';
 	echo card_new_picture('form-logo') . '</button>';
 	echo '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', $country_name, 'form-city');
 	echo '</td></tr>';
-	
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city_name, 'form-country');
 	echo '</td></tr>';
-	
-	echo '<tr><td>'.get_label('Address').':</td><td><input id="form-address"></td></tr>';
+
+	echo '<tr><td><label for="form-address">'.get_label('Address').':</label></td><td><input id="form-address"></td></tr>';
 	echo '</table>';
 ?>	
 	<script>

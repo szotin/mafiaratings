@@ -191,17 +191,17 @@ try
 				if ($tournament_id != null)
 				{
 ?>
-					text += '<td><input type="checkbox" id="form-tournament" checked></td><td><?php echo get_label('in the tournament'); ?></td></tr>';
+					text += '<td><input type="checkbox" id="form-tournament" checked></td><td><label for="form-tournament"><?php echo get_label('in the tournament'); ?></label></td></tr>';
 <?php
 				}
 				else
 				{
 ?>
-					text += '<td><input type="checkbox" id="form-event" checked></td><td><?php echo get_label('in the event'); ?></td></tr>';
+					text += '<td><input type="checkbox" id="form-event" checked></td><td><label for="form-event"><?php echo get_label('in the event'); ?></label></td></tr>';
 <?php
 				}
 ?>
-				text += '<td><input type="checkbox" id="form-club"></td><td><?php echo get_label('in the club'); ?></td></tr></table>';
+				text += '<td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
 	
 				dlg.okCancel(text, null, 200, function()
 				{
@@ -247,11 +247,11 @@ try
 				if ($tournament_id != null)
 				{
 ?>
-					text += '<tr><td><input type="checkbox" id="form-tournament"></td><td><?php echo get_label('in the tournament'); ?></td></tr>';
+					text += '<tr><td><input type="checkbox" id="form-tournament"></td><td><label for="form-tournament"><?php echo get_label('in the tournament'); ?></label></td></tr>';
 <?php
 				}
 ?>
-				text += '<tr><td><input type="checkbox" id="form-club"></td><td><?php echo get_label('in the club'); ?></td></tr></table>';
+				text += '<tr><td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
 	
 				dlg.okCancel(text, null, 200, function()
 				{
@@ -333,7 +333,7 @@ try
 			function commit(onSuccess)
 			{
 				let text = '<p><?php echo get_label('Also use these rules:'); ?></p><table class="transp">';
-				text += '<tr><td><input type="checkbox" id="form-club"></td><td><?php echo get_label('in the club'); ?></td></tr></table>';
+				text += '<tr><td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
 	
 				dlg.okCancel(text, null, 200, function()
 				{
@@ -566,12 +566,12 @@ try
 			{
 				if (isRuleAllowed(ruleNum, i))
 				{
-					html += '<tr><td align="center" valign="center"><input name="rb" type="radio" onclick="setRule(' + ruleNum + ', ' + i + ')"';
+					html += '<tr><td align="center" valign="center"><input name="rb" type="radio" id="form-rb-' + i + '" onclick="setRule(' + ruleNum + ', ' + i + ')"';
 					if (curOp == i)
 					{
 						html += ' checked';
 					}
-					html += '><td colspan="2"><p><b>' + ops[i] + '</b></p></td></tr><tr><td></td><td style="padding-left:10pt;">' + op[2][i] + "</td></tr>";
+					html += '><td colspan="2"><p><label for="form-rb-' + i + '"><b>' + ops[i] + '</b></label></p></td></tr><tr><td></td><td style="padding-left:10pt;">' + op[2][i] + "</td></tr>";
 				}
 			}
 			html += '</table>';

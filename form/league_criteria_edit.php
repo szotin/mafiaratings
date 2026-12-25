@@ -64,44 +64,44 @@ try
 	echo '<label><input type="radio" name="form-self-join" value="1" onclick="conditionsChanged()"' . ($criteria->self_join ? ' checked' : '') . '> ' . get_label('Clubs join by themselves, if they meet the conditions') . '</label>';
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond"><td>' . get_label('Countries') . ':</td><td>';
+	echo '<tr class="crit-cond"><td><label for="form-countries-input">' . get_label('Countries') . ':</label></td><td>';
 	show_criteria_tags('countries', $tags['countries'], get_label('Add country'), get_label('any~country'));
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond"><td>' . get_label('Cities') . ':</td><td>';
+	echo '<tr class="crit-cond"><td><label for="form-cities-input">' . get_label('Cities') . ':</label></td><td>';
 	show_criteria_tags('cities', $tags['cities'], get_label('Add city'), get_label('any~city'));
 	echo '<br><small>' . get_label('A city takes in the towns around it.') . '</small></td></tr>';
 
 	// The activity is asked for only when the box is ticked; the games, the game days, the
 	// tournaments and the players below it are counted over the months given in it.
 	$activity = $criteria->games > 0 || $criteria->events > 0 || $criteria->tournaments > 0 || $criteria->players > 0;
-	echo '<tr class="crit-cond"><td>' . get_label('Activity') . ':</td><td>';
+	echo '<tr class="crit-cond"><td><label for="form-activity">' . get_label('Activity') . ':</label></td><td>';
 	echo '<input type="checkbox" id="form-activity" onclick="conditionsChanged()"' . ($activity ? ' checked' : '') . '> ';
 	echo get_label('require it over the last [0] months', '<input type="number" min="1" id="form-period" value="' . (int)$criteria->period . '" style="width: 70px;">');
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond crit-act"><td>' . get_label('Games, at least') . ':</td><td>';
+	echo '<tr class="crit-cond crit-act"><td><label for="form-games">' . get_label('Games, at least') . ':</label></td><td>';
 	show_criteria_number('games', $criteria->games);
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond crit-act"><td>' . get_label('Game days, at least') . ':</td><td>';
+	echo '<tr class="crit-cond crit-act"><td><label for="form-events">' . get_label('Game days, at least') . ':</label></td><td>';
 	show_criteria_number('events', $criteria->events);
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond crit-act"><td>' . get_label('Tournaments, at least') . ':</td><td>';
+	echo '<tr class="crit-cond crit-act"><td><label for="form-tournaments">' . get_label('Tournaments, at least') . ':</label></td><td>';
 	show_criteria_number('tournaments', $criteria->tournaments);
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond crit-act"><td>' . get_label('Players, at least') . ':</td><td>';
+	echo '<tr class="crit-cond crit-act"><td><label for="form-players">' . get_label('Players, at least') . ':</label></td><td>';
 	show_criteria_number('players', $criteria->players);
 	echo ' ' . get_label('with at least [0] games each', '<input type="number" min="1" id="form-player-games" value="' . (int)$criteria->player_games . '" style="width: 70px;">');
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond"><td>' . get_label('First game on the site') . ':</td><td>';
+	echo '<tr class="crit-cond"><td><label for="form-age">' . get_label('First game on the site') . ':</label></td><td>';
 	echo get_label('at least [0] months ago', '<input type="number" min="0" id="form-age" value="' . ($criteria->age > 0 ? (int)$criteria->age : '') . '" style="width: 70px;">');
 	echo '</td></tr>';
 
-	echo '<tr class="crit-cond"><td>' . get_label('Language') . ':</td><td>';
+	echo '<tr class="crit-cond"><td><label for="form-langs">' . get_label('Language') . ':</label></td><td>';
 	echo '<label><input type="checkbox" id="form-langs"' . ($criteria->langs ? ' checked' : '') . '> ' . get_label('The club uses at least one of the languages of the league') . '</label>';
 	echo '</td></tr>';
 

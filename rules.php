@@ -14,8 +14,8 @@ class Page extends GeneralPageBase
 		}
 		
 		echo '<p><table class="transp" width="100%"><tr><td>';
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_FULL . ')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed');
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_SHORT . ')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter');
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_FULL . ')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed') . '</label>';
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_SHORT . ')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter') . '</label>';
 		echo '</td></tr></table></p>';
 		
 		show_rules(NULL, $view);

@@ -466,12 +466,13 @@ function langs_checkboxes($langs, $filter = LANG_ALL, $form_name = NULL, $separa
 	$sep = '';
 	while (($lang = get_next_lang($lang, $filter)) != LANG_NO)
 	{
-		echo $sep . $input_beg;
+		// the name of the language is the label of its box: a click on it ticks the box
+		echo $sep . '<label class="lang-cb">' . $input_beg;
 		if (($langs & $lang) != 0)
 		{
 			echo 'checked ';
 		}
-		echo 'name="' . $prefix . get_lang_code($lang) . '" id="' . $prefix . get_lang_code($lang) . '"> ' . get_lang_str($lang);
+		echo 'name="' . $prefix . get_lang_code($lang) . '" id="' . $prefix . get_lang_code($lang) . '"> ' . get_lang_str($lang) . '</label>';
 		$sep = $separator;
 	}
 }

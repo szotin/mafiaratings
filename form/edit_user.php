@@ -41,13 +41,13 @@ try
 	dialog_title(get_label('Edit [0] registration for [1]', $name, $user_name));
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city_name, -1, 'onCitySelect');
 	echo '</td></tr>';
 	
 	if ($team_size > 1)
 	{
-		echo '<tr><td>' . get_label('Team') . ':</td><td>';
+		echo '<tr><td><label for="form-team">' . get_label('Team') . ':</label></td><td>';
 		
 		echo '<input type="text" id="form-team" value="' . $team_name . '" placeholder="' . get_label('Select team') . '" title="Select player\'s team in the tournament."/>';
 		$url = 'api/control/team.php?tournament_id=' . $tournament_id . '&term=';
@@ -73,9 +73,9 @@ try
 	}
 	
 	echo '<tr><td colspan="2">';
-	echo '<input type="checkbox" id="form-manager"' . (($flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager');
-	echo '<br><input type="checkbox" id="form-referee"' . (($flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
-	echo '<br><input type="checkbox" id="form-player"' . (($flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player');
+	echo '<label><input type="checkbox" id="form-manager"' . (($flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager').'</label>';
+	echo '<br><label><input type="checkbox" id="form-referee"' . (($flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee').'</label>';
+	echo '<br><label><input type="checkbox" id="form-player"' . (($flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player').'</label>';
 	echo '</td></tr>';
 	
 	echo '</table>';

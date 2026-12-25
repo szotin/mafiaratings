@@ -55,7 +55,7 @@ try
 	$club_pic->show(ICONS_DIR, false, 40);
 	echo '</td><td align="center"><b>' . $club->name;
 	echo '</b></td></tr></table></td></tr>';
-	echo '<tr><td width="140">'.get_label('Video type').':</td><td><select id="form-type">';
+	echo '<tr><td width="140"><label for="form-type">'.get_label('Video type').':</label></td><td><select id="form-type">';
 	show_option(VIDEO_TYPE_LEARNING, $type, get_label('Learning video'));
 	show_option(VIDEO_TYPE_GAME, $type, get_label('Game'));
 	echo '</select></td></tr>';
@@ -65,7 +65,7 @@ try
 	}
 	else
 	{
-		echo '<tr><td>' . get_label('Date') . ':</td><td><input type="datetime-local" id="form-datetime" value="' . $datetime . '"></td></tr>';
+		echo '<tr><td><label for="form-datetime">' . get_label('Date') . ':</label></td><td><input type="datetime-local" id="form-datetime" value="' . $datetime . '"></td></tr>';
 	}
 	
 	if (is_valid_lang($langs))
@@ -74,7 +74,7 @@ try
 	}
 	else
 	{
-		echo '<tr><td>'.get_label('Language').':</td><td>';
+		echo '<tr><td><label for="form-lang">'.get_label('Language').':</label></td><td>';
 		show_lang_select('form-lang', $lang, $langs);
 		echo '</td></tr>';
 	}

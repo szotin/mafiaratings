@@ -14,8 +14,8 @@ class Page extends SeriesPageBase
 		}
 		
 		echo '<p><table class="transp" width="100%"><tr><td>';
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_FULL . ')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed');
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_SHORT . ')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter');
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_FULL . ')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed') . '</label>';
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_SHORT . ')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter') . '</label>';
 		
 		// A series keeps a rules filter of its own, copied from its owner when it was made and
 		// edited here since. A club series carries its club's rules code instead, and a code is

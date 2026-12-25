@@ -24,10 +24,10 @@ try
 		, $club_id, $event_id, $tournament_id);
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . get_label('Reason') . ':</td><td><input id="form-reason" value="' . $reason . '"></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Details') . ':</td><td><textarea id="form-details" cols="93" rows="8">' . $details . '</textarea></td></tr>';
-	echo '<tr><td>' . get_label('Points') . ':</td><td><input type="number" style="width: 45px;" step="0.1" id="form-points" value="' . $points . '"></td></tr>';
-	echo '<tr><td>' . get_label('MVP') . ':</td><td><input id="form-mvp" type="checkbox"' . ($mvp ? ' checked' : '') . '> ' . get_label('these points are used in the MVP competition.') . '</td></tr>';
+	echo '<tr><td width="120"><label for="form-reason">' . get_label('Reason') . ':</label></td><td><input id="form-reason" value="' . $reason . '"></td></tr>';
+	echo '<tr><td valign="top"><label for="form-details">' . get_label('Details') . ':</label></td><td><textarea id="form-details" cols="93" rows="8">' . $details . '</textarea></td></tr>';
+	echo '<tr><td><label for="form-points">' . get_label('Points') . ':</label></td><td><input type="number" style="width: 45px;" step="0.1" id="form-points" value="' . $points . '"></td></tr>';
+	echo '<tr><td><label for="form-mvp">' . get_label('MVP') . ':</label></td><td><label><input id="form-mvp" type="checkbox"' . ($mvp ? ' checked' : '') . '> ' . get_label('these points are used in the MVP competition.') . '</label></td></tr>';
 	
 	echo '</table>';
 

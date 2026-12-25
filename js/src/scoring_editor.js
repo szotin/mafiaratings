@@ -188,27 +188,27 @@ function rolesHtml(sectionName, policyNum)
         policy.message = _data.strings.roleErr;
     }
     
-    var html = '<input id="' + sectionName + '-' + policyNum + '-role-1" onclick="rolesChange(1, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
+    var html = '<label><input id="' + sectionName + '-' + policyNum + '-role-1" onclick="rolesChange(1, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
     if (roles & 1)
     {
         html += ' checked';
     }
-    html += '> ' + _data.strings.civ + '<br><input id="' + sectionName + '-' + policyNum + '-role-2" onclick="rolesChange(2, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
+    html += '> ' + _data.strings.civ + '</label><br><label><input id="' + sectionName + '-' + policyNum + '-role-2" onclick="rolesChange(2, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
     if (roles & 2)
     {
         html += ' checked';
     }
-    html += '> ' + _data.strings.sheriff + '<br><input id="' + sectionName + '-' + policyNum + '-role-4" onclick="rolesChange(4, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
+    html += '> ' + _data.strings.sheriff + '</label><br><label><input id="' + sectionName + '-' + policyNum + '-role-4" onclick="rolesChange(4, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
     if (roles & 4)
     {
         html += ' checked';
     }
-    html += '> ' + _data.strings.maf + '<br><input id="' + sectionName + '-' + policyNum + '-role-8" onclick="rolesChange(8, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
+    html += '> ' + _data.strings.maf + '</label><br><label><input id="' + sectionName + '-' + policyNum + '-role-8" onclick="rolesChange(8, \'' + sectionName + '\', ' + policyNum + ')" type="checkbox" class="toggle"';
     if (roles & 8)
     {
         html += ' checked';
     }
-    html += '> ' + _data.strings.don;
+    html += '> ' + _data.strings.don + '</label>';
     return html;
 }
 
@@ -309,7 +309,7 @@ function sectionHtml(sectionName)
 			delete policy.message;
 			html += '<tr valign="top"><td align="center" rowspan="2"><button class="icon" title="' + _data.strings.policyDel + '" onclick="deletePolicy(\'' + sectionName + '\', ' + i + ')">' + siteIcon('trash') + '</button></td>';
 			
-			html += '<td width="300" valign="top"><p>' + _data.strings.policyName + ':<br>';
+			html += '<td width="300" valign="top"><p><label for="' + controlId + '-name">' + _data.strings.policyName + ':</label><br>';
 			
 			html += '<table class="transp name-ctl"><tr><td><span class="nc-field"><span class="nc-mark">' + siteIcon('globe') + '</span><input id="' + controlId + '-name" oninput="seNameChange(\'' + controlId + '-name' + '\')" value="';
 			if (policy.name)
@@ -325,7 +325,7 @@ function sectionHtml(sectionName)
 				{
 					var cn = controlId + '-' + n;
 					html += 
-						'<tr><td><span class="nc-field"><span class="nc-mark"><img src="images/' + code + '.png" width="20"></span>' +
+						'<tr><td><span class="nc-field"><label class="nc-mark" for="' + cn + '"><img src="images/' + code + '.png" width="20"></label>' +
 						'<input id="' + cn + '" value="' + policy[n] + '" oninput="seNameChange(\'' + cn + '\')"></span></td>' +
 						'<td><button class="icon" onClick="seRemoveLang(\'' + cn + '\')">' + siteIcon('close') + '</button></td></tr>';
 				}
@@ -356,17 +356,17 @@ function sectionHtml(sectionName)
 				var controlId = base + '-points';
 				var mvpId = base + '-mvp';
 				html += '<td rowspan="2" align="center"><table class="transp" width="100%">';
-				html += '<tr><td><p>' + _data.strings.points + ':</p></td><td><p><input id="' + controlId + '" style="width: 350px;" oninput="pointsChange(\'' + controlId + '\')"><button class="small_icon" onclick="mr.functionHelp()">' + siteIcon('fx') + '</button></p></td></tr>';
+				html += '<tr><td><p><label for="' + controlId + '">' + _data.strings.points + ':</label></p></td><td><p><input id="' + controlId + '" style="width: 350px;" oninput="pointsChange(\'' + controlId + '\')"><button class="small_icon" onclick="mr.functionHelp()">' + siteIcon('fx') + '</button></p></td></tr>';
 				html += '<tr><td colspan="2">';
-				html += '<p><input type="radio" name="' + mvpId + '"' + (mvp == 0 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 0)""> ' + _data.strings.noMvp;
-				html += '<br><input type="radio" name="' + mvpId + '"' + (mvp == 1 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 1)"> ' + _data.strings.yesMvp;
-				html += '<br><input type="radio" name="' + mvpId + '"' + (mvp == 2 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 2)"> ' + _data.strings.customMvp;
+				html += '<p><label><input type="radio" name="' + mvpId + '"' + (mvp == 0 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 0)"> ' + _data.strings.noMvp + '</label>';
+				html += '<br><label><input type="radio" name="' + mvpId + '"' + (mvp == 1 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 1)"> ' + _data.strings.yesMvp + '</label>';
+				html += '<br><label><input type="radio" name="' + mvpId + '"' + (mvp == 2 ? ' checked' : '') + ' onclick="mvpRadioChange(\'' + mvpId + '\', 2)"> ' + _data.strings.customMvp + '</label>';
 				html += '</p></td></tr>';
 				if (mvp == 2)
 				{
-					html += '<tr><td><p>' + _data.strings.mvpPoints + ':</p></td><td><p><input id="' + mvpId + '" style="width: 350px;" oninput="mvpPointsChange(\'' + mvpId + '\')"><button class="small_icon" onclick="mr.functionHelp()">' + siteIcon('fx') + '</button></p></td></tr>';
+					html += '<tr><td><p><label for="' + mvpId + '">' + _data.strings.mvpPoints + ':</label></p></td><td><p><input id="' + mvpId + '" style="width: 350px;" oninput="mvpPointsChange(\'' + mvpId + '\')"><button class="small_icon" onclick="mr.functionHelp()">' + siteIcon('fx') + '</button></p></td></tr>';
 				}
-				html += '<tr><td colspan="2"><input id="' + base + '-noweight" type="checkbox" class="toggle"' + (isSet(policy.noWeight) && policy.noWeight ? ' checked' : '') + ' onclick="noWeightChange(\'' + base + '-noweight\')"> ' + _data.strings.noWeight + '</td></tr>';
+				html += '<tr><td colspan="2"><label><input id="' + base + '-noweight" type="checkbox" class="toggle"' + (isSet(policy.noWeight) && policy.noWeight ? ' checked' : '') + ' onclick="noWeightChange(\'' + base + '-noweight\')"> ' + _data.strings.noWeight + '</label></td></tr>';
 				html += '</table>';
 			}
 			html += '</td></tr>';
@@ -568,7 +568,7 @@ function setScoringVersion(version)
 // about unsaved edits with. Newest first, because that is the one usually wanted.
 function versionSelectHtml()
 {
-	var html = '<select onchange="selectVersion(this.value)">';
+	var html = '<select id="system-version" onchange="selectVersion(this.value)">';
 	for (var i = _data.versions.length - 1; i >= 0; --i)
 	{
 		var version = _data.versions[i];
@@ -584,16 +584,17 @@ function refreshScoringEditor(isDirty)
 	{
 		// A default system is called by the name of its owner, which is not edited here.
 		var name = $('<div>').text(_data.name).html();
-		html += '<tr><td colspan="5">' + _data.strings.name + ': ';
+		html += '<tr><td colspan="5">';
 		if (_data.nameFixed)
 		{
-			html += '<b>' + name + '</b>';
+			html += _data.strings.name + ': <b>' + name + '</b>';
 		}
 		else
 		{
-			html += '<span id="system-name-slot"></span>';
+			// form-name is the main field of the name control (Names::show_control).
+			html += '<label for="form-name">' + _data.strings.name + ':</label> <span id="system-name-slot"></span>';
 		}
-		html += ' ' + _data.strings.version + ': ' + versionSelectHtml() + '</td></tr>';
+		html += ' <label for="system-version">' + _data.strings.version + ':</label> ' + versionSelectHtml() + '</td></tr>';
 	}
     for (var sectionName in _data.sections)
     {

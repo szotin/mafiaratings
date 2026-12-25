@@ -31,8 +31,8 @@ try
 	
 	dialog_title(get_label('New player'));
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140">' . get_label('User name') . ':</td><td><input id="form-name"></td></tr>';
-	echo '<tr><td>' . get_label('Email') . ':</td><td><input type="email" id="form-email"></td></tr>';
+	echo '<tr><td width="140"><label for="form-name">' . get_label('User name') . ':</label></td><td><input id="form-name"></td></tr>';
+	echo '<tr><td><label for="form-email">' . get_label('Email') . ':</label></td><td><input type="email" id="form-email"></td></tr>';
 	echo '</table>';
 ?>
 	<script>

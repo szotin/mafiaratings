@@ -117,8 +117,8 @@ try
 
 	if ($club_id > 0 || isset($series_id) || isset($league_id))
 	{
-		echo '<input type="checkbox" id="form-manager" value="1"' . ((($user_flags & USER_PERM_MANAGER) != 0) ? ' checked' : '') . '> '.get_label('Manager');
-		echo '<br><input type="checkbox" id="form-referee" value="1"' . ((($user_flags & USER_PERM_REFEREE) != 0) ? ' checked' : '') . '> '.get_label('Referee');
+		echo '<label><input type="checkbox" id="form-manager" value="1"' . ((($user_flags & USER_PERM_MANAGER) != 0) ? ' checked' : '') . '> '.get_label('Manager') . '</label>';
+		echo '<br><label><input type="checkbox" id="form-referee" value="1"' . ((($user_flags & USER_PERM_REFEREE) != 0) ? ' checked' : '') . '> '.get_label('Referee') . '</label>';
 		if (isset($tournament_id))
 		{
 			show_tournament_referee_roles_input($user_flags);
@@ -126,16 +126,16 @@ try
 		// A league has no players and no competitions of its own - only the people running it.
 		if (!isset($league_id))
 		{
-			echo '<br><input type="checkbox" id="form-player" value="1"' . ((($user_flags & USER_PERM_PLAYER) != 0) ? ' checked' : '') . '> '.get_label('Player');
+			echo '<br><label><input type="checkbox" id="form-player" value="1"' . ((($user_flags & USER_PERM_PLAYER) != 0) ? ' checked' : '') . '> '.get_label('Player') . '</label>';
 		}
 		if ($exhibition_flag != 0)
 		{
-			echo '<br><input type="checkbox" id="form-exhibition" value="1"' . ((($user_flags & $exhibition_flag) != 0) ? ' checked' : '') . '> '.get_label('Exhibition player');
+			echo '<br><label><input type="checkbox" id="form-exhibition" value="1"' . ((($user_flags & $exhibition_flag) != 0) ? ' checked' : '') . '> '.get_label('Exhibition player') . '</label>';
 		}
 		if ($substitute_flag != 0)
 		{
 			// Shown in the tournament, but this tournament does not count for them in any series.
-			echo '<br><input type="checkbox" id="form-substitute" value="1"' . ((($user_flags & $substitute_flag) != 0) ? ' checked' : '') . '> '.get_label('Substitute');
+			echo '<br><label><input type="checkbox" id="form-substitute" value="1"' . ((($user_flags & $substitute_flag) != 0) ? ' checked' : '') . '> '.get_label('Substitute') . '</label>';
 		}
 		if (isset($event_id))
 		{
@@ -245,7 +245,7 @@ try
 	}
 	else
 	{
-		echo '<input type="checkbox" id="form-admin" value="1"' . ((($user_flags & USER_PERM_ADMIN) != 0) ? ' checked' : '') . '> '.get_label('Admin');
+		echo '<label><input type="checkbox" id="form-admin" value="1"' . ((($user_flags & USER_PERM_ADMIN) != 0) ? ' checked' : '') . '> '.get_label('Admin') . '</label>';
 ?>
 		<script>
 		function commit(onSuccess)

@@ -78,7 +78,7 @@ try
 		
 	echo '<table class="dialog_form" width="100%">';
 	
-	echo '<tr><td>'.get_label('10 sec prompt sound').':</td><td><table class="transp" width="100%"><tr>';
+	echo '<tr><td><label for="form-prompt-sound">'.get_label('10 sec prompt sound').':</label></td><td><table class="transp" width="100%"><tr>';
 	echo '<td width="32"><button class="icon snd-play" onclick="playPSound()" title="' . get_label('Play sound') . '">' . PageBase::icon('play') . '</button></td>';
 	echo '<td><select id="form-prompt-sound">';
 	show_option(GAME_NO_SOUND, $prompt_sound, '');
@@ -90,7 +90,7 @@ try
 	}
 	echo '</select></td></tr></table></td></tr>';
 	
-	echo '<tr><td>'.get_label('End of speech sound').':</td><td><table class="transp" width="100%"><tr>';
+	echo '<tr><td><label for="form-end-sound">'.get_label('End of speech sound').':</label></td><td><table class="transp" width="100%"><tr>';
 	echo '<td width="32"><button class="icon snd-play" onclick="playESound()" title="' . get_label('Play sound') . '">' . PageBase::icon('play') . '</button></td>';
 	echo '<td><select id="form-end-sound">';
 	show_option(GAME_NO_SOUND, $end_sound, '');

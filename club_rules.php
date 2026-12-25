@@ -36,9 +36,9 @@ class Page extends ClubPageBase
 		}
 		echo '</select>';
 		$js_option = htmlspecialchars(json_encode($option), ENT_QUOTES);
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_FULL . ', ' . $js_option . ')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed');
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_SHORT . ', ' . $js_option . ')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter');
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_SHORTEST . ', ' . $js_option . ')"' . ($view >= RULES_VIEW_SHORTEST ? ' checked' : '') . '> ' . get_label('shortest');
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_FULL . ', ' . $js_option . ')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed') . '</label>';
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_SHORT . ', ' . $js_option . ')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter') . '</label>';
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_SHORTEST . ', ' . $js_option . ')"' . ($view >= RULES_VIEW_SHORTEST ? ' checked' : '') . '> ' . get_label('shortest') . '</label>';
 		echo '</td></tr></table></p>';
 		
 		show_rules($current->rules, $view);

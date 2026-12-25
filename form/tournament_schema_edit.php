@@ -105,13 +105,13 @@ try
 	}
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="160" valign="top">' . get_label('Tournament schema name') . ':</td><td>';
+	echo '<tr><td width="160" valign="top"><label for="form-name">' . get_label('Tournament schema name') . ':</label></td><td>';
 	Names::show_control($names);
 	echo '</td></tr>';
 
 	echo '<tr><td colspan="2">';
-	echo '<input type="checkbox" class="toggle" id="form-long-term"' . ($schema->long_term ? ' checked' : '') . ' onchange="longTermChanged()"> ' . get_label('long term tournament. Like a seasonal club championship.');
-	echo '<div id="form-single-game-span" style="margin: 6px 0 0 42px;"><input type="checkbox" class="toggle" id="form-single-game"' . ($schema->single_games ? ' checked' : '') . '> ' . get_label('single games from non-tournament events can be assigned to the tournament.') . '</div>';
+	echo '<label><input type="checkbox" class="toggle" id="form-long-term"' . ($schema->long_term ? ' checked' : '') . ' onchange="longTermChanged()"> ' . get_label('long term tournament. Like a seasonal club championship.') . '</label>';
+	echo '<div id="form-single-game-span" style="margin: 6px 0 0 42px;"><label><input type="checkbox" class="toggle" id="form-single-game"' . ($schema->single_games ? ' checked' : '') . '> ' . get_label('single games from non-tournament events can be assigned to the tournament.') . '</label></div>';
 	echo '</td></tr>';
 
 	echo '<tr id="form-rounds-row"><td valign="top">' . get_label('Rounds') . ':</td><td>';
@@ -129,14 +129,14 @@ try
 	echo '</table>';
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Rules') . ':</td><td><select id="form-rules">';
+	echo '<tr><td><label for="form-rules">' . get_label('Rules') . ':</label></td><td><select id="form-rules">';
 	foreach ($rules_choices as $value => $text)
 	{
 		show_option((string)$value, $selected_rules, $text);
 	}
 	echo '</select></td></tr>';
 
-	echo '<tr><td valign="top">' . get_label('Scoring system') . ':</td><td>';
+	echo '<tr><td valign="top"><label for="form-scoring-sel">' . get_label('Scoring system') . ':</label></td><td>';
 	show_scoring_select(NULL, $schema->scoring_id, 0, $schema->normalizer_id, 0, $schema->scoring_options, '<div style="height:6px"></div>', 'null',
 		SCORING_SELECT_FLAG_NO_PREFIX | SCORING_SELECT_FLAG_NO_VERSION | SCORING_SELECT_FLAG_NO_GROUP_OPTION | SCORING_SELECT_FLAG_NO_WEIGHT_OPTION, 'form-scoring', $league_id);
 	echo '</td></tr>';
@@ -151,12 +151,12 @@ try
 	foreach ($awards as $award)
 	{
 		list ($flag, $text, $sub_flag, $sub_text) = $award;
-		echo '<tr><td style="padding: 3px 24px 3px 0;" nowrap><input type="checkbox" class="toggle award" data-flag="' . $flag . '"' . (($schema->awards & $flag) ? ' checked' : '') .
-			' onchange="awardChanged(this, ' . $sub_flag . ')"> ' . $text . '</td><td style="padding: 3px 0;">';
+		echo '<tr><td style="padding: 3px 24px 3px 0;" nowrap><label><input type="checkbox" class="toggle award" data-flag="' . $flag . '"' . (($schema->awards & $flag) ? ' checked' : '') .
+			' onchange="awardChanged(this, ' . $sub_flag . ')"> ' . $text . '</label></td><td style="padding: 3px 0;">';
 		if ($sub_flag != 0)
 		{
 			echo '<span id="form-award-sub-' . $sub_flag . '"' . (($schema->awards & $flag) ? '' : ' style="display:none"') . '>' .
-				'<input type="checkbox" class="toggle award" data-flag="' . $sub_flag . '"' . (($schema->awards & $sub_flag) ? ' checked' : '') . '> ' . $sub_text . '</span>';
+				'<label><input type="checkbox" class="toggle award" data-flag="' . $sub_flag . '"' . (($schema->awards & $sub_flag) ? ' checked' : '') . '> ' . $sub_text . '</label></span>';
 		}
 		echo '</td></tr>';
 	}
@@ -176,13 +176,13 @@ try
 		TOURNAMENT_HIDE_FROM_QUARTER_FINALS => get_label('Hide bonus points starting from the quarter-finals'),
 		TOURNAMENT_HIDE_FROM_SEMI_FINALS => get_label('Hide bonus points starting from the semi-finals'),
 		TOURNAMENT_HIDE_FROM_FINALS => get_label('Hide bonus points in the finals'));
-	echo '<tr><td>' . get_label('Scoring table') . ':</td><td><select id="form-hide-table" onchange="showHidingTours()">';
+	echo '<tr><td><label for="form-hide-table">' . get_label('Scoring table') . ':</label></td><td><select id="form-hide-table" onchange="showHidingTours()">';
 	foreach ($table_options as $mode => $text)
 	{
 		show_option($mode, $schema->hide_table, $text);
 	}
 	echo '</select> <span id="form-hide-table-tour-span"></span></td></tr>';
-	echo '<tr><td>' . get_label('Bonus points') . ':</td><td><select id="form-hide-bonus" onchange="showHidingTours()">';
+	echo '<tr><td><label for="form-hide-bonus">' . get_label('Bonus points') . ':</label></td><td><select id="form-hide-bonus" onchange="showHidingTours()">';
 	foreach ($bonus_options as $mode => $text)
 	{
 		show_option($mode, $schema->hide_bonus, $text);

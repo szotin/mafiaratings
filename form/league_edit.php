@@ -31,7 +31,7 @@ try
 			' WHERE l.id = ?', $id);
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140" valign="top">' . get_label('League name') . ':</td><td>';
+	echo '<tr><td width="140" valign="top"><label for="form-name">' . get_label('League name') . ':</label></td><td>';
 	Names::show_control(new Names($name_id, get_label('league name')));
 	echo '</td></tr>';
 
@@ -44,14 +44,14 @@ try
 	end_change_icon_button();
 	echo '</td></tr>';
 
-	echo '<tr><td>'.get_label('Web site').':</td><td><input id="form-url" class="longest" value="' . htmlspecialchars($url, ENT_QUOTES) . '"></td></tr>';
+	echo '<tr><td><label for="form-url">'.get_label('Web site').':</label></td><td><input id="form-url" class="longest" value="' . htmlspecialchars($url, ENT_QUOTES) . '"></td></tr>';
 	
 	echo '<tr><td valign="top">'.get_label('Languages').':</td><td>';
 	langs_checkboxes($langs);
 	echo '</td></tr>';
 	
-	echo '<tr><td>'.get_label('Contact email').':</td><td><input class="longest" id="form-email" value="' . htmlspecialchars($email, ENT_QUOTES) . '"></td></tr>';
-	echo '<tr><td>'.get_label('Contact phone(s)').':</td><td><input class="longest" id="form-phone" value="' . htmlspecialchars($phone, ENT_QUOTES) . '"></td></tr>';
+	echo '<tr><td><label for="form-email">'.get_label('Contact email').':</label></td><td><input class="longest" id="form-email" value="' . htmlspecialchars($email, ENT_QUOTES) . '"></td></tr>';
+	echo '<tr><td><label for="form-phone">'.get_label('Contact phone(s)').':</label></td><td><input class="longest" id="form-phone" value="' . htmlspecialchars($phone, ENT_QUOTES) . '"></td></tr>';
 	
 	// The scoring system, the normalizer and the gaining system of the league are its defaults,
 	// set in Rules of its management menu.
@@ -59,12 +59,12 @@ try
 	if (is_permitted(PERMISSION_ADMIN))
 	{
 		echo '<tr><td colspan="2">';
-		echo '<input type="checkbox" id="form-elite"';
+		echo '<label><input type="checkbox" id="form-elite"';
 		if ($flags & LEAGUE_FLAG_GLOBAL)
 		{
 			echo ' checked';
 		}
-		echo  '> ' . get_label('global league. The default rules and scoring systems of a global league are offered to every club, and it can create elite series that bring more rating points.');
+		echo  '> ' . get_label('global league. The default rules and scoring systems of a global league are offered to every club, and it can create elite series that bring more rating points.') . '</label>';
 		echo '</td></tr>';
 	}
 	

@@ -139,7 +139,7 @@ try
 	echo '<p style="color:gray">' . get_label('Exchange two players: everything they play in this round, or their seats in one game of it.') . '</p>';
 	echo '<table class="dialog_form" width="100%">';
 
-	echo '<tr><td width="120">' . get_label('Player [0]', 1) . ':</td><td>';
+	echo '<tr><td width="120"><label for="form-player1">' . get_label('Player [0]', 1) . ':</label></td><td>';
 	echo '<select id="form-player1" style="width:100%"><option value="0">' . get_label('Select player.') . '</option>';
 	foreach ($reg_users as $u)
 	{
@@ -147,7 +147,7 @@ try
 	}
 	echo '</select></td></tr>';
 
-	echo '<tr><td>' . get_label('Player [0]', 2) . ':</td><td>';
+	echo '<tr><td><label for="form-player2">' . get_label('Player [0]', 2) . ':</label></td><td>';
 	echo '<select id="form-player2" style="width:100%"><option value="0">' . get_label('Select player.') . '</option>';
 	foreach ($reg_users as $u)
 	{
@@ -157,7 +157,7 @@ try
 
 	// Swapping in every game exchanges the two players outright, which is what this dialog has
 	// always done. Swapping in one game exchanges only their seats there.
-	echo '<tr><td>' . get_label('Game~seating') . ':</td><td>';
+	echo '<tr><td><label for="form-game">' . get_label('Game~seating') . ':</label></td><td>';
 	echo '<select id="form-game" style="width:100%">';
 	echo '<option value="0" selected>' . get_label('All games~seating') . '</option>';
 	for ($i = 1; $i <= $games_count; ++$i)
@@ -178,7 +178,7 @@ try
 		echo '<table class="dialog_form" width="100%">';
 		for ($n = 1; $n <= 2; ++$n)
 		{
-			echo '<tr><td width="120">' . get_label('Game [0]~seating', $n) . ':</td><td>';
+			echo '<tr><td width="120"><label for="form-game' . $n . '">' . get_label('Game [0]~seating', $n) . ':</label></td><td>';
 			echo '<select id="form-game' . $n . '" style="width:100%">';
 			echo '<option value="0">' . get_label('Select a game.') . '</option>';
 			for ($i = 1; $i <= $games_count; ++$i)
@@ -200,7 +200,7 @@ try
 		echo '<table class="dialog_form" width="100%">';
 		for ($n = 1; $n <= 2; ++$n)
 		{
-			echo '<tr><td width="120">' . get_label('Table [0]', $n) . ':</td><td>';
+			echo '<tr><td width="120"><label for="form-table' . $n . '">' . get_label('Table [0]', $n) . ':</label></td><td>';
 			echo '<select id="form-table' . $n . '" style="width:100%">';
 			echo '<option value="0">' . get_label('Select a table.') . '</option>';
 			for ($i = 1; $i <= $tables_count; ++$i)
@@ -210,7 +210,7 @@ try
 			echo '</select></td></tr>';
 		}
 		// The same choice as for the players: in every game, or in one of them only.
-		echo '<tr><td>' . get_label('Game~seating') . ':</td><td>';
+		echo '<tr><td><label for="form-table-game">' . get_label('Game~seating') . ':</label></td><td>';
 		echo '<select id="form-table-game" style="width:100%">';
 		echo '<option value="0" selected>' . get_label('All games~seating') . '</option>';
 		for ($i = 1; $i <= $games_count; ++$i)

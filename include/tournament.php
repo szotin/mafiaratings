@@ -734,8 +734,8 @@ function set_tournament_chief_referee($tournament_id, $user_id, $flags)
 // tournament_referee_roles(). The form sends what they say with tournament_referee_roles_params().
 function show_tournament_referee_roles_input($flags)
 {
-	echo '<br><span style="margin-left:20px"><input type="checkbox" id="form-chief-referee"' . (($flags & USER_TOURNAMENT_FLAG_CHIEF_REFEREE) ? ' checked' : '') . '> ' . get_label('Chief referee') . '</span>';
-	echo '<br><span style="margin-left:20px"><input type="checkbox" id="form-video-referee"' . (($flags & USER_TOURNAMENT_FLAG_VIDEO_REFEREE) ? ' checked' : '') . '> ' . get_label('Video referee') . '</span>';
+	echo '<br><span style="margin-left:20px"><label><input type="checkbox" id="form-chief-referee"' . (($flags & USER_TOURNAMENT_FLAG_CHIEF_REFEREE) ? ' checked' : '') . '> ' . get_label('Chief referee') . '</label></span>';
+	echo '<br><span style="margin-left:20px"><label><input type="checkbox" id="form-video-referee"' . (($flags & USER_TOURNAMENT_FLAG_VIDEO_REFEREE) ? ' checked' : '') . '> ' . get_label('Video referee') . '</label></span>';
 ?>
 	<script>
 	$("#form-chief-referee, #form-video-referee").on("change", function()

@@ -364,15 +364,15 @@ trait SeatingView
 
 	private function showSeatingTop()
 	{
-		echo '<p><input type="checkbox" class="toggle" id="hide_played"'.(($this->options & HIDE_PLAYED) ? ' checked' : '').' onclick="hidePlayed()"> '.get_label('show only non-played games');
-		echo ' <input type="checkbox" class="toggle" id="show_icons"'.(($this->options & SHOW_ICONS) ? ' checked' : '').' onclick="showIcons()"> '.get_label('show user pictures');
+		echo '<p><label><input type="checkbox" class="toggle" id="hide_played"'.(($this->options & HIDE_PLAYED) ? ' checked' : '').' onclick="hidePlayed()"> '.get_label('show only non-played games') . '</label>';
+		echo ' <label><input type="checkbox" class="toggle" id="show_icons"'.(($this->options & SHOW_ICONS) ? ' checked' : '').' onclick="showIcons()"> '.get_label('show user pictures') . '</label>';
 		if ($this->user_id > 0)
 		{
-			echo ' <input type="checkbox" class="toggle" id="my_only"'.(($this->options & ONLY_MY) ? ' checked' : '').' onclick="onlyMy()"> '.get_label('show only my games');
+			echo ' <label><input type="checkbox" class="toggle" id="my_only"'.(($this->options & ONLY_MY) ? ' checked' : '').' onclick="onlyMy()"> '.get_label('show only my games') . '</label>';
 		}
 		if ($this->highlight_id > 0 && $this->highlight_id != $this->user_id)
 		{
-			echo ' <input type="checkbox" class="toggle" id="my_only"'.(($this->options & ONLY_HIGHLIGHTED) ? ' checked' : '').' onclick="onlyHighlighted()"> '.get_label('show only the games with the higlighted player');
+			echo ' <label><input type="checkbox" class="toggle" id="my_only"'.(($this->options & ONLY_HIGHLIGHTED) ? ' checked' : '').' onclick="onlyHighlighted()"> '.get_label('show only the games with the higlighted player') . '</label>';
 		}
 		echo '</p>';
 	}

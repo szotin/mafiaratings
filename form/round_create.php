@@ -37,7 +37,7 @@ try
 
 	echo '<table class="dialog_form" width="100%">';
 	
-	echo '<tr><td width="160">'.get_label('Round type').':</td><td><select id="form-round" onchange="roundChange()">';
+	echo '<tr><td width="160"><label for="form-round">'.get_label('Round type').':</label></td><td><select id="form-round" onchange="roundChange()">';
 	show_option(0, 0, get_label('main round'));
 	show_option(1, 0, get_label('final'));
 	show_option(2, 0, get_label('semi-final'));
@@ -46,18 +46,18 @@ try
 	
 	if (!$now)
 	{
-		echo '<tr><td>'.get_label('Date').':</td><td>';
+		echo '<tr><td><label for="form-date">'.get_label('Date').':</label></td><td>';
 		echo '<input type="date" id="form-date" value="' . datetime_to_string($start, false) . '">';
 		echo '</td></tr>';
 			
-		echo '<tr><td>'.get_label('Time').':</td><td>';
+		echo '<tr><td><label for="form-time">'.get_label('Time').':</label></td><td>';
 		echo '<input type="time" id="form-time" value="18:00">';
 		echo '</td></tr>';
 	}
 		
-	echo '<tr><td>'.get_label('Duration').':</td><td><input value="' . timespan_to_string($duration) . '" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
+	echo '<tr><td><label for="form-duration">'.get_label('Duration').':</label></td><td><input value="' . timespan_to_string($duration) . '" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
 	
-	echo '<tr><td valign="top">'.get_label('Round name').':</td><td>';
+	echo '<tr><td valign="top"><label for="form-name">'.get_label('Round name').':</label></td><td>';
 	Names::show_control(new Names(-1, get_label('event name'), NULL, 0, NULL, get_label('main round'), false));
 	echo '</td></tr>';
 	
@@ -66,7 +66,7 @@ try
 	// round's own and are set on the Rules tab of its preparation, as the awards are.
 
 	$query = new DbQuery('SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & '.$_lang.') <> 0 WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $club_id);
-	echo '<tr><td>'.get_label('Address').':</td><td>';
+	echo '<tr><td><label for="form-addr_id">'.get_label('Address').':</label></td><td>';
 	echo '<select id="form-addr_id" onChange="addressClick()">';
 	echo '<option value="-1">' . get_label('New address') . '</option>';
 	$selected_address = '';
@@ -96,21 +96,21 @@ try
 		echo '</td></tr>';
 	}
 		
-	echo '<tr><td>'.get_label('Notes').':</td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
+	echo '<tr><td><label for="form-notes">'.get_label('Notes').':</label></td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
 		
 	echo '<tr><td colspan="2">';
 		
-	echo '<input type="checkbox" id="form-all_mod" checked> '.get_label('everyone can referee games.');
+	echo '<label><input type="checkbox" id="form-all_mod" checked> '.get_label('everyone can referee games.') . '</label>';
 	// Whether the games are streamed is set on the streams page of the round - see streams.php.
 	// It still starts out the way its tournament stands, which commit() below sees to.
 	//
 	// The roles start out the way the tournament stands too, and can be set apart afterwards.
-	echo '<br><input type="checkbox" id="form-show-roles"';
+	echo '<br><label><input type="checkbox" id="form-show-roles"';
 	if (($tournament_flags & TOURNAMENT_FLAG_HIDE_ROLES) == 0)
 	{
 		echo ' checked';
 	}
-	echo '> '.get_label('show the roles in the stream.');
+	echo '> '.get_label('show the roles in the stream.') . '</label>';
 	echo '</td></tr>';
 	
 	echo '</table>';

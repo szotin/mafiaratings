@@ -62,7 +62,7 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	if ($user_id <= 0)
 	{
-		echo '<tr><td width="120">' . get_label('Player') . ':</td><td>';
+		echo '<tr><td width="120"><label for="form-user">' . get_label('Player') . ':</label></td><td>';
 		show_user_input('form-user', '', '', get_label('Select player.'), 'onSelect');
 		echo '</td></tr>';
 	}
@@ -78,13 +78,13 @@ try
 				' WHERE u.id = ?', $user_id);
 		}
 		
-		echo '<tr><td>' . get_label('City') . ':</td><td>';
+		echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 		show_city_input('form-city', $city_name, -1, 'onCitySelect');
 		echo '</tr>';
 		
 		if ($team_size > 1)
 		{
-			echo '<tr><td>' . get_label('Team') . ':</td><td>';
+			echo '<tr><td><label for="form-team">' . get_label('Team') . ':</label></td><td>';
 			
 			echo '<input type="text" id="form-team" placeholder="' . get_label('Select team') . '" title="Select player\'s team in the tournament."/>';
 			$url = 'api/control/team.php?tournament_id=' . $tournament_id . '&term=';
@@ -118,23 +118,23 @@ try
 	echo '<tr><td colspan="2">';
 	if (!$applying)
 	{
-		echo '<input type="checkbox" id="form-manager"' . (($default_flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager') . '<br>';
+		echo '<label><input type="checkbox" id="form-manager"' . (($default_flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager') . '</label><br>';
 	}
-	echo '<input type="checkbox" id="form-referee"' . (($default_flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
+	echo '<label><input type="checkbox" id="form-referee"' . (($default_flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee') . '</label>';
 	if ($referee_roles)
 	{
 		show_tournament_referee_roles_input(0);
 	}
-	echo '<br><input type="checkbox" id="form-player"' . (($default_flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player');
+	echo '<br><label><input type="checkbox" id="form-player"' . (($default_flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player') . '</label>';
 	if ((isset($event_id) || isset($tournament_id)) && !$applying)
 	{
-		echo '<br><input type="checkbox" id="form-exhibition"> '.get_label('Exhibition player');
+		echo '<br><label><input type="checkbox" id="form-exhibition"> '.get_label('Exhibition player') . '</label>';
 	}
 	if (isset($tournament_id) && !$applying)
 	{
 		// Shown in the tournament standings, but this tournament does not count for them in any
 		// series. The same box the registration is edited with - see registration_edit.php.
-		echo '<br><input type="checkbox" id="form-substitute"> '.get_label('Substitute');
+		echo '<br><label><input type="checkbox" id="form-substitute"> '.get_label('Substitute') . '</label>';
 	}
 	echo '</td></tr>';
 	

@@ -27,7 +27,7 @@ try
 
 	$can_add = false;
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . get_label('Club') . ':</td><td><select id="form-club">';
+	echo '<tr><td width="120"><label for="form-club">' . get_label('Club') . ':</label></td><td><select id="form-club">';
 	$query = new DbQuery(
 		'SELECT c.id, nc.name FROM clubs c' .
 		' JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0' .

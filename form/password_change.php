@@ -15,9 +15,9 @@ try
 	dialog_title(get_label('Change password'));
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td class="dark" width="160">' . get_label('Enter old password') . ':</td><td class="light"><input type="password" id="old_pwd"></td></tr>';
-	echo '<tr><td class="dark">' . get_label('Enter new password') . ':</td><td class="light"><input type="password" id="pwd1"></td></tr>';
-	echo '<tr><td class="dark">' . get_label('Confirm new password') . ':</td><td class="light"><input type="password" id="pwd2"></td></tr>';
+	echo '<tr><td class="dark" width="160"><label for="old_pwd">' . get_label('Enter old password') . ':</label></td><td class="light"><input type="password" id="old_pwd"></td></tr>';
+	echo '<tr><td class="dark"><label for="pwd1">' . get_label('Enter new password') . ':</label></td><td class="light"><input type="password" id="pwd1"></td></tr>';
+	echo '<tr><td class="dark"><label for="pwd2">' . get_label('Confirm new password') . ':</label></td><td class="light"><input type="password" id="pwd2"></td></tr>';
 	echo '</table>';
 ?>
 	<script>

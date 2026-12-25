@@ -19,7 +19,7 @@ try
 	
 	list ($name, $note, $club_id) = Db::record(get_label('note'), 'SELECT name, value, club_id FROM club_info WHERE id = ?', $note_id);
 
-	echo '<p>' . $name . ':</p><textarea id="form-note" cols="80" rows="4">' . htmlspecialchars($note, ENT_QUOTES) . '</textarea>';
+	echo '<p><label for="form-note">' . $name . ':</label></p><textarea id="form-note" cols="80" rows="4">' . htmlspecialchars($note, ENT_QUOTES) . '</textarea>';
 	
 ?>	
 	<script>

@@ -57,7 +57,7 @@ try
 
 	echo '<table class="dialog_form" width="100%">';
 
-	echo '<tr><td width="120">' . get_label('Player [0]', 1) . ':</td><td>';
+	echo '<tr><td width="120"><label for="form-player1">' . get_label('Player [0]', 1) . ':</label></td><td>';
 	if ($tournament_id > 0)
 	{
 		echo '<select id="form-player1" style="width:100%"><option value="0">' . get_label('Select player.') . '</option>';
@@ -71,7 +71,7 @@ try
 	}
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Player [0]', 2) . ':</td><td>';
+	echo '<tr><td><label for="form-player2">' . get_label('Player [0]', 2) . ':</label></td><td>';
 	if ($tournament_id > 0)
 	{
 		echo '<select id="form-player2" style="width:100%"><option value="0">' . get_label('Select player.') . '</option>';
@@ -85,18 +85,18 @@ try
 	}
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Policy') . ':</td><td><select id="form-policy">';
+	echo '<tr><td><label for="form-policy">' . get_label('Policy') . ':</label></td><td><select id="form-policy">';
 	show_option(PAIR_POLICY_SEPARATE,  DEFAULT_POLICY, get_label('Separate players.'));
 	show_option(PAIR_POLICY_AVOID,     DEFAULT_POLICY, get_label('Reduce number of games together but do not separate completely.'));
 	show_option(PAIR_POLICY_WELCOME,   DEFAULT_POLICY, get_label('Increase number of games together.'));
 	echo '</select></td></tr>';
 
 	if ($tournament_id > 0)
-		echo '<tr><td colspan="2"><input id="form-tournament-only" type="checkbox"> ' . get_label('for this tournament only') . '</td></tr>';
+		echo '<tr><td colspan="2"><label><input id="form-tournament-only" type="checkbox"> ' . get_label('for this tournament only') . '</label></td></tr>';
 	else if ($league_id > 0)
-		echo '<tr><td colspan="2"><input id="form-tournament-only" type="checkbox"> ' . get_label('for this league only') . '</td></tr>';
+		echo '<tr><td colspan="2"><label><input id="form-tournament-only" type="checkbox"> ' . get_label('for this league only') . '</label></td></tr>';
 	else if ($club_id > 0)
-		echo '<tr><td colspan="2"><input id="form-tournament-only" type="checkbox"> ' . get_label('for this club only') . '</td></tr>';
+		echo '<tr><td colspan="2"><label><input id="form-tournament-only" type="checkbox"> ' . get_label('for this club only') . '</label></td></tr>';
 
 	echo '</table>';
 

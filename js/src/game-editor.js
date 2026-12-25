@@ -762,10 +762,11 @@ var gameEditor = new function()
 		return n + (isSet(p) && isString(p.name) && p.name != '' ? '. ' + p.name : '');
 	}
 
-	function _seatSelect(handler, selected, seats, emptyText)
+	function _seatSelect(handler, selected, seats, emptyText, id)
 	{
 		selected = (selected == null || selected === '') ? 0 : parseInt(selected);
-		let html = '<select onchange="' + handler + '"><option value="">' + _esc(isSet(emptyText) ? emptyText : '—') + '</option>';
+		let html = '<select' + (isSet(id) ? ' id="' + id + '"' : '') + ' onchange="' + handler + '">';
+		html += '<option value="">' + _esc(isSet(emptyText) ? emptyText : '—') + '</option>';
 		let shown = false;
 		for (const n of seats)
 		{
@@ -830,9 +831,13 @@ var gameEditor = new function()
 		return order;
 	}
 
-	function _line(title, cells, result)
+	// forId: the id of the one control of the line, whose caption the title then is.
+	function _line(title, cells, result, forId)
 	{
-		return '<div class="ge-line"><span class="ge-line-title">' + title + '</span><div class="ge-cells">' + cells + '</div>' +
+		let head = isSet(forId)
+			? '<label class="ge-line-title" for="' + forId + '">' + title + '</label>'
+			: '<span class="ge-line-title">' + title + '</span>';
+		return '<div class="ge-line">' + head + '<div class="ge-cells">' + cells + '</div>' +
 			(isSet(result) && result != '' ? '<span class="ge-result">' + _esc(result) + '</span>' : '') + '</div>';
 	}
 
@@ -910,11 +915,11 @@ var gameEditor = new function()
 			}
 			if (_has('g'))
 			{
-				rows += _line(_esc(_s.donCheck), _seatSelect('gameEditor.setCheck(\'don\', ' + r + ', this.value)', _checkedIn('don', r), alive));
+				rows += _line(_esc(_s.donCheck), _seatSelect('gameEditor.setCheck(\'don\', ' + r + ', this.value)', _checkedIn('don', r), alive, undefined, 'ge-check-don-' + r), undefined, 'ge-check-don-' + r);
 			}
 			if (_has('s'))
 			{
-				rows += _line(_esc(_s.sheriffCheck), _seatSelect('gameEditor.setCheck(\'sheriff\', ' + r + ', this.value)', _checkedIn('sheriff', r), alive));
+				rows += _line(_esc(_s.sheriffCheck), _seatSelect('gameEditor.setCheck(\'sheriff\', ' + r + ', this.value)', _checkedIn('sheriff', r), alive, undefined, 'ge-check-sheriff-' + r), undefined, 'ge-check-sheriff-' + r);
 			}
 		}
 		if (rows == '')

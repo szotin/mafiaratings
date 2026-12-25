@@ -59,7 +59,7 @@ try
 	
 	echo '<table class="dialog_form" width="100%">';
 	$names = new Names($name_id, get_label('event name'));
-	echo '<tr><td width="160" valign="top">'.get_label('Event name').':</td><td>';
+	echo '<tr><td width="160" valign="top"><label for="form-name">'.get_label('Event name').':</label></td><td>';
 	Names::show_control($names);
 	echo '</td></tr>';
 
@@ -73,7 +73,7 @@ try
 	echo '</td></tr>';
 	
 	$query = new DbQuery('SELECT t.id, n.name FROM tournaments t JOIN names n ON n.id = t.name_id AND (n.langs & '.$_lang.') <> 0 WHERE t.club_id = ? AND t.start_time <= ? AND t.start_time + t.duration >= ? ORDER BY n.name', $club_id, $start_time, $start_time);
-	echo '<tr><td>' . get_label('Tournament') . ':</td><td><select id="form-tournament" onchange="tournamentChange()">';
+	echo '<tr><td><label for="form-tournament">' . get_label('Tournament') . ':</label></td><td><select id="form-tournament" onchange="tournamentChange()">';
 	show_option(0, $tour_id, '');
 	// The tournament of the event is in the list even when the event lies outside its dates; no
 	// tournament is the empty option above. ($tour_id is a number by now: 0 for none.)
@@ -93,18 +93,18 @@ try
 	}
 	echo '</select> <span id="form-round-span"></span></td></tr>';
 	
-	echo '<tr><td>'.get_label('Date').':</td><td>';
+	echo '<tr><td><label for="form-date">'.get_label('Date').':</label></td><td>';
 	echo '<input type="date" id="form-date" value="' . datetime_to_string($start, false) . '">';
 	echo '</td></tr>';
 		
-	echo '<tr><td>'.get_label('Time').':</td><td>';
+	echo '<tr><td><label for="form-time">'.get_label('Time').':</label></td><td>';
 	echo '<input type="time" id="form-time" value="' . $start->format('H:i') . '">';
 	echo '</td></tr>';
 		
-	echo '<tr><td>'.get_label('Duration').':</td><td><input value="' . timespan_to_string($duration) . '" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
+	echo '<tr><td><label for="form-duration">'.get_label('Duration').':</label></td><td><input value="' . timespan_to_string($duration) . '" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
 		
 	$query = new DbQuery('SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & '.$_lang.') <> 0 WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $club_id);
-	echo '<tr><td>'.get_label('Address').':</td><td>';
+	echo '<tr><td><label for="form-addr_id">'.get_label('Address').':</label></td><td>';
 	echo '<select id="form-addr_id" onChange="addressClick()">';
 	echo '<option value="-1">' . get_label('New address') . '</option>';
 	$selected_address = '';
@@ -139,35 +139,35 @@ try
 	}
 		
 	
-	echo '<tr><td>'.get_label('Notes').':</td><td><textarea id="form-notes" cols="50" rows="4">' . htmlspecialchars($notes, ENT_QUOTES) . '</textarea></td></tr>';
+	echo '<tr><td><label for="form-notes">'.get_label('Notes').':</label></td><td><textarea id="form-notes" cols="50" rows="4">' . htmlspecialchars($notes, ENT_QUOTES) . '</textarea></td></tr>';
 		
 	echo '<tr><td colspan="2">';
 		
-	echo '<input type="checkbox" id="form-all_mod"';
+	echo '<label><input type="checkbox" id="form-all_mod"';
 	if (($flags & EVENT_FLAG_ALL_CAN_REFEREE) != 0)
 	{
 		echo ' checked';
 	}
-	echo '> '.get_label('everyone can referee games.');
-	
+	echo '> '.get_label('everyone can referee games.').'</label>';
+
 	if (is_permitted(PERMISSION_ADMIN))
 	{
-		echo '<br><input type="checkbox" id="form-pin"';
+		echo '<br><label><input type="checkbox" id="form-pin"';
 		if (($flags & EVENT_FLAG_PINNED) != 0)
 		{
 			echo ' checked';
 		}
-		echo '> '.get_label('pin to the main page.');
+		echo '> '.get_label('pin to the main page.').'</label>';
 	}
 	
 	// Whether the games are streamed is set on the streams page of the event, in the broadcast
 	// section, where it stands next to the roles - see streams.php.
-	echo '<br><input type="checkbox" id="form-show-roles"';
+	echo '<br><label><input type="checkbox" id="form-show-roles"';
 	if (($flags & EVENT_FLAG_HIDE_ROLES) == 0)
 	{
 		echo ' checked';
 	}
-	echo '> '.get_label('show the roles in the stream.');
+	echo '> '.get_label('show the roles in the stream.').'</label>';
 
 	echo '</td></tr>';
 	echo '</table>';

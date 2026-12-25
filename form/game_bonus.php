@@ -102,7 +102,7 @@ try
 	$bonus_info = new BonusInfo($player);
 		
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td>' . get_label('Bonus points') . ':</td><td><table width="100%" class="transp"><tr><td><input type="number" style="width: 45px;" step="0.1" id="dlg-points"';
+	echo '<tr><td><label for="dlg-points">' . get_label('Bonus points') . ':</label></td><td><table width="100%" class="transp"><tr><td><input type="number" style="width: 45px;" step="0.1" id="dlg-points"';
 	if ($bonus_info->points != 0)
 	{
 		echo ' value="' . $bonus_info->points . '"';
@@ -123,7 +123,7 @@ try
 		echo ' checked';
 	}
 	echo '><img src="images/worst_move.png" width="24" title="' . get_label('worst move') . '"></button></td></tr></table></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Comment') . ':</td><td><textarea id="dlg-comment" placeholder="' . get_label('You must enter comment if you give a player extra points or best player/move title.') . '" cols="50" rows="8">';
+	echo '<tr><td valign="top"><label for="dlg-comment">' . get_label('Comment') . ':</label></td><td><textarea id="dlg-comment" placeholder="' . get_label('You must enter comment if you give a player extra points or best player/move title.') . '" cols="50" rows="8">';
 	if (isset($player->comment))
 	{
 		echo $player->comment;

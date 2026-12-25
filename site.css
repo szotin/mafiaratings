@@ -988,6 +988,11 @@ span.switch-item > span.switch-text { padding: 0; }
 .fchip input[type="checkbox"].toggle:checked::after { content: "\2713"; }
 input[type="checkbox"].toggle:disabled { opacity: .4; cursor: default; }
 input[type="checkbox"].toggle:not(:first-child) { margin-left: 16px; }
+/* the same room where a switch is wrapped in the label of its words (langs_checkboxes(), the switches above
+   a list): the switch is then always the first in its label, and the room goes by the label instead. Not in
+   a dialog, which is outside .site-look and sets the margins of its boxes itself, as it did before. */
+.site-look label:not(:first-child) > input[type="checkbox"].toggle:first-child { margin-left: 16px; }
+label.lang-cb { white-space: nowrap; cursor: pointer; }
 span.tri-filter i { display: none; }
 span.tri-filter.yes, span.tri-filter.no { background: var(--ink-soft); box-shadow: none; }
 span.tri-filter.yes::after { content: "\2713"; }

@@ -33,16 +33,16 @@ try
 	dialog_title(get_label('Add [0] to [1]', get_label('user'), $name));
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . get_label('User') . ':</td><td>';
+	echo '<tr><td width="120"><label for="form-user">' . get_label('User') . ':</label></td><td>';
 	show_user_input('form-user', '', '', get_label('Select user.'), 'onSelect');
 	echo '</td></tr>';
 	echo '<tr><td></td><td>';
-	echo '<input type="checkbox" id="form-manager"> ' . get_label('Manager');
-	echo '<br><input type="checkbox" id="form-referee" checked> ' . get_label('Referee');
+	echo '<label><input type="checkbox" id="form-manager"> ' . get_label('Manager') . '</label>';
+	echo '<br><label><input type="checkbox" id="form-referee" checked> ' . get_label('Referee') . '</label>';
 	// A league has no players and no competitions of its own - only the people running it.
 	if (isset($series_id))
 	{
-		echo '<br><input type="checkbox" id="form-player"> ' . get_label('Player');
+		echo '<br><label><input type="checkbox" id="form-player"> ' . get_label('Player') . '</label>';
 	}
 	echo '</td></tr>';
 	echo '</table>';

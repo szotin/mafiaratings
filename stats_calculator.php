@@ -77,7 +77,7 @@ class Page extends PageBase
 		
 		echo '<tr><td colspan="2">';
 		echo '<table width="100%" class="transp"><tr>';
-		echo '<td width="200">' . get_label('Page size') . ': <select id="page_size">';
+		echo '<td width="200"><label for="page_size">' . get_label('Page size') . ':</label> <select id="page_size">';
 		show_option(8, $this->page_size, 8);
 		show_option(16, $this->page_size, 16);
 		show_option(32, $this->page_size, 32);
@@ -89,16 +89,16 @@ class Page extends PageBase
 		show_option(1024, $this->page_size, 1024);
 		echo '</select></td>';
 		
-		echo '<td width="240">' . get_label('Filter') . ': ';
+		echo '<td width="240"><label for="filter">' . get_label('Filter') . ':</label> ';
 		$this->ccc_filter->show(get_label('Filter [0] by club/city/country.', get_label('games')), 'filterSelect');
 		echo '</td>';
 		
-		echo '<td><input type="checkbox" id="chair"';
+		echo '<td><label><input type="checkbox" id="chair"';
 		if ($this->chair)
 		{
 			echo ' checked';
 		}
-		echo '> ' . get_label('include games with empty chair') . '</td>';
+		echo '> ' . get_label('include games with empty chair') . '</label></td>';
 		
 		echo '</tr></table>';
 		

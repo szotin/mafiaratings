@@ -63,7 +63,7 @@ try
 
 	echo '<table class="dialog_form" width="100%">';
 	$field = ($mode == OBJECTION_WRITE_DECIDE || $mode == OBJECTION_WRITE_REPLY) ? get_label('Response') : get_label('Reason');
-	echo '<tr><td width="100" valign="top">' . $field . ':</td><td><textarea id="form-message" cols="62" rows="8"></textarea></td></tr>';
+	echo '<tr><td width="100" valign="top"><label for="form-message">' . $field . ':</label></td><td><textarea id="form-message" cols="62" rows="8"></textarea></td></tr>';
 	if ($mode == OBJECTION_WRITE_DECIDE)
 	{
 		echo '<tr><td colspan="2">';

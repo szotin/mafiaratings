@@ -23,7 +23,7 @@ try
 	}
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="220">' . get_label('Optimization time (minutes)') . ':</td>';
+	echo '<tr><td width="220"><label for="form-opt-minutes">' . get_label('Optimization time (minutes)') . ':</label></td>';
 	echo '<td><input type="number" id="form-opt-minutes" value="10" min="2" max="120" step="2" style="width:80px"></td></tr>';
 	echo '</table>';
 

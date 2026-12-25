@@ -16,11 +16,11 @@ try
 	
 	echo '<table class="dialog_form" width="100%">';
 	
-	echo '<tr><td width="200">'.get_label('Currency name').':</td><td>';
+	echo '<tr><td width="200"><label for="form-name">'.get_label('Currency name').':</label></td><td>';
 	Names::show_control();
 	echo '</td></tr>';
-	
-	echo '<tr><td>'.get_label('Display pattern').'</td><td><input id="form-pattern" value="#" size="50"></td></tr>';
+
+	echo '<tr><td><label for="form-pattern">'.get_label('Display pattern').'</label></td><td><input id="form-pattern" value="#" size="50"></td></tr>';
 	echo '</table>';
 	
 ?>

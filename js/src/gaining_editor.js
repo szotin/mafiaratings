@@ -538,7 +538,7 @@ function setGainingVersion(version)
 // about unsaved edits with. Newest first, because that is the one usually wanted.
 function versionSelectHtml()
 {
-	var html = '<select onchange="selectVersion(this.value)">';
+	var html = '<select id="system-version" onchange="selectVersion(this.value)">';
 	for (var i = _data.versions.length - 1; i >= 0; --i)
 	{
 		var version = _data.versions[i];
@@ -555,16 +555,17 @@ function refreshGainingEditor(isDirty)
 	// The name of the system and which version is open.
 	html += geSectionStart('dark');
 	// A default system is called by the name of its owner, which is not edited here.
-	html += '<tr><td>' + _data.strings.name + ': ';
+	html += '<tr><td>';
 	if (_data.nameFixed)
 	{
-		html += '<b>' + geEscape(_data.name) + '</b>';
+		html += _data.strings.name + ': <b>' + geEscape(_data.name) + '</b>';
 	}
 	else
 	{
-		html += '<span id="system-name-slot"></span>';
+		// form-name is the main field of the name control (Names::show_control).
+		html += '<label for="form-name">' + _data.strings.name + ':</label> <span id="system-name-slot"></span>';
 	}
-	html += ' &emsp; ' + _data.strings.version + ': ' + versionSelectHtml() + '</td></tr>';
+	html += ' &emsp; <label for="system-version">' + _data.strings.version + ':</label> ' + versionSelectHtml() + '</td></tr>';
 	html += geSectionEnd();
 
 	// The formulas.
@@ -573,8 +574,8 @@ function refreshGainingEditor(isDirty)
 	html += '<tr><td><textarea id="gaining-points" rows="3" style="width: 95%; vertical-align: middle;"' +
 		' oninput="gePointsChange(\'points\')" onchange="refreshGainingPreview()">' + geEscape(g.points) + '</textarea>' +
 		geHelpButton() + '</td></tr>';
-	html += '<tr><td><input type="checkbox" class="toggle" id="gaining-has-series-points" onclick="geSeriesPointsToggle()"' +
-		(typeof g.seriesPoints == "undefined" ? '' : ' checked') + '> ' + _data.strings.seriesPointsUse + '</td></tr>';
+	html += '<tr><td><label><input type="checkbox" class="toggle" id="gaining-has-series-points" onclick="geSeriesPointsToggle()"' +
+		(typeof g.seriesPoints == "undefined" ? '' : ' checked') + '> ' + _data.strings.seriesPointsUse + '</label></td></tr>';
 	if (typeof g.seriesPoints != "undefined")
 	{
 		html += '<tr><td><textarea id="gaining-seriesPoints" rows="3" style="width: 95%; vertical-align: middle;"' +
@@ -589,18 +590,18 @@ function refreshGainingEditor(isDirty)
 	var limited = typeof g.maxTournaments != "undefined";
 	html += geSectionStart();
 	html += '<tr class="darker"><td><b>' + _data.strings.maxTournaments + '</b></td></tr>';
-	html += '<tr><td><input type="checkbox" class="toggle" id="gaining-limit-tournaments" onclick="geMaxTournamentsToggle()"' +
+	html += '<tr><td><label><input type="checkbox" class="toggle" id="gaining-limit-tournaments" onclick="geMaxTournamentsToggle()"' +
 		(limited ? ' checked' : '') + '> ';
 	if (limited)
 	{
-		html += _data.strings.countBest +
+		html += _data.strings.countBest + '</label>' +
 			' <input type="number" min="1" step="1" style="width: 60px; vertical-align: middle;" id="gaining-max-tournaments"' +
 			' value="' + geEscape(g.maxTournaments) + '"' +
 			' oninput="geMaxTournamentsChange()" onchange="refreshGainingPreview()"> ' + _data.strings.countBestPost;
 	}
 	else
 	{
-		html += _data.strings.allTournaments;
+		html += _data.strings.allTournaments + '</label>';
 	}
 	html += '</td></tr>';
 	html += geSectionEnd();

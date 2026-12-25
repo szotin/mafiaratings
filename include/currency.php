@@ -47,7 +47,7 @@ function show_fee_row($label, $fee, $currency_id)
 	global $_lang;
 
 	echo '<tr><td>' . $label . ':</td><td style="white-space: nowrap;">';
-	echo '<input id="form-fee-unknown" type="checkbox" onclick="feeUnknownClicked()"' . (is_null($fee) ? ' checked' : '') . '> ' . get_label('unknown') . ' ';
+	echo '<label><input id="form-fee-unknown" type="checkbox" onclick="feeUnknownClicked()"' . (is_null($fee) ? ' checked' : '') . '> ' . get_label('unknown') . '</label> ';
 	echo '<input type="number" min="0" style="width: 64px;" id="form-fee" value="' . (is_null($fee) ? '' : $fee) . '" onchange="feeChanged()"> ';
 	echo '<select id="form-currency" onChange="currencyChanged()">';
 	show_option(0, $currency_id, '');

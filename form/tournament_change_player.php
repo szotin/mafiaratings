@@ -55,10 +55,10 @@ try
 	$tournament_pic->show(ICONS_DIR, false, 50);
 	echo '</td><td>' . $tournament_name . '</td></tr></table></td></tr>';
 	
-	echo '<tr><td>' . get_label('Change nickname in this tournament to') . ':</td><td><input id="form-nick" value="' . $nickname . '">';
+	echo '<tr><td><label for="form-nick">' . get_label('Change nickname in this tournament to') . ':</label></td><td><input id="form-nick" value="' . $nickname . '">';
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Replace [0] in this tournament with', $user_name) . ':</td><td><table class="transp" width="100%"><tr><td>';
+	echo '<tr><td><label for="form-user">' . get_label('Replace [0] in this tournament with', $user_name) . ':</label></td><td><table class="transp" width="100%"><tr><td>';
 	show_user_input('form-user', $user_name, '', get_label('Select user.'), 'onSelect');
 	echo '</td><td align="right"><div id="form-del"></div></td></tr></table></td></tr>';
 	

@@ -75,7 +75,7 @@ function show_default_address_checkbox($club_id)
 {
 	if (can_set_club_default_address($club_id))
 	{
-		echo '<div id="form-default_addr_div"><input type="checkbox" id="form-default_addr"> ' . get_label('make it the default address of the club') . '</div>';
+		echo '<div id="form-default_addr_div"><label><input type="checkbox" id="form-default_addr"> ' . get_label('make it the default address of the club') . '</label></div>';
 	}
 }
 

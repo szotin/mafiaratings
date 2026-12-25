@@ -30,11 +30,11 @@ try
 	echo '<table class="dialog_form" width="100%"><tr><td>';
 	if (!is_permitted(PERMISSION_LEAGUE_MANAGER, $league_id))
 	{
-		echo '<p>' . get_label('You can send an explanation to [0] managers', $league_name) . ':</p><textarea id="form-message" cols="64" rows="8"></textarea>';
+		echo '<p><label for="form-message">' . get_label('You can send an explanation to [0] managers', $league_name) . ':</label></p><textarea id="form-message" cols="64" rows="8"></textarea>';
 	}
 	else if (!is_permitted(PERMISSION_CLUB_MANAGER, $club_id))
 	{
-		echo '<p>' . get_label('You can send an explanation to [0] managers', $club_name) . ':</p><textarea id="form-message" cols="64" rows="8"></textarea>';
+		echo '<p><label for="form-message">' . get_label('You can send an explanation to [0] managers', $club_name) . ':</label></p><textarea id="form-message" cols="64" rows="8"></textarea>';
 	}
 	else
 	{

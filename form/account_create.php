@@ -24,26 +24,26 @@ try
 	echo '<label><input type="radio" name="form-played" value="1" onclick="showPlayed()"> ' . get_label('Yes, find my account') . '</label></p>';
 
 	echo '<table class="dialog_form" width="100%" id="form-new">';
-	echo '<tr><td class="dark">' . get_label('User name') . ':</td><td class="light">';
+	echo '<tr><td class="dark"><label for="form-name">' . get_label('User name') . ':</label></td><td class="light">';
 	Names::show_control(new Names(0, get_label('user name')));
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', '', 'form-city');
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', '', 'form-country');
 	echo '</td></tr>';
 
-	echo '<tr><td class="dark" width="140">' . get_label('Email') . ':</td><td class="light"><input id="form-email"></td></tr>';
+	echo '<tr><td class="dark" width="140"><label for="form-email">' . get_label('Email') . ':</label></td><td class="light"><input id="form-email"></td></tr>';
 	show_signup_notification_switches();
 	echo '</table>';
 
 	echo '<table class="dialog_form" width="100%" id="form-old" style="display:none">';
 	echo '<tr><td colspan="2"><p>' . get_label('Find yourself by the name you played under. If your account has an email, enter it, and we will send a new password there. If it has none, enter yours, and we will send a link to take the account.') . '</p></td></tr>';
-	echo '<tr><td class="dark" width="140">' . get_label('Your account') . ':</td><td class="light"><input id="form-account" placeholder="' . get_label('Select player') . '"></td></tr>';
-	echo '<tr><td class="dark">' . get_label('Email') . ':</td><td class="light"><input id="form-claim-email"></td></tr>';
+	echo '<tr><td class="dark" width="140"><label for="form-account">' . get_label('Your account') . ':</label></td><td class="light"><input id="form-account" placeholder="' . get_label('Select player') . '"></td></tr>';
+	echo '<tr><td class="dark"><label for="form-claim-email">' . get_label('Email') . ':</label></td><td class="light"><input id="form-claim-email"></td></tr>';
 	echo '</table>';
 
 ?>

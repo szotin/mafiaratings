@@ -58,7 +58,7 @@ try
 	}
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . get_label('Club') . ':</td><td><select id="form-club">';
+	echo '<tr><td width="120"><label for="form-club">' . get_label('Club') . ':</label></td><td><select id="form-club">';
 	echo implode('', $fits);
 	if (count($failing) > 0)
 	{

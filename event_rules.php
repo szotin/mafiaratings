@@ -14,9 +14,9 @@ class Page extends EventPageBase
 		}
 		
 		echo '<p><table class="transp" width="100%"><tr><td>';
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_FULL .')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed');
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_SHORT .')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter');
-		echo ' <input type="radio" onclick="filter(' . RULES_VIEW_SHORTEST .')"' . ($view >= RULES_VIEW_SHORTEST ? ' checked' : '') . '> ' . get_label('shortest');
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_FULL .')"' . ($view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed') . '</label>';
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_SHORT .')"' . ($view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter') . '</label>';
+		echo ' <label><input type="radio" onclick="filter(' . RULES_VIEW_SHORTEST .')"' . ($view >= RULES_VIEW_SHORTEST ? ' checked' : '') . '> ' . get_label('shortest') . '</label>';
 		echo '</td>';
 		if (is_permitted(PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER | PERMISSION_TOURNAMENT_MANAGER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $this->club_id, $this->id, $this->tournament_id))
 		{

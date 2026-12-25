@@ -47,7 +47,7 @@ try
 	// form and in a list to choose from - see create.php.
 	echo '<table class="dialog_form" width="100%">';
 
-	echo '<tr><td width="240" valign="top">' . get_label('Series name') . ':</td><td>';
+	echo '<tr><td width="240" valign="top"><label for="form-name">' . get_label('Series name') . ':</label></td><td>';
 	Names::show_control(new Names(0, get_label('Series name'), NULL, 0, NULL, 'name', false));
 	echo '</td></tr>';
 
@@ -65,16 +65,16 @@ try
 	// in this list which type the series has become. A season is what a new series starts as.
 	$defaults = get_series_type_defaults(SERIES_TYPE_SEASON);
 
-	echo '<tr><td>' . get_label('Type') . ':</td><td>';
+	echo '<tr><td><label for="form-type">' . get_label('Type') . ':</label></td><td>';
 	show_series_type_options(SERIES_TYPE_SEASON, 'onTypeChange()');
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Maximum stars') . ':</td><td>';
+	echo '<tr><td><label for="form-max-stars">' . get_label('Maximum stars') . ':</label></td><td>';
 	echo '<input type="number" style="width: 45px;" step="1" min="0" max="' . SERIES_MAX_STARS_LIMIT . '" id="form-max-stars" value="' . $defaults['max_stars'] . '" onchange="onParamChange()">';
 	echo ' ' . get_label('zero if the series does not use stars.');
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Stages') . ':</td><td>';
+	echo '<tr><td><label for="form-stages">' . get_label('Stages') . ':</label></td><td>';
 	echo '<select id="form-stages" onchange="onParamChange()">';
 	foreach (get_series_stages_options() as $option => $option_name)
 	{
@@ -83,7 +83,7 @@ try
 	echo '</select>';
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Played in the series') . ':</td><td>';
+	echo '<tr><td><label for="form-plays">' . get_label('Played in the series') . ':</label></td><td>';
 	echo '<select id="form-plays" onchange="onParamChange()">';
 	foreach (get_series_plays_options() as $option => $option_name)
 	{
@@ -98,10 +98,10 @@ try
 
 	echo '<tr><td>'.get_label('Dates').':</td><td>';
 	echo '<input type="date" id="form-start" value="' . $date . '" onchange="onMinDateChange()">';
-	echo '  ' . get_label('to') . '  ';
+	echo '  <label for="form-end">' . get_label('to') . '</label>  ';
 	echo '<input type="date" id="form-end" value="' . $date . '" onchange="setSeries()">';
 	echo '  ';
-	echo '<input type="checkbox" id="form-infinite"' . ($defaults['infinite'] ? ' checked' : '') . ' onclick="onParamChange()"> ' . get_label('no dates at all - the series is eternal.');
+	echo '<label><input type="checkbox" id="form-infinite"' . ($defaults['infinite'] ? ' checked' : '') . ' onclick="onParamChange()"> ' . get_label('no dates at all - the series is eternal.') . '</label>';
 	echo '</td></tr>';
 
 	// The parent series on offer are the ones this series would run inside of, which is a question
@@ -124,23 +124,23 @@ try
 
 	// What the owner can use for a series of this type - see show_gaining_select(). Its default
 	// comes first and is preselected, if it is for a season.
-	echo '<tr><td>' . get_label('Gaining system') . ':</td><td>';
+	echo '<tr><td><label for="form-gaining">' . get_label('Gaining system') . ':</label></td><td>';
 	show_gaining_select($club_id, $league_id, (int)$default_gaining_id, SERIES_TYPE_SEASON, false);
 	echo '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Notes') . ':</td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
+	echo '<tr><td><label for="form-notes">' . get_label('Notes') . ':</label></td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
 	
 	echo '<tr><td colspan="2">';
 	
 	// Whoever runs a series may close it to outsiders. The two below are not for everybody.
-	echo '<input type="checkbox" id="form-private"> ' . get_label('private series. Only the people who run it may enter a tournament or a subseries into it.');
+	echo '<label><input type="checkbox" id="form-private"> ' . get_label('private series. Only the people who run it may enter a tournament or a subseries into it.') . '</label>';
 	if (is_permitted(PERMISSION_ADMIN))
 	{
-		echo '<br><input type="checkbox" id="form-pin"> ' . get_label('pin to the main page.');
+		echo '<br><label><input type="checkbox" id="form-pin"> ' . get_label('pin to the main page.') . '</label>';
 	}
 	if ($owner_is_elite)
 	{
-		echo '<br><input type="checkbox" id="form-elite"> ' . get_label('elite series. The tournaments with more than one star become elite tournaments and bring more rating points.');
+		echo '<br><label><input type="checkbox" id="form-elite"> ' . get_label('elite series. The tournaments with more than one star become elite tournaments and bring more rating points.') . '</label>';
 	}
 	echo '</td></tr>';
 	
@@ -282,12 +282,12 @@ try
 				
 				html += '<tr><td width="80" align="center"><img src="' + s.icon + '" width="48"><br><b>' + s.name + '</td>';
 				
-				html += '<td><input type="checkbox" id="form-p-' + s.id + '" onclick="seriesParticipantClick(' + s.id + ')"'
+				html += '<td><label><input type="checkbox" id="form-p-' + s.id + '" onclick="seriesParticipantClick(' + s.id + ')"'
 				if (sl[s.id].selected)
 				{
 					html += ' checked';
 				}
-				html += '> <?php echo get_label('participate'); ?></td>';
+				html += '> <?php echo get_label('participate'); ?></label></td>';
 				html += '<td align="center"><div id="form-stars-' + s.id + '" class="stars"></div></td></tr>';
 			}
 			html += '</table>';

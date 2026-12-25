@@ -38,7 +38,7 @@ try
 	$currency_id = (int)$currency_id;
 		
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140" valign="top">' . get_label('Club name') . ':</td><td>';
+	echo '<tr><td width="140" valign="top"><label for="form-name">' . get_label('Club name') . ':</label></td><td>';
 	Names::show_control(new Names($name_id, get_label('club name')));
 	echo '</td></tr>';
 
@@ -51,11 +51,11 @@ try
 	end_change_icon_button();
 	echo '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', $club->country, 'form-city');
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $club->city, 'form-country');
 	echo '</td></tr>';
 
@@ -63,11 +63,11 @@ try
 	// site (the parent club for a sub-club) for none - the defaults of the club; what the club had
 	// stays with it as its other rules and systems. Otherwise the defaults are set in Rules of the
 	// management menu of the club.
-	echo '<tr><td>' . get_label('System') . ':</td><td>';
+	echo '<tr><td><label for="form-system">' . get_label('System') . ':</label></td><td>';
 	show_system_league_select('form-system', $system_league_id);
 	echo '</td></tr>';
 
-	echo '<tr><td>' . get_label('Parent club') . ':</td><td>';
+	echo '<tr><td><label for="form-parent">' . get_label('Parent club') . ':</label></td><td>';
 	echo '<select id="form-parent">';
 	show_option(0, $club->parent_id, '');
 	$query = new DbQuery(
@@ -88,16 +88,16 @@ try
 	langs_checkboxes($club->langs);
 	echo '</td></tr>';
 
-	echo '<tr><td>'.get_label('Web site').':</td><td><input id="form-url" class="longest" value="' . htmlspecialchars($url, ENT_QUOTES) . '"></td></tr>';
-	echo '<tr><td>'.get_label('Contact email').':</td><td><input class="longest" id="form-email" value="' . htmlspecialchars($email, ENT_QUOTES) . '"></td></tr>';
-	echo '<tr><td>'.get_label('Contact phone(s)').':</td><td><input class="longest" id="form-phone" value="' . htmlspecialchars($phone, ENT_QUOTES) . '"></td></tr>';
+	echo '<tr><td><label for="form-url">'.get_label('Web site').':</label></td><td><input id="form-url" class="longest" value="' . htmlspecialchars($url, ENT_QUOTES) . '"></td></tr>';
+	echo '<tr><td><label for="form-email">'.get_label('Contact email').':</label></td><td><input class="longest" id="form-email" value="' . htmlspecialchars($email, ENT_QUOTES) . '"></td></tr>';
+	echo '<tr><td><label for="form-phone">'.get_label('Contact phone(s)').':</label></td><td><input class="longest" id="form-phone" value="' . htmlspecialchars($phone, ENT_QUOTES) . '"></td></tr>';
 
 	show_fee_row(get_label('Admission rate'), $fee, $currency_id);
 
 	// The address the forms of a new event and of a new tournament offer first. The addresses that are not
 	// used are not offered - see club_default_address_id().
 	$default_addr_id = club_default_address_id($id);
-	echo '<tr><td>' . get_label('Default address') . ':</td><td><select id="form-address">';
+	echo '<tr><td><label for="form-address">' . get_label('Default address') . ':</label></td><td><select id="form-address">';
 	show_option(0, $default_addr_id, '');
 	$query = new DbQuery(
 		'SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & ' . $_lang . ') <> 0' .

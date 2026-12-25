@@ -329,8 +329,8 @@ class Page extends TournamentPageBase
 		$this->navBar();
 		// Without it only a manager can register anybody, and what players ask for themselves
 		// is not taken.
-		echo '<p><input type="checkbox" class="toggle" id="prep-self-reg"' . (($tournament_flags & TOURNAMENT_FLAG_REGISTRATION_CLOSED) ? '' : ' checked') .
-			' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_REGISTRATION_CLOSED . ', !this.checked)"> ' . get_label('participants can register themselves') . '</p>';
+		echo '<p><label><input type="checkbox" class="toggle" id="prep-self-reg"' . (($tournament_flags & TOURNAMENT_FLAG_REGISTRATION_CLOSED) ? '' : ' checked') .
+			' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_REGISTRATION_CLOSED . ', !this.checked)"> ' . get_label('participants can register themselves') . '</label></p>';
 
 		$total_tables = 0;
 		$total_players = 0;
@@ -813,11 +813,11 @@ class Page extends TournamentPageBase
 		}
 
 		echo '<p><table class="bordered light" width="100%"><tr><td>';
-		echo '<input type="checkbox" class="toggle" id="prep-long-term"' . ($this->long_term ? ' checked' : '') . ' onchange="longTermChanged(this.checked)"> ' . get_label('long term tournament. Like a seasonal club championship.');
+		echo '<label><input type="checkbox" class="toggle" id="prep-long-term"' . ($this->long_term ? ' checked' : '') . ' onchange="longTermChanged(this.checked)"> ' . get_label('long term tournament. Like a seasonal club championship.') . '</label>';
 		if ($this->long_term)
 		{
-			echo '<div style="margin: 6px 0 0 42px;"><input type="checkbox" class="toggle" id="prep-single-game"' . (($this->flags & TOURNAMENT_FLAG_SINGLE_GAME) ? ' checked' : '') .
-				' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_SINGLE_GAME . ', this.checked)"> ' . get_label('single games from non-tournament events can be assigned to the tournament.') . '</div>';
+			echo '<div style="margin: 6px 0 0 42px;"><label><input type="checkbox" class="toggle" id="prep-single-game"' . (($this->flags & TOURNAMENT_FLAG_SINGLE_GAME) ? ' checked' : '') .
+				' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_SINGLE_GAME . ', this.checked)"> ' . get_label('single games from non-tournament events can be assigned to the tournament.') . '</label></div>';
 		}
 		echo '</td></tr></table></p>';
 
@@ -841,7 +841,7 @@ class Page extends TournamentPageBase
 		echo '<td>' . get_label('Games per player') . '</td>';
 		echo '<td>' . get_label('Points weight') . '</td>';
 		echo '<td title="' . get_label('Tournament group') . '">' . get_label('Group') . '</td>';
-		echo '<td>' . get_label('Team size') . '</td>';
+		echo '<td><label for="scheme-team-size">' . get_label('Team size') . '</label></td>';
 		echo '</tr>';
 
 		$first_row = true;
@@ -889,8 +889,8 @@ class Page extends TournamentPageBase
 		// The number of players the tournament counts for is the players of its main round, which
 		// the scheme sets. Once it is over it can be corrected by those who actually played.
 		list ($tournament_flags) = Db::record(get_label('tournament'), 'SELECT flags FROM tournaments WHERE id = ?', $this->id);
-		echo '<p><input type="checkbox" class="toggle" id="prep-correct-players"' . (($tournament_flags & TOURNAMENT_FLAG_FORCE_NUM_PLAYERS) ? '' : ' checked') .
-			' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_FORCE_NUM_PLAYERS . ', !this.checked)"> ' . get_label('correct number of players after the tournament is complete') . '</p>';
+		echo '<p><label><input type="checkbox" class="toggle" id="prep-correct-players"' . (($tournament_flags & TOURNAMENT_FLAG_FORCE_NUM_PLAYERS) ? '' : ' checked') .
+			' onchange="setTournamentFlag(' . TOURNAMENT_FLAG_FORCE_NUM_PLAYERS . ', !this.checked)"> ' . get_label('correct number of players after the tournament is complete') . '</label></p>';
 	}
 
 	// The rules the games are played by, the scoring and its normalizer, and the special awards.
@@ -915,7 +915,7 @@ class Page extends TournamentPageBase
 
 		echo '<p><table class="bordered light" width="100%">';
 		$rules_code = upgrade_rules_code($rules_code);
-		echo '<tr><td width="160">' . get_label('Rules') . ':</td><td><select id="prep-rules" onchange="rulesChanged()">';
+		echo '<tr><td width="160"><label for="prep-rules">' . get_label('Rules') . ':</label></td><td><select id="prep-rules" onchange="rulesChanged()">';
 		foreach (merge_same_rules(get_available_rules($this->club_id, $club_name, $club_rules, $rules_code)) as $r)
 		{
 			if (show_option($r->rules, $rules_code, $r->name))
@@ -931,7 +931,7 @@ class Page extends TournamentPageBase
 
 		// The options under the scoring system each stand on a line of their own, with room
 		// between them, like the awards below.
-		echo '<tr><td valign="top">' . get_label('Scoring system') . ':</td><td>';
+		echo '<tr><td valign="top"><label for="prep-scoring-sel">' . get_label('Scoring system') . ':</label></td><td>';
 		show_scoring_select($this->club_id, $scoring_id, $scoring_version, $normalizer_id, $normalizer_version, json_decode($scoring_options), '<div style="height:12px"></div>', 'scoringChanged', SCORING_SELECT_FLAG_NO_PREFIX | SCORING_SELECT_FLAG_NO_GROUP_OPTION | SCORING_SELECT_FLAG_NO_WEIGHT_OPTION, 'prep-scoring');
 		echo '</td></tr>';
 
@@ -949,14 +949,14 @@ class Page extends TournamentPageBase
 		foreach ($awards as $award)
 		{
 			list ($flag, $text, $sub_flag, $sub_text) = $award;
-			echo '<tr><td style="padding: 6px 24px 6px 0;" nowrap><input type="checkbox" class="toggle"' . (($flags & $flag) ? ' checked' : '') .
-				' onchange="awardChanged(this, ' . $flag . ', ' . $sub_flag . ')"> ' . $text . '</td>';
+			echo '<tr><td style="padding: 6px 24px 6px 0;" nowrap><label><input type="checkbox" class="toggle"' . (($flags & $flag) ? ' checked' : '') .
+				' onchange="awardChanged(this, ' . $flag . ', ' . $sub_flag . ')"> ' . $text . '</label></td>';
 			echo '<td style="padding: 6px 0;">';
 			if ($sub_flag != 0)
 			{
 				echo '<span id="award-sub-' . $sub_flag . '"' . (($flags & $flag) ? '' : ' style="display:none"') . '>' .
-					'<input type="checkbox" class="toggle"' . (($flags & $sub_flag) ? ' checked' : '') .
-					' onchange="setTournamentFlag(' . $sub_flag . ', this.checked)"> ' . $sub_text . '</span>';
+					'<label><input type="checkbox" class="toggle"' . (($flags & $sub_flag) ? ' checked' : '') .
+					' onchange="setTournamentFlag(' . $sub_flag . ', this.checked)"> ' . $sub_text . '</label></span>';
 			}
 			echo '</td></tr>';
 		}
@@ -1008,10 +1008,10 @@ class Page extends TournamentPageBase
 		$this->navBar();
 
 		echo '<p><table class="bordered light" width="100%">';
-		echo '<tr><td width="160">' . get_label('Scoring table') . ':</td><td>';
+		echo '<tr><td width="160"><label for="hide-table">' . get_label('Scoring table') . ':</label></td><td>';
 		$this->hidingSelect('hide-table', $table_options, $table_mode, $has_round);
 		echo ' <span id="hide-table-tour-span"></span></td></tr>';
-		echo '<tr id="hide-bonus-row"><td>' . get_label('Bonus points') . ':</td><td>';
+		echo '<tr id="hide-bonus-row"><td><label for="hide-bonus">' . get_label('Bonus points') . ':</label></td><td>';
 		$this->hidingSelect('hide-bonus', $bonus_options, $bonus_mode, $has_round);
 		echo ' <span id="hide-bonus-tour-span"></span></td></tr>';
 		echo '</table></p>';
@@ -1405,7 +1405,7 @@ class Page extends TournamentPageBase
 		function deletePair(user1Id, user2Id)
 		{
 			var html = '<p><?php echo get_label('Are you sure you want to delete this pair?'); ?></p>';
-			html += '<p><input type="checkbox" id="delete-pair-tournament-only"> <?php echo get_label('for this tournament only'); ?></p>';
+			html += '<p><label><input type="checkbox" id="delete-pair-tournament-only"> <?php echo get_label('for this tournament only'); ?></label></p>';
 			dlg.custom(html, "<?php echo get_label('Confirmation'); ?>", null,
 			{
 				yes: { id: "dlg-yes", text: "<?php echo get_label('Yes'); ?>", click: function()

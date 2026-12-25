@@ -25,7 +25,7 @@ try
 	list($name) = Db::record(get_label('city'), 'SELECT n.name FROM cities c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id = ?', $id);
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="300">'.get_label('Replace [0] with: ', $name).'</td><td>';
+	echo '<tr><td width="300"><label for="form-repl">'.get_label('Replace [0] with: ', $name).'</label></td><td>';
 	$query = new DbQuery('SELECT c.id, n.name FROM cities c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 WHERE c.id <> ? ORDER BY n.name', $id);
 	echo '<select id="form-repl">';
 	while ($row = $query->next())
@@ -34,7 +34,7 @@ try
 	}
 	echo '</select>';
 	echo '</td></tr>';
-	echo '<tr><td colspan="2" align="right"><input type="checkbox" id="form-keep" checked> ' . get_label('keep the deleted city names as possible alternatives to the replacement city name') . '</td></tr>';
+	echo '<tr><td colspan="2" align="right"><label><input type="checkbox" id="form-keep" checked> ' . get_label('keep the deleted city names as possible alternatives to the replacement city name') . '</label></td></tr>';
 	echo '</table>';
 	
 ?>

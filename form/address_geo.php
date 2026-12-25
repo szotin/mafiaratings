@@ -32,7 +32,7 @@ try
 			$address_id);
 	check_permissions(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, $club_id);
 
-	echo '<p><input type="checkbox" id="form-picture"> ' . get_label('change address picture to the map image.') . '</p>';
+	echo '<p><label><input type="checkbox" id="form-picture"> ' . get_label('change address picture to the map image.') . '</label></p>';
 ?>	
 	<script>
 	function commit(onSuccess)

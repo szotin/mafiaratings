@@ -48,7 +48,7 @@ try
 	}
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . get_label('League') . ':</td><td><select id="form-league">' . $options . '</select></td></tr>';
+	echo '<tr><td width="120"><label for="form-league">' . get_label('League') . ':</label></td><td><select id="form-league">' . $options . '</select></td></tr>';
 	echo '</table>';
 
 ?>

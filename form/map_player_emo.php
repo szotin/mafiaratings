@@ -55,7 +55,7 @@ try
 	dialog_title(get_label('Map mafiaratings player to [1] player [0]', $player->emo_name, 'emotion.games'));
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . $player->emo_name . ':</td><td>';
+	echo '<tr><td width="120"><label for="form-user">' . $player->emo_name . ':</label></td><td>';
 	show_user_input('form-user', $player->emo_name, '', get_label('Select player.'), 'onSelect');
 	echo '</td></tr>';
 	echo '</table>';

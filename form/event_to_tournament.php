@@ -30,7 +30,7 @@ try
 	$long_term = (int)$duration > EVENT_MAX_DURATION ? 1 : 0;
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="160">' . get_label('Tournament type') . ':</td><td><select id="form-long_term">';
+	echo '<tr><td width="160"><label for="form-long_term">' . get_label('Tournament type') . ':</label></td><td><select id="form-long_term">';
 	show_option(0, $long_term, get_label('ordinary tournament'));
 	show_option(1, $long_term, get_label('long term tournament'));
 	echo '</select></td></tr>';

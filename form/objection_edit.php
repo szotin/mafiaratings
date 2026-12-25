@@ -30,7 +30,7 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	objection_status($messages); // marks the appeal
 	$field = ($last->id == $messages[0]->id || $last->is_appeal) ? get_label('Reason') : get_label('Response');
-	echo '<tr><td width="100" valign="top">' . $field . ':</td><td><textarea id="form-message" cols="62" rows="8">' . htmlspecialchars(stripslashes($last->message), ENT_QUOTES, 'UTF-8') . '</textarea></td></tr>';
+	echo '<tr><td width="100" valign="top"><label for="form-message">' . $field . ':</label></td><td><textarea id="form-message" cols="62" rows="8">' . htmlspecialchars(stripslashes($last->message), ENT_QUOTES, 'UTF-8') . '</textarea></td></tr>';
 	if ($is_decision)
 	{
 		echo '<tr><td colspan="2">';

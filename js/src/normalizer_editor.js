@@ -437,13 +437,13 @@ function getRuleHtml(policyNum)
 				html += '<p>' + str.avGamesNone + '</p>';
 				break;
 			case 1:
-				html += '<p>' + str.avGamesAdd + ': <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.gameAv.add + '"></p>';
+				html += '<p><label for="policy-av-val-' + policyNum + '">' + str.avGamesAdd + ':</label> <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.gameAv.add + '"></p>';
 				break;
 			case 2:
-				html += '<p>' + str.avGamesMin + ': <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.gameAv.min + '"></p>';
+				html += '<p><label for="policy-av-val-' + policyNum + '">' + str.avGamesMin + ':</label> <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.gameAv.min + '"></p>';
 				break;
 			case 3:
-				html += '<p>' + str.avGamesMinPercOfMax + ': <input type="number" style="width: 35px;" min="1" max="100" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.gameAv.minPercOfMax + '"> %</p>';
+				html += '<p><label for="policy-av-val-' + policyNum + '">' + str.avGamesMinPercOfMax + ':</label> <input type="number" style="width: 35px;" min="1" max="100" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.gameAv.minPercOfMax + '"> %</p>';
 				break;
 		}
 	}
@@ -470,10 +470,10 @@ function getRuleHtml(policyNum)
 				html += '<p>' + str.avRoundsNone + '</p>';
 				break;
 			case 1:
-				html += '<p>' + str.avRoundsAdd + ': <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.roundAv.add + '"></p>';
+				html += '<p><label for="policy-av-val-' + policyNum + '">' + str.avRoundsAdd + ':</label> <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.roundAv.add + '"></p>';
 				break;
 			case 2:
-				html += '<p>' + str.avRoundsMin + ': <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.roundAv.min + '"></p>';
+				html += '<p><label for="policy-av-val-' + policyNum + '">' + str.avRoundsMin + ':</label> <input type="number" style="width: 35px;" min="1" id="policy-av-val-' + policyNum + '" onchange="onPolicyAvValueChange(' + policyNum + ')" value="' + policy.roundAv.min + '"></p>';
 				break;
 		}
 	}
@@ -496,17 +496,17 @@ function getRuleHtml(policyNum)
 			}
 		}
 		
-		html += '<p><input type="checkbox" class="toggle" id="policy-multiply-interp-' + policyNum + '" onclick="onMultiplyInterpClicked(' + policyNum + ')';
+		html += '<p><label><input type="checkbox" class="toggle" id="policy-multiply-interp-' + policyNum + '" onclick="onMultiplyInterpClicked(' + policyNum + ')';
 		if (max >= 0)
 		{
-			html += '" checked> '  + str.multiplyInterp + '</p>';
-			html += '<p><table class="transp"><tr><td>' + str.multiplyMin + '&nbsp;</td><td><input id="policy-multiply-val-' + policyNum + '" type="number" style="width: 40px;" min="0" max="' + max + '" step="0.1" value="' + val + '" onchange="onPolicyMultiplyValChanged(' + policyNum + ')"></td></tr>';
-			html += '<tr><td>' + str.multiplyMax + '&nbsp;</td><td><input id="policy-multiply-max-' + policyNum + '" type="number" style="width: 40px;" min="' + val + '" step="0.1" value="' + max + '" onchange="onPolicyMultiplyMaxChanged(' + policyNum + ')"></td></tr></table></p>';
+			html += '" checked> '  + str.multiplyInterp + '</label></p>';
+			html += '<p><table class="transp"><tr><td><label for="policy-multiply-val-' + policyNum + '">' + str.multiplyMin + '&nbsp;</label></td><td><input id="policy-multiply-val-' + policyNum + '" type="number" style="width: 40px;" min="0" max="' + max + '" step="0.1" value="' + val + '" onchange="onPolicyMultiplyValChanged(' + policyNum + ')"></td></tr>';
+			html += '<tr><td><label for="policy-multiply-max-' + policyNum + '">' + str.multiplyMax + '&nbsp;</label></td><td><input id="policy-multiply-max-' + policyNum + '" type="number" style="width: 40px;" min="' + val + '" step="0.1" value="' + max + '" onchange="onPolicyMultiplyMaxChanged(' + policyNum + ')"></td></tr></table></p>';
 		}
 		else
 		{
-			html += '"> '  + str.multiplyInterp + '</p>';
-			html += '<p>' + str.multiplyVal + ' <input id="policy-multiply-val-' + policyNum + '" type="number" style="width: 40px;" min="0" step="0.1" value="' + val + '" onchange="onPolicyMultiplyValChanged(' + policyNum + ')"></p>';
+			html += '"> '  + str.multiplyInterp + '</label></p>';
+			html += '<p><label for="policy-multiply-val-' + policyNum + '">' + str.multiplyVal + '</label> <input id="policy-multiply-val-' + policyNum + '" type="number" style="width: 40px;" min="0" step="0.1" value="' + val + '" onchange="onPolicyMultiplyValChanged(' + policyNum + ')"></p>';
 		}
 	}
 	return html;
@@ -642,16 +642,16 @@ function maxGamesHtml()
 	var str = _data.strings;
 	var limited = typeof _data.normalizer.maxGames != "undefined";
 	var html = '<tr class="darker"><td colspan="3"><b>' + str.maxGames + '</b></td></tr>';
-	html += '<tr><td colspan="3"><input type="checkbox" class="toggle" id="normalizer-limit-games" onclick="maxGamesToggle()"' + (limited ? ' checked' : '') + '> ';
+	html += '<tr><td colspan="3"><label><input type="checkbox" class="toggle" id="normalizer-limit-games" onclick="maxGamesToggle()"' + (limited ? ' checked' : '') + '> ';
 	if (limited)
 	{
-		html += str.countBestGames +
+		html += str.countBestGames + '</label>' +
 			' <input type="number" min="1" step="1" style="width: 60px; vertical-align: middle;" id="normalizer-max-games"' +
 			' value="' + _data.normalizer.maxGames + '" oninput="maxGamesChange()"> ' + str.countBestGamesPost;
 	}
 	else
 	{
-		html += str.allGames;
+		html += str.allGames + '</label>';
 	}
 	return html + '</td></tr>';
 }
@@ -661,7 +661,7 @@ function maxGamesHtml()
 // about unsaved edits with. Newest first, because that is the one usually wanted.
 function versionSelectHtml()
 {
-	var html = '<select onchange="selectVersion(this.value)">';
+	var html = '<select id="system-version" onchange="selectVersion(this.value)">';
 	for (var i = _data.versions.length - 1; i >= 0; --i)
 	{
 		var version = _data.versions[i];
@@ -683,11 +683,12 @@ function refreshNormalizerEditor(isDirty)
 		html += '<tr class="dark"><td colspan="3">';
 		if (_data.nameFixed)
 		{
-			html += str.name + ': <b>' + name + '</b> ' + str.version + ': ';
+			html += str.name + ': <b>' + name + '</b> <label for="system-version">' + str.version + ':</label> ';
 		}
 		else
 		{
-			html += str.name + ': <span id="system-name-slot"></span> ' + str.version + ': ';
+			// form-name is the main field of the name control (Names::show_control).
+			html += '<label for="form-name">' + str.name + ':</label> <span id="system-name-slot"></span> <label for="system-version">' + str.version + ':</label> ';
 		}
 		html += versionSelectHtml() + '</td></tr>';
 	}

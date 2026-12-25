@@ -55,7 +55,7 @@ try
 	dialog_title(get_label('Map mafiaratings player to [1] player [0]', $player->imafia_name, 'iMafia'));
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120">' . $player->imafia_name . ':</td><td>';
+	echo '<tr><td width="120"><label for="form-user">' . $player->imafia_name . ':</label></td><td>';
 	show_user_input('form-user', $player->imafia_name, '', get_label('Select player.'), 'onSelect');
 	echo '</td></tr>';
 	echo '</table>';

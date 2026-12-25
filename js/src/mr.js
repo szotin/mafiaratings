@@ -1331,8 +1331,8 @@ class NameControl
 			var code = this.langs[i];
 			var langName = this.langNames[code] ? this.langNames[code] : code.toUpperCase();
 			html +=
-				'<tr><td><span class="nc-field"><span class="nc-mark">' + langName +
-				'</span><input id="' + this.controlId +
+				'<tr><td><span class="nc-field"><label class="nc-mark" for="' + this.controlId + '-' + code + '">' + langName +
+				'</label><input id="' + this.controlId +
 				'-' + code + 
 				'"></span></td><td><button class="icon" onClick="' + this.varName + 
 				'.removeLang(\'' + code + '\')">' + siteIcon('close') + '</button></td></tr>';

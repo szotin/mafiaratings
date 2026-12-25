@@ -27,7 +27,7 @@ try
 		' JOIN names ncr ON ncr.id = cr.name_id AND (ncr.langs & '.$_lang.') <> 0' .
 		' WHERE ct.id = ?', $_profile->city_id);
 	
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', $country_name, 'form-city', 'updateClub');
 	echo '</td>';
 	
@@ -46,7 +46,7 @@ try
 		$club_id = 0;
 	}
 	
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city_name, 'form-country', 'updateClub');
 	echo '</td></tr>';
 	
@@ -54,10 +54,10 @@ try
 	langs_checkboxes($_profile->user_langs);
 	echo '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Phone') . ':</td><td>';
+	echo '<tr><td><label for="form-phone">' . get_label('Phone') . ':</label></td><td>';
 	echo '<input id="form-phone" value="' . $_profile->user_phone . '"></td></tr>';
 	
-	echo '<tr><td valign="top">'.get_label('Main club').':</td><td>';
+	echo '<tr><td valign="top"><label for="form-club">'.get_label('Main club').':</label></td><td>';
 	echo '<select id="form-club">';
 	show_option(0, $club_id, '');
 	$query = new DbQuery('SELECT c.id, n.name FROM clubs c JOIN names n ON n.id = c.name_id AND (n.langs & '.$_lang.') <> 0 ORDER BY n.name');
@@ -68,8 +68,8 @@ try
 	}
 	echo '</td></tr>';
 		
-	echo '<tr><td>'.get_label('Password').':</td><td><input type="password" id="form-pwd"></td></tr>';
-	echo '<tr><td>'.get_label('Confirm password').':</td><td><input type="password" id="form-confirm"></td></tr>';
+	echo '<tr><td><label for="form-pwd">'.get_label('Password').':</label></td><td><input type="password" id="form-pwd"></td></tr>';
+	echo '<tr><td><label for="form-confirm">'.get_label('Confirm password').':</label></td><td><input type="password" id="form-confirm"></td></tr>';
 	if (is_telegram_on())
 	{
 		echo '<tr><td>Telegram:</td><td>';

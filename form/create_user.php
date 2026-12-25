@@ -54,20 +54,20 @@ try
 	}
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td class="dark">' . get_label('User name') . ':</td><td class="light">';
+	echo '<tr><td class="dark"><label for="form-name">' . get_label('User name') . ':</label></td><td class="light">';
 	Names::show_control(new Names(0, get_label('user name')));
 	echo '</td></tr>';
-	
-	
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+
+
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', $country, 'form-city');
 	echo '</td></tr>';
-	
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city, 'form-country');
 	echo '</td></tr>';
-	
-	echo '<tr><td class="dark" width="140">' . get_label('Email') . ':</td><td class="light"><input type="email" id="form-email" placeholder="'.get_label('Leave it empty if unknown').'"></td></tr>';
+
+	echo '<tr><td class="dark" width="140"><label for="form-email">' . get_label('Email') . ':</label></td><td class="light"><input type="email" id="form-email" placeholder="'.get_label('Leave it empty if unknown').'"></td></tr>';
 	
 ?>
 	<script>

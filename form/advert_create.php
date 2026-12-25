@@ -35,10 +35,10 @@ try
 	echo datetime_to_string($start_date, true);
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="80" valign="top">' . get_label('Text').':</td><td><textarea id="form-advert" cols="93" rows="8"></textarea></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Starting from').':</td><td>';
+	echo '<tr><td width="80" valign="top"><label for="form-advert">' . get_label('Text').':</label></td><td><textarea id="form-advert" cols="93" rows="8"></textarea></td></tr>';
+	echo '<tr><td valign="top"><label for="form-start-date">' . get_label('Starting from').':</label></td><td>';
 	echo '<input type="datetime-local" id="form-start-date" value="' . $start_date_str . '" onchange="onMinDateChange()"></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Ending at').':</td><td>';
+	echo '<tr><td valign="top"><label for="form-end-date">' . get_label('Ending at').':</label></td><td>';
 	echo '<input type="datetime-local" id="form-end-date" value="' . $end_date_str . '"></td></tr>';
 	echo '</table>';
 

@@ -856,7 +856,7 @@ function show_scoring_select($club_id, $scoring_id, $scoring_version, $normalize
 	echo '</select>';
 	if (($flags & SCORING_SELECT_FLAG_NO_VERSION) == 0)
 	{
-		echo ' ' . get_label('version') . ': <select id="' . $name . '-ver" name="' . $name . '_ver" onchange="mr.onChangeScoringVersion(\'' . $name . '\', null, ' . $on_change . ')"></select><span id="' . $name . '-opt"></span>';
+		echo ' <label for="' . $name . '-ver">' . get_label('version') . ':</label> <select id="' . $name . '-ver" name="' . $name . '_ver" onchange="mr.onChangeScoringVersion(\'' . $name . '\', null, ' . $on_change . ')"></select><span id="' . $name . '-opt"></span>';
 	}
 	
 	if (($flags & SCORING_SELECT_FLAG_NO_OPTIONS) != SCORING_SELECT_FLAG_NO_OPTIONS)
@@ -869,7 +869,7 @@ function show_scoring_select($club_id, $scoring_id, $scoring_version, $normalize
 			{
 				$options_weight = $options->weight;
 			}
-			echo $options_separator . get_label('Points weight') . ': <input type="number" style="width: 90px;" step="0.1" min="0.1" id="' . $name . '-weight" value="' . $options_weight . '" onchange="optionChanged()">';
+			echo $options_separator . '<label for="' . $name . '-weight">' . get_label('Points weight') . ':</label> <input type="number" style="width: 90px;" step="0.1" min="0.1" id="' . $name . '-weight" value="' . $options_weight . '" onchange="optionChanged()">';
 		}
 		if (($flags & SCORING_SELECT_FLAG_NO_FLAGS_OPTION) == 0)
 		{
@@ -879,19 +879,19 @@ function show_scoring_select($club_id, $scoring_id, $scoring_version, $normalize
 				$options_flags = $options->flags;
 			}
 		
-			echo $options_separator . '<input type="checkbox" class="toggle" id="' . $name . '-night1" onclick="optionChanged()"';
+			echo $options_separator . '<label><input type="checkbox" class="toggle" id="' . $name . '-night1" onclick="optionChanged()"';
 			if (($options_flags & SCORING_OPTION_NO_NIGHT_KILLS) == 0)
 			{
 				echo ' checked';
 			}
-			echo '> ' . get_label('use first night kill rate factor');
-			
-			echo $options_separator . '<input type="checkbox" class="toggle" id="' . $name . '-difficulty" onclick="optionChanged()"';
+			echo '> ' . get_label('use first night kill rate factor') . '</label>';
+
+			echo $options_separator . '<label><input type="checkbox" class="toggle" id="' . $name . '-difficulty" onclick="optionChanged()"';
 			if (($options_flags & SCORING_OPTION_NO_GAME_DIFFICULTY) == 0)
 			{
 				echo ' checked';
 			}
-			echo '> ' . get_label('use game difficulty factor');
+			echo '> ' . get_label('use game difficulty factor') . '</label>';
 		}
 		if (($flags & SCORING_SELECT_FLAG_NO_GROUP_OPTION) == 0)
 		{
@@ -900,7 +900,7 @@ function show_scoring_select($club_id, $scoring_id, $scoring_version, $normalize
 			{
 				$options_group = $options->group;
 			}
-			echo $options_separator . '<div id="' . $name . '-group-div">' . get_label('Tournament group') . ': <select id="' . $name . '-group" onchange="optionChanged()" title="' . get_label('Tournament rounds can be grouped to calculate stats required for scoring seperately. For example, compensation for being shot first night (Ci) can be calculated in the finals separately. In this case main round and semi-finals can belong to \'main\' group, and finals to \'final\' group.') . '">';
+			echo $options_separator . '<div id="' . $name . '-group-div"><label for="' . $name . '-group">' . get_label('Tournament group') . ':</label> <select id="' . $name . '-group" onchange="optionChanged()" title="' . get_label('Tournament rounds can be grouped to calculate stats required for scoring seperately. For example, compensation for being shot first night (Ci) can be calculated in the finals separately. In this case main round and semi-finals can belong to \'main\' group, and finals to \'final\' group.') . '">';
 			show_option('', $options_group, '');
 			show_option('pre', $options_group, get_label('preliminary rounds'));
 			show_option('main', $options_group, get_label('main rounds'));
@@ -917,7 +917,7 @@ function show_scoring_select($club_id, $scoring_id, $scoring_version, $normalize
 			$normalizer_id = 0;
 		}
 		
-		echo get_label('Scoring normalizer') . ': ';
+		echo '<label for="' . $name . '-norm-sel">' . get_label('Scoring normalizer') . ':</label> ';
 		echo '<select id="' . $name . '-norm-sel" name="' . $name . '-norm-sel" onChange="mr.onChangeNormalizer(\'' . $name . '\', 0, ' . $on_change . ')" title="' . get_label('Scoring normalizer') . '">';
 		// The default normalizer of the club - or of the league - first, if it has one; no
 		// normalization right after it.
@@ -945,7 +945,7 @@ function show_scoring_select($club_id, $scoring_id, $scoring_version, $normalize
 			show_option($normalizers[$i]->id, (int)$normalizer_id, $normalizers[$i]->name);
 		}
 		echo '</select>';
-		echo '<span id="' . $name . '-norm-version"> ' . get_label('version') . ': <select id="' . $name . '-norm-ver" name="' . $name . '-norm-ver" onChange="mr.onChangeNormalizerVersion(\'' . $name . '\', ' . $on_change . ')"></select></span></p>';
+		echo '<span id="' . $name . '-norm-version"> <label for="' . $name . '-norm-ver">' . get_label('version') . ':</label> <select id="' . $name . '-norm-ver" name="' . $name . '-norm-ver" onChange="mr.onChangeNormalizerVersion(\'' . $name . '\', ' . $on_change . ')"></select></span></p>';
 	}
 	
 	echo '<script>';

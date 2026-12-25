@@ -22,8 +22,8 @@ class Page extends LeaguePageBase
 	protected function show_body()
 	{
 		echo '<p><table class="transp" width="100%"><tr><td>';
-		echo ' <input type="radio" onclick="goTo({view:' . RULES_VIEW_FULL . '})"' . ($this->view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed');
-		echo ' <input type="radio" onclick="goTo({view:' . RULES_VIEW_SHORT . '})"' . ($this->view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter');
+		echo ' <label><input type="radio" onclick="goTo({view:' . RULES_VIEW_FULL . '})"' . ($this->view <= RULES_VIEW_FULL ? ' checked' : '') . '> ' . get_label('detailed') . '</label>';
+		echo ' <label><input type="radio" onclick="goTo({view:' . RULES_VIEW_SHORT . '})"' . ($this->view == RULES_VIEW_SHORT ? ' checked' : '') . '> ' . get_label('shorter') . '</label>';
 		echo '</td></tr></table></p>';
 		
 		show_rules($this->rules_filter, $this->view);

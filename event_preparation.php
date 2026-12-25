@@ -142,12 +142,12 @@ class Page extends EventPageBase
 
 		echo '<p><table class="bordered light" width="100%">';
 		echo '<tr class="th darker">';
-		echo '<td>' . get_label('Players') . '</td>';
-		echo '<td>' . get_label('Tables') . '</td>';
-		echo '<td>' . get_label('Games per player') . '</td>';
+		echo '<td><label for="scheme-players">' . get_label('Players') . '</label></td>';
+		echo '<td><label for="scheme-tables">' . get_label('Tables') . '</label></td>';
+		echo '<td><label for="scheme-games">' . get_label('Games per player') . '</label></td>';
 		if ($this->prep_tournament_id > 0)
 		{
-			echo '<td>' . get_label('Team size') . '</td>';
+			echo '<td><label for="scheme-team-size">' . get_label('Team size') . '</label></td>';
 		}
 		echo '</tr><tr>';
 		echo '<td><input' . $inp . ' min="10" id="scheme-players" value="' . $players_val . '"></td>';
@@ -192,7 +192,7 @@ class Page extends EventPageBase
 
 		echo '<p><table class="bordered light" width="100%">';
 		$rules_code = upgrade_rules_code($rules_code);
-		echo '<tr><td width="160">' . get_label('Rules') . ':</td><td><select id="prep-rules"' . $disabled . ' onchange="rulesChanged()">';
+		echo '<tr><td width="160"><label for="prep-rules">' . get_label('Rules') . ':</label></td><td><select id="prep-rules"' . $disabled . ' onchange="rulesChanged()">';
 		foreach (merge_same_rules(get_available_rules($this->club_id, $club_name, $club_rules, $rules_code)) as $r)
 		{
 			if (show_option($r->rules, $rules_code, $r->name))
@@ -208,7 +208,7 @@ class Page extends EventPageBase
 
 		// The options under the scoring system each stand on a line of their own, with room
 		// between them, like the awards below.
-		echo '<tr><td valign="top">' . get_label('Scoring system') . ':</td><td>';
+		echo '<tr><td valign="top"><label for="prep-scoring-sel">' . get_label('Scoring system') . ':</label></td><td>';
 		show_scoring_select($this->club_id, $scoring_id, $scoring_version, 0, 0, json_decode($scoring_options), '<div style="height:12px"></div>', 'scoringChanged', SCORING_SELECT_FLAG_NO_PREFIX | SCORING_SELECT_FLAG_NO_NORMALIZER, 'prep-scoring');
 		echo '</td></tr>';
 
@@ -226,14 +226,14 @@ class Page extends EventPageBase
 		foreach ($awards as $award)
 		{
 			list ($flag, $text, $sub_flag, $sub_text) = $award;
-			echo '<tr><td style="padding: 6px 24px 6px 0;" nowrap><input type="checkbox" class="toggle"' . (($flags & $flag) ? ' checked' : '') . $awards_disabled .
-				' onchange="awardChanged(this, ' . $flag . ', ' . $sub_flag . ')"> ' . $text . '</td>';
+			echo '<tr><td style="padding: 6px 24px 6px 0;" nowrap><label><input type="checkbox" class="toggle"' . (($flags & $flag) ? ' checked' : '') . $awards_disabled .
+				' onchange="awardChanged(this, ' . $flag . ', ' . $sub_flag . ')"> ' . $text . '</label></td>';
 			echo '<td style="padding: 6px 0;">';
 			if ($sub_flag != 0)
 			{
 				echo '<span id="award-sub-' . $sub_flag . '"' . (($flags & $flag) ? '' : ' style="display:none"') . '>' .
-					'<input type="checkbox" class="toggle"' . (($flags & $sub_flag) ? ' checked' : '') . $awards_disabled .
-					' onchange="setEventFlag(' . $sub_flag . ', this.checked)"> ' . $sub_text . '</span>';
+					'<label><input type="checkbox" class="toggle"' . (($flags & $sub_flag) ? ' checked' : '') . $awards_disabled .
+					' onchange="setEventFlag(' . $sub_flag . ', this.checked)"> ' . $sub_text . '</label></span>';
 			}
 			echo '</td></tr>';
 		}

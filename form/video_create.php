@@ -107,13 +107,13 @@ try
 	
 	echo '<td align="center"><b>' . $title;
 	echo '</b></td></tr></table></td></tr>';
-	echo '<tr><td width="200">' . get_label('Youtube link') . ':</td><td><input id="form-video" size="60"></td></tr>';
+	echo '<tr><td width="200"><label for="form-video">' . get_label('Youtube link') . ':</label></td><td><input id="form-video" size="60"></td></tr>';
 	echo '<tr><td valign="top">' . get_label('In this video') . ':</td><td>';
-	echo '<input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_GAME . ')"' . ($vtype == VIDEO_TYPE_GAME ? ' checked' : '') . '> ' . get_label('Game') . '<br>';
-	echo '<input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_LEARNING . ')"' . ($vtype == VIDEO_TYPE_LEARNING ? ' checked' : '') . '> ' . get_label('Lecture') . '<br>';
-	echo '<input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_AWARD . ')"' . ($vtype == VIDEO_TYPE_AWARD ? ' checked' : '') . '> ' . get_label('Award ceremony') . '<br>';
-	echo '<input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_PARTY . ')"' . ($vtype == VIDEO_TYPE_PARTY ? ' checked' : '') . '> ' . get_label('Party') . '<br>';
-	echo '<input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_CUSTOM . ')"' . ($vtype == VIDEO_TYPE_CUSTOM ? ' checked' : '') . '> ' . get_label('Other');
+	echo '<label><input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_GAME . ')"' . ($vtype == VIDEO_TYPE_GAME ? ' checked' : '') . '> ' . get_label('Game') . '</label><br>';
+	echo '<label><input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_LEARNING . ')"' . ($vtype == VIDEO_TYPE_LEARNING ? ' checked' : '') . '> ' . get_label('Lecture') . '</label><br>';
+	echo '<label><input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_AWARD . ')"' . ($vtype == VIDEO_TYPE_AWARD ? ' checked' : '') . '> ' . get_label('Award ceremony') . '</label><br>';
+	echo '<label><input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_PARTY . ')"' . ($vtype == VIDEO_TYPE_PARTY ? ' checked' : '') . '> ' . get_label('Party') . '</label><br>';
+	echo '<label><input type="radio" name="form-type" onclick="setType(' . VIDEO_TYPE_CUSTOM . ')"' . ($vtype == VIDEO_TYPE_CUSTOM ? ' checked' : '') . '> ' . get_label('Other') . '</label>';
 	echo '</td></tr>';
 	if (isset($event_id))
 	{
@@ -121,7 +121,7 @@ try
 	}
 	else
 	{
-		echo '<tr><td>' . get_label('Date') . ':</td><td><input type="datetime-local" id="form-datetime" value="' . $datetime . '"></td></tr>';
+		echo '<tr><td><label for="form-datetime">' . get_label('Date') . ':</label></td><td><input type="datetime-local" id="form-datetime" value="' . $datetime . '"></td></tr>';
 	}
 	if (is_valid_lang($langs))
 	{
@@ -129,7 +129,7 @@ try
 	}
 	else
 	{
-		echo '<tr><td>'.get_label('Language').':</td><td>';
+		echo '<tr><td><label for="form-lang">'.get_label('Language').':</label></td><td>';
 		show_lang_select('form-lang', $lang, $langs);
 		echo '</td></tr>';
 	}

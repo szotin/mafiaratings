@@ -161,19 +161,19 @@ class Page extends StreamsPageBase
 	// $group names a set of rows that stand or fall together - see toggle(), which can put
 	// one away when there is no longer anything for it to say. $level is how deep this row
 	// stands under the switches above it, which is said by setting the name in - see
-	// table.stream-settings in site.css.
-	private function show_setting($name, $content, $group = NULL, $level = 0)
+	// table.stream-settings in site.css. $for is the id of the control the name is the label of.
+	private function show_setting($name, $content, $group = NULL, $level = 0, $for = NULL)
 	{
-		$this->show_row($name, $content, $group, $level, false);
+		$this->show_row($name, $content, $group, $level, false, false, $for);
 	}
 
 	// A switch that stands over the rows under it and puts them away when it is off. It is
 	// written as an ordinary row so that the two columns go on lining up, and its name is set
 	// in bold, which is the second thing - after how far the rows under it are set in - saying
 	// that they belong to it.
-	private function show_group($name, $content, $group = NULL, $level = 0)
+	private function show_group($name, $content, $group = NULL, $level = 0, $for = NULL)
 	{
-		$this->show_row($name, $content, $group, $level, true);
+		$this->show_row($name, $content, $group, $level, true, false, $for);
 	}
 
 	// A sentence rather than something to set: what a part of the page would say if it could
@@ -191,7 +191,7 @@ class Page extends StreamsPageBase
 	// its cells - both cells answer to it, the name being set in by the level and the line over
 	// a group drawn across the whole width - and the script that puts a group away looks for
 	// rows, so it finds them there as it always did.
-	private function show_row($name, $content, $group, $level, $is_group, $is_note = false)
+	private function show_row($name, $content, $group, $level, $is_group, $is_note = false, $for = NULL)
 	{
 		$classes = 'stream-row';
 		if (!is_null($group))
@@ -217,7 +217,12 @@ class Page extends StreamsPageBase
 		}
 		else
 		{
-			echo '<td class="stream-name">' . ($is_group ? '<b>' . $name . '</b>' : $name) . '</td>' .
+			$caption = $is_group ? '<b>' . $name . '</b>' : $name;
+			if (!is_null($for))
+			{
+				$caption = '<label for="' . $for . '">' . $caption . '</label>';
+			}
+			echo '<td class="stream-name">' . $caption . '</td>' .
 				$value . '>' . $content . '</td>';
 		}
 		echo '</tr>';
@@ -258,7 +263,7 @@ class Page extends StreamsPageBase
 	{
 		$this->show_setting($name . ' <span class="stream-size">' . $size . '</span>',
 			'<span class="stream-url"><input id="' . $id . '" type="text" readonly value="' . htmlspecialchars($url) . '">' .
-			'<button title="' . get_label('Copy') . '" onclick="copyUrl(\'' . $id . '\')">' . PageBase::icon('copy') . '</button></span>');
+			'<button title="' . get_label('Copy') . '" onclick="copyUrl(\'' . $id . '\')">' . PageBase::icon('copy') . '</button></span>', NULL, 0, $id);
 	}
 
 	// Whether a round has anything to do with the table whose tab is open. A seating says how
@@ -393,7 +398,7 @@ class Page extends StreamsPageBase
 		// tournament still hold an answer, and it is still what a table that has never been
 		// asked follows and what the pult sets every table to at once; what goes out is read
 		// off the table - see STREAM_FLAG_HIDE_ROLES.
-		$this->show_setting(get_label('Show roles'), $this->toggle('roles', $settings->roles));
+		$this->show_setting(get_label('Show roles'), $this->toggle('roles', $settings->roles), NULL, 0, 'roles');
 
 		// Switching the scene by hand. The moderator's own screen does it by the phase of the
 		// game, so this is for when nobody is - the moderator is not using that, or forgot -
@@ -460,7 +465,7 @@ class Page extends StreamsPageBase
 					($showing === $name ? ' selected' : '') . '>' . htmlspecialchars($name) . '</option>';
 			}
 			$html .= '</select>';
-			$this->show_setting(get_label('Current scene in OBS Studio'), $html);
+			$this->show_setting(get_label('Current scene in OBS Studio'), $html, NULL, 0, 'scene');
 
 			if ($stored->control_level >= 0 && $stored->control_level < STREAM_CONTROL_ADVANCED)
 			{
@@ -481,7 +486,7 @@ class Page extends StreamsPageBase
 			$html .= '<option value="' . $lang . '"' . ($settings->lang === $lang ? ' selected' : '') . '>' . $lang_name . '</option>';
 		}
 		$html .= '</select>';
-		$this->show_setting(get_label('Language'), $html);
+		$this->show_setting(get_label('Language'), $html, NULL, 0, 'lang');
 		echo '</table>';
 
 		// The cards over the game itself: one source, the whole screen, transparent where
@@ -503,33 +508,33 @@ class Page extends StreamsPageBase
 		// which - see follow(). The cards are the exception: with all three of their extras off
 		// they still show who is sitting where, so they never go off on their own.
 		$this->show_group(get_label('Show'),
-			$this->toggle('show_glyphs', $settings->show_glyphs, NULL, 'glyphs-detail'));
+			$this->toggle('show_glyphs', $settings->show_glyphs, NULL, 'glyphs-detail'), NULL, 0, 'show_glyphs');
 
 		$this->show_group(get_label('Top bar'),
-			$this->toggle('show_top', $settings->show_top, NULL, 'top-detail'), 'glyphs-detail', 1);
+			$this->toggle('show_top', $settings->show_top, NULL, 'top-detail'), 'glyphs-detail', 1, 'show_top');
 		$this->show_setting(get_label('Game stage'),
-			$this->toggle('show_phase', $settings->show_phase), 'glyphs-detail top-detail', 2);
+			$this->toggle('show_phase', $settings->show_phase), 'glyphs-detail top-detail', 2, 'show_phase');
 		$this->show_setting(get_label('Tournament, table and game'),
-			$this->toggle('show_game', $settings->show_game), 'glyphs-detail top-detail', 2);
+			$this->toggle('show_game', $settings->show_game), 'glyphs-detail top-detail', 2, 'show_game');
 		$this->show_setting(get_label('Referee'),
-			$this->toggle('show_judge', $settings->show_judge), 'glyphs-detail top-detail', 2);
+			$this->toggle('show_judge', $settings->show_judge), 'glyphs-detail top-detail', 2, 'show_judge');
 		$this->show_setting(get_label('Don\'s checks'),
-			$this->toggle('show_don_checks', $settings->show_don_checks), 'glyphs-detail top-detail', 2);
+			$this->toggle('show_don_checks', $settings->show_don_checks), 'glyphs-detail top-detail', 2, 'show_don_checks');
 		$this->show_setting(get_label('Sheriff\'s checks'),
-			$this->toggle('show_sheriff_checks', $settings->show_sheriff_checks), 'glyphs-detail top-detail', 2);
+			$this->toggle('show_sheriff_checks', $settings->show_sheriff_checks), 'glyphs-detail top-detail', 2, 'show_sheriff_checks');
 		$this->show_setting(get_label('Nominees'),
-			$this->toggle('show_nominees', $settings->show_nominees), 'glyphs-detail top-detail', 2);
+			$this->toggle('show_nominees', $settings->show_nominees), 'glyphs-detail top-detail', 2, 'show_nominees');
 
 		$this->show_group(get_label('Player glyphs'),
-			$this->toggle('show_cards', $settings->show_cards, NULL, 'cards-detail'), 'glyphs-detail', 1);
+			$this->toggle('show_cards', $settings->show_cards, NULL, 'cards-detail'), 'glyphs-detail', 1, 'show_cards');
 		$this->show_setting(get_label('Voting'),
-			$this->toggle('show_votes', $settings->show_votes), 'glyphs-detail cards-detail', 2);
+			$this->toggle('show_votes', $settings->show_votes), 'glyphs-detail cards-detail', 2, 'show_votes');
 		$this->show_setting(get_label('Warnings'),
-			$this->toggle('show_warnings', $settings->show_warnings), 'glyphs-detail cards-detail', 2);
+			$this->toggle('show_warnings', $settings->show_warnings), 'glyphs-detail cards-detail', 2, 'show_warnings');
 		$this->show_setting(get_label('Best move'),
-			$this->toggle('show_best_move', $settings->show_best_move), 'glyphs-detail cards-detail', 2);
+			$this->toggle('show_best_move', $settings->show_best_move), 'glyphs-detail cards-detail', 2, 'show_best_move');
 		$this->show_setting(get_label('Highlight the speaker'),
-			$this->toggle('show_speaker', $settings->show_speaker), 'glyphs-detail cards-detail', 2);
+			$this->toggle('show_speaker', $settings->show_speaker), 'glyphs-detail cards-detail', 2, 'show_speaker');
 		echo '</table>';
 
 		// One source for everything shown between games: the game just played, who sits down
@@ -541,12 +546,12 @@ class Page extends StreamsPageBase
 		// Asked the same way round as the switches of the cards above, so that the page reads
 		// one way throughout: a switch standing at yes is a thing that is shown.
 		$this->show_group(get_label('Show'),
-			$this->toggle('show_between', $settings->show_between, NULL, 'between-detail'));
+			$this->toggle('show_between', $settings->show_between, NULL, 'between-detail'), NULL, 0, 'show_between');
 
 		$html = '<input id="delay" type="number" min="' . STREAM_MIN_DELAY . '" max="' . STREAM_MAX_DELAY . '"' .
 			' value="' . $settings->delay . '"' .
 			' style="width: 70px" onchange="streamChanged(\'delay\')"> ' . get_label('sec');
-		$this->show_setting(get_label('Delay'), $html, 'between-detail', 1);
+		$this->show_setting(get_label('Delay'), $html, 'between-detail', 1, 'delay');
 
 		// In the order they are shown, since that is what the arrows are for. The ones switched
 		// off keep a place in the list too - they have to stand somewhere, and where they stand
@@ -566,9 +571,9 @@ class Page extends StreamsPageBase
 		$this->show_setting(get_label('Screens'), $html, 'between-detail', 1);
 
 		$this->show_setting(get_label('Theme'),
-			$this->choice('dark', $settings->dark, get_label('Light'), get_label('Dark')), 'between-detail', 1);
+			$this->choice('dark', $settings->dark, get_label('Light'), get_label('Dark')), 'between-detail', 1, 'dark');
 		$this->show_setting(get_label('Transparent background'),
-			$this->toggle('transparent', $settings->transparent), 'between-detail', 1);
+			$this->toggle('transparent', $settings->transparent), 'between-detail', 1, 'transparent');
 
 		echo '</table>';
 
@@ -606,7 +611,7 @@ class Page extends StreamsPageBase
 			echo '<h3 class="stream-section">' . get_label('Scene switching in OBS') . '</h3>';
 			$this->open_settings_table();
 			$this->show_setting(get_label('Turn on'),
-				'<input type="checkbox" class="toggle" id="obs-on" onchange="obsChanged()"' . ($obs_on ? ' checked' : '') . '>');
+				'<input type="checkbox" class="toggle" id="obs-on" onchange="obsChanged()"' . ($obs_on ? ' checked' : '') . '>', NULL, 0, 'obs-on');
 			echo '</table>';
 
 			// What is under it stands in a table of its own rather than in more rows of the one
@@ -645,7 +650,7 @@ class Page extends StreamsPageBase
 				$auto = ($stored->flags & STREAM_FLAG_NO_AUTO_SCENE) == 0;
 				$this->open_settings_table();
 				$this->show_setting(get_label('Automatic switching'),
-					'<input type="checkbox" class="toggle" id="auto-scenes" onchange="autoScenesChanged()"' . ($auto ? ' checked' : '') . '>');
+					'<input type="checkbox" class="toggle" id="auto-scenes" onchange="autoScenesChanged()"' . ($auto ? ' checked' : '') . '>', NULL, 0, 'auto-scenes');
 				echo '</table>';
 				echo '<div id="scene-events"' . ($auto ? '' : ' style="display: none"') . '></div>';
 			}

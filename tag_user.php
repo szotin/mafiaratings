@@ -78,11 +78,11 @@ class Page extends PageBase
 		
 		echo '<p><form method="get" name="filterForm" action="tag_user.php">';
 		echo '<input type="hidden" name="id" value="' . $this->id . '">' . $input_str;
-		echo get_label('Filter').':&nbsp;<input name="filter" value="' . $filter . '" onChange="document.filterForm.submit()">';
+		echo '<label for="form-filter">' . get_label('Filter').':</label>&nbsp;<input id="form-filter" name="filter" value="' . $filter . '" onChange="document.filterForm.submit()">';
 		if ($event_id != NULL)
 		{
-			echo '&nbsp;<input type="checkbox" class="toggle" name="event_only" onClick="document.filterForm.submit()"' . ($event_only ? ' checked' : '') . '>';
-			echo ' '.get_label('show only the users registered for the event');
+			echo '&nbsp;<label><input type="checkbox" class="toggle" name="event_only" onClick="document.filterForm.submit()"' . ($event_only ? ' checked' : '') . '>';
+			echo ' '.get_label('show only the users registered for the event') . '</label>';
 		}
 		echo '</form>';
 		

@@ -112,7 +112,7 @@ class Page extends PageBase
 		echo '<p>' . get_label('Meant for') . ':';
 		foreach (get_series_types() as $type => $type_name)
 		{
-			echo ' &emsp;<input type="checkbox" class="toggle" id="form-for-' . $type . '"' . (($this->flags & gaining_not_for_flag($type)) ? '' : ' checked') . ' onclick="setSeriesTypes(this)"> ' . $type_name;
+			echo ' &emsp;<label><input type="checkbox" class="toggle" id="form-for-' . $type . '"' . (($this->flags & gaining_not_for_flag($type)) ? '' : ' checked') . ' onclick="setSeriesTypes(this)"> ' . $type_name . '</label>';
 		}
 		echo '</p>';
 		echo '<div id="gaining-editor"></div>';
@@ -127,8 +127,8 @@ class Page extends PageBase
 		// once, and the first place and the last one do not share a result. For a formula that uses
 		// it form/gaining_table.php says so instead of the table.
 		echo '<p><table class="transp" width="100%">';
-		echo '<tr><td width="25%"><input type="number" style="width: 45px;" step="1" min="1" max="10" id="form-stars" value="2" onchange="refreshGainingPreview()"> ' . get_label('stars') . '</td>';
-		echo '<td width="25%"><input type="number" style="width: 45px;" step="1" min="2" id="form-players" value="30" onchange="refreshGainingPreview()"> ' . get_label('players') . '</td>';
+		echo '<tr><td width="25%"><input type="number" style="width: 45px;" step="1" min="1" max="10" id="form-stars" value="2" onchange="refreshGainingPreview()"> <label for="form-stars">' . get_label('stars') . '</label></td>';
+		echo '<td width="25%"><input type="number" style="width: 45px;" step="1" min="2" id="form-players" value="30" onchange="refreshGainingPreview()"> <label for="form-players">' . get_label('players') . '</label></td>';
 		// The type of the series counting - what seriesType says in the formulas.
 		echo '<td width="25%"><select id="form-series-type" onchange="refreshGainingPreview()">';
 		foreach (get_series_types() as $type => $type_name)
@@ -136,7 +136,7 @@ class Page extends PageBase
 			show_option($type, SERIES_TYPE_SEASON, $type_name);
 		}
 		echo '</select></td>';
-		echo '<td align="right"><input type="checkbox" class="toggle" id="form-series" onclick="refreshGainingPreview()"> ' . get_label('for tours') . '</td></tr>';
+		echo '<td align="right"><label><input type="checkbox" class="toggle" id="form-series" onclick="refreshGainingPreview()"> ' . get_label('for tours') . '</label></td></tr>';
 		echo '</table></p>';
 		echo '<div id="form-gaining"></div>';
 	}

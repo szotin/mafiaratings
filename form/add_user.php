@@ -61,7 +61,7 @@ try
 	echo '<table class="dialog_form" width="100%">';
 	if ($user_id <= 0)
 	{
-		echo '<tr><td width="120">' . get_label('Player') . ':</td><td>';
+		echo '<tr><td width="120"><label for="form-user">' . get_label('Player') . ':</label></td><td>';
 		show_user_input('form-user', '', '', get_label('Select player.'), 'onSelect');
 		echo '</td></tr>';
 	}
@@ -77,13 +77,13 @@ try
 				' WHERE u.id = ?', $user_id);
 		}
 		
-		echo '<tr><td>' . get_label('City') . ':</td><td>';
+		echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 		show_city_input('form-city', $city_name, -1, 'onCitySelect');
 		echo '</tr>';
 		
 		if ($team_size > 1)
 		{
-			echo '<tr><td>' . get_label('Team') . ':</td><td>';
+			echo '<tr><td><label for="form-team">' . get_label('Team') . ':</label></td><td>';
 			
 			echo '<input type="text" id="form-team" placeholder="' . get_label('Select team') . '" title="Select player\'s team in the tournament."/>';
 			$url = 'api/control/team.php?tournament_id=' . $tournament_id . '&term=';
@@ -106,9 +106,9 @@ try
 	}
 	
 	echo '<tr><td colspan="2">';
-	echo '<input type="checkbox" id="form-manager"> '.get_label('Manager');
-	echo '<br><input type="checkbox" id="form-referee"> '.get_label('Referee');
-	echo '<br><input type="checkbox" id="form-player" checked> '.get_label('Player');
+	echo '<label><input type="checkbox" id="form-manager"> '.get_label('Manager').'</label>';
+	echo '<br><label><input type="checkbox" id="form-referee"> '.get_label('Referee').'</label>';
+	echo '<br><label><input type="checkbox" id="form-player" checked> '.get_label('Player').'</label>';
 	echo '</td></tr>';
 	
 	echo '</table>';

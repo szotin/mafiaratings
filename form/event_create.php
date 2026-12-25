@@ -36,13 +36,13 @@ try
 	$end->add(new DateInterval('P2M'));
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="160" valign="top">'.get_label('Event name').':</td><td>';
+	echo '<tr><td width="160" valign="top"><label for="form-name">'.get_label('Event name').':</label></td><td>';
 	Names::show_control(new Names(0, get_label('event name'), NULL, 0, NULL, 'name', false));
 	echo '</td></tr>';
 
 	// The logo, as in form/tournament_create.php: only chosen here, and uploaded by commit() once
 	// the event is made - to each of them, when it is weekly.
-	echo '<tr><td>' . get_label('Logo') . ':</td><td>';
+	echo '<tr><td><label for="form-logo">' . get_label('Logo') . ':</label></td><td>';
 	echo '<input type="file" id="form-logo" accept="image/*" style="display:none" onchange="logoChosen()">';
 	echo '<button type="button" class="upload" onclick="$(\'#form-logo\').trigger(\'click\');">';
 	echo card_new_picture('form-logo') . '</button>';
@@ -57,7 +57,7 @@ try
 	
 	if (count($tournaments) > 0)
 	{
-		echo '<tr><td>' . get_label('Tournament') . ':</td><td><select id="form-tournament" onchange="tournamentChange()">';
+		echo '<tr><td><label for="form-tournament">' . get_label('Tournament') . ':</label></td><td><select id="form-tournament" onchange="tournamentChange()">';
 		show_option(0, 0, '');
 		foreach ($tournaments as $row)
 		{
@@ -74,7 +74,7 @@ try
 	if (!$now)
 	{
 		echo '<tr><td>'.get_label('Date').':</td><td>';
-		echo '<input type="checkbox" id="form-multiple" onclick="multipleChange()"> ' . get_label('multiple events');
+		echo '<label><input type="checkbox" id="form-multiple" onclick="multipleChange()"> ' . get_label('multiple events') . '</label>';
 		echo '<div id="form-single_date">';
 		echo '<input type="date" id="form-date" value="' . datetime_to_string($start, false) . '">';
 		echo '</div><div id="form-multiple_date" style="display:none;">';
@@ -82,22 +82,22 @@ try
 		$weekday_names = array(get_label('sun'), get_label('mon'), get_label('tue'), get_label('wed'), get_label('thu'), get_label('fri'), get_label('sat'));
 		for ($i = 0; $i < 7; ++$i)
 		{
-			echo '<input type="checkbox" id="form-wd' . $i . '"> ' . $weekday_names[$i] . ' ';
+			echo '<label><input type="checkbox" id="form-wd' . $i . '"> ' . $weekday_names[$i] . '</label> ';
 		}
 		echo '</p>';
-		echo '<p>' . get_label('From') . ' ';
+		echo '<p><label for="form-date-from">' . get_label('From') . '</label> ';
 		echo '<input type="date" id="form-date-from" value="' . datetime_to_string($start, false) . '" onchange="onMinDateChange()">';
-		echo ' ' . get_label('to') . ' ';
+		echo ' <label for="form-date-to">' . get_label('to') . '</label> ';
 		echo '<input type="date" id="form-date-to" value="' . datetime_to_string($end, false) . '">';
 		echo '</td></tr>';
 		echo '</div></td></tr>';
 		
-		echo '<tr><td>'.get_label('Time').':</td><td>';
+		echo '<tr><td><label for="form-time">'.get_label('Time').':</label></td><td>';
 		echo '<input type="time" id="form-time" value="18:00">';
 		echo '</td></tr>';
 	}
 		
-	echo '<tr><td>'.get_label('Duration').':</td><td><input value="6h" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
+	echo '<tr><td><label for="form-duration">'.get_label('Duration').':</label></td><td><input value="6h" placeholder="' . get_label('eg. 3w 4d 12h') . '" id="form-duration" onkeyup="checkDuration()"></td></tr>';
 		
 	// Made from the list of the game days of an address it is played there, otherwise at the default address
 	// of the club.
@@ -108,7 +108,7 @@ try
 		$addr_id = $default_addr_id;
 	}
 	$query = new DbQuery('SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & '.$_lang.') <> 0 WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $club_id);
-	echo '<tr><td>'.get_label('Address').':</td><td>';
+	echo '<tr><td><label for="form-addr_id">'.get_label('Address').':</label></td><td>';
 	echo '<select id="form-addr_id" onChange="addressClick()">';
 	echo '<option value="-1">' . get_label('New address') . '</option>';
 	$selected_address = '';
@@ -147,20 +147,20 @@ try
 	}
 	
 		
-	echo '<tr><td>'.get_label('Notes').':</td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
+	echo '<tr><td><label for="form-notes">'.get_label('Notes').':</label></td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
 		
 	echo '<tr><td colspan="2">';
 		
-	echo '<input type="checkbox" id="form-all_mod" checked> '.get_label('everyone can referee games.');
+	echo '<label><input type="checkbox" id="form-all_mod" checked> '.get_label('everyone can referee games.').'</label>';
 	if (is_permitted(PERMISSION_ADMIN))
 	{
-		echo '<br><input type="checkbox" id="form-pin"> '.get_label('pin to the main page.');
+		echo '<br><label><input type="checkbox" id="form-pin"> '.get_label('pin to the main page.').'</label>';
 	}
 	// Whether the games are streamed is set on the streams page of the event - see streams.php.
 	// A new event starts not streamed, which is what this form used to offer unticked.
 	//
 	// An event of its own is played where the players have their phones on them, so this starts off.
-	echo '<br><input type="checkbox" id="form-show-roles"> '.get_label('show the roles in the stream.');
+	echo '<br><label><input type="checkbox" id="form-show-roles"> '.get_label('show the roles in the stream.').'</label>';
 
 	echo '</table>';
 	
@@ -179,7 +179,7 @@ try
 		$club_id);
 	$copy_names = '';
 	$delim = '';
-	echo get_label('Copy event data from') . ': <select id="form-copy" onChange="copyEvent()"><option value="0"></option>';
+	echo '<label for="form-copy">' . get_label('Copy event data from') . ':</label> <select id="form-copy" onChange="copyEvent()"><option value="0"></option>';
 	while ($row = $query->next())
 	{
 		list ($copy_id, $copy_name, $copy_start, $copy_timezone, $copy_name_id) = $row;

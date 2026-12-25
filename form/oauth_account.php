@@ -77,11 +77,11 @@ try
 
 		echo '<table class="dialog_form" width="100%" id="form-old" style="display:none">';
 		echo '<tr><td colspan="2"><p>' . get_label('Find yourself by the name you played under. The account will get the email [0].', $identity->email) . '</p></td></tr>';
-		echo '<tr><td width="140">' . get_label('Your account') . ':</td><td><input id="form-account" placeholder="' . get_label('Select player') . '"></td></tr>';
+		echo '<tr><td width="140"><label for="form-account">' . get_label('Your account') . ':</label></td><td><input id="form-account" placeholder="' . get_label('Select player') . '"></td></tr>';
 		echo '</table>';
 
 		echo '<table class="dialog_form" width="100%" id="form-new">';
-		echo '<tr><td width="140">' . get_label('User name') . ':</td><td>';
+		echo '<tr><td width="140"><label for="form-name">' . get_label('User name') . ':</label></td><td>';
 		$names = NULL;
 		if ($identity->name != '')
 		{
@@ -90,11 +90,11 @@ try
 		Names::show_control($names);
 		echo '</td></tr>';
 
-		echo '<tr><td>' . get_label('Country') . ':</td><td>';
+		echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 		show_country_input('form-country', '', 'form-city');
 		echo '</td></tr>';
 
-		echo '<tr><td>' . get_label('City') . ':</td><td>';
+		echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 		show_city_input('form-city', '', 'form-country');
 		echo '</td></tr>';
 		show_signup_notification_switches();

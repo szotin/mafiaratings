@@ -198,7 +198,7 @@ try
 	echo '<table class="transp" width="100%"><tr><td>';
 	if (isset($params['stars']))
 	{
-		echo '<input type="number" style="width: 45px;" step="1" min="0" max="10" id="form-stars" value="' . $stars . '" onChange="onChangeParams()"> ' . get_label('stars') . ' &nbsp; ';
+		echo '<input type="number" style="width: 45px;" step="1" min="0" max="10" id="form-stars" value="' . $stars . '" onChange="onChangeParams()"> <label for="form-stars">' . get_label('stars') . '</label> &nbsp; ';
 	}
 	else
 	{
@@ -214,28 +214,28 @@ try
 	}
 	else
 	{
-		echo '<input type="number" style="width: 55px;" step="1" min="2" id="form-players" value="' . $players . '" onChange="onChangeParams()"> ' . get_label('players');
+		echo '<input type="number" style="width: 55px;" step="1" min="2" id="form-players" value="' . $players . '" onChange="onChangeParams()"> <label for="form-players">' . get_label('players') . '</label>';
 	}
 	if (isset($params['ratingSum']))
 	{
-		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating" value="' . round(USER_INITIAL_RATING + $field->rating) . '" onChange="onChangeParams()"> ' . get_label('average rating');
+		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating" value="' . round(USER_INITIAL_RATING + $field->rating) . '" onChange="onChangeParams()"> <label for="form-rating">' . get_label('average rating') . '</label>';
 	}
 	if (isset($params['ratingSum20']))
 	{
-		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating20" value="' . round(USER_INITIAL_RATING + $field->rating20) . '" onChange="onChangeParams()"> ' . get_label('average rating of the 20 strongest');
+		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" id="form-rating20" value="' . round(USER_INITIAL_RATING + $field->rating20) . '" onChange="onChangeParams()"> <label for="form-rating20">' . get_label('average rating of the 20 strongest') . '</label>';
 	}
 	if (isset($params['travelingDistance']))
 	{
-		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" min="0" id="form-distance" value="' . round($field->distance) . '" onChange="onChangeParams()"> ' . get_label('miles travelled on average');
+		echo ' &nbsp; <input type="number" style="width: 65px;" step="1" min="0" id="form-distance" value="' . round($field->distance) . '" onChange="onChangeParams()"> <label for="form-distance">' . get_label('miles travelled on average') . '</label>';
 	}
 	if (isset($params['guestCoef']))
 	{
-		echo ' &nbsp; <input type="number" style="width: 65px;" step="0.01" min="0" id="form-guest" value="' . round($field->guest, 2) . '" onChange="onChangeParams()"> ' . get_label('guest coefficient on average');
+		echo ' &nbsp; <input type="number" style="width: 65px;" step="0.01" min="0" id="form-guest" value="' . round($field->guest, 2) . '" onChange="onChangeParams()"> <label for="form-guest">' . get_label('guest coefficient on average') . '</label>';
 	}
 	echo '</td>';
 	if (isset($gaining->seriesPoints))
 	{
-		echo '<td align="right"><input type="checkbox" id="form-series" onClick="onChangeParams()"' . ($series ? ' checked' : '') . '> ' . get_label('for tours') . '</td>';
+		echo '<td align="right"><label><input type="checkbox" id="form-series" onClick="onChangeParams()"' . ($series ? ' checked' : '') . '> ' . get_label('for tours') . '</label></td>';
 	}
 	echo '</tr></table>';
 

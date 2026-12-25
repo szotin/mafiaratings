@@ -28,7 +28,7 @@ try
 	$club = $_profile->clubs[$club_id];
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="160" valign="top">' . get_label('Tournament name') . ':</td><td>';
+	echo '<tr><td width="160" valign="top"><label for="form-name">' . get_label('Tournament name') . ':</label></td><td>';
 	Names::show_control(new Names(0, get_label('tournament name'), NULL, 0, NULL, 'name', false));
 	echo '</td></tr>';
 
@@ -72,7 +72,7 @@ try
 	
 	echo '<tr><td>'.get_label('Dates').':</td><td>';
 	echo '<input type="date" id="form-start" value="' . $date . '" onchange="onMinDateChange()">';
-	echo '  ' . get_label('to') . '  ';
+	echo '  <label for="form-end">' . get_label('to') . '</label>  ';
 	echo '<input type="date" id="form-end" value="' . $date . '" onchange="datesChanged()">';
 	echo '</td></tr>';
 	
@@ -106,7 +106,7 @@ try
 		$addr_id = $default_addr_id;
 	}
 	$query = new DbQuery('SELECT a.id, n.name FROM addresses a JOIN names n ON n.id = a.name_id AND (n.langs & '.$_lang.') <> 0 WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY n.name', $club_id);
-	echo '<tr><td>'.get_label('Address').':</td><td>';
+	echo '<tr><td><label for="form-addr_id">'.get_label('Address').':</label></td><td>';
 	echo '<select id="form-addr_id" onChange="addressClick()">';
 	show_option(-1, $addr_id, get_label('New address'));
 	$selected_address = '';
@@ -147,19 +147,19 @@ try
 		echo '</td></tr>';
 	}
 	
-	echo '<tr><td>'.get_label('Notes').':</td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
+	echo '<tr><td><label for="form-notes">'.get_label('Notes').':</label></td><td><textarea id="form-notes" cols="80" rows="4"></textarea></td></tr>';
 	
 	echo '<tr><td colspan="2">';
 	// A tournament that runs for longer than one sitting is a season: it is played on the ordinary
 	// days of the club, not in rounds. Which is why this is ticked by itself for a tournament of
 	// more than EVENT_MAX_DURATION - see defaultLongTerm() below - and why it is the first thing
 	// here: everything else about the tournament follows from it.
-	echo '<input type="checkbox" id="form-long_term" onclick="longTermClick()"> ' . get_label('long term tournament. Like a seasonal club championship.') . '<br>';
+	echo '<label><input type="checkbox" id="form-long_term" onclick="longTermClick()"> ' . get_label('long term tournament. Like a seasonal club championship.') . '</label><br>';
 	if (is_permitted(PERMISSION_ADMIN))
 	{
-		echo '<input type="checkbox" id="form-pin"> ' . get_label('pin to the main page.') . '<br>';
+		echo '<label><input type="checkbox" id="form-pin"> ' . get_label('pin to the main page.') . '</label><br>';
 	}
-	echo '<input type="checkbox" id="form-hide"> ' . get_label('hide from the main page.') . '<br>';
+	echo '<label><input type="checkbox" id="form-hide"> ' . get_label('hide from the main page.') . '</label><br>';
 	echo '</td></tr>';
 	
 	echo '</table>';
@@ -218,12 +218,12 @@ try
 
 				html += '<tr><td width="80" align="center"><img src="' + s.icon + '" width="48"><br><b>' + s.name + '</td>';
 
-				html += '<td><input type="checkbox" id="form-p-' + s.id + '" onclick="seriesParticipantClick(' + s.id + ')"'
+				html += '<td><label><input type="checkbox" id="form-p-' + s.id + '" onclick="seriesParticipantClick(' + s.id + ')"'
 				if (sl[s.id].selected)
 				{
 					html += ' checked';
 				}
-				html += '> <?php echo get_label('participate'); ?>';
+				html += '> <?php echo get_label('participate'); ?></label>';
 
 				html += '</td>';
 

@@ -116,16 +116,16 @@ try
 			echo '<input type="hidden" name="id" value="' . $event_id . '">';
 			echo '<input type="hidden" name="save">';
 			echo '<table class="dialog_form" width="100%">';
-			echo '<tr><td width="100">'.get_label('Rows').':</td><td><input name="r" value="' . $rows . '"></td></tr>';
-			echo '<tr><td width="100">'.get_label('Columns').':</td><td><input name="c" value="' . $cols . '"></td></tr>';
-			echo '<tr><td width="100">'.get_label('Logo height').':</td><td><input name="l" value="' . $logo_height . '"> (' . get_label('Use 0 for no logo') . ')</td></tr>';
-			echo '<tr><td width="100">'.get_label('Refresh every').':</td><td><input name="refr" value="' . $refr . '"> ' . get_label('sec') . '</td></tr>';
-			echo '<tr><td colspan="2"><input type="checkbox" name="t"';
+			echo '<tr><td width="100"><label for="form-rows">'.get_label('Rows').':</label></td><td><input id="form-rows" name="r" value="' . $rows . '"></td></tr>';
+			echo '<tr><td width="100"><label for="form-cols">'.get_label('Columns').':</label></td><td><input id="form-cols" name="c" value="' . $cols . '"></td></tr>';
+			echo '<tr><td width="100"><label for="form-logo-height">'.get_label('Logo height').':</label></td><td><input id="form-logo-height" name="l" value="' . $logo_height . '"> (' . get_label('Use 0 for no logo') . ')</td></tr>';
+			echo '<tr><td width="100"><label for="form-refr">'.get_label('Refresh every').':</label></td><td><input id="form-refr" name="refr" value="' . $refr . '"> ' . get_label('sec') . '</td></tr>';
+			echo '<tr><td colspan="2"><label><input type="checkbox" name="t"';
 			if ($title)
 			{
 				echo ' checked';
 			}
-			echo '> ' . get_label('show title') . '</td></tr>';
+			echo '> ' . get_label('show title') . '</label></td></tr>';
 			echo '</table>';
 			echo '<br><input value="'.get_label('Save').'" class="btn norm" type="submit">';
 			// echo ' <input value="'.get_label('Default values').'" type="submit" class="btn long" onClick="resetToDefault()">';

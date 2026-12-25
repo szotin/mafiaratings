@@ -665,10 +665,10 @@ function loginDialog(message, userName, onSuccess, onError)
 	
 	var html = '<p>' + message + '</p>' +
 		'<table class="dialog_form" width="100%">' +
-		'<tr><td width="140">' + l('UserName') + ':</td><td><input id="lf-name" value="' + userName + '"></td></tr>' +
-		'<tr><td>' + l('Password') + ':</td><td><input type="password" id="lf-pwd"></td></tr>' +
-		'<tr><td colspan="2"><input type="checkbox" id="lf-rem" checked> ' + l('remember') +
-		'</td></tr></table>';
+		'<tr><td width="140"><label for="lf-name">' + l('UserName') + ':</label></td><td><input id="lf-name" value="' + userName + '"></td></tr>' +
+		'<tr><td><label for="lf-pwd">' + l('Password') + ':</label></td><td><input type="password" id="lf-pwd"></td></tr>' +
+		'<tr><td colspan="2"><label><input type="checkbox" id="lf-rem" checked> ' + l('remember') +
+		'</label></td></tr></table>';
 	// Google/Facebook buttons, written into the page by PageBase; empty when the site has no keys for them.
 	if (typeof oauthButtons == 'string' && oauthButtons.length > 0)
 	{

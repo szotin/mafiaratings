@@ -33,7 +33,7 @@ try
 	check_permissions(PERMISSION_CLUB_REFEREE | PERMISSION_CLUB_MANAGER, $club_id);
 			
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="120" valign="top">' . get_label('Address name') . ':</td><td>';
+	echo '<tr><td width="120" valign="top"><label for="form-name">' . get_label('Address name') . ':</label></td><td>';
 	Names::show_control(new Names($name_id, get_label('Address name')));
 	echo '</td></tr>';
 
@@ -46,15 +46,15 @@ try
 	end_change_icon_button();
 	echo '</td></tr>';
 	
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', $country, 'form-city');
 	echo '</td></tr>';
-	
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city, 'form-country');
 	echo '</td></tr>';
-	
-	echo '<tr><td>'.get_label('Address').':</td><td><input class="longest" id="form-address" value="' . htmlspecialchars($address, ENT_QUOTES) . '"></td></tr>';
+
+	echo '<tr><td><label for="form-address">'.get_label('Address').':</label></td><td><input class="longest" id="form-address" value="' . htmlspecialchars($address, ENT_QUOTES) . '"></td></tr>';
 	
 	echo '</table>';
 	

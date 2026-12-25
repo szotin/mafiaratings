@@ -421,7 +421,7 @@ trait TournamentSourceTabs
 	private function showMwtIdTab()
 	{
 		$this->navBar();
-		echo '<p>' . get_label('Please ented [0] ID of this tournament', 'MWT') . ': <input id="mwt_id"';
+		echo '<p><label for="mwt_id">' . get_label('Please ented [0] ID of this tournament', 'MWT') . ':</label> <input id="mwt_id"';
 		if ($this->hasMwt())
 		{
 			echo ' value="' . $this->mwt_id . '"';
@@ -609,8 +609,8 @@ trait TournamentSourceTabs
 			var email = '<?php echo isset($_profile->user_email) ? $_profile->user_email : ''; ?>';
 			var html = '<p><?php echo get_label('Please login to the MWT site'); ?></p>' +
 				'<table class="dialog_form" width="100%">' +
-				'<tr><td width="140"><?php echo get_label('Email'); ?>:</td><td><input id="lf-name" value="' + email + '"></td></tr>' +
-				'<tr><td><?php echo get_label('Password'); ?>:</td><td><input type="password" id="lf-pwd"></td></tr>' +
+				'<tr><td width="140"><label for="lf-name"><?php echo get_label('Email'); ?>:</label></td><td><input id="lf-name" value="' + email + '"></td></tr>' +
+				'<tr><td><label for="lf-pwd"><?php echo get_label('Password'); ?>:</label></td><td><input type="password" id="lf-pwd"></td></tr>' +
 				'</table>';
 
 			var d = dlg.okCancel(html, "<?php echo get_label('Login'); ?>", null, function()
@@ -810,7 +810,7 @@ trait TournamentSourceTabs
 
 		$this->navBar();
 
-		echo '<p>' . get_label('Please ented [0] ID of this tournament', $site->name) . ': <input id="import-id"';
+		echo '<p><label for="import-id">' . get_label('Please ented [0] ID of this tournament', $site->name) . ':</label> <input id="import-id"';
 		if (!is_null($site->id) && $site->id > 0)
 		{
 			echo ' value="' . $site->id . '"';
@@ -820,7 +820,7 @@ trait TournamentSourceTabs
 		echo '<p><button onclick="importGames()">' . get_label('Import games') . '</button>';
 		if ($this->src_games_count > 0)
 		{
-			echo '&emsp;&emsp;&emsp;&emsp;<input id="overwrite" type="checkbox"> ' . get_label('overwrite existing games');
+			echo '&emsp;&emsp;&emsp;&emsp;<label><input id="overwrite" type="checkbox"> ' . get_label('overwrite existing games') . '</label>';
 		}
 		echo '</p>';
 

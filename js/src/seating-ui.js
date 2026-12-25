@@ -3,9 +3,9 @@ var seatingUi = new function()
 	function _setupView()
 	{
 		var html = '<p><table width="100%" class="bordered dark">'
-		html += '<tr><td width="260" class="darker">' + seatingLabel.playersCount + ':</td><td><input type="number" style="width: 50px;" id="players" value="' + seating.playersCount + '" step="1" max="500" min="10" onchange="seatingUi.setupChanged()"></td></tr>'; 
-		html += '<tr><td class="darker">' + seatingLabel.tablesCount + ':</td><td><input type="number" style="width: 50px;" id="tables" value="' + seating.tablesCount + '" step="1" max="50" min="1"></td></tr>'; 
-		html += '<tr><td class="darker">' + seatingLabel.gpp + ':</td><td><select id="gpp" value="' + seating.gpp + '"></td></tr>'; 
+		html += '<tr><td width="260" class="darker"><label for="players">' + seatingLabel.playersCount + ':</label></td><td><input type="number" style="width: 50px;" id="players" value="' + seating.playersCount + '" step="1" max="500" min="10" onchange="seatingUi.setupChanged()"></td></tr>'; 
+		html += '<tr><td class="darker"><label for="tables">' + seatingLabel.tablesCount + ':</label></td><td><input type="number" style="width: 50px;" id="tables" value="' + seating.tablesCount + '" step="1" max="50" min="1"></td></tr>'; 
+		html += '<tr><td class="darker"><label for="gpp">' + seatingLabel.gpp + ':</label></td><td><select id="gpp" value="' + seating.gpp + '"></td></tr>'; 
 		html += '</table></p>';
 		
 		html += '<p><button onclick="seatingUi.generate()">' + seatingLabel.generate + '</button></p>';

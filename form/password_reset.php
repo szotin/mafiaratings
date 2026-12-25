@@ -15,8 +15,8 @@ try
 	dialog_title(get_label('Reset password'));
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td class="dark" width="140">'.get_label('Login name').':</td><td><input id="form-name"></td></tr>';
-	echo '<tr><td class="dark">'.get_label('Account email').':</td><td><input id="form-email"></td></tr>';
+	echo '<tr><td class="dark" width="140"><label for="form-name">'.get_label('Login name').':</label></td><td><input id="form-name"></td></tr>';
+	echo '<tr><td class="dark"><label for="form-email">'.get_label('Account email').':</label></td><td><input id="form-email"></td></tr>';
 	echo '</table>';
 ?>
 	<script>

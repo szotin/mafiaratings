@@ -11,7 +11,7 @@ try
 	dialog_title(get_label('Add extra points'));
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="80">' . get_label('Player') . ':</td><td>';
+	echo '<tr><td width="80"><label for="form-user">' . get_label('Player') . ':</label></td><td>';
 	
 	if (isset($_REQUEST['event_id']))
 	{
@@ -40,7 +40,7 @@ try
 				echo '<input id="form-event" type="hidden" value="' . $events[0][0] . '">';
 				break;
 			default:
-				echo '<tr><td>' . get_label('Round') . ':</td><td><select id="form-event">';
+				echo '<tr><td><label for="form-event">' . get_label('Round') . ':</label></td><td><select id="form-event">';
 				foreach ($events as $row)
 				{
 					list($event_id, $event_name, $event_flags) = $row;
@@ -55,10 +55,10 @@ try
 		throw new Exc(get_label('Unknown [0]', get_label('event')));
 	}
 	
-	echo '<tr><td>' . get_label('Reason').':</td><td><input id="form-reason"></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Details').':</td><td><textarea id="form-details" cols="93" rows="8"></textarea></td></tr>';
-	echo '<tr><td>' . get_label('Points') . ':</td><td><input type="number" style="width: 45px;" step="0.1" id="form-points"></td></tr>';
-	echo '<tr><td>' . get_label('MVP') . ':</td><td><input id="form-mvp" type="checkbox" checked> ' . get_label('these points are used in the MVP competition.') . '</td></tr>';
+	echo '<tr><td><label for="form-reason">' . get_label('Reason').':</label></td><td><input id="form-reason"></td></tr>';
+	echo '<tr><td valign="top"><label for="form-details">' . get_label('Details').':</label></td><td><textarea id="form-details" cols="93" rows="8"></textarea></td></tr>';
+	echo '<tr><td><label for="form-points">' . get_label('Points') . ':</label></td><td><input type="number" style="width: 45px;" step="0.1" id="form-points"></td></tr>';
+	echo '<tr><td><label for="form-mvp">' . get_label('MVP') . ':</label></td><td><label><input id="form-mvp" type="checkbox" checked> ' . get_label('these points are used in the MVP competition.') . '</label></td></tr>';
 	echo '</table>';
 	
 

@@ -50,8 +50,8 @@ try
 	}
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td>' . get_label('Payement') . ':</td><td><input type="number" style="width: 45px;" min="0" step="' . ($series_fee > 0 ? $series_fee : 1) . '" value="' . $payment . '" id="form-payment"> ' . $currency_name . '</td></tr>';
-	echo '<tr><td colspan="2"><input id="form-not-payed" onchange="uChange(2)" type="checkbox"' . (($series_flags & SERIES_TOURNAMENT_FLAG_NOT_PAYED) ? ' checked' : '') . '> ' . get_label('not payed') . '</td></tr>';
+	echo '<tr><td><label for="form-payment">' . get_label('Payement') . ':</label></td><td><input type="number" style="width: 45px;" min="0" step="' . ($series_fee > 0 ? $series_fee : 1) . '" value="' . $payment . '" id="form-payment"> ' . $currency_name . '</td></tr>';
+	echo '<tr><td colspan="2"><label><input id="form-not-payed" onchange="uChange(2)" type="checkbox"' . (($series_flags & SERIES_TOURNAMENT_FLAG_NOT_PAYED) ? ' checked' : '') . '> ' . get_label('not payed') . '</label></td></tr>';
 	echo '</table>';
 	
 ?>

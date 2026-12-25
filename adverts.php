@@ -23,12 +23,12 @@ class Page extends GeneralPageBase
 		echo '<tr><td>';
 		$ccc_filter = new CCCFilter('ccc', CCCF_CLUB . CCCF_ALL);
 		$ccc_filter->show(get_label('Filter [0] by club/city/country.', get_label('adverts')));
-		echo '<input type="checkbox" class="toggle" id="expired" onclick="filterExpired()"';
+		echo '<label><input type="checkbox" class="toggle" id="expired" onclick="filterExpired()"';
 		if ($expired)
 		{
 			echo ' checked';
 		}
-		echo '> ' . get_label('show expired adverts');
+		echo '> ' . get_label('show expired adverts') . '</label>';
 		echo '</td></tr></table></p>';
 		
 		$condition = new SQL(' FROM news n JOIN clubs c ON c.id = n.club_id JOIN names nc ON nc.id = c.name_id AND (nc.langs & '.$_lang.') <> 0 JOIN cities ct ON ct.id = c.city_id');

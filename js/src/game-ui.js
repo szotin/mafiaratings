@@ -1797,7 +1797,7 @@ function uiConfig(txt, onClose)
 			html += '<tr><td colspan="2" align="center"><p><b>' + txt + '</b></p></td></tr>';
 		}
 		
-		html += '<tr><td>' + l('Moder') + ':</td><td><table class="transp" width="100%"><tr><td width="30"><button class="icon" onclick="uiRegisterPlayer(10)">' + _uiIcon('user') + '</button></td><td><select id="referee">'
+		html += '<tr><td><label for="referee">' + l('Moder') + ':</label></td><td><table class="transp" width="100%"><tr><td width="30"><button class="icon" onclick="uiRegisterPlayer(10)">' + _uiIcon('user') + '</button></td><td><select id="referee">'
 		html += _uiOption(0, moderatorId, '');
 		for (let i in regs)
 		{
@@ -1807,7 +1807,7 @@ function uiConfig(txt, onClose)
 		html += '</select></td></tr></table></td></tr>';
 		if (langs.length > 1)
 		{
-			html += '<tr><td>' + l('Lang') + ':</td><td><select id="dlg-lang">';
+			html += '<tr><td><label for="dlg-lang">' + l('Lang') + ':</label></td><td><select id="dlg-lang">';
 			for (let i in langs)
 			{
 				let lang = langs[i];
@@ -1925,7 +1925,7 @@ function uiPlayerActions(num)
 		{
 			nom = player.nominating[game.time.round] - 1;
 		}
-		html += '<p class="dlg-pick">' + l("DidNom") + ': <select id="dlg-nominate" onchange="_uiChangeNomination(' + num + ')">' + _uiOption(-1, nom, '');
+		html += '<p class="dlg-pick"><label for="dlg-nominate">' + l("DidNom") + ':</label> <select id="dlg-nominate" onchange="_uiChangeNomination(' + num + ')">' + _uiOption(-1, nom, '');
 		for (let i = 0; i < 10; ++i)
 		{
 			if (!isSet(game.players[i].death))
@@ -1951,7 +1951,7 @@ function uiPlayerActions(num)
 	
 	if (isSet(game.time) && game.time.time != 'end')
 	{
-		html += '<br><p class="dlg-pick">' + l('SwapRole') + ': <select id="dlg-role" onchange="_uiSwapRoles(' + num + ')"><option value="-1"></option>';
+		html += '<br><p class="dlg-pick"><label for="dlg-role">' + l('SwapRole') + ':</label> <select id="dlg-role" onchange="_uiSwapRoles(' + num + ')"><option value="-1"></option>';
 		for (let i = 0; i < 10; ++i)
 		{
 			if (i != num)
@@ -2050,7 +2050,7 @@ function uiBonusPoints(num, bonusObj)
 	
 	let html = '<table class="dialog_form" width="100%">';
 	
-	html += '<tr><td>' + l('ExtraPoints') + ':</td><td><table width="100%" class="transp"><tr><td><input type="number" style="width: 45px;" step="0.1" id="dlg-points"';
+	html += '<tr><td><label for="dlg-points">' + l('ExtraPoints') + ':</label></td><td><table width="100%" class="transp"><tr><td><input type="number" style="width: 45px;" step="0.1" id="dlg-points"';
 	if (bonusObj.points)
 	{
 		html += ' value="' + bonusObj.points + '"';
@@ -2062,7 +2062,7 @@ function uiBonusPoints(num, bonusObj)
 	html += '><img src="images/best_move.png" width="24" title="' + l('BestMove') + '"></button><button id="dlg-wm" class="best" onclick="_uiBestClicked(2)"';
 	if (bonusObj.title == 'worstMove') html += ' checked';
 	html += '><img src="images/worst_move.png" width="24" title="' + l('WorstMove') + '"></button></td></tr></table></td></tr>';
-	html += '<tr><td valign="top">' + l('Comment') + ':</td><td><textarea id="dlg-comment" placeholder="' + l('CommentPh') + '" cols="50" rows="8">';
+	html += '<tr><td valign="top"><label for="dlg-comment">' + l('Comment') + ':</label></td><td><textarea id="dlg-comment" placeholder="' + l('CommentPh') + '" cols="50" rows="8">';
 	if (bonusObj.comment)
 	{
 		html += bonusObj.comment;

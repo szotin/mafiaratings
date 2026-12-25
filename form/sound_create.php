@@ -37,7 +37,7 @@ try
 	}
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140">' . get_label('Name') . ':</td><td><input class="longest" id="form-name"> </td></tr>';
+	echo '<tr><td width="140"><label for="form-name">' . get_label('Name') . ':</label></td><td><input class="longest" id="form-name"> </td></tr>';
 
     // echo '<input type="file" name="files[]" multiple />';
     // echo '<input type="submit" value="Upload File" name="submit" />';

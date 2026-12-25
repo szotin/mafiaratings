@@ -30,12 +30,12 @@ class Page extends ClubPageBase
 		
 		echo '<form method="get" name="form">';
 		echo '<input type="hidden" name="id" value="' . $this->id . '">';
-		echo '<input type="checkbox" name="expired"';
+		echo '<label><input type="checkbox" name="expired"';
 		if ($expired)
 		{
 			echo ' checked';
 		}
-		echo ' onClick="document.form.submit()"> ' . get_label('show expired adverts') . '</form>';
+		echo ' onClick="document.form.submit()"> ' . get_label('show expired adverts') . '</label></form>';
 		
 		echo '<table class="bordered" width="100%">';
 		echo '<tr class="darker"><th width="56">';

@@ -1121,7 +1121,7 @@ function show_rules_filter_form($rules, $api, $params, $names = null)
 			{
 				html += ' checked';
 			}
-			html += '><td colspan="2"><p>' + ops[i] + '</p></td></tr><tr><td></td><td style="padding-left:8pt;">' + op[1] + '. ' + op[2][i];
+			html += '><td colspan="2"><p><label for="option' + i + '">' + ops[i] + '</label></p></td></tr><tr><td></td><td style="padding-left:8pt;">' + op[1] + '. ' + op[2][i];
 		}
 		$('#form-rules').html(html);
 	}

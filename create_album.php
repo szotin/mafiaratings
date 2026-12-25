@@ -45,10 +45,10 @@ class Page extends PageBase
 	
 		echo '<form method="post" name="createForm">';
 		echo '<table class="bordered" width="100%">';
-		echo '<tr><td width="80">'.get_label('Album name').':</td><td><input name="name" value="' . htmlspecialchars($this->album->name, ENT_QUOTES) . '" size="50"></td></tr>';
+		echo '<tr><td width="80"><label for="form-name">'.get_label('Album name').':</label></td><td><input id="form-name" name="name" value="' . htmlspecialchars($this->album->name, ENT_QUOTES) . '" size="50"></td></tr>';
 		
-		echo '<tr><td>' . get_label('Club') . ':</td><td>';
-		echo '<select name="club" onChange="document.createForm.submit()">';
+		echo '<tr><td><label for="form-club">' . get_label('Club') . ':</label></td><td>';
+		echo '<select id="form-club" name="club" onChange="document.createForm.submit()">';
 		foreach($_profile->clubs as $club)
 		{
 			show_option($club->id, (int)$this->album->club_id, $club->name);
@@ -57,7 +57,7 @@ class Page extends PageBase
 		echo '</td></tr>';
 		
 		$event_found = false;
-		echo '<tr><td>'.get_label('Event').':</td><td>';
+		echo '<tr><td><label for="form-event">'.get_label('Event').':</label></td><td>';
 		$query = new DbQuery(
 			'SELECT e.id, ne.name, e.start_time, c.timezone FROM events e' .
 				' JOIN names ne ON ne.id = e.name_id AND (ne.langs & '.$_lang.') <> 0' .
@@ -66,7 +66,7 @@ class Page extends PageBase
 				' WHERE e.club_id = ? AND e.start_time <= UNIX_TIMESTAMP() AND (e.flags & ' . EVENT_FLAG_CANCELED . ') = 0' .
 				' ORDER BY e.start_time DESC LIMIT 50',
 			$this->album->club_id);
-		echo '<select name="event" onChange="onSelectEvent()">';
+		echo '<select id="form-event" name="event" onChange="onSelectEvent()">';
 		echo '<option value="-1"></option>';
 		while ($row = $query->next())
 		{
@@ -92,14 +92,14 @@ class Page extends PageBase
 		
 		$for_options = array(get_label('Everyone'), $this->album->club_name, get_label('Me and [0] managers', $this->album->club_name), get_label('Me only'));
 		
-		echo '<tr><td>'.get_label('Who can view').':</td><td><select name="viewers" onChange="document.createForm.submit()">';
+		echo '<tr><td><label for="form-viewers">'.get_label('Who can view').':</label></td><td><select id="form-viewers" name="viewers" onChange="document.createForm.submit()">';
 		for ($i = 0; $i < 4; ++$i)
 		{
 			show_option($i, (int)$this->album->viewers, $for_options[$i]);
 		}
 		echo '</select></td></tr>';
 		
-		echo '<tr><td>'.get_label('Who can add photos').':</td><td><select name="adders">';
+		echo '<tr><td><label for="form-adders">'.get_label('Who can add photos').':</label></td><td><select id="form-adders" name="adders">';
 		for ($i = $this->album->viewers; $i < 4; ++$i)
 		{
 			show_option($i, (int)$this->album->adders, $for_options[$i]);

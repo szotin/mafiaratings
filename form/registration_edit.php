@@ -72,13 +72,13 @@ try
 		echo '</td></tr>';
 	}
 
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city_name, -1, 'onCitySelect');
 	echo '</td></tr>';
 	
 	if ($team_size > 1)
 	{
-		echo '<tr><td>' . get_label('Team') . ':</td><td>';
+		echo '<tr><td><label for="form-team">' . get_label('Team') . ':</label></td><td>';
 		
 		echo '<input type="text" id="form-team" value="' . $team_name . '" placeholder="' . get_label('Select team') . '" title="Select player\'s team in the tournament."/>';
 		$url = 'api/control/team.php?tournament_id=' . $tournament_id . '&term=';
@@ -110,15 +110,15 @@ try
 	$roles = array();
 	if ($manager)
 	{
-		$roles[] = '<input type="checkbox" id="form-manager"' . (($flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager');
+		$roles[] = '<label><input type="checkbox" id="form-manager"' . (($flags & USER_PERM_MANAGER) ? ' checked' : '') . '> '.get_label('Manager') . '</label>';
 	}
 	if ($manager || ($flags & USER_PERM_REFEREE))
 	{
-		$roles[] = '<input type="checkbox" id="form-referee"' . (($flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee');
+		$roles[] = '<label><input type="checkbox" id="form-referee"' . (($flags & USER_PERM_REFEREE) ? ' checked' : '') . '> '.get_label('Referee') . '</label>';
 	}
 	if ($manager || ($flags & USER_PERM_PLAYER))
 	{
-		$roles[] = '<input type="checkbox" id="form-player"' . (($flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player');
+		$roles[] = '<label><input type="checkbox" id="form-player"' . (($flags & USER_PERM_PLAYER) ? ' checked' : '') . '> '.get_label('Player') . '</label>';
 	}
 	echo '<tr><td colspan="2">';
 	foreach ($roles as $i => $role)
@@ -132,9 +132,9 @@ try
 	}
 	if ($manager)
 	{
-		echo '<br><input type="checkbox" id="form-exhibition"' . (($flags & USER_FLAG_EXHIBITION_PLAYER) ? ' checked' : '') . '> '.get_label('Exhibition player');
+		echo '<br><label><input type="checkbox" id="form-exhibition"' . (($flags & USER_FLAG_EXHIBITION_PLAYER) ? ' checked' : '') . '> '.get_label('Exhibition player') . '</label>';
 		// Shown in the tournament standings, but this tournament does not count for them in any series.
-		echo '<br><input type="checkbox" id="form-substitute"' . (($flags & USER_FLAG_SUBSTITUTE) ? ' checked' : '') . '> '.get_label('Substitute');
+		echo '<br><label><input type="checkbox" id="form-substitute"' . (($flags & USER_FLAG_SUBSTITUTE) ? ' checked' : '') . '> '.get_label('Substitute') . '</label>';
 	}
 	echo '</td></tr>';
 

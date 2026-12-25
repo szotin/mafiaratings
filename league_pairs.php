@@ -119,7 +119,7 @@ class Page extends LeaguePageBase
 		function deletePair(user1Id, user2Id)
 		{
 			var html = '<p><?php echo get_label('Are you sure you want to delete this pair?'); ?></p>';
-			html += '<p><input type="checkbox" id="delete-pair-league-only"> <?php echo get_label('for this league only'); ?></p>';
+			html += '<p><label><input type="checkbox" id="delete-pair-league-only"> <?php echo get_label('for this league only'); ?></label></p>';
 			dlg.custom(html, "<?php echo get_label('Confirmation'); ?>", null,
 			{
 				yes: { id: "dlg-yes", text: "<?php echo get_label('Yes'); ?>", click: function()

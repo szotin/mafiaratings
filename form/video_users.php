@@ -34,7 +34,7 @@ try
 	echo '<table class="bordered light" width="100%">';
 	if ($can_manage && $game_id == NULL)
 	{
-		echo '<tr><td class="darker" colspan="' . COLUMN_COUNT . '">' . get_label('On this video: ');
+		echo '<tr><td class="darker" colspan="' . COLUMN_COUNT . '"><label for="tag_user">' . get_label('On this video: ') . '</label>';
 		echo '<input type="text" id="tag_user" title="' . get_label('Tag a user on this video.') . '"/>';
 		echo '</td></tr>';
 		$show_title = false;

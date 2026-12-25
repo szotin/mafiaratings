@@ -301,7 +301,7 @@ class Page extends PageBase
 		
 		if ($_profile != NULL && ($this->owner_id == $_profile->user_id || $this->album_owner_id == $_profile->user_id || $_profile->is_admin()))
 		{
-			echo '<tr><td>'.get_label('Action').':</td><td><select name="action">';
+			echo '<tr><td><label for="form-action">'.get_label('Action').':</label></td><td><select id="form-action" name="action">';
 			echo '<option value="-2"></option>';
 			switch ($this->album_viewers)
 			{

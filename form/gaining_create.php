@@ -36,12 +36,12 @@ try
 	}
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="200" valign="top">'.get_label('Gaining system name').':</td><td>';
+	echo '<tr><td width="200" valign="top"><label for="form-name">'.get_label('Gaining system name').':</label></td><td>';
 	Names::show_control(new Names(0, get_label('Gaining system name'), NULL, 0, NULL, 'name', false));
 	Names::show_menu_over_dialog();
 	echo '</td></tr>';
 
-	echo '<tr><td>'.get_label('Copy all rules from') . ':</td><td><select id="form-copy">';
+	echo '<tr><td><label for="form-copy">'.get_label('Copy all rules from') . ':</label></td><td><select id="form-copy">';
 	show_option(0, 0, '');
 	// What the owner can use - see get_available_systems().
 	show_system_options('gainings', $club_id > 0 ? $club_id : NULL, 0, $club_id <= 0 && $league_id > 0 ? $league_id : NULL);

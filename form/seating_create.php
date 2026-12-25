@@ -12,16 +12,16 @@ try
 
 	echo '<table class="dialog_form" width="100%">';
 
-	echo '<tr><td width="220">' . get_label('Players') . ':</td>';
+	echo '<tr><td width="220"><label for="form-players">' . get_label('Players') . ':</label></td>';
 	echo '<td><input type="number" id="form-players" value="20" min="10" max="200" style="width:80px" oninput="onPlayersChanged()"></td></tr>';
 
-	echo '<tr><td>' . get_label('Tables') . ':</td>';
+	echo '<tr><td><label for="form-tables">' . get_label('Tables') . ':</label></td>';
 	echo '<td><input type="number" id="form-tables" value="2" min="1" max="2" style="width:80px"></td></tr>';
 
-	echo '<tr><td>' . get_label('Games per player') . ':</td>';
+	echo '<tr><td><label for="form-games">' . get_label('Games per player') . ':</label></td>';
 	echo '<td><input type="number" id="form-games" value="10" min="1" style="width:80px"></td></tr>';
 
-	echo '<tr><td>' . get_label('Team size') . ':</td>';
+	echo '<tr><td><label for="form-team-size">' . get_label('Team size') . ':</label></td>';
 	echo '<td><input type="number" id="form-team-size" value="1" min="1" style="width:80px"></td></tr>';
 
 	echo '</table>';

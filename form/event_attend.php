@@ -39,7 +39,7 @@ try
 	
 	list($event_flags) = Db::record(get_label('event'), 'SELECT flags FROM events WHERE id = ?', $id);
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="210">'.get_label('The chance that I am coming is').':</td><td>';
+	echo '<tr><td width="210"><label for="odds">'.get_label('The chance that I am coming is').':</label></td><td>';
 	echo '<select id="odds" onChange = "oddsChanged()">';
 	for ($i = 0; $i <= 100; $i += 10)
 	{
@@ -49,14 +49,14 @@ try
 	echo '<div id="slider" style="margin: 10px 10px 10px 0px;"></div>';
 	echo '</td></tr>';
 	
-	echo '<tr id="friends_tr"><td>'.get_label('I am bringing').':</td><td><select id="friends">';
+	echo '<tr id="friends_tr"><td><label for="friends">'.get_label('I am bringing').':</label></td><td><select id="friends">';
 	for ($i = 0; $i <= 10; ++$i)
 	{
 		show_option($i, $friends, $i);
 	}
 	echo '</select>&nbsp;&nbsp;'.get_label('friends with me.').'</td></tr>';
 
-	echo '<tr id="late_tr"><td>' . get_label('I will be there') . ':</td><td><select id="late">';
+	echo '<tr id="late_tr"><td><label for="late">' . get_label('I will be there') . ':</label></td><td><select id="late">';
 	show_option(0, $late, get_label('On time'));
 	show_option(30, $late, get_label('[0] minutes late', 30));
 	show_option(60, $late, get_label('1 hour late'));

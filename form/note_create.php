@@ -18,8 +18,8 @@ try
 	$club_id = $_REQUEST['club'];
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="140">'.get_label('Note name').':</td><td><input id="form-name"> </td></tr>';
-	echo '<tr><td>'.get_label('Note').':</td><td>';
+	echo '<tr><td width="140"><label for="form-name">'.get_label('Note name').':</label></td><td><input id="form-name"> </td></tr>';
+	echo '<tr><td><label for="form-note">'.get_label('Note').':</label></td><td>';
 	echo '<textarea id="form-note" cols="80" rows="4"></textarea>';
 	echo '</td></tr>';
 	echo '</table>';

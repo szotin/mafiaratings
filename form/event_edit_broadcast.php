@@ -49,7 +49,7 @@ try
 	}
 	echo '</b></td></tr>';
 	
-	echo '<tr><td>' . get_label('URL') . ':</td><td><input type="url" id="form-url" value="' . $url . '"></td></tr>';
+	echo '<tr><td><label for="form-url">' . get_label('URL') . ':</label></td><td><input type="url" id="form-url" value="' . $url . '"></td></tr>';
 	echo '</table>';
 	
 

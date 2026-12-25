@@ -39,7 +39,7 @@ try
 
 	
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td class="dark">' . get_label('User name') . ':</td><td class="light">';
+	echo '<tr><td class="dark"><label for="form-name">' . get_label('User name') . ':</label></td><td class="light">';
 	Names::show_control(new Names($user_name_id, get_label('user name')));
 	echo '</td>';
 	
@@ -67,7 +67,7 @@ try
 		' WHERE ct.id = ?', $user_city_id);
 	
 	// The notifications by email and in Telegram are turned on and off next to the address and the chat.
-	echo '<tr><td class="dark" width="140">' . get_label('Email') . ':</td><td class="light"><div class="tg-ctl"><input id="form-email" value="' . $user_email . '">';
+	echo '<tr><td class="dark" width="140"><label for="form-email">' . get_label('Email') . ':</label></td><td class="light"><div class="tg-ctl"><input id="form-email" value="' . $user_email . '">';
 	echo notification_switch('form-notify', ($user_flags & USER_FLAG_NOTIFY) != 0, get_label('A daily email with the notifications you have not read.'));
 	echo '</div></td></tr>';
 	if (is_telegram_on())
@@ -86,24 +86,24 @@ try
 		echo '</div></td></tr>';
 	}
 
-	echo '<tr><td>' . get_label('Country') . ':</td><td>';
+	echo '<tr><td><label for="form-country">' . get_label('Country') . ':</label></td><td>';
 	show_country_input('form-country', $country_name, 'form-city');
 	echo '</td></tr>';
-	
-	echo '<tr><td>' . get_label('City') . ':</td><td>';
+
+	echo '<tr><td><label for="form-city">' . get_label('City') . ':</label></td><td>';
 	show_city_input('form-city', $city_name, 'form-country');
 	echo '</td></tr>';
 	
 	// Only the main club: the clubs the user is a member of are joined and left on the tab Clubs of the player
 	// (user_clubs.php). A main club chosen here makes them its member (api/ops/user.php, edit).
-	echo '<tr><td class="dark">' . get_label('Main club') . ':</td><td class="light"><div id="form-main-club-div"></div></td></tr>';
+	echo '<tr><td class="dark"><label for="form-main-club">' . get_label('Main club') . ':</label></td><td class="light"><div id="form-main-club-div"></div></td></tr>';
 	
 	echo '<tr><td class="dark" valign="top">'.get_label('Languages').':</td><td class="light">';
 	langs_checkboxes($user_langs);
 	echo '</td></tr>';
 	
-	echo '<tr><td class="dark">' . get_label('Phone') . ':</td><td class="light"><input id="form-phone" value="' . $user_phone . '"></td></tr>';
-	echo '<tr><td class="dark">' . get_label('MWT account id') . ':</td><td class="light"><input id="form-mwt" value="' . $mwt_id . '"></td></tr>';
+	echo '<tr><td class="dark"><label for="form-phone">' . get_label('Phone') . ':</label></td><td class="light"><input id="form-phone" value="' . $user_phone . '"></td></tr>';
+	echo '<tr><td class="dark"><label for="form-mwt">' . get_label('MWT account id') . ':</label></td><td class="light"><input id="form-mwt" value="' . $mwt_id . '"></td></tr>';
 	echo '</table>';
 
 ?>

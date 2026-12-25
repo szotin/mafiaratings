@@ -12,7 +12,7 @@ try
 	dialog_title(get_label('Add extra points'));
 
 	echo '<table class="dialog_form" width="100%">';
-	echo '<tr><td width="80">' . get_label('Player') . ':</td><td>';
+	echo '<tr><td width="80"><label for="form-user">' . get_label('Player') . ':</label></td><td>';
 	
 	if (!isset($_REQUEST['series_id']))
 	{
@@ -29,16 +29,16 @@ try
 	$datetime = get_datetime(time(), get_timezone());
 	$time = datetime_to_string($datetime, false);
 	
-	echo '<tr><td>' . get_label('Date').':</td><td><input type="date" id="form-time" value="' . $time . '"></td></tr>';
-	echo '<tr><td>' . get_label('Reason').':</td><td><input id="form-reason"></td></tr>';
-	echo '<tr><td valign="top">' . get_label('Details').':</td><td><textarea id="form-details" cols="93" rows="8"></textarea></td></tr>';
-	echo '<tr><td>' . get_label('Points') . ':</td><td><input type="number" style="width: 45px;" step="1" id="form-points"></td></tr>';
+	echo '<tr><td><label for="form-time">' . get_label('Date').':</label></td><td><input type="date" id="form-time" value="' . $time . '"></td></tr>';
+	echo '<tr><td><label for="form-reason">' . get_label('Reason').':</label></td><td><input id="form-reason"></td></tr>';
+	echo '<tr><td valign="top"><label for="form-details">' . get_label('Details').':</label></td><td><textarea id="form-details" cols="93" rows="8"></textarea></td></tr>';
+	echo '<tr><td><label for="form-points">' . get_label('Points') . ':</label></td><td><input type="number" style="width: 45px;" step="1" id="form-points"></td></tr>';
 	
 	// Extra points are not a competition of the series, so which stage they count in has to be
 	// said. A series with no ladder has only one stage to say.
 	if ($series_stages > 1)
 	{
-		echo '<tr><td>' . get_label('Stage') . ':</td><td>';
+		echo '<tr><td><label for="form-stage">' . get_label('Stage') . ':</label></td><td>';
 		echo '<select id="form-stage">';
 		foreach (get_series_stages($series_type, $series_stages) as $stage => $stage_name)
 		{
