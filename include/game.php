@@ -1020,6 +1020,27 @@ class Game
 		return true;
 	}
 
+	// When a player who left the table was gone from it, as the end of the game is judged by: those who left in a day
+	// left by its voting, at its end, all together - whoever was voted first; the one shot in a night leaves when the
+	// night is over - the don and the sheriff check after the shot. The others - see get_player_death_time().
+	private function get_leaving_time($player_num)
+	{
+		$player = $this->data->players[$player_num - 1];
+		if (isset($player->death) && is_object($player->death) && isset($player->death->type) &&
+			($player->death->type == DEATH_TYPE_DAY || $player->death->type == DEATH_TYPE_NIGHT))
+		{
+			if (!isset($player->death->round))
+			{
+				return NULL;
+			}
+			$time = new stdClass();
+			$time->round = $player->death->round;
+			$time->time = ($player->death->type == DEATH_TYPE_DAY ? GAMETIME_VOTING_KILL_ALL : GAMETIME_NIGHT_END);
+			return $time;
+		}
+		return $this->get_player_death_time($player_num);
+	}
+
 	// When the game was over: the moment the one whose leaving decided it left the table - no mafia is left, the
 	// mafia are as many as the town, a team is kicked out - or the next night, when the rules have the mafia win
 	// before it being one fewer. A referee's decision may come after that (see check_winner()), so it is the first
@@ -1045,21 +1066,7 @@ class Game
 			{
 				return NULL;
 			}
-			if ($player->death->type == DEATH_TYPE_DAY)
-			{
-				// Those who left in a day left by its voting, at its end, all together - whoever was voted first.
-				if (!isset($player->death->round))
-				{
-					return NULL;
-				}
-				$time = new stdClass();
-				$time->round = $player->death->round;
-				$time->time = GAMETIME_VOTING_KILL_ALL;
-			}
-			else
-			{
-				$time = $this->get_player_death_time($i + 1);
-			}
+			$time = $this->get_leaving_time($i + 1);
 			if ($time == NULL || !isset($time->round) || !isset($time->time) ||
 				($time->time == GAMETIME_SPEAKING && !isset($time->speaker)) ||
 				($time->time == GAMETIME_VOTING && !isset($time->votingRound)))
@@ -1080,6 +1087,7 @@ class Game
 		$maf_count = 3;
 		$civ_count = 7;
 		$count = count($deaths);
+		$end_time = NULL;
 		for ($i = 0; $i < $count; ++$i)
 		{
 			$death = $deaths[$i];
@@ -1093,7 +1101,8 @@ class Game
 			}
 			if ($death->team)
 			{
-				return $death->time;
+				$end_time = $death->time;
+				break;
 			}
 
 			// Those who left at the same moment - all the nominees of a voting that raised them all - are counted together.
@@ -1103,27 +1112,137 @@ class Game
 			}
 			if ($maf_count == 0 || $maf_count >= $civ_count)
 			{
-				return $death->time;
+				$end_time = $death->time;
+				break;
 			}
 			if ($before_night && $civ_count == $maf_count + 1)
 			{
-				$end_time = new stdClass();
-				$end_time->round = $death->time->round + 1;
-				$end_time->time = GAMETIME_NIGHT_START;
-				return $end_time;
+				// it is over when the night falls - unless somebody else leaves before it
+				$night_time = new stdClass();
+				$night_time->round = $death->time->round + 1;
+				$night_time->time = GAMETIME_NIGHT_START;
+				if ($i + 1 >= $count || $this->compare_gametimes($deaths[$i + 1]->time, $night_time) >= 0)
+				{
+					$end_time = $night_time;
+					break;
+				}
 			}
 		}
-		return NULL;
+		return $end_time;
 	}
 
-	// Nobody nominates or votes after the game is over: what is written down after it did not happen at the table.
-	// Game 1252 had the votes of a day whose mafioso had left on the fourth warning in a speech before the voting.
+	// Nothing is played after the game is over: nobody is voted out or shot, nominates, votes or checks. What is
+	// written down after it did not happen at the table, or should not have - it is cut off. Game 1252 had the votes
+	// of a day whose mafioso had left on the fourth warning in a speech before the voting (the old game client wrote
+	// a vote for the last nominee for everybody); in game 6638 the mafia were as many as the town after night 3, and
+	// the game went on to vote a mafioso out in day 3 and to shoot in night 4. A referee's decision - warnings, a kick
+	// out, giving up - may come after the end, and is left.
 	function check_after_game_end($fix = false)
 	{
 		$end_time = $this->get_game_end_time();
 		if ($end_time == NULL)
 		{
 			return true;
+		}
+
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$player = $this->data->players[$i];
+			if (!isset($player->death) || !is_object($player->death) || !isset($player->death->type) || !isset($player->death->round))
+			{
+				continue;
+			}
+			$type = $player->death->type;
+			if ($type == DEATH_TYPE_DAY)
+			{
+				$text = ' was voted out';
+			}
+			else if ($type == DEATH_TYPE_NIGHT)
+			{
+				$text = ' was shot';
+			}
+			else
+			{
+				continue;
+			}
+			// The one shot is dead if the shot was made before the end, even if the game was over before the morning came.
+			$death_time = ($type == DEATH_TYPE_NIGHT ? $this->get_player_death_time($i + 1) : $this->get_leaving_time($i + 1));
+			if ($death_time != NULL && $this->compare_gametimes($end_time, $death_time) < 0 &&
+				$this->set_issue($fix, 'Player ' . ($i + 1) . $text . ' in round ' . $player->death->round . ' after the game was over.', ' The player is alive.'))
+			{
+				unset($player->death);
+				if (isset($player->legacy))
+				{
+					unset($player->legacy);
+				}
+				return false;
+			}
+		}
+
+		if ($this->flags & GAME_FEATURE_FLAG_SHOOTING)
+		{
+			// shooting[0] is the shot of night 1, which is in round 1 - see check_shooting()
+			$shooting_time = new stdClass();
+			$shooting_time->time = GAMETIME_SHOOTING;
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (!isset($player->shooting) || !is_array($player->shooting))
+				{
+					continue;
+				}
+				for ($night = 0; $night < count($player->shooting); ++$night)
+				{
+					$shooting_time->round = $night + 1;
+					if ($player->shooting[$night] === NULL || $this->compare_gametimes($end_time, $shooting_time) >= 0)
+					{
+						continue;
+					}
+					if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' shot in night ' . ($night + 1) . ' after the game was over.', ' Shots are removed.'))
+					{
+						if ($night == 0)
+						{
+							unset($player->shooting);
+						}
+						else
+						{
+							$player->shooting = Game::cut_ending_nulls(array_slice($player->shooting, 0, $night));
+						}
+						return false;
+					}
+					break;
+				}
+			}
+		}
+
+		$checks = array();
+		if ($this->flags & GAME_FEATURE_FLAG_DON_CHECKS)
+		{
+			$checks['don'] = GAMETIME_DON;
+		}
+		if ($this->flags & GAME_FEATURE_FLAG_SHERIFF_CHECKS)
+		{
+			$checks['sheriff'] = GAMETIME_SHERIFF;
+		}
+		foreach ($checks as $field => $time)
+		{
+			$check_time = new stdClass();
+			$check_time->time = $time;
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (!isset($player->$field) || !is_numeric($player->$field))
+				{
+					continue;
+				}
+				$check_time->round = (int)$player->$field;
+				if ($this->compare_gametimes($end_time, $check_time) < 0 &&
+					$this->set_issue($fix, 'The ' . $field . ' checked player ' . ($i + 1) . ' in night ' . $check_time->round . ' after the game was over.', ' The check is removed.'))
+				{
+					unset($player->$field);
+					return false;
+				}
+			}
 		}
 
 		if ($this->flags & GAME_FEATURE_FLAG_NOMINATING)
@@ -2919,8 +3038,8 @@ class Game
 			$done = true;
 			$this->init_votings(true);
 			$done = $done && $this->check_game_result($fix);
-			$done = $done && $this->check_deaths($fix);
 			$done = $done && $this->check_after_game_end($fix);
+			$done = $done && $this->check_deaths($fix);
 			$done = $done && $this->check_nominations($fix);
 			$done = $done && $this->check_shooting($fix);
 			$done = $done && $this->check_voting($fix);
