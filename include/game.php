@@ -1019,7 +1019,178 @@ class Game
 		}
 		return true;
 	}
-	
+
+	// When the game was over: the moment the one whose leaving decided it left the table - no mafia is left, the
+	// mafia are as many as the town, a team is kicked out - or the next night, when the rules have the mafia win
+	// before it being one fewer. A referee's decision may come after that (see check_winner()), so it is the first
+	// such moment and not the last death. NULL when it can not be said: the deaths are not known well enough, or the
+	// game was not decided at the table.
+	private function get_game_end_time()
+	{
+		$needed = GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE;
+		if (($this->flags & $needed) != $needed || ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY) != 0)
+		{
+			return NULL;
+		}
+
+		$deaths = array();
+		for ($i = 0; $i < 10; ++$i)
+		{
+			$player = $this->data->players[$i];
+			if (!isset($player->death))
+			{
+				continue;
+			}
+			if (!is_object($player->death) || !isset($player->death->type))
+			{
+				return NULL;
+			}
+			if ($player->death->type == DEATH_TYPE_DAY)
+			{
+				// Those who left in a day left by its voting, at its end, all together - whoever was voted first.
+				if (!isset($player->death->round))
+				{
+					return NULL;
+				}
+				$time = new stdClass();
+				$time->round = $player->death->round;
+				$time->time = GAMETIME_VOTING_KILL_ALL;
+			}
+			else
+			{
+				$time = $this->get_player_death_time($i + 1);
+			}
+			if ($time == NULL || !isset($time->round) || !isset($time->time) ||
+				($time->time == GAMETIME_SPEAKING && !isset($time->speaker)) ||
+				($time->time == GAMETIME_VOTING && !isset($time->votingRound)))
+			{
+				return NULL;
+			}
+			$death = new stdClass();
+			$death->time = $time;
+			$death->maf = isset($player->role) && ($player->role == 'maf' || $player->role == 'don');
+			$death->team = ($player->death->type == DEATH_TYPE_TEAM_KICK_OUT);
+			$deaths[] = $death;
+		}
+
+		$game = $this;
+		usort($deaths, function($d1, $d2) use ($game) { return $game->compare_gametimes($d1->time, $d2->time); });
+
+		$before_night = (get_rule($this->get_rules(), RULES_BLACK_WIN) == RULES_BLACK_WIN_BEFORE_NIGHT);
+		$maf_count = 3;
+		$civ_count = 7;
+		$count = count($deaths);
+		for ($i = 0; $i < $count; ++$i)
+		{
+			$death = $deaths[$i];
+			if ($death->maf)
+			{
+				--$maf_count;
+			}
+			else
+			{
+				--$civ_count;
+			}
+			if ($death->team)
+			{
+				return $death->time;
+			}
+
+			// Those who left at the same moment - all the nominees of a voting that raised them all - are counted together.
+			if ($i + 1 < $count && $this->compare_gametimes($death->time, $deaths[$i + 1]->time) == 0)
+			{
+				continue;
+			}
+			if ($maf_count == 0 || $maf_count >= $civ_count)
+			{
+				return $death->time;
+			}
+			if ($before_night && $civ_count == $maf_count + 1)
+			{
+				$end_time = new stdClass();
+				$end_time->round = $death->time->round + 1;
+				$end_time->time = GAMETIME_NIGHT_START;
+				return $end_time;
+			}
+		}
+		return NULL;
+	}
+
+	// Nobody nominates or votes after the game is over: what is written down after it did not happen at the table.
+	// Game 1252 had the votes of a day whose mafioso had left on the fourth warning in a speech before the voting.
+	function check_after_game_end($fix = false)
+	{
+		$end_time = $this->get_game_end_time();
+		if ($end_time == NULL)
+		{
+			return true;
+		}
+
+		if ($this->flags & GAME_FEATURE_FLAG_NOMINATING)
+		{
+			$speech_time = new stdClass();
+			$speech_time->time = GAMETIME_SPEAKING;
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (!isset($player->nominating) || !is_array($player->nominating))
+				{
+					continue;
+				}
+
+				$speech_time->speaker = $i + 1;
+				for ($speech_time->round = 0; $speech_time->round < count($player->nominating); ++$speech_time->round)
+				{
+					$nom = $player->nominating[$speech_time->round];
+					if ($nom != NULL && $this->compare_gametimes($end_time, $speech_time, true) < 0 &&
+						$this->set_issue($fix, 'Player ' . ($i + 1) . ' nominated player ' . $nom . ' in round ' . $speech_time->round . ' after the game was over.', ' Nomination is removed.'))
+					{
+						$player->nominating[$speech_time->round] = NULL;
+						$player->nominating = Game::cut_ending_nulls($player->nominating);
+						return false;
+					}
+				}
+			}
+		}
+
+		if ($this->flags & GAME_FEATURE_FLAG_VOTING)
+		{
+			// The voting of a round is after the end when the game was over before the hands went up in it.
+			$end_int = Game::gametime_to_int($end_time->time);
+			$voting_int = Game::gametime_to_int(GAMETIME_VOTING);
+			for ($i = 0; $i < 10; ++$i)
+			{
+				$player = $this->data->players[$i];
+				if (!isset($player->voting) || !is_array($player->voting))
+				{
+					continue;
+				}
+
+				for ($round = 0; $round < count($player->voting); ++$round)
+				{
+					if ($player->voting[$round] === NULL || $end_time->round > $round || ($end_time->round == $round && $end_int >= $voting_int))
+					{
+						continue;
+					}
+					if ($this->set_issue($fix, 'Player ' . ($i + 1) . ' voted in round ' . $round . ' after the game was over.', ' Votes are removed.'))
+					{
+						if ($round == 0)
+						{
+							unset($player->voting);
+						}
+						else
+						{
+							$player->voting = Game::cut_ending_nulls(array_slice($player->voting, 0, $round));
+						}
+						return false;
+					}
+					break;
+				}
+			}
+		}
+		return true;
+	}
+
 	function check_shooting($fix = false)
 	{
 		if (($this->flags & GAME_FEATURE_FLAG_SHOOTING) == 0)
@@ -2749,6 +2920,7 @@ class Game
 			$this->init_votings(true);
 			$done = $done && $this->check_game_result($fix);
 			$done = $done && $this->check_deaths($fix);
+			$done = $done && $this->check_after_game_end($fix);
 			$done = $done && $this->check_nominations($fix);
 			$done = $done && $this->check_shooting($fix);
 			$done = $done && $this->check_voting($fix);
