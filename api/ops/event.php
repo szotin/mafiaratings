@@ -420,7 +420,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('rules_code', 'Rules for this event.', 'default club rules are used.');
 		$help->request_param('scoring_id', 'Scoring id for this event.', 'default club scoring system is used.');
 		$help->request_param('scoring_version', 'Scoring version for this event.', 'the latest version of the system identified by scoring_id is used.');
-		api_scoring_help($help->request_param('scoring_options', 'Scoring options for this event.', 'null is used. All values are assumed to be default.'));
+		api_scoring_options_help($help->request_param('scoring_options', 'Scoring options for this event.', 'null is used. All values are assumed to be default.'));
 		$help->request_param('notes', 'Event notes. Just a text.', 'empty.');
 		$help->request_param('flags', 'Bit combination of the next flags.
 				<ol>
@@ -873,7 +873,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('rules_code', 'Rules for this event.', 'remain the same.');
 		$help->request_param('scoring_id', 'Scoring id for this event.', 'remain the same.');
 		$help->request_param('scoring_version', 'Scoring version for this event.', 'remain the same, or set to the latest for current scoring if scoring_id is changed.');
-		api_scoring_help($help->request_param('scoring_options', 'Scoring options for this event.', 'remain the same.'));
+		api_scoring_options_help($help->request_param('scoring_options', 'Scoring options for this event.', 'remain the same.'));
 		$help->request_param('notes', 'Event notes. Just a text.', 'empty.', 'remain the same.');
 		$help->request_param('flags', 'Bit combination of the next flags.
 				<ol>

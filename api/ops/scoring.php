@@ -8,6 +8,52 @@ require_once '../../include/tournament_schema.php';
 
 define('CURRENT_VERSION', 0);
 
+// Tries an expression of a policy out, and returns NULL when it can be calculated or what is wrong
+// with it when it cannot.
+//
+// Parsing it is not enough: the evaluator builds a tree with a hole in it out of a malformed
+// expression and only trips over the hole when it runs, and it trips with an Error rather than an
+// Exception. So the expression is evaluated, with the values the scoring gives it during a game
+// made up - none of them can break a sound expression, since a division by zero is not an error to
+// the evaluator and a counter or a function with nothing to read gives zero.
+function check_scoring_expression($expr, $scoring)
+{
+	$counters = array();
+	if (isset($scoring->counters) && is_array($scoring->counters))
+	{
+		$counters = array_fill(0, max(count($scoring->counters), 1), 1);
+	}
+
+	// Trying out an expression that may well be broken is what this function is for, so the
+	// notices the evaluator emits on its way down are noise here by construction.
+	$reporting = error_reporting(error_reporting() & ~E_NOTICE & ~E_WARNING);
+	try
+	{
+		$evaluator = new Evaluator($expr, get_scoring_functions());
+		$evaluator->set_var('difficulty', 0.5);
+		$evaluator->set_var('counter', array($counters, $counters));
+		$evaluator->set_var('bonus', 1);
+		$evaluator->set_var('role', 0);
+		$evaluator->set_var('matter', 0);
+		$evaluator->evaluate();
+		return NULL;
+	}
+	catch (Throwable $e)
+	{
+		// An Exc from the parser says something useful - "Unexpected lexem" and where. Anything else
+		// is the evaluator tripping over a hole in the tree it built itself, and its wording would
+		// tell the author nothing.
+		return ($e instanceof Exc) ? $e->getMessage() : get_label('the formula is malformed.');
+	}
+	finally
+	{
+		error_reporting($reporting);
+	}
+}
+
+// Refuses a scoring system whose expressions cannot be calculated: left unchecked, such a system
+// saves cleanly and breaks the standings of every competition using it later. Both the points and
+// the mvp points of a policy can be expressions.
 function check_scoring($scoring)
 {
 	global $_scoring_groups;
@@ -17,42 +63,50 @@ function check_scoring($scoring)
 		{
 			continue;
 		}
-		
+
 		$group = $scoring->$group_name;
 		for ($i = 0; $i < count($group); ++$i)
 		{
 			$policy = $group[$i];
-			if (!isset($policy->points) || is_numeric($policy->points))
+			$points_error = NULL;
+			if (isset($policy->points) && is_string($policy->points) && !is_numeric($policy->points))
+			{
+				$points_error = check_scoring_expression($policy->points, $scoring);
+			}
+			$mvp_error = NULL;
+			if (isset($policy->mvp) && is_string($policy->mvp) && !is_numeric($policy->mvp))
+			{
+				$mvp_error = check_scoring_expression($policy->mvp, $scoring);
+			}
+			if (is_null($points_error) && is_null($mvp_error))
 			{
 				continue;
 			}
-			try
+
+			$group_title = $group_name;
+			switch ($group_name)
 			{
-				$ev = new Evaluator($policy->points, get_scoring_functions());
+			case 'main':
+				$group_title = get_label('Main points');
+				break;
+			case 'legacy':
+				$group_title = get_label('Legacy points');
+				break;
+			case 'extra':
+				$group_title = get_label('Extra points');
+				break;
+			case 'penalty':
+				$group_title = get_label('Penalty points');
+				break;
+			case 'night1':
+				$group_title = get_label('Points for being killed first night');
+				break;
 			}
-			catch (Exception $e)
+			if (!is_null($points_error))
 			{
-				$group_title = $group_name;
-				switch ($group_name)
-				{
-				case 'main': 
-					$group_title = get_label('Main points');
-					break;
-				case 'legacy': 
-					$group_title = get_label('Legacy points');
-					break;
-				case 'extra': 
-					$group_title = get_label('Extra points');
-					break;
-				case 'penalty': 
-					$group_title = get_label('Penalty points');
-					break;
-				case 'night1':
-					$group_title = get_label('Points for being killed first night');
-					break;
-				}
-				throw new Exc(get_label('Invalid expression in "[0]" ([1]): [2]', $group_title, ($i+1), $e->getMessage()));
+				throw new Exc(get_label('Invalid expression in "[0]" ([1]): [2]', $group_title, ($i+1), $points_error));
 			}
+			throw new Exc(get_label('Invalid MVP expression in "[0]" ([1]): [2]', $group_title, ($i+1), $mvp_error));
 		}
 	}
 }
@@ -136,7 +190,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('league_id', 'League id.', 'global scoring system is created.');
 		Names::help($help, 'Scoring system', false);
 		$help->request_param('copy_id', 'Id of the existing scoring system to be used as an initial template. If set, the latest version of scoring rules from this system are copied to the new system.', 'parameter <q>scoring</q> is used to create the new system.');
-		api_scoring_help($help->request_param('scoring', 'Scoring rules:', 'empty scoring system is created.'));
+		api_scoring_help($help->request_param('scoring', 'The rules of the scoring system.', 'empty scoring system is created.'));
 		$help->response_param('scoring_id', 'Id of the newly created scoring system.');
 		return $help;
 	}
@@ -271,7 +325,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('scoring_id', 'Scoring system id. If the scoring system is global (shared between clubs) updating requires <em>admin</em> permissions.');
 		Names::help($help, 'Scoring system', true);
 		$help->request_param('scoring_version', 'The version to write. An existing version is rewritten where it is, and whatever was scored on it is counted again. One number above the highest version there is creates that version and makes it current. Any other number is refused.', 'is the current version.');
-		api_scoring_help($help->request_param('scoring', 'Scoring rules:', 'remain the same.'));
+		api_scoring_help($help->request_param('scoring', 'The rules of the scoring system.', 'remain the same.'));
 		$help->response_param('scoring_version', 'The version the change landed on.');
 		$help->response_param('current_version', 'Current scoring system version. The same as <em>scoring_version</em> unless an older version was rewritten in place.');
 		return $help;

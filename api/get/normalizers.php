@@ -187,7 +187,7 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('deprecated', 'True when the scoring normalizer is deprecated: whatever uses it goes on using it, but it is not offered for anything new.', 'it is not deprecated');
 			$versions_param = $param->sub_param('versions', 'List of versions of the scoring normalizer.');
 				$versions_param->sub_param('version', 'Version number.');
-				$versions_param->sub_param('rules', 'Normalizer rules. Todo: make a detailed description of the format.');
+				api_normalizer_help($versions_param->sub_param('rules', 'The rules of the normalizer in this version.'));
 		$help->response_param('count', 'Total number of scoring normalizers satisfying the request parameters.');
 		return $help;
 	}

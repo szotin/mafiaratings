@@ -179,8 +179,8 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('deprecated', 'True when the scoring system is deprecated: whatever uses it goes on using it, but it is not offered for anything new.', 'it is not deprecated');
 			$versions_param = $param->sub_param('versions', 'List of versions of the scoring system.');
 				$versions_param->sub_param('version', 'Version number.');
-				$versions_param->sub_param('rules', 'Scoring rules. Todo: make a detailed description of the format.');
-		api_scoring_help($help->response_param('scoring_options', 'The options the tournament uses the scoring system with: the weight of its points, its group and the flags. Only when <q>tournament_id</q> is set.'));
+				api_scoring_help($versions_param->sub_param('rules', 'The rules of the scoring system in this version.'));
+		api_scoring_options_help($help->response_param('scoring_options', 'The options the tournament uses the scoring system with: the weight of its points, its group and the flags. Only when <q>tournament_id</q> is set.'));
 		$help->response_param('count', 'Total number of scoring systems satisfying the request parameters.');
 		return $help;
 	}

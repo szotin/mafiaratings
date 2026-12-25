@@ -2,6 +2,7 @@
 
 require_once '../../include/api.php';
 require_once '../../include/scoring.php';
+require_once '../../include/gaining.php';
 
 define('CURRENT_VERSION', 0);
 
@@ -177,7 +178,7 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('deprecated', 'True when the gaining system is deprecated: whatever uses it goes on using it, but it is not offered for anything new.', 'it is not deprecated');
 			$versions_param = $param->sub_param('versions', 'List of versions of the gaining system.');
 				$versions_param->sub_param('version', 'Version number.');
-				$versions_param->sub_param('rules', 'Gaining rules. Todo: make a detailed description of the format.');
+				api_gaining_help($versions_param->sub_param('rules', 'The rules of the gaining system in this version.'));
 		$help->response_param('count', 'Total number of gaining systems satisfying the request parameters.');
 		return $help;
 	}

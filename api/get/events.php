@@ -355,7 +355,7 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('canceled', 'True for canceled events, false for others.', 'false');
 			$param->sub_param('scoring_id', 'Scoring system id for this event.');
 			$param->sub_param('scoring_version', 'The version of scoring system id for this event.');
-			api_scoring_help($param->sub_param('scoring_options', 'Scoring options for this event.'));
+			api_scoring_options_help($param->sub_param('scoring_options', 'Scoring options for this event.'));
 			$param->sub_param('tournament_id', 'Tournament id when the event belongs to a tournament.', 'the event is not a tournament round.');
 			$param->sub_param('tournament_name', 'Tournament name.', 'the event is not a tournament round.', 1);
 			$param->sub_param('tournament_icon', 'Tournament icon URL.', 'the event is not a tournament round.', 1);

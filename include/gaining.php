@@ -474,7 +474,38 @@ function gaining_typical_field($gaining_id = 0)
 
 function api_gaining_help($param)
 {
-	$param->sub_param('Help on gaining json structure is not implemented yet.', '', '-');
+	$functions = array();
+	foreach (array('round', 'floor', 'ceil', 'log', 'min', 'max', 'table', 'score') as $function)
+	{
+		$functions[] = _api_function_link($function);
+	}
+	$values = array();
+	foreach (array('numPlayers', 'stars', 'ratingSum', 'ratingSum20', 'travelingDistance', 'guestCoef', 'place', 'stage', 'maxStage', 'currentStage', 'maxCurrentStage', 'seriesType') as $value)
+	{
+		$values[] = _api_function_link($value, false);
+	}
+
+	$param->add_description(
+		'<p>A json object. A gaining system turns the place a player took in a competition of the series - a tournament, or a subseries counted in it - into the points of the series. ' .
+		'The points of a player in the series are the sum of the points of their competitions, stage by stage when the series has stages. ' .
+		'For example: <code>{"maxTournaments":10,"points":"table(stars-1, place-1)","table":[[10,7,5,3,1],[20,14,10,6,2]]}</code> - ' .
+		'a one star tournament gives 10 points for the first place, 7 for the second and so on; a two star one twice as much; only the 10 best tournaments of a player count. ' .
+		'Or: <code>{"points":"stars + (p1 - stars)*((numPlayers - place)/(numPlayers - 1))^3","globals":{"avRating20":"ratingSum20 / min(numPlayers, 20)","p1":"10 + avRating20 * stars / 100"}}</code> - ' .
+		'the points fall from <code>p1</code> for the winner, which grows with the strength of the field, down to <code>stars</code> for the last place.</p>' .
+		'<p>A formula is a string with numbers, the operators <code>+ - * / ^</code>, the comparisons <code>= != &lt; &gt; &lt;= &gt;=</code> (<code>==</code> works too), ' .
+		'<code>&amp;&amp; || !</code>, <code>condition ? value : value</code>, brackets, the functions ' . implode(', ', $functions) . ', ' .
+		'the values of the competition and the player ' . implode(', ', $values) . ', and the names of the <q>globals</q> and the <q>vars</q>. ' .
+		'A value can be written with brackets or without them: <code>stars</code> and <code>stars()</code> are the same. A comparison is 1 when it holds and 0 when not.</p>');
+
+	$param->sub_param('points', 'The formula of the points a player gets for a tournament of the series.', 'the tournaments give no points.');
+	$param->sub_param('seriesPoints', 'The formula of the points a player gets for a subseries - a series counted in this series as one of its competitions. Usually <code>score</code> or a table of its own.', 'the formula <q>points</q> is used for the subseries too.');
+	$param->sub_param('table', 'The numbers ' . _api_function_link('table') . ' reads: a number, an array of numbers, an array of arrays of numbers, and so on, as deep as needed. For example <code>[[10,7,5,3,1],[20,14,10,6,2]]</code> is read with two indices: <code>table(stars-1, place-1)</code>.', '<code>table()</code> is 0.');
+	$param->sub_param('globals', 'Values calculated once for the whole competition: an object where every name is a value the formulas can use, and every value is a number or a formula. ' .
+		'They are calculated in the order they are written, so each one may use those above it. The place and the score of the player are not known to them. ' .
+		'For example: <code>{"avRating20":"ratingSum20 / min(numPlayers, 20)","p1":"10 + avRating20 * stars / 100"}</code>.', 'there are no such values.');
+	$param->sub_param('vars', 'Values calculated for every player, once their place and score are known: an object the same as <q>globals</q>. They may use the globals, and each one those above it. ' .
+		'For example: <code>{"l":"table(stars-1, f, place-1)","h":"table(stars-1, c, place-1)"}</code>.', 'there are no such values.');
+	$param->sub_param('maxTournaments', 'How many competitions of a player count: only the best ones, by their points, in every stage of the series. 0 - all of them.', 'all of them count.');
 }
 
 ?>

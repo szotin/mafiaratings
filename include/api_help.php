@@ -162,3 +162,11 @@ class ApiHelp
 		return $param;
 	}
 }
+
+// A link to the description of a function of the expressions in a scoring, gaining or other
+// system, as function_help.php gives it. A value written without brackets, like place in a
+// gaining system, is shown with $brackets false.
+function _api_function_link($function, $brackets = true)
+{
+	return '<a href="' . PRODUCT_URL . '/api/get/function_help.php?function=' . $function . '"><code>' . $function . ($brackets ? '()' : '') . '</code></a>';
+}

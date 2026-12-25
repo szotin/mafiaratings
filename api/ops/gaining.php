@@ -93,7 +93,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('club_id', 'Club id. Pass either this or <q>league_id</q>, not both.', 'global gaining system is created.');
 		Names::help($help, 'Gaining system', false);
 		$help->request_param('copy_id', 'Id of the existing gaining system to be used as an initial template. If set, the latest version of gaining rules from this system are copied to the new system.', 'parameter <q>gaining</q> is used to create the new system.');
-		api_gaining_help($help->request_param('gaining', 'gaining rules:', 'empty gaining system is created.'));
+		api_gaining_help($help->request_param('gaining', 'The rules of the gaining system.', 'empty gaining system is created.'));
 		$help->response_param('gaining_id', 'Id of the newly created gaining system.');
 		return $help;
 	}
@@ -225,7 +225,7 @@ class ApiPage extends OpsApiPageBase
 		$help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_LEAGUE_MANAGER, 'Change a gaining system. Which version is written is up to the <em>gaining_version</em> parameter: an existing one is rewritten where it is, and every series using it is marked to be counted again; one number above the highest version there is creates that version and makes it the current one, leaving the series on the older versions as they were.');
 		$help->request_param('gaining_id', 'gaining system id. If the gaining system is global (shared between leagues) updating requires <em>admin</em> permissions.');
 		Names::help($help, 'Gaining system', true);
-		api_gaining_help($help->request_param('gaining', 'gaining rules:', 'remain the same.'));
+		api_gaining_help($help->request_param('gaining', 'The rules of the gaining system.', 'remain the same.'));
 		$help->request_param('gaining_version', 'The version to write. An existing version is rewritten where it is, and every series using it is counted again. One number above the highest version there is creates that version and makes it current. Any other number is refused.', 'is the current version.');
 		$help->response_param('gaining_version', 'The version the change landed on.');
 		$help->response_param('current_version', 'Current gaining system version. The same as <em>gaining_version</em> unless an older version was rewritten where it is.');

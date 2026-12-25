@@ -87,7 +87,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('league_id', 'League id.', 'global scoring normalizer is created.');
 		Names::help($help, 'Scoring normalizer', false);
 		$help->request_param('copy_id', 'Id of the existing scoring normalizer to be used as an initial template.', 'parameter <q>normalizer</q> is used to create the new system.');
-		api_normalizer_help($help->request_param('normalizer', 'Normalizer rules:', 'empty scoring normalizer is created.'));
+		api_normalizer_help($help->request_param('normalizer', 'The rules of the normalizer.', 'empty scoring normalizer is created.'));
 		$help->response_param('normalizer_id', 'Id of the newly created scoring normalizer.');
 		return $help;
 	}
@@ -214,7 +214,7 @@ class ApiPage extends OpsApiPageBase
 		$help = new ApiHelp(PERMISSION_CLUB_MANAGER, 'Change a scoring normalizer. Which version is written is up to the <em>normalizer_version</em> parameter: an existing one is rewritten where it is, and every tournament normalized by it is marked to be counted again; one number above the highest version there is creates that version and makes it the current one, leaving the tournaments on the older versions as they were.');
 		$help->request_param('normalizer_id', 'Scoring normalizer id. If the scoring normalizer is global (shared between clubs) updating requires <em>admin</em> permissions.');
 		Names::help($help, 'Scoring normalizer', true);
-		api_normalizer_help($help->request_param('normalizer', 'Normalizer rules:', 'remain the same.'));
+		api_normalizer_help($help->request_param('normalizer', 'The rules of the normalizer.', 'remain the same.'));
 		$help->request_param('normalizer_version', 'The version to write. An existing version is rewritten where it is, and every tournament normalized by it is counted again. One number above the highest version there is creates that version and makes it current. Any other number is refused.', 'is the current version.');
 		$help->response_param('normalizer_version', 'The version the change landed on.');
 		$help->response_param('current_version', 'Current scoring normalizer version. The same as <em>normalizer_version</em> unless an older version was rewritten where it is.');

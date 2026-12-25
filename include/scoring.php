@@ -1802,7 +1802,7 @@ function compare_scores($player1, $player2, $scoring)
 				{
 					$value1 += $player1->main_points * $sign;
 				}
-				if (isset($player2->main))
+				if (isset($player2->main_points))
 				{
 					$value2 += $player2->main_points * $sign;
 				}
@@ -3524,14 +3524,129 @@ function get_scoring_group_policies_count($group, $scoring, $options = NULL)
 	return $count;
 }
 
+// The help of the API on the json of a scoring system, of its options and of a normalizer. $param is
+// a request or a response parameter of ApiHelp: both take a sub-parameter by its name, its
+// description and what it is when missing, and a sub-parameter that has nothing for when missing is
+// a required one.
+
+// The things that can happen to a player in a game - what a policy and a counter are for, and what
+// the function matter() asks about. The bit of each is 1 shifted by its number.
+function _api_scoring_matters_help()
+{
+	$matters = array(
+		'played the game',
+		'won',
+		'lost',
+		'clear win: all the players killed in the daytime were from the other team',
+		'clear loss: all the players killed in the daytime were from the player\'s team',
+		'the best player, by the referee',
+		'the best move, by the referee',
+		'survived the game',
+		'killed the first night',
+		'killed in the night',
+		'guessed 3 mafia after being killed the first night',
+		'guessed 2 mafia after being killed the first night',
+		'killed by four warnings',
+		'kicked out',
+		'surrendered',
+		'voted against mafia only (in more than 3 votings)',
+		'voted against civilians only (in more than 3 votings)',
+		'sheriff killed the next day after the don found them',
+		'sheriff found by the don the first night',
+		'sheriff killed the first night',
+		'the first three checks of the sheriff were black',
+		'all the checks of the sheriff were red',
+		'bonus points given by the referee',
+		'guessed 1 mafia after being killed the first night',
+		'the worst move, by the referee (taken auto-bonus)',
+		'the team kicked out - the other team wins',
+		'tie',
+		'killed by two technical fouls');
+	$html = '<table class="bordered light"><tr class="darker"><th>Bit</th><th>Matter</th><th>What happened</th></tr>';
+	foreach ($matters as $number => $text)
+	{
+		$html .= '<tr><td align="right">' . (1 << $number) . '</td><td align="right">' . $number . '</td><td>' . $text . '</td></tr>';
+	}
+	return $html . '</table>';
+}
+
+function _api_scoring_roles_help()
+{
+	return 'A bit mask of the roles: 1 - civilian, 2 - sheriff, 4 - mafia, 8 - don. For example 3 is the red team, 12 the black one, 15 all of them.';
+}
+
 function api_scoring_help($param)
 {
-	$param->sub_param('Help on scoring json structure is not implemented yet.', '', '-');
+	$functions = array();
+	foreach (array('round', 'floor', 'ceil', 'log', 'min', 'max', 'counter', 'bonus', 'role', 'difficulty', 'matter') as $function)
+	{
+		$functions[] = _api_function_link($function);
+	}
+	$expression =
+		'<p>An expression is a string with numbers, the operators <code>+ - * / ^</code>, the comparisons <code>== != &lt; &gt; &lt;= &gt;=</code>, ' .
+		'<code>&amp;&amp; || !</code>, <code>condition ? value : value</code>, brackets, and the functions ' . implode(', ', $functions) . '. ' .
+		'A comparison is 1 when it holds and 0 when not. For example: <code>"matter(10) ? 0.4 : (matter(11) ? 0.25 : 0)"</code>.</p>';
+
+	$param->add_description(
+		'<p>A json object. The points of a player in a game are the sum of the points of all the policies of all the groups that apply to the game; ' .
+		'the points of a player in a tournament or a round are the sum of their games. ' .
+		'For example: <code>{"main":[{"matter":2,"points":1}],"extra":[{"matter":4194304,"points":"bonus()","mvp":true}],' .
+		'"penalty":[{"matter":4096,"points":-0.5}],"night1":[{"matter":260,"roles":3,"points":"max(min(counter(0,1)*0.4/round(counter(0,0)*0.4),0.4),0)"}],' .
+		'"counters":[{"matter":1},{"matter":256,"roles":3}]}</code>.</p>');
+
+	$group = $param->sub_param('main', 'Main points: the points for winning and losing. An array of policies, each of them an object:', 'there are no main points.');
+		$group->sub_param('matter', 'What has to happen to the player in the game for the policy to apply: a bit mask of the following. All the bits that are set have to happen. For example 2 is a win, 6 can never happen, 260 is being killed the first night (256) in a game the player lost (4).' . _api_scoring_matters_help());
+		$group->sub_param('roles', 'The roles the policy applies to. ' . _api_scoring_roles_help(), 'all the roles.');
+		$group->sub_param('points', 'The points the policy gives: a number, or an expression that is worked out for every game the policy applies to.' . $expression, '0.');
+		$group->sub_param('mvp', 'Whether the points count for the MVP of the tournament - the player with the most of such points: <code>true</code> - the same points as <q>points</q>; <code>false</code> - none of them; a number, or an expression as in <q>points</q> - the points to count for MVP instead of the points of the policy.', 'the points do not count for MVP.');
+		$group->sub_param('noWeight', 'When <code>true</code>, the points are not multiplied by the weight of the round (<q>weight</q> in the scoring options).', 'they are multiplied.');
+		$group->sub_param('name', 'The name of the policy. When it is the only policy of its group, it is the heading of the group in the tables of scores.', 'the group is headed by its own name.');
+		$group->sub_param('name_en, name_ru, name_ua', 'The name of the policy in English, Russian and Ukrainian, used instead of <q>name</q> on a page in that language.', '<q>name</q> is used.');
+	$param->sub_param('legacy', 'Legacy points: the points for the legacy of the player killed the first night. An array of policies, the same as in <q>main</q>.', 'there are no legacy points.');
+	$param->sub_param('extra', 'Extra points: the bonus points given by the referee, or the points for other things the player did. An array of policies, the same as in <q>main</q>.', 'there are no extra points.');
+	$param->sub_param('penalty', 'Penalty points: the points (most likely negative) for warnings, being kicked out and other discipline offences. An array of policies, the same as in <q>main</q>.', 'there are no penalty points.');
+	$param->sub_param('night1', 'The points for being killed the first night - a compensation for the players killed first night too often. An array of policies, the same as in <q>main</q>. The group is left out of the rounds where the scoring options turn it off.', 'there are no such points.');
+
+	$counters = $param->sub_param('counters', 'Counters: how many games of the tournament or the round a player had of a kind. The expressions read them with ' . _api_function_link('counter') . ': <code>counter(0, i)</code> is the counter number <code>i</code> (from 0) over all the games of the player, <code>counter(1, i)</code> over the games up to the current one, the current one included. An array of objects:', 'there are no counters.');
+		$counters->sub_param('matter', 'What has to happen to the player in a game for the game to count: a bit mask, the same as in the policies. For example 1 counts every game the player played.');
+		$counters->sub_param('roles', 'The roles the counter counts. ' . _api_scoring_roles_help(), 'all the roles.');
+
+	$param->sub_param('sorting', 'Who goes higher when the points are the same: a string of letters, each of them a value to compare, the first one first. ' .
+		'<code>m</code> - main points, <code>g</code> - legacy points, <code>e</code> - extra points, <code>p</code> - penalty points, <code>n</code> - points for being killed the first night, ' .
+		'<code>w</code> - the number of wins, <code>s</code> - the number of wins in a special role (sheriff or don), <code>k</code> - the number of times killed the first night. ' .
+		'The more the higher, unless the value has <code>-</code> before it. The letters in brackets are compared by their sum. ' .
+		'For example <code>(epg)wsk</code> compares the sum of extra, penalty and legacy points first, then the wins, then the special role wins, then the first night kills.', 'is <code>' . SCORING_DEFAULT_SORTING . '</code>.');
+}
+
+function api_scoring_options_help($param)
+{
+	$param->add_description(' A json object. For example: <code>{"weight":1.3,"flags":2,"group":"final"}</code>. ' .
+		'The games of a round are scored by the options of the round. A long-term tournament scores its games by the options of the tournament.');
+	$param->sub_param('weight', 'The weight of the round: the points of every policy are multiplied by it, except the policies with <q>noWeight</q>. So are the extra points given to the players for the round.', '1.');
+	$param->sub_param('flags', 'A bit mask: 1 - do not use the points for being killed the first night (the <q>night1</q> group); 2 - do not use the game difficulty: ' . _api_function_link('difficulty') . ' is 0.5 in every game.', '0.');
+	$param->sub_param('group', 'The group of the round in a tournament: <code>pre</code> - preliminary rounds, <code>main</code> - main rounds, <code>final</code> - final rounds. The counters and the game difficulty are worked out separately for every group, out of the games of its rounds. For example, the compensation for being killed the first night can be worked out for the finals alone. The rounds without a group make a group together.', 'the round is in the group of the rounds without one.');
 }
 
 function api_normalizer_help($param)
 {
-	$param->sub_param('Help on normalizer json structure is not implemented yet.', '', '-');
+	$param->add_description(
+		'<p>A json object. A normalizer makes the scores of the players of a long tournament comparable when they played different numbers of games - in a long-term tournament, say. ' .
+		'All the points of a player are multiplied by a number: the product of what every policy that applies to the player gives. ' .
+		'For example: <code>{"policies":[{"gameAv":{"minPercOfMax":50,"min":20}}]}</code> divides the points of a player by the number of their games, ' .
+		'but by not less than 20 and not less than half the games of the one who played most. ' .
+		'<code>{"policies":[{"gamesPerc":{"min":33},"gameAv":{}},{"gamesPerc":{"max":33},"multiply":{"val":0}}]}</code> divides the points by the number of games, ' .
+		'and takes them all away from those who played less than a third of the games of the one who played most.</p>');
+	$param->sub_param('maxGames', 'Only the best this many games of a player count: the games that brought the most points. The others still count as played - for the number of games and the wins. It is done before the policies, so an average per game is the average over the games that count.', 'all the games count.');
+	$policies = $param->sub_param('policies', 'An array of policies, each of them an object. A policy has a condition saying which players it applies to, and an action saying what it multiplies their points by. A policy without a condition applies to every player; a policy without an action changes nothing. When it has more than one condition, only the first of them in the order below counts; so does the first action.', 'the points are not changed.');
+		$policies->sub_param('games', 'Condition: the number of games of the player. An object with <code>min</code> and <code>max</code>: the policy applies when <code>min &lt;= games &lt; max</code>. Either of them can be left out.', 'not checked.');
+		$policies->sub_param('gamesPerc', 'Condition: the number of games of the player in percent of the games of the one who played most. An object with <code>min</code> and <code>max</code>, the same as in <q>games</q>.', 'not checked.');
+		$policies->sub_param('rounds', 'Condition: the number of rounds the player played in. An object with <code>min</code> and <code>max</code>, the same as in <q>games</q>.', 'not checked.');
+		$policies->sub_param('roundsPerc', 'Condition: the number of rounds of the player in percent of the rounds of the one who played in most. An object with <code>min</code> and <code>max</code>, the same as in <q>games</q>.', 'not checked.');
+		$policies->sub_param('winPerc', 'Condition: the percent of games the player won. An object with <code>min</code> and <code>max</code>, the same as in <q>games</q>.', 'not checked.');
+		$policies->sub_param('multiply', 'Action: multiply the points by <code>val</code>. With <code>max</code> as well, and a condition with both <code>min</code> and <code>max</code>, the number goes evenly from <code>val</code> at the <code>min</code> of the condition to <code>max</code> at its <code>max</code>. With <code>max</code> alone, the points are multiplied by <code>max</code>.', 'not used.');
+		$policies->sub_param('gameAv', 'Action: the average per game - divide the points by the number of games of the player plus <code>add</code>, but not by less than <code>min</code>, and not by less than <code>minPercOfMax</code> percent of the games of the one who played most. Any of the three can be left out: <code>{}</code> divides by the number of games.', 'not used.');
+		$policies->sub_param('roundAv', 'Action: the average per round - divide the points by the number of rounds of the player plus <code>add</code>, but not by less than <code>min</code>. Either of them can be left out.', 'not used.');
+		$policies->sub_param('byWinRate', 'Action: multiply the points by the share of games the player won. An empty object: <code>{}</code>.', 'not used.');
 }
 
 function get_scoring_group_label($scoring, $group_name, $short = false)

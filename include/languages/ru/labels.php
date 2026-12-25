@@ -1472,6 +1472,7 @@ $labelMenu = array (
 'Unexpected lexem: [0]' => 'Лексема не на месте: [0]', // include/evaluator.php, include/evaluator.php, include/evaluator.php, include/evaluator.php
 'Delete counter.' => 'Удалить счетчик.', // scoring.php
 'Invalid expression in "[0]" ([1]): [2]' => 'Неправильное выражение в "[0]" ([1]): [2]', // api/ops/scoring.php
+'Invalid MVP expression in "[0]" ([1]): [2]' => 'Неправильное выражение очков MVP в "[0]" ([1]): [2]', // api/ops/scoring.php
 'Table [0] / Game [1]' => 'Стол [0] / Игра [1]', // game_bugs.php, form/rules_edit.php
 '[0] get points according to the formula:' => '[0] получа[0~ет|ет|ет|ют] баллы согласно формуле:', // form/scoring_show.php
 'not taken into account in the definition of MVP' => 'не учитываются в определении MVP', // scoring.php

@@ -407,7 +407,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('scoring_version', 'Scoring version for this tournament.', 'the latest version of the system identified by scoring_id is used.');
 		$help->request_param('normalizer_id', 'Normalizer id for this tournament. 0 means no normalization.', 'the tournament is not normalized.');
 		$help->request_param('normalizer_version', 'Normalizer version for this tournament.', 'the latest version of the system identified by normalizer_id is used.');
-		api_scoring_help($help->request_param('scoring_options', 'Scoring options for this tournament.', 'null is used. All values are assumed to be default.'));
+		api_scoring_options_help($help->request_param('scoring_options', 'Scoring options for this tournament.', 'null is used. All values are assumed to be default.'));
 		$help->request_param('notes', 'Tournament notes. Just a text.', 'empty.');
 		$help->request_param('langs', 'Languages on this tournament. A bit combination language ids.' . valid_langs_help(), 'all club languages are used.');
 		$help->request_param('flags', 'Tournament flags. A bit cobination of:<ol>' .
@@ -949,7 +949,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('scoring_version', 'Scoring version for this tournament.', 'remain the same, or set to the latest for current scoring if scoring_id is changed.');
 		$help->request_param('normalizer_id', 'Normalizer id for this tournament.', 'remains the same.');
 		$help->request_param('normalizer_version', 'Normalizer version for this tournament.', 'remain the same, or set to the latest for current normalizer if normalizer_id is changed.');
-		api_scoring_help($help->request_param('scoring_options', 'Scoring options for this tournament.', 'remain the same.'));
+		api_scoring_options_help($help->request_param('scoring_options', 'Scoring options for this tournament.', 'remain the same.'));
 		$help->request_param('notes', 'Tournament notes. Just a text.', 'remains the same.');
 		$help->request_param('langs', 'Languages on this tournament. A bit combination of language ids.' . valid_langs_help(), 'remains the same.');
 		$help->request_param('flags', 'Tournament flags. A bit cobination of:<ol>' .
