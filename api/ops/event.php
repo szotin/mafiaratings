@@ -22,6 +22,28 @@ define('PERMISSION_MANAGER', PERMISSION_CLUB_MANAGER | PERMISSION_EVENT_MANAGER 
 
 class ApiPage extends OpsApiPageBase
 {
+	// Whether the request names the event at all - "name_id", or a name for any language that is not empty.
+	private function request_has_name()
+	{
+		if ((int)get_optional_param('name_id', 0) > 0)
+		{
+			return true;
+		}
+		if (trim(get_optional_param('name', '')) != '')
+		{
+			return true;
+		}
+		$lang = LANG_NO;
+		while (($lang = get_next_lang($lang)) != LANG_NO)
+		{
+			if (trim(get_optional_param('name_' . get_lang_code($lang), '')) != '')
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// The set of names of the event from the request: either "name_id" - the names of another event,
 	// taken as they are, which is how an event is copied - or "name" for all languages with "name_xx"
 	// for a language that has its own. Events do not need unique names, and an event gets the set
@@ -245,12 +267,26 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		Db::begin();
-		$name_id = $this->get_name_id(is_null($tournament_id) ? -1 : (int)$round_num);
-		if ($name_id <= 0)
+		// An event given no name is named "Games on [date]" - each of several made at once after its own
+		// day, so its set is made where the event is (see default_event_name_id()). A round given none
+		// is named after its number.
+		$default_name = !$this->request_has_name() && !$is_round;
+		if ($default_name)
 		{
-			throw new Exc(get_label('Please enter [0].', get_label('event name')));
+			$name_id = 0;
 		}
-		$names = new Names($name_id, get_label('event name'));
+		else if (!$this->request_has_name())
+		{
+			$name_id = get_round_name_id((int)$round_num);
+		}
+		else
+		{
+			$name_id = $this->get_name_id(is_null($tournament_id) ? -1 : (int)$round_num);
+			if ($name_id <= 0)
+			{
+				throw new Exc(get_label('Please enter [0].', get_label('event name')));
+			}
+		}
 
 		if (!is_null($tournament_id))
 		{
@@ -286,8 +322,12 @@ class ApiPage extends OpsApiPageBase
 		{
 			$log_details->tournament_id = $tournament_id;
 		}
-		$log_details->name = $names->to_string();
-		$log_details->name_id = $name_id;
+		if (!$default_name)
+		{
+			$names = new Names($name_id, get_label('event name'));
+			$log_details->name = $names->to_string();
+			$log_details->name_id = $name_id;
+		}
 		if (!is_null($fee) && !is_null($currency_id))
 		{
 			$log_details->fee = (int)$fee;
@@ -325,11 +365,18 @@ class ApiPage extends OpsApiPageBase
 					$start_datetime->getTimestamp() >= $tournament_start_time && 
 					$start_datetime->getTimestamp() + $duration <= $tournament_start_time + $tournament_duration)))
 				{
+					if ($default_name)
+					{
+						$name_id = default_event_name_id($start_datetime->getTimestamp(), $timezone);
+						$names = new Names($name_id, get_label('event name'));
+						$log_details->name = $names->to_string();
+						$log_details->name_id = $name_id;
+					}
 					Db::exec(
-						get_label('event'), 
+						get_label('event'),
 						'INSERT INTO events (name_id, fee, currency_id, address_id, club_id, start_time, notes, duration, flags, languages, rules, scoring_id, scoring_version, scoring_options, tournament_id, round) ' .
 						'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-						$name_id, $fee, $currency_id, $address_id, $club_id, $start_datetime->getTimestamp(), 
+						$name_id, $fee, $currency_id, $address_id, $club_id, $start_datetime->getTimestamp(),
 						$notes, $duration, $flags, $langs, $rules_code, 
 						$scoring_id, $scoring_version, $scoring_options, $tournament_id, $round_num);
 					list ($event_id) = Db::record(get_label('event'), 'SELECT LAST_INSERT_ID()');
@@ -370,7 +417,14 @@ class ApiPage extends OpsApiPageBase
 				$start_time = max($start_time, $tournament_start_time);
 				$duration = min($duration, $tournament_start_time + $tournament_duration - $start_time);
 			}
-			
+			if ($default_name)
+			{
+				$name_id = default_event_name_id($start_time, $timezone);
+				$names = new Names($name_id, get_label('event name'));
+				$log_details->name = $names->to_string();
+				$log_details->name_id = $name_id;
+			}
+
 			Db::exec(
 				get_label('event'), 
 				'INSERT INTO events (name_id, fee, currency_id, address_id, club_id, start_time, notes, duration, flags, languages, rules, scoring_id, scoring_version, scoring_options, tournament_id, round) ' .
@@ -403,7 +457,7 @@ class ApiPage extends OpsApiPageBase
 	
 	function create_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, 'Create event.');
+		$help = new ApiHelp(PERMISSION_CLUB_MANAGER | PERMISSION_CLUB_REFEREE, 'Create event. An event sent with no name (no <q>name</q>, <q>name_xx</q> or <q>name_id</q>) is named <q>Games on [date]</q> in every language - each of the events made by <q>weekdays</q> after its own date; a tournament round sent with no name is named after its number.');
 		$help->request_param('club_id', 'Club id.', 'tournament_id must be set.');
 		$help->request_param('tournament_id', 'Tournament id. When set the event becomes a tournament round.', 'club_id must be set.');
 		$help->request_param('round_num', 'Round number: 0 for main round; 1 - final; 2 - semi-final; 3 - quoter-final; etc.', 'tournament_id must be set.');
@@ -547,10 +601,20 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('No languages specified.'));
 		}
 		
+		$old_timezone = $timezone;
 		list($address_id, $timezone) = $this->get_address_id($club, $old_address_id);
 		$start_datetime = get_datetime($start, $timezone);
 		$start_timestamp = $start_datetime->getTimestamp();
-		
+
+		// An event named by default after its day is named after the new one when it is moved - unless
+		// it is given another name now. The names are compared, not their ids: the form of the event sends
+		// the names it shows, which may come back as another set holding the same names.
+		if (format_date($start_timestamp, $timezone, false, LANG_ENGLISH) != format_date($old_start_timestamp, $old_timezone, false, LANG_ENGLISH) &&
+			is_default_event_name($name_id, $old_start_timestamp, $old_timezone))
+		{
+			$name_id = default_event_name_id($start_timestamp, $timezone);
+		}
+
 		if ($tournament_id != $old_tournament_id)
 		{
 			// The games being played keep the tournament they were started in, in their json, and go
@@ -1902,6 +1966,11 @@ class ApiPage extends OpsApiPageBase
 			$pieces[] = $piece;
 		}
 
+		// An event named by default after its day has its pieces named the same way, each after its own
+		// day, and not with a second date added to the first.
+		list ($event_start) = Db::record(get_label('event'), 'SELECT start_time FROM events WHERE id = ?', $event_id);
+		$default_name = is_default_event_name($name_id, $event_start, $timezone);
+
 		$created = 0;
 		$is_first = true;
 		foreach ($pieces as $piece)
@@ -1919,15 +1988,20 @@ class ApiPage extends OpsApiPageBase
 			if ($is_first)
 			{
 				$is_first = false;
-				Db::exec(get_label('event'), 'UPDATE events SET start_time = ?, duration = ? WHERE id = ?', $start, $end - $start, $event_id);
 				$log_details = new stdClass();
+				$first_name_id = $default_name ? default_event_name_id($start, $timezone) : $name_id;
+				Db::exec(get_label('event'), 'UPDATE events SET start_time = ?, duration = ?, name_id = ? WHERE id = ?', $start, $end - $start, $first_name_id, $event_id);
+				if ($first_name_id != $name_id)
+				{
+					$log_details->name_id = $first_name_id;
+				}
 				$log_details->start = $start;
 				$log_details->duration = $end - $start;
 				db_log(LOG_OBJECT_EVENT, 'changed', $log_details, $event_id, $club_id);
 				continue;
 			}
 
-			$piece_name_id = $this->dated_event_name_id($name_id, $start, $timezone);
+			$piece_name_id = $default_name ? default_event_name_id($start, $timezone) : $this->dated_event_name_id($name_id, $start, $timezone);
 			// Everything but the dates and the name is what the event it came out of has: that one
 			// is in the tournament already and flagged the way an event of a season is. Only misc
 			// is left out - it holds the seating of that event, which is not this one's.

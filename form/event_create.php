@@ -36,9 +36,16 @@ try
 	$end->add(new DateInterval('P2M'));
 
 	echo '<table class="dialog_form" width="100%">';
+	// Left empty, the event is named "Games on [date]" by api/ops/event.php - each of several after its own
+	// day. The field shows that name, for the date chosen, while it is empty - see defaultName() below.
 	echo '<tr><td width="160" valign="top"><label for="form-name">'.get_label('Event name').':</label></td><td>';
 	Names::show_control(new Names(0, get_label('event name'), NULL, 0, NULL, 'name', false));
 	echo '</td></tr>';
+	$month_names = array();
+	for ($m = 1; $m <= 12; ++$m)
+	{
+		$month_names[] = get_month_name($m, $_lang, false);
+	}
 
 	// The logo, as in form/tournament_create.php: only chosen here, and uploaded by commit() once
 	// the event is made - to each of them, when it is weekly.
@@ -111,17 +118,13 @@ try
 	echo '<tr><td><label for="form-addr_id">'.get_label('Address').':</label></td><td>';
 	echo '<select id="form-addr_id" onChange="addressClick()">';
 	echo '<option value="-1">' . get_label('New address') . '</option>';
-	$selected_address = '';
 	while ($row = $query->next())
 	{
-		if (show_option((int)$row[0], $addr_id, $row[1]))
-		{
-			$selected_address = $row[1];
-		}
+		show_option((int)$row[0], $addr_id, $row[1]);
 	}
 	echo '</select><div id="form-new_addr_div">';
 //	echo '<button class="icon" onclick="mr.createAddr(' . $club_id . ')" title="' . get_label('Create [0]', get_label('address')) . '"><img src="images/create.png" border="0"></button>';
-	echo '<input id="form-new_addr" onkeyup="newAddressChange()"> ';
+	echo '<input id="form-new_addr"> ';
 	show_country_input('form-country', $club->country, 'form-city');
 	echo ' ';
 	show_city_input('form-city', $club->city, 'form-country');
@@ -177,6 +180,7 @@ try
 			' WHERE e.club_id = ?' .
 			' AND (e.flags & ' . (EVENT_FLAG_CANCELED | EVENT_FLAG_HIDDEN_AFTER) . ') = 0 ORDER BY e.start_time DESC LIMIT 30',
 		$club_id);
+	// An event named by default after its day is copied without its name, so the copy is named after its own.
 	$copy_names = '';
 	$delim = '';
 	echo '<label for="form-copy">' . get_label('Copy event data from') . ':</label> <select id="form-copy" onChange="copyEvent()"><option value="0"></option>';
@@ -187,7 +191,8 @@ try
 		echo htmlspecialchars($copy_name, ENT_QUOTES) . ' (' . format_date($copy_start, $copy_timezone, true) . ')';
 		echo '</option>';
 		$copy_names_set = new Names($copy_name_id, get_label('event name'));
-		$copy_names .= $delim . (int)$copy_id . ': { id: ' . (int)$copy_name_id . ', values: ' . $copy_names_set->to_js() . ' }';
+		$copy_names .= $delim . (int)$copy_id . ': { id: ' . (int)$copy_name_id . ', values: ' . $copy_names_set->to_js() .
+			(is_default_event_name($copy_name_id, $copy_start, $copy_timezone) ? ', byDefault: true' : '') . ' }';
 		$delim = ', ';
 	}
 	echo '</select>';
@@ -293,20 +298,8 @@ try
 	
 	// The default address of the club, 0 for none: while it is chosen there is nothing to make default.
 	var DEFAULT_ADDR_ID = <?php echo $default_addr_id; ?>;
-	var old_address_value = "<?php echo $selected_address; ?>";
-	function newAddressChange()
-	{
-		var text = $("#form-new_addr").val();
-		if ($("#form-name").val() == old_address_value)
-		{
-			$("#form-name").val(text);
-		}
-		old_address_value = text;
-	}
-	
 	function addressClick()
 	{
-		var text = '';
 		if ($("#form-addr_id").val() <= 0)
 		{
 			$("#form-new_addr_div").show();
@@ -314,17 +307,33 @@ try
 		else
 		{
 			$("#form-new_addr_div").hide();
-			text = $("#form-addr_id option:selected").text();
 		}
 		$("#form-default_addr_div").toggle($("#form-addr_id").val() != DEFAULT_ADDR_ID);
-		
-		if ($("#form-name").val() == old_address_value)
-		{
-			$("#form-name").val(text);
-		}
-		old_address_value = text;
 	}
 	addressClick();
+
+	// The name the event gets when the field is left empty, as api/ops/event.php makes it - "Games on [date]",
+	// the date as format_date() writes it - for the date chosen, or the first of several.
+	var DEFAULT_NAME = <?php echo json_encode(get_label('Games on [0]', '{date}'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>;
+	var MONTH_NAMES = <?php echo json_encode($month_names, JSON_UNESCAPED_UNICODE); ?>;
+	function defaultName()
+	{
+		var str = $('#form-multiple').prop('checked') ? $('#form-date-from').val() : $('#form-date').val();
+		var d = str ? str.split('-') : null;
+		if (d == null || d.length != 3)
+		{
+			var now = new Date();
+			d = [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+		}
+		var year = parseInt(d[0]), month = MONTH_NAMES[parseInt(d[1]) - 1], day = parseInt(d[2]);
+		return DEFAULT_NAME.replace('{date}', <?php echo $_lang == LANG_ENGLISH ? "month + ' ' + day + ', ' + year" : "day + ' ' + month + ' ' + year"; ?>);
+	}
+	function showDefaultName()
+	{
+		nameControl.setPlaceholder(defaultName());
+	}
+	$('#form-date, #form-date-from, #form-multiple').on('change', showDefaultName);
+	showDefaultName();
 	
 	function timeStr(val)
 	{
@@ -349,7 +358,12 @@ try
 			{
 				let e = data.events[0];
 
-				if (isSet(copyNames[copyId]))
+				if (isSet(copyNames[copyId]) && copyNames[copyId].byDefault)
+				{
+					copiedNames = null;
+					nameControl.reset({ name: '' });
+				}
+				else if (isSet(copyNames[copyId]))
 				{
 					copiedNames = copyNames[copyId];
 					nameControl.reset(copiedNames.values);

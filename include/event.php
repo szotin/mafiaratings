@@ -27,6 +27,42 @@ define('WEEK_FLAG_ALL', 127);
 
 define('BRIEF_ATTENDANCE', true);
 
+// The name of an event given no name of its own: "Games on [date]" - the day it is played - in every
+// language the site speaks, the date as format_date() writes it in that language.
+function default_event_name_langs($timestamp, $timezone)
+{
+	$by_lang = array();
+	$lang = LANG_NO;
+	while (($lang = get_next_lang($lang)) != LANG_NO)
+	{
+		$by_lang[$lang] = get_label_lang($lang, 'Games on [0]', format_date($timestamp, $timezone, false, $lang));
+	}
+	return $by_lang;
+}
+
+// The set of these names - the one there is, or a new one.
+function default_event_name_id($timestamp, $timezone)
+{
+	$names = Names::from_languages(default_event_name_langs($timestamp, $timezone), get_label('event name'));
+	return $names->get_id();
+}
+
+// Whether an event named $name_id carries the name it would get by default on $timestamp - in which case
+// it goes with the date: moved to another day it is named after that day, split up each piece is named
+// after its own.
+function is_default_event_name($name_id, $timestamp, $timezone)
+{
+	$names = new Names($name_id, get_label('event name'));
+	foreach (default_event_name_langs($timestamp, $timezone) as $lang => $name)
+	{
+		if ($names->get_name($lang) != $name)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 // What to tell somebody who asked for an event longer than EVENT_MAX_DURATION. An event of its own
 // that long is not a sitting but a season, and a season is a long-term tournament. A round has
 // nowhere else to go, so it is only told the limit.

@@ -2787,6 +2787,7 @@ $labelMenu = array (
 'An address that is not used can not be the default one.' => 'Адреса, що не використовується, не може бути адресою за замовчуванням.', // include/address.php
 'make it the default address of the club' => 'зробити адресою клубу за замовчуванням', // include/address.php
 'Default address' => 'Адреса за замовчуванням', // form/club_edit.php
+'Games on [0]' => 'Ігри [0]', // include/event.php
 );
 $labelMenu['~lang'] = 'ua'; // whose words.php get_label() takes the forms of words from
 

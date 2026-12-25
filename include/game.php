@@ -5433,7 +5433,6 @@ class Game
 					list($address_id, $address_name, $timezone, $address_count) = Db::record(get_label('address'), 'SELECT a.id, na.name, c.timezone, (SELECT count(*) FROM events e WHERE e.address_id = a.id) cnt FROM addresses a JOIN names na ON na.id = a.name_id AND (na.langs & '.$_lang.') <> 0 JOIN cities c ON c.id = a.city_id WHERE a.club_id = ? AND (a.flags & ' . ADDRESS_FLAG_NOT_USED . ') = 0 ORDER BY cnt DESC, a.id DESC LIMIT 1', $data->clubId);
 					list($scoring_version) = Db::record(get_label('scoring'), 'SELECT version FROM scoring_versions WHERE scoring_id = ? ORDER BY version DESC LIMIT 1', $club_scoring_id);
 					
-					$event_name = get_label('Regular Event');
 					$scoring_options = '{}';
 					
 					if (!is_numeric($data->startTime))
@@ -5446,7 +5445,9 @@ class Game
 					}
 					$event_start = $start_time;
 					$event_duration = $end_time - $start_time;
-					
+					// Named "Games on [date]", as any event given no name - see default_event_name_id().
+					$event_name_id = default_event_name_id($event_start, $timezone);
+
 					Db::exec(
 						get_label('event'), 
 						// This event is made up to hold a game played outside any of them, so it has
@@ -5455,14 +5456,16 @@ class Game
 						// rather than filling them in.
 						'INSERT INTO events (name_id, address_id, club_id, start_time, duration, notes, flags, languages, rules, scoring_id, scoring_version, scoring_options, fee, currency_id, round) ' .
 						'VALUES (?, ?, ?, ?, ?, \'\', ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-						Names::get_single_id($event_name, get_label('event name')), $address_id, $data->clubId, $event_start, $event_duration,
+						$event_name_id, $address_id, $data->clubId, $event_start, $event_duration,
 						// Outside a tournament, like every event of its own - see alter202.sql.
 						EVENT_FLAG_ALL_CAN_REFEREE | EVENT_FLAG_HIDE_ROLES, $club_langs, $data->rules,
 						$club_scoring_id, $scoring_version, $scoring_options, $fee, $currency_id);
 					list ($event_id) = Db::record(get_label('event'), 'SELECT LAST_INSERT_ID()');
 				
 					$log_details = new stdClass();
-					$log_details->name = $event_name;
+					$event_names = new Names($event_name_id, get_label('event name'));
+					$log_details->name = $event_names->to_string();
+					$log_details->name_id = $event_name_id;
 					$log_details->address_name = $address_name;
 					$log_details->address_id = $address_id;
 					$log_details->start = format_date($event_start, $timezone, true);

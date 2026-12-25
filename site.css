@@ -1884,6 +1884,9 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
    room between them (what each is for is marked inside its field - see .nc-field) */
 table.name-ctl { border-spacing: 0 8px; border-collapse: separate; margin: -8px 0; }
 table.name-ctl td { padding: 0 6px 0 0; vertical-align: middle; }
+/* wide enough for a long name - "Games on [date]", the name an event gets by default (form/event_create.php),
+   is shown in it whole */
+.ui-dialog table.name-ctl .nc-field > input { width: min(380px, 62vw); }
 
 
 /* the photos of an album, an event, a player */

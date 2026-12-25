@@ -1339,7 +1339,19 @@ class NameControl
 		}
 		html += '</table>';
 		$('#' + this.controlId + '-div').html(html);
+		if (this.placeholder)
+		{
+			$('#' + this.controlId).attr('placeholder', this.placeholder);
+		}
 		this.setValues(oldValues);
+	}
+
+	// What the name for all languages shows while it is empty - the name the object gets when it is
+	// given none. Kept when the control is drawn again for a language added or removed.
+	setPlaceholder(text)
+	{
+		this.placeholder = text;
+		$('#' + this.controlId).attr('placeholder', text);
 	}
 	
 	addLang(code)
