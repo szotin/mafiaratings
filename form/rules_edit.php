@@ -191,19 +191,19 @@ try
 				if ($tournament_id != null)
 				{
 ?>
-					text += '<td><input type="checkbox" id="form-tournament" checked></td><td><label for="form-tournament"><?php echo get_label('in the tournament'); ?></label></td></tr>';
+					text += '<tr><td><input type="checkbox" id="form-tournament" checked></td><td><label for="form-tournament"><?php echo get_label('in the tournament'); ?></label></td></tr>';
 <?php
 				}
 				else
 				{
 ?>
-					text += '<td><input type="checkbox" id="form-event" checked></td><td><label for="form-event"><?php echo get_label('in the event'); ?></label></td></tr>';
+					text += '<tr><td><input type="checkbox" id="form-event" checked></td><td><label for="form-event"><?php echo get_label('in the event'); ?></label></td></tr>';
 <?php
 				}
 ?>
-				text += '<td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
+				text += '<tr><td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
 	
-				dlg.okCancel(text, null, 200, function()
+				dlg.okCancel(text, null, 360, function()
 				{
 					let flags = 0;
 					if ($('#form-event').attr("checked"))
@@ -253,7 +253,7 @@ try
 ?>
 				text += '<tr><td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
 	
-				dlg.okCancel(text, null, 200, function()
+				dlg.okCancel(text, null, 360, function()
 				{
 					let flags = 0;
 					if ($('#form-club').attr("checked"))
@@ -335,7 +335,7 @@ try
 				let text = '<p><?php echo get_label('Also use these rules:'); ?></p><table class="transp">';
 				text += '<tr><td><input type="checkbox" id="form-club"></td><td><label for="form-club"><?php echo get_label('in the club'); ?></label></td></tr></table>';
 	
-				dlg.okCancel(text, null, 200, function()
+				dlg.okCancel(text, null, 360, function()
 				{
 					let flags = 0;
 					if ($('#form-club').attr("checked"))
