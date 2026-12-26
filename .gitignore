@@ -71,3 +71,7 @@ logs/*
 *.task.txt
 mockups/
 bak/
+js/game-voice.js
+js/voice_en.js
+js/voice_ru.js
+js/voice_ua.js

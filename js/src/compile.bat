@@ -33,8 +33,11 @@ echo 12 gaining_editor.js
 java -jar compiler.jar --js gaining_editor.js --js_output_file ..\gaining_editor.js
 echo 13 game-editor.js
 java -jar compiler.jar --js game-editor.js --js_output_file ..\game-editor.js
+echo 14 game-voice.js
+java -jar compiler.jar --js game-voice.js --js_output_file ..\game-voice.js
 copy labels_*.js ..
 copy game_*.js .. 
 copy seating_*.js ..
+copy voice_*.js ..
 
 pause

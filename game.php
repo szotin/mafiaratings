@@ -26,6 +26,13 @@ class Page extends PageBase
 		echo '<script src="' . versioned_asset('js/game.js') . '"></script>';
 		echo '<script src="' . versioned_asset('js/game-ui.js') . '"></script>';
 		echo '<script src="' . versioned_asset('js/game_' . get_lang_code($_lang) . '.js') . '"></script>';
+		// The voice of the game. Its phrases are in the language of the game, which is not always the
+		// language of the page, so all three are loaded; the page's is taken when the game has none.
+		echo '<script src="' . versioned_asset('js/game-voice.js') . '"></script>';
+		echo '<script src="' . versioned_asset('js/voice_en.js') . '"></script>';
+		echo '<script src="' . versioned_asset('js/voice_ru.js') . '"></script>';
+		echo '<script src="' . versioned_asset('js/voice_ua.js') . '"></script>';
+		echo '<script>var _voicePageLang = "' . get_lang_code($_lang) . '";</script>';
 	}
 	
 	// The game itself is drawn by js/game-ui.js and has a look of its own (game.css). The screens

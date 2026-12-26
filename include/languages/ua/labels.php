@@ -2788,6 +2788,11 @@ $labelMenu = array (
 'make it the default address of the club' => 'зробити адресою клубу за замовчуванням', // include/address.php
 'Default address' => 'Адреса за замовчуванням', // form/club_edit.php
 'Games on [0]' => 'Ігри [0]', // include/event.php
+'say aloud what the referee says' => 'говорити вголос за ведучого', // form/game_settings.php
+'Voice' => 'Голос', // form/game_settings.php
+'Listen' => 'Прослухати', // form/game_settings.php
+'This device has no voice for the language of the game. The browser will speak with whatever voice it has, or say nothing.' => 'На цьому пристрої немає голосу для мови гри. Браузер говоритиме тим голосом, який у нього є, або промовчить.', // form/game_settings.php
+'Speed of the voice' => 'Швидкість голосу', // form/game_settings.php
 );
 $labelMenu['~lang'] = 'ua'; // whose words.php get_label() takes the forms of words from
 

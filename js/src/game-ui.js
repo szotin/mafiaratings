@@ -177,6 +177,8 @@ function _uiFitWidth()
 
 function _uiRender(resetTimer)
 {
+	voiceOnChange(); // says aloud what has just happened, if the voice is on - see game-voice.js
+
 	let timerTime = 60;
 	let timerNeeded = true;
 	let html = '<option value="0"></option>';
@@ -1393,6 +1395,8 @@ var timer = new function()
 	var _blinkCount = 0;
 	var _html = '<table id="t-area" class="timer timer-0" width="100%"><tr><td width="1"><button id="timerBtn" class="timer" onclick="timer.toggle()"><img id="timerImg" src="images/resume_big.png" class="timer"></button></td><td><div id="timer" class="timer"></div></td><td width="1"><button class="timer" onclick="timer.inc(-10)"><img src="images/dec_big.png" class="timer"></button></td><td width="1"><button class="timer" onclick="timer.inc(10)"><img src="images/inc_big.png" class="timer"></button></td></tr></table>';
 	var _hidden = true;
+	var _waiting = false; // started, but waiting for the voice to say what the game came to - see start()
+	var _waitToken = 0;
 	
 	function _blink()
 	{
@@ -1474,6 +1478,7 @@ var timer = new function()
 	
 	this.reset = function(total)
 	{
+		timer.unwait();
 		_sndStop('prompt-snd');
 		_sndStop('end-snd');
 		if (_start > 0)
@@ -1507,8 +1512,22 @@ var timer = new function()
 		_set(_cur);
 	}
 	
+	// The timer was started while the voice speaks, and waits for it: it is not any more, the voice was stopped.
+	this.unwait = function()
+	{
+		if (_waiting)
+		{
+			_waiting = false;
+			if (_start <= 0)
+			{
+				$('#timerImg').attr('src', "images/resume_big.png");
+			}
+		}
+	}
+
 	this.stop = function(continueSound)
 	{
+		timer.unwait();
 		if (_start > 0)
 		{
 			try
@@ -1531,25 +1550,51 @@ var timer = new function()
 	{
 		if (_start <= 0)
 		{
+			// The voice says what the game came to - see js/src/game-voice.js - and the timer starts when it
+			// is said: the speech is not eaten by the phrase that gives the floor. Even with nothing on the
+			// timer, so that a missed speech is said this way too. The button is Pause from the moment the
+			// voice speaks: pressed, it stops the voice - see toggle().
+			if (_waiting)
+			{
+				return;
+			}
+			let token = ++_waitToken;
+			if (voiceOnTimerStart(function()
+				{
+					if (_waiting && token == _waitToken)
+					{
+						_waiting = false;
+						timer.start();
+					}
+				}))
+			{
+				_waiting = true;
+				$('#timerImg').attr('src', "images/pause_big.png");
+				return;
+			}
 			_cur = _max = _get();
+			try
+			{
+				// Pause if it goes - and back to Resume when there is nothing on it, after the voice said a missed speech
+				$('#timerImg').attr('src', _max > 0 ? "images/pause_big.png" : "images/resume_big.png");
+			}
+			catch (err)
+			{
+			}
 			if (_max > 0)
 			{
-				try
-				{
-					$('#timerImg').attr('src', "images/pause_big.png");
-				}
-				catch (err)
-				{
-				}
 				_start = (new Date()).getTime();
 			}
 		}
 	}
-	
+
+	// The button of the timer. As Pause it stops the voice too - whatever it says.
 	this.toggle = function()
 	{
-		if (_start > 0)
+		if (_start > 0 || _waiting)
 		{
+			timer.unwait();
+			voiceStop();
 			timer.stop();
 		}
 		else
@@ -1725,6 +1770,7 @@ function uiPause()
 		{
 			$(this).dialog('close');
 			timer.stop();
+			voiceStop(); // see js/src/game-voice.js
 			gamePause(reason);
 		};
 	};

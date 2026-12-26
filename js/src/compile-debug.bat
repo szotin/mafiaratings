@@ -3,6 +3,7 @@ echo off
 copy game_*.js ..
 copy labels_*.js ..
 copy seating_*.js ..
+copy voice_*.js ..
 copy common.js ..
 copy local.js ..
 copy game.js ..
@@ -16,5 +17,6 @@ copy normalizer_editor.js ..
 copy gaining_editor.js ..
 copy game-editor.js ..
 copy game-ui.js ..
+copy game-voice.js ..
 copy game1-ui.js ..
 copy seating-ui.js ..

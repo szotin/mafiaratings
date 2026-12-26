@@ -113,7 +113,23 @@ try
 	// which is the flag not being set. See GAME_SETTINGS_SINGLE_VOTE_DAY0.
 	show_check_line('form-votes-day0', ($flags & GAME_SETTINGS_SINGLE_VOTE_DAY0) == 0, get_label('in the voting of day 0, the first vote also marks the next four players'));
 	echo '</td></tr>';
-	
+
+	// The voice of the game. Kept on this device, not in the account: which voices there are depends on the
+	// device. What is checked and picked is put in by voiceSettingsShow() - see js/src/game-voice.js.
+	echo '<tr class="form-voice"><td colspan="2">';
+	show_check_line('form-voice-on', false, get_label('say aloud what the referee says'));
+	echo '</td></tr>';
+	echo '<tr class="form-voice"><td><label for="form-voice">'.get_label('Voice').':</label></td><td><table class="transp" width="100%"><tr>';
+	echo '<td width="32"><button class="icon snd-play" onclick="voiceTry()" title="' . get_label('Listen') . '">' . PageBase::icon('play') . '</button></td>';
+	echo '<td><select id="form-voice"></select></td></tr></table></td></tr>';
+	echo '<tr class="form-voice" id="form-voice-none"><td colspan="2"><p>' . get_label('This device has no voice for the language of the game. The browser will speak with whatever voice it has, or say nothing.') . '</p></td></tr>';
+	echo '<tr class="form-voice"><td><label for="form-voice-rate">'.get_label('Speed of the voice').':</label></td><td><select id="form-voice-rate">';
+	foreach (array(80, 90, 100, 110, 125) as $percent)
+	{
+		echo '<option value="' . ($percent / 100) . '">' . $percent . '%</option>';
+	}
+	echo '</select></td></tr>';
+
 	echo '</table>';
 	echo '<audio id="snd" preload></audio>';
 	
@@ -146,8 +162,20 @@ try
 		playSound(id);
 	}
 	
+	// Only on the page of the game, which has the voice - and only in a browser that can speak.
+	if (typeof voiceSettingsShow != "function" || !voiceSettingsShow())
+	{
+		$('.form-voice').hide();
+	}
+
 	function commit(onSuccess)
 	{
+		// Kept here, from the touch on Ok itself: Safari speaks only after a touch.
+		if (typeof voiceSettingsSave == "function")
+		{
+			voiceSettingsSave();
+		}
+
 		let flags = 0;
 		if ($("#form-start-timer").attr('checked'))
 			flags |= <?php echo GAME_SETTINGS_START_TIMER; ?>;
