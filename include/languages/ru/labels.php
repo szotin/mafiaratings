@@ -2793,6 +2793,11 @@ $labelMenu = array (
 'Listen' => 'Прослушать', // form/game_settings.php
 'This device has no voice for the language of the game. The browser will speak with whatever voice it has, or say nothing.' => 'На этом устройстве нет голоса для языка игры. Браузер будет говорить тем голосом, какой у него есть, или промолчит.', // form/game_settings.php
 'Speed of the voice' => 'Скорость голоса', // form/game_settings.php
+'Non-rating game.' => 'Не рейтинговая игра.', // view_game.php
+'Only the games where all ten players are rating players go into the ratings. A player becomes one having played [0] games on the site, or with their first game in a tournament.' => 'В рейтинг идут только игры, где все десять игроков рейтинговые. Игрок становится рейтинговым, сыграв на сайте [0] игр, или с первой игрой в турнире.', // view_game.php
+'Seats where the player is not registered on the site: [0].' => 'Номера, где игрок не зарегистрирован на сайте: [0].', // view_game.php
+'[0] (seat [1], games on the site: [2])' => '[0] (номер [1], игр на сайте: [2])', // view_game.php
+'Not rating players yet: [0].' => 'Ещё не рейтинговые игроки: [0].', // view_game.php
 );
 $labelMenu['~lang'] = 'ru'; // whose words.php get_label() takes the forms of words from
 

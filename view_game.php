@@ -807,6 +807,63 @@ class Page extends PageBase
 		echo '<div class="game-note is-canceled">' . PageBase::icon('ban') . '<span>' . $text . '</span></div>';
 	}
 
+	// Over every tab of a game that is not in the ratings: why. A game is a rating one when all ten at the
+	// table are rating players - see update_game_rating_flag() in include/game_ratings.php. Worked out when
+	// the page is shown, not written down anywhere: whether a player is a rating one moves when games are
+	// added before theirs (an imported tournament), and what was written would stop being true.
+	private function show_non_rating_notice()
+	{
+		global $_lang;
+
+		$text = '<b>' . get_label('Non-rating game.') . '</b> ' .
+			get_label('Only the games where all ten players are rating players go into the ratings. A player becomes one having played [0] games on the site, or with their first game in a tournament.', RATING_PLAYER_GAMES);
+
+		// The seats whose players are not registered on the site
+		$seats = array();
+		$ids = array();
+		foreach ($this->game->data->players as $i => $player)
+		{
+			if (isset($player->id) && $player->id > 0)
+			{
+				$ids[(int)$player->id] = $i + 1;
+			}
+			else
+			{
+				$seats[] = $i + 1;
+			}
+		}
+		if (count($seats) > 0)
+		{
+			$text .= ' ' . get_label('Seats where the player is not registered on the site: [0].', implode(', ', $seats));
+		}
+
+		// The players who were not rating players yet when the game was played, with the number of the games
+		// they had on the site by then, this one included. The players table holds only the games that were
+		// not canceled - so does the count of RATING_PLAYER_GAMES.
+		if (count($ids) > 0)
+		{
+			$not_yet = array();
+			$query = new DbQuery(
+				'SELECT u.id, nu.name, p.number,' .
+				' (SELECT COUNT(*) FROM players p1 WHERE p1.user_id = u.id AND (p1.game_end_time < p.game_end_time OR (p1.game_end_time = p.game_end_time AND p1.game_id <= p.game_id)))' .
+				' FROM players p' .
+				' JOIN users u ON u.id = p.user_id' .
+				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & ' . $_lang . ') <> 0' .
+				' WHERE p.game_id = ? AND (u.rating_since IS NULL OR u.rating_since > p.game_end_time)' .
+				' ORDER BY p.number', $this->id);
+			while ($row = $query->next())
+			{
+				list($user_id, $user_name, $seat, $games) = $row;
+				$not_yet[] = get_label('[0] (seat [1], games on the site: [2])', '<a href="user_info.php?bck=1&id=' . $user_id . '">' . $user_name . '</a>', (int)$seat, (int)$games);
+			}
+			if (count($not_yet) > 0)
+			{
+				$text .= ' ' . get_label('Not rating players yet: [0].', implode(', ', $not_yet));
+			}
+		}
+		echo '<div class="game-note">' . PageBase::icon('status') . '<span>' . $text . '</span></div>';
+	}
+
 	// A notice over the game: it or its bonus points are hidden until the tournament ends.
 	private function show_hidden_notice($text)
 	{
@@ -825,6 +882,10 @@ class Page extends PageBase
 		if ($this->flags & GAME_FLAG_CANCELED)
 		{
 			$this->show_canceled_notice();
+		}
+		else if ($this->flags !== false && !$this->is_rating)
+		{
+			$this->show_non_rating_notice();
 		}
 
 		if (($this->tournament_flags & TOURNAMENT_FLAG_FINISHED) == 0)
