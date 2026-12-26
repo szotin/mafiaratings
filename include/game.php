@@ -119,7 +119,12 @@ class Game
 	// false: update() keeps the issues of the game in game_issues, but does not tell the administrator about
 	// them - for a script that saves many games at once and reports them itself.
 	public $notify_admins = true;
-	
+
+	// true: the game is edited by hand (the game editor, game_edit.php, and the json editor), and what can not be
+	// checked without knowing it is asked for - see check_tie(). The game screen and the scripts that save a game
+	// again are not asked for what was not written down at the table.
+	public $by_hand = false;
+
 	function __construct($g, $feature_flags = GAME_FEATURE_MASK_MAFIARATINGS)
 	{
 		try
@@ -481,6 +486,20 @@ class Game
 	// the town, or one fewer when the night falls and the rules have the mafia win before it.
 	private function check_winner($fix)
 	{
+		if (isset($this->data->endRound) && (!is_int($this->data->endRound) || $this->data->endRound < 0))
+		{
+			if ($this->set_issue($fix, 'The round the game ended in is not a round: ' . json_encode($this->data->endRound) . '.', ' It is removed.'))
+			{
+				unset($this->data->endRound);
+				return false;
+			}
+			return true;
+		}
+		if (isset($this->data->winner) && $this->data->winner == 'tie')
+		{
+			$this->check_tie();
+			return true;
+		}
 		if (!isset($this->data->winner) || ($this->data->winner != 'civ' && $this->data->winner != 'maf'))
 		{
 			return true;
@@ -505,6 +524,64 @@ class Game
 			}
 		}
 		return true;
+	}
+
+	// A tie is a game nobody won, and the game screen ends a game with it in two cases only (see _gameIsEnd() and
+	// _gameCheckTie() in js/src/game.js): nobody is left of either team, or the mafia missed in a night after which
+	// nobody has left the table for three rounds - in round 6, when the last to leave left in round 3 or before. The
+	// round of that night is endRound: the game screen writes down the round the game ended in. A tie that is neither
+	// is reported: whatever wrote it down, it was not the game played. The games written down before endRound was
+	// are checked only for whether who left the table decided the game before; the game editor asks for it (see
+	// $by_hand). Nothing is fixed: what the result really was is known only at the table.
+	private function check_tie()
+	{
+		$deaths = $this->get_deaths_in_order();
+		if ($deaths === NULL)
+		{
+			return;
+		}
+
+		$end_time = $this->get_game_end_time($winner);
+		if ($end_time != NULL && $winner != 'tie')
+		{
+			$this->report_issue('The game is a tie, but it was over in round ' . $end_time->round . ': ' . ($winner == 'civ' ? 'the town won.' : 'the mafia won.'));
+			return;
+		}
+
+		$tie_time = $this->get_tie_time();
+		if ($tie_time == NULL)
+		{
+			if ($end_time == NULL && $this->by_hand)
+			{
+				$this->set_issue(false, 'The game is a tie, but the round it ended in is not set. A tie is when nobody has left the table for three rounds, and the mafia missed in the night of the round the game ended in.', '');
+			}
+			return;
+		}
+		if ($this->compare_gametimes($end_time, $tie_time) != 0)
+		{
+			return; // nobody is left of either team
+		}
+
+		$round = $tie_time->round;
+		if ($round < 3)
+		{
+			$this->report_issue('The game is a tie in round ' . $round . ', but a tie can not come before round 3: it is when nobody has left the table for three rounds.');
+			return;
+		}
+		$from = new stdClass();
+		$from->round = $round - 2;
+		$from->time = GAMETIME_SHOOTING;
+		$to = new stdClass();
+		$to->round = $round;
+		$to->time = GAMETIME_NIGHT_END;
+		foreach ($deaths as $death)
+		{
+			if ($this->compare_gametimes($from, $death->time) <= 0 && $this->compare_gametimes($death->time, $to) <= 0)
+			{
+				$this->report_issue('The game is a tie in round ' . $round . ', but player ' . $death->num . ' left the table in round ' . $death->time->round . ': a tie is when nobody has left the table for three rounds, and the mafia missed in the night of the round the game ended in.');
+				return;
+			}
+		}
 	}
 
 	// Who won by who is left at the table - see check_winner(). 'civ', 'maf', NULL when who is left decides nothing
@@ -1041,12 +1118,10 @@ class Game
 		return $this->get_player_death_time($player_num);
 	}
 
-	// When the game was over: the moment the one whose leaving decided it left the table - no mafia is left, the
-	// mafia are as many as the town, a team is kicked out - or the next night, when the rules have the mafia win
-	// before it being one fewer. A referee's decision may come after that (see check_winner()), so it is the first
-	// such moment and not the last death. NULL when it can not be said: the deaths are not known well enough, or the
-	// game was not decided at the table.
-	private function get_game_end_time()
+	// Who left the table and when, in the order they left: the number of the player, the time (see get_leaving_time()),
+	// whether of the mafia, whether the team lost by it. A referee's decision taken when the game was already over - at
+	// the end of the game - is not among them. NULL when the deaths are not known well enough to say it.
+	private function get_deaths_in_order()
 	{
 		$needed = GAME_FEATURE_FLAG_DEATH | GAME_FEATURE_FLAG_DEATH_ROUND | GAME_FEATURE_FLAG_DEATH_TYPE;
 		if (($this->flags & $needed) != $needed || ($this->flags & GAME_FEATURE_FLAG_DEATH_FIRST_NIGHT_ONLY) != 0)
@@ -1073,7 +1148,12 @@ class Game
 			{
 				return NULL;
 			}
+			if ($time->time == GAMETIME_END)
+			{
+				continue;
+			}
 			$death = new stdClass();
+			$death->num = $i + 1;
 			$death->time = $time;
 			$death->maf = isset($player->role) && ($player->role == 'maf' || $player->role == 'don');
 			$death->team = ($player->death->type == DEATH_TYPE_TEAM_KICK_OUT);
@@ -1082,6 +1162,37 @@ class Game
 
 		$game = $this;
 		usort($deaths, function($d1, $d2) use ($game) { return $game->compare_gametimes($d1->time, $d2->time); });
+		return $deaths;
+	}
+
+	// When a tie came, as the game screen says - see check_tie(): the don's turn of the night of round endRound, where
+	// the mafia missed. NULL when the game is no tie, or does not say the round it ended in.
+	private function get_tie_time()
+	{
+		if (!isset($this->data->winner) || $this->data->winner != 'tie' || !isset($this->data->endRound) || !is_int($this->data->endRound) || $this->data->endRound < 0)
+		{
+			return NULL;
+		}
+		$time = new stdClass();
+		$time->round = $this->data->endRound;
+		$time->time = GAMETIME_DON;
+		return $time;
+	}
+
+	// When the game was over: the moment the one whose leaving decided it left the table - no mafia is left, the
+	// mafia are as many as the town, a team is kicked out - or the next night, when the rules have the mafia win
+	// before it being one fewer; or the tie, when it came before any of them (see get_tie_time()). A referee's
+	// decision may come after that (see check_winner()), so it is the first such moment and not the last death.
+	// $winner is who won by it: 'civ', 'maf' or 'tie' - nobody is left of either team, or the tie of the game screen.
+	// NULL when it can not be said: the deaths are not known well enough, or the game was not decided at the table.
+	private function get_game_end_time(&$winner = NULL)
+	{
+		$winner = NULL;
+		$deaths = $this->get_deaths_in_order();
+		if ($deaths === NULL)
+		{
+			return NULL;
+		}
 
 		$before_night = (get_rule($this->get_rules(), RULES_BLACK_WIN) == RULES_BLACK_WIN_BEFORE_NIGHT);
 		$maf_count = 3;
@@ -1102,6 +1213,7 @@ class Game
 			if ($death->team)
 			{
 				$end_time = $death->time;
+				$winner = $death->maf ? 'civ' : 'maf';
 				break;
 			}
 
@@ -1110,9 +1222,16 @@ class Game
 			{
 				continue;
 			}
-			if ($maf_count == 0 || $maf_count >= $civ_count)
+			if ($maf_count == 0)
 			{
 				$end_time = $death->time;
+				$winner = ($civ_count == 0 ? 'tie' : 'civ');
+				break;
+			}
+			if ($maf_count >= $civ_count)
+			{
+				$end_time = $death->time;
+				$winner = 'maf';
 				break;
 			}
 			if ($before_night && $civ_count == $maf_count + 1)
@@ -1124,9 +1243,17 @@ class Game
 				if ($i + 1 >= $count || $this->compare_gametimes($deaths[$i + 1]->time, $night_time) >= 0)
 				{
 					$end_time = $night_time;
+					$winner = 'maf';
 					break;
 				}
 			}
+		}
+
+		$tie_time = $this->get_tie_time();
+		if ($tie_time != NULL && ($end_time == NULL || $this->compare_gametimes($tie_time, $end_time) < 0))
+		{
+			$end_time = $tie_time;
+			$winner = 'tie';
 		}
 		return $end_time;
 	}
@@ -6381,6 +6508,7 @@ class Game
 		$param->sub_param('language', 'Two letter code of the language the game was played. For example: "en" for English; "ru" for Russian.');
 		$param->sub_param('rules', 'Rules code for the rules used in the game. Use <a href="rules.php?help">Get Rules API</a> to convert it to something readable.');
 		$param->sub_param('winner', 'Who won the game. Possible values: "civ", "maf", or "tie".');
+		$param->sub_param('endRound', 'The round the game ended in. A tie is checked by it: it is when the mafia missed in the night of this round, and nobody has left the table for three rounds before.', 'the game was written down before the round was.');
 		$param1 = $param->sub_param('moderator', 'Game moderator.');
 		$param1->sub_param('id', 'User id in ' . PRODUCT_NAME . ' of the moderator.');
 		$param1 = $param->sub_param('players', 'The array of players who played. Array size is always 10. Players index in the array matches their player number in the table from 1 to 10.');

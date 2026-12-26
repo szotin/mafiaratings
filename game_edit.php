@@ -292,6 +292,7 @@ class Page extends GeneralPageBase
 			'townWon' => get_label('Town won'),
 			'mafiaWon' => get_label('Mafia won'),
 			'tie' => get_label('Tie'),
+			'endRound' => get_label('Round the game ended in'),
 			'moderator' => get_label('Referee'),
 			'event' => get_label('Game day'),
 			'eventMoved' => get_label('The game is moved from [0]. The game day and the tournament it is moved from are worked out again.'),

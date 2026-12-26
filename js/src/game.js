@@ -840,6 +840,8 @@ function _gameEnd(winner)
 	if (!isSet(game.winner) || game.winner != winner)
 	{
 		game.winner = winner;
+		// The round is written down with the game, game.time is not: the site checks a tie by it - see check_tie() in include/game.php.
+		game.endRound = game.time.round;
 		game.time = { 'time': 'end', 'round': game.time.round };
 		game.endTime = Math.round((new Date()).getTime() / 1000);
 	}

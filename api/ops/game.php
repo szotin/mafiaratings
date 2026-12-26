@@ -81,6 +81,7 @@ class ApiPage extends OpsApiPageBase
 		check_permissions(PERMISSION_OWNER | PERMISSION_CLUB_REFEREE | PERMISSION_EVENT_REFEREE | PERMISSION_TOURNAMENT_REFEREE, $user_id, $club_id, $event_id, $tournament_id);
 		
 		$game = new Game($json, $feature_flags);
+		$game->by_hand = true;
 		if (!isset($game->data->id))
 		{
 			$game->data->id = $game_id;
@@ -214,6 +215,7 @@ class ApiPage extends OpsApiPageBase
 		try
 		{
 			$game = new Game($json, $feature_flags);
+			$game->by_hand = true;
 			$game->check(false);
 			if (isset($game->issues))
 			{

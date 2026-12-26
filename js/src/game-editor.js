@@ -183,6 +183,13 @@ var gameEditor = new function()
 		html += '<option value="tie"' + (winner == 'tie' ? ' selected' : '') + '>' + _esc(_s.tie) + '</option>';
 		html += '</select><em id="ge-winner-hint" class="ge-hint"></em></label>';
 
+		// A tie is checked by the round the game ended in (see check_tie() in include/game.php): it is asked for a tie only.
+		if (winner == 'tie')
+		{
+			html += '<label class="ge-field"><span>' + _esc(_s.endRound) + '</span><input type="number" min="0" value="' +
+				(isSet(_game.endRound) ? _game.endRound : '') + '" onchange="gameEditor.setEndRound(this.value)"></label>';
+		}
+
 		let moderator = isSet(_game.moderator) && _game.moderator != null ? _game.moderator : {};
 		html += '<label class="ge-field"><span>' + _esc(_s.moderator) + '</span><input type="text" class="ge-user" id="ge-moderator" data-seat="-1" placeholder="' +
 			_esc(_s.selectPlayer) + '" value="' + _esc(isSet(moderator.name) ? moderator.name : '') + '"></label>';
@@ -367,6 +374,21 @@ var gameEditor = new function()
 	this.setWinner = function(winner)
 	{
 		_game.winner = winner;
+		_renderGame();
+		_changed();
+	}
+
+	this.setEndRound = function(value)
+	{
+		let n = parseInt(value);
+		if (isNaN(n) || n < 0)
+		{
+			delete _game.endRound;
+		}
+		else
+		{
+			_game.endRound = n;
+		}
 		_changed();
 	}
 

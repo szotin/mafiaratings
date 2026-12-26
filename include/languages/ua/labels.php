@@ -2497,6 +2497,7 @@ $labelMenu = array (
 'no title' => 'без титулу', // game_edit.php, game_edit.php
 'unknown player' => 'невідомий гравець', // game_edit.php, game_edit.php
 'Town won' => 'Перемога міста', // game_edit.php, game_edit.php
+'Round the game ended in' => 'Коло, в якому закінчилася гра', // game_edit.php
 'Mafia won' => 'Перемога мафії', // game_edit.php, game_edit.php
 'The game counts in its game day and tournament' => 'Гра враховується у своєму ігровому дні та турнірі', // game_edit.php, game_edit.php
 'Comment on the game' => 'Коментар до гри', // game_edit.php, game_edit.php
