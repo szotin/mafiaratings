@@ -3,7 +3,7 @@
 require_once __DIR__ . '/db.php';
 
 // См правила описанные в https://docs.google.com/document/d/1MTOaNVRmx0eCT-TGYAUbGy2F2WAiOcpdf0NSDsVqjCk
-define('DEFAULT_RULES', '00020000100000');
+define('DEFAULT_RULES', '000200001000000');
 
 // 6.3. Ротация первой речи.
 // rotation
@@ -131,7 +131,15 @@ define('RULES_BLACK_WIN', 13);
 define('RULES_BLACK_WIN_EQUAL', 0); // 1.5.1. Победа «чёрной» команды наступает в случае, когда за игровым столом остается равное количество игроков обеих команд или количество «черных» игроков больше, чем «красных».
 define('RULES_BLACK_WIN_BEFORE_NIGHT', 1); // 1.5.2. То же самое, и кроме того «чёрные» побеждают, когда наступает ночь, а «красных» за столом на одного больше, чем «чёрных». Например, при восьми игроках заголосовали «красного» и осталось три «чёрных» против четырёх «красных». Стрелять уже не нужно - игра заканчивается.
 
-define('RULE_OPTIONS_COUNT', 14);
+// 8.3. Ночная стрельба. It was in the code once and went in 390a8012, when it made no difference to the game
+// played; it is back since the game counts the night aloud - see js/src/game-voice.js.
+// shooting
+define('RULES_SHOOTING', 14);
+define('RULES_SHOOTING_ALL_TEN', 0); // 8.3.1. Судья объявляет: «Мафия выходит на охоту». Далее Судья объявляет номера игроков от 1 до 10.
+define('RULES_SHOOTING_ALIVE_ONLY', 1); // 8.3.2. Судья объявляет: «Мафия выходит на охоту». Далее Судья объявляет по порядку только номера игроков, сидящих за столом.
+define('RULES_SHOOTING_SHOW', 2); // 8.3.3. Судья объявляет: «Мафия показывает номер игрока, в которого стреляет». Номера не объявляются: мафия показывает Судье номер жестом.
+
+define('RULE_OPTIONS_COUNT', 15);
 
 define('RULE_OPTION_NAME', 0);
 define('RULE_OPTION_VALUES', 1);
@@ -162,6 +170,7 @@ $_rules_options = array(
 	array('threeFouls', array('lose-speech', 'short-speech', 'no'), 8, 4, false),
 	array('techFouls', array('no', 'yes'), 8, 5, false),
 	array('blackWin', array('equal', 'before-night'), 0, 4, false),
+	array('shooting', array('all', 'alive', 'show'), 7, 2, false),
 );
 
 // The numbers of the options above in the order of the rules they are in: by paragraph, then by item.
@@ -228,15 +237,21 @@ function upgrade_rules_code($rules_code)
 		{
 			$rules_code = substr($rules_code, 0, 11) . '00' . substr($rules_code, 11);
 			// The last of those 14 was antimonster, which is gone - see ca8fb69c. A code of 14 is not
-			// cut on its own any more: 14 is what a code is now, the last being blackWin. Every code of
-			// 14 with antimonster in it was upgraded in the database back then, and every code of 13 was
-			// made 14 when blackWin came, by update_rules.php - it is in the history of the repository.
+			// cut on its own any more: 14 is the code with blackWin last. Every code of 14 with
+			// antimonster in it was upgraded in the database back then, and every code of 13 was made
+			// 14 when blackWin came, by update_rules.php - it is in the history of the repository.
 			$rules_code = substr($rules_code, 0, -1);
 		}
 
 		if (strlen($rules_code) == 13)
 		{
 			// blackWin is added at the end. It is 0 - the black win at equal numbers only, as before.
+			$rules_code .= '0';
+		}
+
+		if (strlen($rules_code) == 14)
+		{
+			// shooting is added at the end. It is 0 - the numbers from 1 to 10 every night.
 			$rules_code .= '0';
 		}
 	}

@@ -61,7 +61,7 @@ class ApiPage extends OpsApiPageBase
 			throw new Exc(get_label('[0] is not a valid email address.', $email));
 		}
 		
-		$rules_code = get_optional_param('rules_code', get_site_rules());
+		$rules_code = check_rules_code(get_optional_param('rules_code', get_site_rules()));
 		// The club gets its own copies of these - see own_system().
 		$scoring_id = (int)get_optional_param('scoring_id', 0);
 		if ($scoring_id <= 0)
@@ -203,7 +203,8 @@ class ApiPage extends OpsApiPageBase
 		list($old_name_id, $old_parent_id, $old_url, $old_email, $old_phone, $old_fee, $old_currency_id, $old_langs, $old_scoring_id, $old_normalizer_id, $old_gaining_id, $old_system_league_id, $old_city_id, $old_flags, $old_rules_code, $timezone) = Db::record(get_label('club'),
 			'SELECT c.name_id, c.parent_id, c.web_site, c.email, c.phone, c.fee, c.currency_id, c.langs, c.scoring_id, c.normalizer_id, c.gaining_id, c.system_league_id, ct.id, c.flags, c.rules, ct.timezone FROM clubs c JOIN cities ct ON ct.id = c.city_id WHERE c.id = ?', $club_id);
 		$old_system_league_id = (int)$old_system_league_id;
-			
+		$old_rules_code = upgrade_rules_code($old_rules_code);
+
 		$names = $this->get_names($club_id);
 		$name_id = $names->get_id();
 		if ($name_id <= 0)
@@ -278,7 +279,9 @@ class ApiPage extends OpsApiPageBase
 		}
 		
 		$flags = $old_flags;
-		$rules_code = get_optional_param('rules_code', $old_rules_code);
+		// A code of the rules as it was before an option was added is taken too, and made the code of now - as
+		// everywhere else rules come in (api/ops/event.php, tournament.php); what is not a code is refused.
+		$rules_code = check_rules_code(get_optional_param('rules_code', $old_rules_code));
 
 		// The system of the club. When it changes the club takes the defaults of the new one: of a
 		// league - its rules, which are the rules of the club put through the filter of the league,

@@ -290,7 +290,23 @@ return array
 		(
 			'At the end of the first game «day» the Moderator announces: «Night is falling». All players immediately put on their masks.', // 8.1.
 			'During this and the next «nights» the mafia has the opportunity to «shoot».', // 8.2.
-			'The Moderator announces: «Mafia is shooting». Then the Moderator announces the players\' numbers from 1 to 10 every night. In some versions the Moderator announces only the numbers of the players who are still in the game.', // 8.3.
+			array // 8.3.
+			(
+				RULES_SHOOTING,
+				'Shooting',
+				array
+				(
+					'The Moderator announces: «Mafia is shooting». Then the Moderator announces the players\' numbers from 1 to 10 every night.',
+					'The Moderator announces: «Mafia is shooting». Then the Moderator announces in ascending order only the numbers of the players who are still in the game.',
+					'The Moderator announces: «Mafia shows the number of the player they shoot». No numbers are announced: the mafia shows the Moderator the number of the player with a gesture.',
+				),
+				array
+				(
+					'All the numbers from 1 to 10 are announced.',
+					'Only the numbers of the players in the game are announced.',
+					'No numbers are announced, the mafia shows the number to the Moderator.',
+				),
+			),
 			'Players of the «black» team «shoot» with their eyes closed by simulating pulling a trigger with the fingers of a highly raised hand.', // 8.4.
 			'If the players of the «black» team «shoot» at the same player, then this player leaves the game after the «night» expires. The role of the «killed» player is not revealed.', // 8.5.
 			'The «killed» player has the right to the last one minute speech. This minute is given to them at the very beginning of the next «day».', // 8.6.
