@@ -231,9 +231,17 @@ function gamePushState()
 }
 
 // Call this after each change in the game. It sets the flag that makes the game to be saved
-function gameDirty()
+//
+// Any change but Next breaks the run of Next presses the game counts - see game.nextsFrom in gameNext(). A change
+// that is not a step of the game played - Back, a pause, the stream, what is entered into the game - passes
+// keepNexts and leaves it.
+function gameDirty(keepNexts)
 {
 //	console.log(JSON.stringify(game, undefined, 2));
+	if (!keepNexts && isSet(game.nextsFrom))
+	{
+		delete game.nextsFrom;
+	}
 	let resetTimer = false;
 	_isDirty = true;
 	if (game.time == null)
@@ -2403,13 +2411,13 @@ function gameSetFeature(letter, on)
 		if (features != game.features)
 		{
 			game.features = features;
-			gameDirty();
+			gameDirty(true);
 		}
 	}
 	else if (!game.features.includes(letter))
 	{
 		game.features += letter;
-		gameDirty();
+		gameDirty(true);
 	}
 }
 
@@ -2482,6 +2490,13 @@ function gameNext()
 	if (gameCanGoNext())
 	{
 		gamePushState();
+		// Where the run of Next presses this one is in started: the index in the log of the game as it was before
+		// the first of them - after whatever was done last. A game the moderator stopped entering - a team that
+		// gave up and the moderator only clicks it to the end - comes to a tie in a few rounds, and the tie is put
+		// to the moderator by it - see gameTieByNexts(). It is set at the end, after any Next called from inside
+		// this one, which counts in the same run.
+		let prev = log[log.length - 1];
+		let nextsFrom = isSet(prev.nextsFrom) ? prev.nextsFrom : log.length - 1;
 		if (!isSet(game.time))
 		{
 			game.time = { time: 'start', round: 0 };
@@ -2776,6 +2791,8 @@ function gameNext()
 				delete game.time;
 				let pause = game.pause; // a pause is the stream's business and not a part of the game played
 				delete game.pause;
+				let nexts = game.nextsFrom;
+				delete game.nextsFrom;
 
 				_runSaving = false; // stop saving current game
 				json.post('api/ops/game.php', { op: 'create', json: JSON.stringify(game) }, function()
@@ -2790,6 +2807,10 @@ function gameNext()
 					if (isSet(pause))
 					{
 						game.pause = pause;
+					}
+					if (isSet(nexts))
+					{
+						game.nextsFrom = nexts;
 					}
 
 					_runSaving = true; // resume saving current game in case of error
@@ -2808,8 +2829,80 @@ function gameNext()
 			// night this is where they win - see _gameIsEnd().
 			_gameCheckEnd();
 		}
-		gameDirty();
+		game.nextsFrom = nextsFrom;
+		gameDirty(true);
 	}
+}
+
+// The game has just come to a tie by the moderator pressing Next and nothing else since before the last day: the
+// mafia missed three nights running with nobody leaving the table, and nothing was entered all that time. It is
+// how a game looks when a team gave up and the moderator only clicked the game to its end - game 29940 is one -
+// so the moderator is asked which it was - see uiNext(). Returns the game as it was before the first of those
+// Next presses - where the last thing was done - or null when the game did not come to a tie that way.
+function gameTieByNexts()
+{
+	if (!isSet(game.time) || game.time.time != 'end' || game.winner != 'tie' || !isSet(game.nextsFrom) || game.nextsFrom >= log.length)
+	{
+		return null;
+	}
+	let g = log[game.nextsFrom];
+	if (g == null || !isSet(g.time) || gameCompareTimes(g.time, { round: game.time.round - 1, time: 'night kill speaking' }) >= 0)
+	{
+		return null;
+	}
+	return g;
+}
+
+// The moderator said the tie of gameTieByNexts() was a team giving up. The game goes back to where the Next presses
+// started - where the last thing was done - and every player of the team who is still at the table gives up there,
+// one after another, as gamePlayerGiveUp() does it. The other team wins. Back goes to before the giving up.
+// black - true when the mafia gave up, false when the town did.
+function gameTeamGivesUp(black)
+{
+	let g = gameTieByNexts();
+	if (g == null)
+	{
+		return;
+	}
+
+	// Parameters that can not be reverted - see gameBack()
+	let rating = !isSet(game.rating) || game.rating;
+	let features = isSet(game.features) ? game.features : DEFAULT_FEATURES;
+	let streaming = gameIsStreaming();
+	let pause = game.pause;
+
+	log.length = game.nextsFrom;
+	lastSaved = Math.min(lastSaved, log.length);
+	game = structuredClone(g);
+	game.streaming = streaming;
+	game.features = features;
+	game.rating = rating;
+	if (game.rating)
+	{
+		delete game.rating;
+	}
+	if (isSet(pause))
+	{
+		game.pause = pause;
+	}
+	else
+	{
+		delete game.pause;
+	}
+	delete game.nextsFrom;
+
+	gamePushState();
+	for (let i = 0; i < 10; ++i)
+	{
+		let p = game.players[i];
+		if (!isSet(p.death) && (isSet(p.role) && (p.role == 'maf' || p.role == 'don')) == black)
+		{
+			_gameIncTimeOrder();
+			p.death = { 'round': game.time.round, 'type': 'giveUp', 'time': structuredClone(game.time) };
+		}
+	}
+	_gameCheckEnd();
+	gameDirty();
 }
 
 // Whether the game is on a stream. It lengthens the end of the night by a step, so that the
@@ -2843,7 +2936,7 @@ function gameSetStreaming(on)
 	if (gameIsStreaming() != on)
 	{
 		game.streaming = on;
-		gameDirty();
+		gameDirty(true);
 	}
 }
 
@@ -2858,7 +2951,7 @@ function gameSetStreaming(on)
 function gamePause(reason)
 {
 	game.pause = { reason: reason };
-	gameDirty();
+	gameDirty(true);
 }
 
 function gameResume()
@@ -2866,7 +2959,7 @@ function gameResume()
 	if (isSet(game.pause))
 	{
 		delete game.pause;
-		gameDirty();
+		gameDirty(true);
 	}
 }
 
@@ -2908,7 +3001,7 @@ function gameBack()
 				delete game.pause;
 		}
 		lastSaved = Math.min(lastSaved, log.length);
-		gameDirty();
+		gameDirty(true);
 	}
 }
 

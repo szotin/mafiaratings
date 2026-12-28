@@ -2170,7 +2170,7 @@ function uiViewGame()
 function uiSetRules()
 {
 	// make sure game exists
-	gameDirty();
+	gameDirty(true);
 	gameSave(function()
 	{
 		dlg.form("form/rules_edit.php?event_id=" + game.eventId + "&table=" + game.tableNum + "&game=" + game.gameNum, refr);
@@ -2216,12 +2216,29 @@ function uiNext()
 		else
 		{
 			gameNext();
+			_uiAskTieByNexts();
 		}
 	}
 	else
 	{
 		uiConfig(undefined, gameNext);
 	}
+}
+
+// A tie that came of nothing but Next presses since before the last day is what a game a team gave up looks like
+// when the moderator only clicks it to the end - see gameTieByNexts() - so the moderator is asked which it was.
+// Closing the dialog leaves the tie.
+function _uiAskTieByNexts()
+{
+	if (gameTieByNexts() == null)
+	{
+		return;
+	}
+	let buttons = {};
+	buttons[l('TieTown')] = function() { $(this).dialog('close'); gameTeamGivesUp(false); };
+	buttons[l('TieMafia')] = function() { $(this).dialog('close'); gameTeamGivesUp(true); };
+	buttons[l('TieReal')] = function() { $(this).dialog('close'); };
+	dlg.custom('<p>' + l('TieByNexts') + '</p>', l('Tie'), 560, buttons, undefined, 'confirm');
 }
 
 var uiBack = gameBack;

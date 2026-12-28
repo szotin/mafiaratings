@@ -770,8 +770,9 @@ class Page extends PageBase
 		echo '<b class="g-brief">'.$game_brief.'</b></button></td>';
 		echo '</tr></table>';
 		echo '</td>';
-		echo '<td id="control-1"></td>';
-		echo '<td id="noms"></td>';
+		// The button of the foot (no nomination, no check...) and the nominees share the last two columns: the
+		// nominees take whatever the button leaves, rather than the narrow column of the warnings alone.
+		echo '<td colspan="2"><div class="foot-ctl"><div id="control-1"></div><div id="noms"></div></div></td>';
 		echo '</tr>';
 		echo '</table>';
 		echo '</div>';

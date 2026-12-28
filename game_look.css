@@ -95,6 +95,11 @@ body.game-full #players #control-1 button { margin: 2px 3px; }
 /* in a table squeezed to fit (.g-tight) they are only as wide as their words, so that the two can stay
    in one line */
 body.game-full #players.g-tight #control-1 button { min-width: 0; }
+/* the button of the foot and the nominees in one cell of the last two columns (see game.php): the nominees take
+   the rest of it, in one line as long as they fit */
+body.game-full #players .foot-ctl { display: flex; align-items: center; gap: 12px; }
+body.game-full #players .foot-ctl #control-1 { flex: none; }
+body.game-full #players .foot-ctl #noms { flex: 1; min-width: 0; text-align: right; }
 body.game-full #players .night-alive select option, body.game-full #players .night-mark select option { color: var(--ink); }
 /* the player chosen from the list: wide enough for a name, and as wide in every phase of the game -
    only the window decides it, not how much the other columns of the row hold at the moment */
