@@ -248,7 +248,30 @@ class Updater
 		$_updater = $this;
 		set_error_handler('updaterErrorHandler');
 	}
-	
+
+	// A one-off repair script open to the administrators only calls this in its constructor, after
+	// parent::__construct(). From the command line everyone may run it: who runs php on the server is
+	// trusted. Over the web it lets in an administrator who is signed in, or a request with the maintenance
+	// key of the server in the X-Maintenance-Key header - MAINTENANCE_KEY in include/api_keys.php. The key is
+	// for running a script with curl, without a session; it goes in a header and not in the URL, so it does
+	// not end up in the access logs. A server with no key, or with a short one, takes only the administrator.
+	protected function adminOnly()
+	{
+		if (!$this->isWeb)
+		{
+			return;
+		}
+		if (
+			defined('MAINTENANCE_KEY') && is_string(MAINTENANCE_KEY) && strlen(MAINTENANCE_KEY) >= 32 &&
+			isset($_SERVER['HTTP_X_MAINTENANCE_KEY']) && is_string($_SERVER['HTTP_X_MAINTENANCE_KEY']) &&
+			hash_equals(MAINTENANCE_KEY, $_SERVER['HTTP_X_MAINTENANCE_KEY']))
+		{
+			return;
+		}
+		initiate_session();
+		check_permissions(PERMISSION_ADMIN);
+	}
+
 	protected function getArg($name)
 	{
 		if ($this->isWeb)
@@ -300,8 +323,8 @@ class Updater
 			if ($this->isWeb)
 			{
 				// Started already by a subclass that checks who runs it in its constructor - a one-off repair
-				// script open to the administrators only: a second session_start() is a notice on PHP 8, and
-				// the profile is read by then.
+				// script open to the administrators only (adminOnly()): a second session_start() is a notice on
+				// PHP 8, and the profile is read by then. Run with the maintenance key, it has no session yet.
 				if (session_status() !== PHP_SESSION_ACTIVE)
 				{
 					initiate_session();
