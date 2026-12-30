@@ -79,7 +79,7 @@ function access_flags($flags, $exhibition_bit = 0, $substitute_bit = 0)
 
 class ApiPage extends OpsApiPageBase
 {
-	function merge_users($src_id, $dst_id, $nickname = NULL)
+	function merge_users($src_id, $dst_id, $nickname = NULL, $club_id = NULL)
 	{
 		global $_lang;
 		
@@ -216,7 +216,7 @@ class ApiPage extends OpsApiPageBase
 		$log_details->city_id = (int)$src_city_id;
 		$log_details->club_id = (int)$src_club_id;
 		$log_details->flags = (int)$src_flags;
-		db_log(LOG_OBJECT_USER, 'merged', $log_details, $dst_id);
+		db_log(LOG_OBJECT_USER, 'merged', $log_details, $dst_id, $club_id);
 	}
 	
 	function delete_user($user_id)
@@ -443,36 +443,65 @@ class ApiPage extends OpsApiPageBase
 	//-------------------------------------------------------------------------------------------------------
 	function merge_op()
 	{
-		global $_profile;
+		global $_profile, $_lang;
 		check_permissions(PERMISSION_USER);
 		
 		$dst_id = (int)get_optional_param('dst_id', $_profile->user_id);
 		$src_id = (int)get_required_param('src_id');
+		$club_id = (int)get_optional_param('club_id', 0);
 		if ($src_id == $dst_id)
 		{
 			return;
 		}
-		
-		// Same email, and not merely both without one. Three hundred accounts here were made
-		// with no email at all - the page that creates a player does that - so "" = "" would
-		// let whoever has none take over every other account that has none either. It takes an
-		// administrator to merge accounts that are not shown to belong to the same person.
-		list($user_email) = Db::record(get_label('user'), 'SELECT email FROM users WHERE id = ?', $src_id);
-		if ($dst_id != $_profile->user_id || trim($user_email) === '' || $user_email != $_profile->user_email)
+
+		list($src_name, $user_email, $src_flags) = Db::record(get_label('user'),
+			'SELECT nu.name, u.email, u.flags FROM users u JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0 WHERE u.id = ?', $src_id);
+		Db::record(get_label('user'), 'SELECT id FROM users WHERE id = ?', $dst_id);
+
+		if (is_permitted(PERMISSION_ADMIN))
 		{
-			check_permissions(PERMISSION_ADMIN);
+			// An administrator merges any two accounts.
+		}
+		else if ($club_id > 0)
+		{
+			// A manager of a club merges two of its members whatever their emails are, but only an account
+			// nobody has ever signed in to goes away: one made by the club for a player who later signed up
+			// by themselves. The account of a person who signs in would leave them without a way in, and
+			// give their games to another account; that takes an administrator.
+			check_permissions(PERMISSION_CLUB_MANAGER, $club_id);
+			if (($src_flags & USER_FLAG_NO_PASSWORD) == 0)
+			{
+				throw new Exc(get_label('[0] has already signed in to the site. Only an administrator can merge this account into another one.', $src_name));
+			}
+			list($members) = Db::record(get_label('club'), 'SELECT count(*) FROM club_regs WHERE club_id = ? AND user_id IN (?, ?)', $club_id, $src_id, $dst_id);
+			if ($members < 2)
+			{
+				throw new Exc(get_label('Both accounts must be members of the club.'));
+			}
+		}
+		else
+		{
+			// Same email, and not merely both without one. Three hundred accounts here were made
+			// with no email at all - the page that creates a player does that - so "" = "" would
+			// let whoever has none take over every other account that has none either. It takes an
+			// administrator to merge accounts that are not shown to belong to the same person.
+			if ($dst_id != $_profile->user_id || trim($user_email) === '' || $user_email != $_profile->user_email)
+			{
+				no_permission();
+			}
 		}
 		
 		Db::begin();
-		$this->merge_users($src_id, $dst_id);
+		$this->merge_users($src_id, $dst_id, NULL, $club_id > 0 ? $club_id : NULL);
 		Db::commit();
 	}
 	
 	function merge_op_help()
 	{
-		$help = new ApiHelp(PERMISSION_OWNER, 'Merge all games and stats of the provided user to current account. Email of the user must be the same as current account email.');
-		$help->request_param('user_id', 'Source user id.');
-		$help->request_param('dst_id', 'Target user id. Admin priviledges are requered when this id is different from current profile id.', 'current profile user id is used.');
+		$help = new ApiHelp(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER | PERMISSION_ADMIN, 'Merge all games, stats and access rights of one user into another one. The source user is deleted. Who may do it: an administrator - any two users; a manager of a club (with club_id) - two members of the club, when nobody has ever signed in to the source account; anyone else - a user with the same non-empty email into their own account.');
+		$help->request_param('src_id', 'Source user id. This user is deleted.');
+		$help->request_param('dst_id', 'Target user id.', 'current profile user id is used.');
+		$help->request_param('club_id', 'Club id. A manager of this club merges two of its members.', 'only the email or the admin permission let the users be merged.');
 		return $help;
 	}
 	

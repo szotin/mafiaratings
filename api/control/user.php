@@ -5,6 +5,20 @@ require_once '../../include/user_location.php';
 
 class ApiPage extends ControlApiPageBase
 {
+	// Unlike "club", these hold with a search term too: the members of a club, and a user left out
+	// (the one being merged into another - see form/user_merge.php).
+	private function add_member_condition($query)
+	{
+		if (isset($_REQUEST['member']))
+		{
+			$query->add(' AND u.id IN (SELECT user_id FROM club_regs WHERE club_id = ?)', (int)$_REQUEST['member']);
+		}
+		if (isset($_REQUEST['exclude']))
+		{
+			$query->add(' AND u.id <> ?', (int)$_REQUEST['exclude']);
+		}
+	}
+
 	protected function prepare_response()
 	{
 		global $_lang;
@@ -63,6 +77,7 @@ class ApiPage extends ControlApiPageBase
 			{
 				$query->add(' AND u.id IN (SELECT p1.user_id FROM tournament_places p1 JOIN series_tournaments s1 ON s1.tournament_id = p1.tournament_id AND s1.series_id = ?)', $_REQUEST['series']);
 			}
+			$this->add_member_condition($query);
 			$query->add(' ORDER BY rating DESC');
 		}
 		else
@@ -75,9 +90,10 @@ class ApiPage extends ControlApiPageBase
 				' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
 				' JOIN cities ct ON ct.id = u.city_id' .
 				' JOIN names nct ON nct.id = ct.name_id AND (nct.langs & '.$_lang.') <> 0 ' .
-				' WHERE n.name LIKE ?'.
-				' ORDER BY mtch, n.name', $term, $term, $wildcard);
-				
+				' WHERE n.name LIKE ?', $term, $term, $wildcard);
+			$this->add_member_condition($query);
+			$query->add(' ORDER BY mtch, n.name');
+
 			// $query = new DbQuery(
 				// 'SELECT u.id, nu.name as user_name, NULL, ni.name, IF(nu.name = ?, 0, IF(LOCATE(?, nu.name) = 1, 1, 2)) as mtch FROM users u' .
 					// ' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0' .
@@ -138,6 +154,10 @@ class ApiPage extends ControlApiPageBase
 			<dd>Tournament id. Only the users who were participating in this tournament are returned. For example <a href="user.php?tournament=26">/api/control/user.php?tournament=26</a> users who played on Police Academy tournament.</dd>
 		<dt>club</dt>
 			<dd>Club id. Only the members of this club are returned.  For example <a href="user.php?club=41">/api/control/user.php?club=41</a> returns only the members of The Black Cat club.</dd>
+		<dt>member</dt>
+			<dd>Club id. Only the users registered in this club are returned, with or without a search term. For example <a href="user.php?member=41&term=al">/api/control/user.php?member=41&term=al</a>.</dd>
+		<dt>exclude</dt>
+			<dd>User id. This user is not returned.</dd>
 <?php
 	}
 }

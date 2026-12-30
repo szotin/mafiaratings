@@ -121,10 +121,11 @@ class Page extends GeneralPageBase
 			echo '<button class="icon" onclick="editUserAccess(' . $id . ')" title="' . get_label('Set [0] permissions.', $name) . '">' . PageBase::icon('key') . '</button>';
 			echo '<button class="icon" onclick="mr.editUser(' . $id . ')" title="' . get_label('Edit [0] profile.', $name) . '">' . PageBase::icon('edit') . '</button>';
 			echo '<button class="icon" onclick="resetPassword(' . $id . ')" title="' . get_label('Reset [0] password.', $name) . '">' . PageBase::icon('lock') . '</button>';
+			echo '<button class="icon" onclick="mergeUser(' . $id . ')" title="' . get_label('Merge [0] into another account', $name) . '">' . PageBase::icon('merge') . '</button>';
 			echo '</td>';
 
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar($this->user_pic, $id, $name, $icon, '') .
-				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a></td>';
+				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . card_account_marks($flags, $email) . $city . '</span></span></a></td>';
 			echo '<td class="p2 dim">' . $email . '</td>';
 			echo '<td class="p3">' . card_club($club_pic, $club_id, $club_name, $club_icon) . '</td>';
 
@@ -224,6 +225,11 @@ class Page extends GeneralPageBase
 		function editUserAccess(userId)
 		{
 			dlg.form("form/user_access.php?user_id=" + userId, refr, 400);
+		}
+
+		function mergeUser(userId)
+		{
+			dlg.form("form/user_merge.php?user_id=" + userId, refr, 480);
 		}
 
 		function resetPassword(userId)

@@ -62,6 +62,29 @@ function card_avatar_of($pic, $id, $name, $size = 'sm')
 	return '<span class="' . $cls . ' t' . (($id % 6) + 1) . '" code="' . $code . '" aria-hidden="true">' . card_initials($name, false) . '</span>';
 }
 
+// What the one who runs the members of a club, or the users of the site, needs to know of an account
+// in its row: nobody has ever signed in to it (the password is not set), and it gets no daily email
+// of the notifications - turned off, or no address to send it to. Small marks before the city, for
+// the members of a club (club_regs.php) and the users of the site (users.php). Empty for an account
+// that has neither.
+function card_account_marks($flags, $email)
+{
+	$result = '';
+	if ($flags & USER_FLAG_NO_PASSWORD)
+	{
+		$result .= '<span class="acc-mark" title="' . get_label('Nobody has ever signed in to this account. Its password is not set.') . '">' . get_label('not activated') . '</span>';
+	}
+	if (trim((string)$email) === '')
+	{
+		$result .= '<span class="acc-mark off" title="' . get_label('The account has no email. It gets no daily email of the notifications.') . '">' . get_label('no email') . '</span>';
+	}
+	else if (($flags & USER_FLAG_NOTIFY) == 0)
+	{
+		$result .= '<span class="acc-mark off" title="' . get_label('The daily email of the notifications is turned off.') . '">' . get_label('unsubscribed') . '</span>';
+	}
+	return $result;
+}
+
 // A club in a row of a table: its small logo and its name. $icon is the club's icon column - the
 // slot of its logo, NULL for a club with none. The closed sign is not drawn in a row, so the flags
 // of the club are not asked for.

@@ -603,6 +603,10 @@ input[type=submit].norm, input[type=button].norm, button.norm { width: auto; min
 .who-name { display: block; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-sub { display: block; font-size: 13px; color: var(--slate); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .who-sub:empty { display: none; }
+/* the marks of an account in a list of members or of users: not activated, no daily email - see card_account_marks().
+   They go before the city, so that a long name of a city is cut rather than they. */
+.acc-mark { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 18px; background: #FDF3D6; color: #8A6400; }
+.acc-mark.off { background: #EDF0F4; color: #4A5668; }
 
 /* a movement in a ranking */
 .mv { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 38px; height: 24px; padding: 0 6px; border-radius: 7px; font-size: 13px; font-weight: 700; }

@@ -101,7 +101,7 @@ class Page extends ClubPageBase
 		echo '<th class="num" scope="col">' . get_label('Permissions') . '</th></tr></thead><tbody>';
 
 		$query = new DbQuery(
-			'SELECT u.id, nu.name, u.email, u.icon, uc.flags, uc.icon, c.id, nc.name, c.flags, c.icon, ni.name' .
+			'SELECT u.id, nu.name, u.email, u.icon, uc.flags, uc.icon, c.id, nc.name, c.flags, c.icon, ni.name, u.flags' .
 			' FROM club_regs uc' .
 			' JOIN users u ON uc.user_id = u.id' .
 			' JOIN names nu ON nu.id = u.name_id AND (nu.langs & '.$_lang.') <> 0'.
@@ -114,7 +114,7 @@ class Page extends ClubPageBase
 			$this->id);
 		while ($row = $query->next())
 		{
-			list($id, $name, $email, $icon, $club_reg_flags, $club_reg_icon, $club_id, $club_name, $club_flags, $club_icon, $city) = $row;
+			list($id, $name, $email, $icon, $club_reg_flags, $club_reg_icon, $club_id, $club_name, $club_flags, $club_icon, $city, $user_flags) = $row;
 		
 			echo '<tr' . ($id == $this->user_id ? ' class="me"' : '') . '>';
 			if ($this->is_manager)
@@ -126,13 +126,21 @@ class Page extends ClubPageBase
 				{
 					$items[] = array('mr.editUser(' . $id . ')', 'user.png', get_label('Edit profile'));
 				}
+				// A member nobody has ever signed in to - one the club made for a player who has since
+				// signed up by themselves - is the club's to merge into another member (merge in
+				// api/ops/user.php). The site's administrator merges any.
+				if (($user_flags & USER_FLAG_NO_PASSWORD) != 0 || $this->_admin)
+				{
+					$items[] = array('mergeMember(' . $id . ')', 'merge.png', get_label('Merge into another member'));
+				}
 				$items[] = array('removeMember(' . $id . ', ' . json_encode($name) . ')', 'delete.png', get_label('Remove from club'));
 				echo '<td class="tb-btns">' . card_row_menu($items, $name) . '</td>';
 			}
-			
+
 			$club_reg_pic->set($id, $name, 0, $club_reg_icon, 'c' . $this->id)->set($id, $name, 0, $icon);
+			$marks = $this->is_manager ? card_account_marks($user_flags, $email) : '';
 			echo '<td><a class="who" href="user_info.php?id=' . $id . '&bck=1">' . card_avatar_of($club_reg_pic, $id, $name, '') .
-				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $city . '</span></span></a></td>';
+				'<span class="who-txt"><span class="who-name">' . $name . '</span><span class="who-sub">' . $marks . $city . '</span></span></a></td>';
 			if ($this->is_manager)
 			{
 				echo '<td class="p2 dim">';
@@ -179,6 +187,11 @@ class Page extends ClubPageBase
 			});
 		}
 		
+		function mergeMember(userId)
+		{
+			dlg.form("form/user_merge.php?user_id=" + userId + "&club_id=<?php echo $this->id; ?>", function() { goTo({ page: undefined }); }, 480);
+		}
+
 		function removeMember(userId, userName)
 		{
 			let msg = "<?php echo get_label('Are you sure you want to remove {name}?'); ?>";
