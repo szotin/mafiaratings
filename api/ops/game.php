@@ -10,6 +10,7 @@ require_once '../../include/event.php';
 require_once '../../include/user.php';
 require_once '../../include/mwt_game.php';
 require_once '../../include/stream.php'; // whether this table switches the OBS scenes by itself
+require_once '../../include/music.php'; // the music of the night
 
 define('CURRENT_VERSION', 4); // must match _version in js/src/game.js
 
@@ -833,13 +834,14 @@ class ApiPage extends OpsApiPageBase
 		$feature_flags = GAME_FEATURE_MASK_ALL;
 		$prompt_sound = NULL;
 		$end_sound = NULL;
+		$music_collection = NULL;
 		// Nobody logged in can get here only for the demo game: it has no settings of theirs to read.
 		if ($_profile != NULL)
 		{
-			$query = new DbQuery('SELECT prompt_sound_id, end_sound_id, flags, feature_flags FROM game_settings WHERE user_id = ?', $_profile->user_id);
+			$query = new DbQuery('SELECT prompt_sound_id, end_sound_id, flags, feature_flags, music_collection_id FROM game_settings WHERE user_id = ?', $_profile->user_id);
 			if ($row = $query->next())
 			{
-				list($prompt_sound, $end_sound, $settings_flags, $feature_flags) = $row;
+				list($prompt_sound, $end_sound, $settings_flags, $feature_flags, $music_collection) = $row;
 			}
 		}
 		
@@ -1200,6 +1202,8 @@ class ApiPage extends OpsApiPageBase
 		$this->response['prompt_sound'] = SOUNDS_DIR . $prompt_sound . '.mp3';
 		$this->response['end_sound'] = SOUNDS_DIR . $end_sound . '.mp3';
 		$this->response['flags'] = $settings_flags;
+		// The music of the night - see js/src/game-music.js. Nobody logged in has none: the demo game.
+		$this->response['music'] = is_null($music_collection) ? array() : music_tracks_for_game($music_collection);
 	}
 	
 	function get_current_op_help()
@@ -1217,6 +1221,9 @@ class ApiPage extends OpsApiPageBase
 		$help->response_param('prompt_sound', 'URL of the sound to play in 10 sec before the speach end.');
 		$help->response_param('end_sound', 'URL of the sound to play at the speach end.');
 		$help->response_param('flags', 'Game settings flags: 1 - not used; 2 - start timer on speaches automatically; 4 - can change roles during arrangement; 8 - no timer blinking.');
+		$param = $help->response_param('music', 'The tracks of the music the game plays at night, in the order of the collection; empty - no music. A track is given out by api/get/music_track.php?id=<id>.');
+			$param->sub_param('id', 'Track id.');
+			$param->sub_param('duration', 'How long it plays in seconds; 0 - unknown.');
 		return $help;
 	}
 	
@@ -1611,11 +1618,12 @@ class ApiPage extends OpsApiPageBase
 			$old_flags = 0;
 			$old_prompt_sound_id = NULL;
 			$old_end_sound_id = NULL;
-			
-			$query = new DbQuery('SELECT flags, prompt_sound_id, end_sound_id FROM game_settings WHERE user_id = ?', $user_id);
+			$old_music_collection_id = NULL;
+
+			$query = new DbQuery('SELECT flags, prompt_sound_id, end_sound_id, music_collection_id FROM game_settings WHERE user_id = ?', $user_id);
 			if ($row = $query->next())
 			{
-				list ($old_flags, $old_prompt_sound_id, $old_end_sound_id) = $row;
+				list ($old_flags, $old_prompt_sound_id, $old_end_sound_id, $old_music_collection_id) = $row;
 				$exists = true;
 			}
 			
@@ -1634,13 +1642,32 @@ class ApiPage extends OpsApiPageBase
 				$end_sound_id = NULL;
 			}
 			
+			// The music of the night: a collection of the user or a common one - see include/music.php.
+			$music_collection_id = $old_music_collection_id;
+			if (isset($_REQUEST['music_collection_id']))
+			{
+				$music_collection_id = (int)$_REQUEST['music_collection_id'];
+				if ($music_collection_id <= 0)
+				{
+					$music_collection_id = NULL;
+				}
+				else
+				{
+					list ($music_owner) = Db::record(get_label('music collection'), 'SELECT user_id FROM music_collections WHERE id = ?', $music_collection_id);
+					if (!is_null($music_owner) && $music_owner != $user_id)
+					{
+						throw new Exc(get_label('No permissions'));
+					}
+				}
+			}
+
 			if (!$exists)
 			{
-				Db::exec(get_label('user'), 'INSERT INTO game_settings (user_id, flags, prompt_sound_id, end_sound_id, feature_flags) VALUES (?, ?, ?, ?, ?)', $user_id, $flags, $prompt_sound_id, $end_sound_id, GAME_FEATURE_MASK_ALL);
+				Db::exec(get_label('user'), 'INSERT INTO game_settings (user_id, flags, prompt_sound_id, end_sound_id, feature_flags, music_collection_id) VALUES (?, ?, ?, ?, ?, ?)', $user_id, $flags, $prompt_sound_id, $end_sound_id, GAME_FEATURE_MASK_ALL, $music_collection_id);
 			}
 			else
 			{
-				Db::exec(get_label('user'), 'UPDATE game_settings SET prompt_sound_id = ?, end_sound_id = ?, flags = ? WHERE user_id = ?', $prompt_sound_id, $end_sound_id, $flags, $user_id);
+				Db::exec(get_label('user'), 'UPDATE game_settings SET prompt_sound_id = ?, end_sound_id = ?, flags = ?, music_collection_id = ? WHERE user_id = ?', $prompt_sound_id, $end_sound_id, $flags, $music_collection_id, $user_id);
 			}
 
 			// No need to log game_settings.
@@ -1669,6 +1696,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('prompt_sound_id', 'Sound id for the ten second prompt before the end of the speech.', 'remains the same');
 		$help->request_param('end_sound_id', 'Sound id for the the end of the speech.', 'remains the same');
 		$help->request_param('flags', 'Game settings flags: 1 - not used; 2 - start timer on speaches automatically; 4 - can change roles during arrangement; 8 - no timer blinking.', 'remains the same');
+		$help->request_param('music_collection_id', 'The collection of music the game of the user plays at night: one of theirs or a common one. 0 - no music. Not for a club.', 'remains the same');
 		return $help;
 	}
 }

@@ -18,5 +18,7 @@ copy gaining_editor.js ..
 copy game-editor.js ..
 copy game-ui.js ..
 copy game-voice.js ..
+copy game-music.js ..
+copy music.js ..
 copy game1-ui.js ..
 copy seating-ui.js ..

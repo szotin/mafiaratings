@@ -1499,6 +1499,7 @@ class PageBase
 			new MenuItem(NULL, NULL, NULL),
 			new MenuItem('scorings.php' . $ccc, get_label('Rules'), get_label('Game rules and scoring systems of [0]', PRODUCT_NAME), NULL, false, 'book'),
 			new MenuItem('sounds.php' . $ccc, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'), NULL, false, 'sound'),
+			new MenuItem('music.php' . $ccc, get_label('Music'), get_label('The common music the game plays at night: free to play, anybody can pick it.'), NULL, false, 'sound'),
 			new MenuItem(NULL, NULL, NULL),
 			new MenuItem('countries.php' . $ccc, get_label('Countries'), get_label('Manage countries'), NULL, false, 'globe'),
 			new MenuItem('cities.php' . $ccc, get_label('Cities'), get_label('Manage cities'), NULL, false, 'pin'),

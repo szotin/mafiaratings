@@ -2,6 +2,7 @@
 
 require_once '../include/session.php';
 require_once '../include/game.php';
+require_once '../include/music.php';
 
 initiate_session();
 
@@ -67,13 +68,15 @@ try
 	$prompt_sound = 0;
 	$end_sound = 0;
 	$flags = 0;
-	$query = new DbQuery('SELECT prompt_sound_id, end_sound_id, flags FROM game_settings WHERE user_id = ?', $_profile->user_id);
+	$music_collection = 0;
+	$query = new DbQuery('SELECT prompt_sound_id, end_sound_id, flags, music_collection_id FROM game_settings WHERE user_id = ?', $_profile->user_id);
 	if ($row = $query->next())
 	{
-		list($prompt_sound, $end_sound, $flags) = $row;
+		list($prompt_sound, $end_sound, $flags, $music_collection) = $row;
 		$prompt_sound = (int)$prompt_sound;
 		$end_sound = (int)$end_sound;
 		$flags = (int)$flags;
+		$music_collection = (int)$music_collection;
 	}
 		
 	echo '<table class="dialog_form" width="100%">';
@@ -101,7 +104,38 @@ try
 		show_option((int)$id, $end_sound, $name);
 	}
 	echo '</select></td></tr></table></td></tr>';
-	
+
+	// The music of the night: the collections of the one logged in, then the common ones - see include/music.php.
+	// Which one is kept in the account; how loud, on this device (see musicSettingsShow() in js/src/game-music.js).
+	echo '<tr><td><label for="form-music">' . get_label('Music at night') . ':</label></td><td><select id="form-music">';
+	show_option(0, $music_collection, get_label('No music'));
+	$group = NULL;
+	foreach (music_collections_for($_profile->user_id) as $c)
+	{
+		list ($id, $name, $is_common) = $c;
+		if ($group !== $is_common)
+		{
+			if (!is_null($group))
+			{
+				echo '</optgroup>';
+			}
+			$group = $is_common;
+			echo '<optgroup label="' . ($is_common ? get_label('Common music') : get_label('My music')) . '">';
+		}
+		show_option($id, $music_collection, $name);
+	}
+	if (!is_null($group))
+	{
+		echo '</optgroup>';
+	}
+	echo '</select></td></tr>';
+	echo '<tr class="form-music-volume"><td><label for="form-music-volume">' . get_label('Volume of the music') . ':</label></td><td><select id="form-music-volume">';
+	foreach (array(25, 50, 75, 100) as $percent)
+	{
+		echo '<option value="' . ($percent / 100) . '">' . $percent . '%</option>';
+	}
+	echo '</select></td></tr>';
+
 	// One checkbox to a line, its words wrapping under themselves rather than under the box -
 	// see label.check-line in site.css.
 	echo '<tr><td colspan="2">';
@@ -168,12 +202,22 @@ try
 		$('.form-voice').hide();
 	}
 
+	// How loud the music is: on the page of the game only, where it plays.
+	if (typeof musicSettingsShow != "function" || !musicSettingsShow())
+	{
+		$('.form-music-volume').hide();
+	}
+
 	function commit(onSuccess)
 	{
 		// Kept here, from the touch on Ok itself: Safari speaks only after a touch.
 		if (typeof voiceSettingsSave == "function")
 		{
 			voiceSettingsSave();
+		}
+		if (typeof musicSettingsSave == "function")
+		{
+			musicSettingsSave();
 		}
 
 		let flags = 0;
@@ -193,6 +237,7 @@ try
 			op: 'settings'
 			, prompt_sound_id: $("#form-prompt-sound").val()
 			, end_sound_id: $("#form-end-sound").val()
+			, music_collection_id: $("#form-music").val()
 			, flags: flags
 		};
 		json.post("api/ops/game.php", request, onSuccess);

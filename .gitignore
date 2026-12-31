@@ -75,3 +75,6 @@ js/game-voice.js
 js/voice_en.js
 js/voice_ru.js
 js/voice_ua.js
+js/game-music.js
+js/music.js
+music/*/

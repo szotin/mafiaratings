@@ -1,0 +1,427 @@
+// The music the game plays at night, to cover up any noise the mafia make. The collection is picked in the settings
+// of the game (form/game_settings.php); its tracks come with the game - the music field of get_current in
+// api/ops/game.php - and each is given out by api/get/music_track.php.
+//
+// Starting the timer at night starts it (musicOnTimerStart() from timer.start() in game-ui.js), and it goes on
+// through the night from one phase to the next. It stops as soon as the night is over - the end of the night on a
+// stream, or the morning - and when the game is paused or over (musicOnChange(), called every time the game is
+// drawn). The next night goes on with the track where it stopped. The voice of the game speaks over it: the music
+// is there to cover the mafia, so it is not made quieter for anything.
+//
+// There is no gap between two tracks. The tracks play in turn on two <audio>, each through a GainNode of its own:
+// the volume of an <audio> itself can not be changed on an iPad. The next track is taken whole beforehand
+// (fetch into a Blob), so that nothing has to come over the network when it is needed, and it starts
+// _MUSIC_XFADE seconds before the one playing ends, the two crossing over. No more than two tracks are kept at a
+// time. An iPad lets a page play sound only after a touch; the first touch anywhere unlocks both players and the
+// AudioContext (_musicUnlock()), so that the music can start later by itself - when the timer is started by the
+// voice having said its phrase.
+
+var _MUSIC_XFADE = 1.5; // seconds the two tracks cross over
+var _MUSIC_STOP = 0.1; // seconds of fading when the night is over: just enough for the speaker not to click
+
+// The phases of the night - see gameIsNight() in game.js. The end of the night (a stream) is not among them: it is
+// when the music must be off already.
+var _MUSIC_NIGHT = ['start', 'arrangement', 'relaxed sitting', 'night start', 'shooting', 'don', 'sheriff'];
+
+var _musicTracks = []; // { id, duration }
+var _musicOrder = []; // the indexes of _musicTracks still to be played, shuffled
+var _musicUrls = {}; // track id -> the object URL of its Blob, or a Promise while it is being taken
+var _musicCtx = null;
+var _musicPlayers = []; // two of { audio, gain, track (index in _musicTracks or -1) }
+var _musicCur = -1; // the index in _musicPlayers of the one playing, or of the one that played last
+var _musicOn = false; // whether it should be playing
+var _musicXfading = false;
+var _musicVolume = 0.75;
+
+// Called when the game has come from the site, with the tracks of the collection picked.
+function musicInit(tracks)
+{
+	_musicTracks = isArray(tracks) ? tracks : [];
+	try
+	{
+		let v = parseFloat(localStorage['musicVolume']);
+		if (v > 0 && v <= 1)
+		{
+			_musicVolume = v;
+		}
+	}
+	catch (e)
+	{
+	}
+	if (_musicTracks.length == 0)
+	{
+		return;
+	}
+	for (let i = 0; i < 2; ++i)
+	{
+		let audio = document.createElement('audio');
+		audio.preload = 'auto';
+		_musicPlayers.push({ audio: audio, gain: null, track: -1 });
+		audio.addEventListener('timeupdate', _musicTimeUpdate);
+		audio.addEventListener('ended', _musicEnded);
+	}
+	// The first track is taken at once, so that the first night is heard without waiting for it.
+	_musicFetch(_musicTracks[_musicNextIndex(true)].id);
+	document.addEventListener('touchend', _musicUnlock, true);
+	document.addEventListener('click', _musicUnlock, true);
+	document.addEventListener('keydown', _musicUnlock, true);
+}
+
+// The volume of a player, slowly or at once. In a browser without Web Audio the <audio> itself is turned.
+function _musicSetGain(p, value, seconds)
+{
+	if (p.gain && _musicCtx)
+	{
+		let g = p.gain.gain;
+		let now = _musicCtx.currentTime;
+		g.cancelScheduledValues(now);
+		g.setValueAtTime(g.value, now);
+		if (seconds > 0)
+		{
+			g.linearRampToValueAtTime(value, now + seconds);
+		}
+		else
+		{
+			g.setValueAtTime(value, now);
+		}
+	}
+	else
+	{
+		p.audio.volume = Math.max(0, Math.min(1, value));
+	}
+}
+
+// The first touch: the AudioContext and the two players are let to play from now on.
+function _musicUnlock()
+{
+	document.removeEventListener('touchend', _musicUnlock, true);
+	document.removeEventListener('click', _musicUnlock, true);
+	document.removeEventListener('keydown', _musicUnlock, true);
+	try
+	{
+		let Ctx = window.AudioContext || window.webkitAudioContext;
+		if (Ctx)
+		{
+			_musicCtx = new Ctx();
+			for (let p of _musicPlayers)
+			{
+				let source = _musicCtx.createMediaElementSource(p.audio);
+				p.gain = _musicCtx.createGain();
+				p.gain.gain.value = 0;
+				source.connect(p.gain);
+				p.gain.connect(_musicCtx.destination);
+			}
+			_musicCtx.resume();
+		}
+	}
+	catch (e)
+	{
+		console.log('Music: no Web Audio - ' + e);
+		_musicCtx = null;
+		for (let p of _musicPlayers)
+		{
+			p.gain = null;
+		}
+	}
+	for (let p of _musicPlayers)
+	{
+		if (p.track < 0)
+		{
+			// A player is unlocked by being played in a touch: a moment of silence.
+			p.audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+			let r = p.audio.play();
+			if (r && r.catch)
+			{
+				r.catch(function() {});
+			}
+		}
+	}
+}
+
+// The index in _musicTracks of the track to play next: the tracks are shuffled, none played twice before all have
+// been. peek - only to see which it is.
+function _musicNextIndex(peek)
+{
+	if (_musicOrder.length == 0)
+	{
+		for (let i = 0; i < _musicTracks.length; ++i)
+		{
+			_musicOrder.push(i);
+		}
+		for (let i = _musicOrder.length - 1; i > 0; --i)
+		{
+			let j = Math.floor(Math.random() * (i + 1));
+			let t = _musicOrder[i];
+			_musicOrder[i] = _musicOrder[j];
+			_musicOrder[j] = t;
+		}
+		// not the one that has just played, when there is a choice
+		let cur = _musicCur >= 0 ? _musicPlayers[_musicCur].track : -1;
+		if (_musicOrder.length > 1 && _musicOrder[0] == cur)
+		{
+			_musicOrder.push(_musicOrder.shift());
+		}
+	}
+	return peek ? _musicOrder[0] : _musicOrder.shift();
+}
+
+// Takes a track whole, if it is not taken yet. Returns a Promise of its object URL.
+function _musicFetch(id)
+{
+	let u = _musicUrls[id];
+	if (isString(u))
+	{
+		return Promise.resolve(u);
+	}
+	if (u)
+	{
+		return u;
+	}
+	let p = fetch('api/get/music_track.php?id=' + id, { credentials: 'same-origin' }).then(function(r)
+	{
+		if (!r.ok)
+		{
+			throw new Error('HTTP ' + r.status);
+		}
+		return r.blob();
+	}).then(function(blob)
+	{
+		let url = URL.createObjectURL(blob);
+		_musicUrls[id] = url;
+		return url;
+	}).catch(function(e)
+	{
+		console.log('Music: track ' + id + ' - ' + e);
+		delete _musicUrls[id];
+		throw e;
+	});
+	_musicUrls[id] = p;
+	return p;
+}
+
+// Only the tracks of the two players are kept.
+function _musicForget()
+{
+	let keep = {};
+	for (let p of _musicPlayers)
+	{
+		if (p.track >= 0)
+		{
+			keep[_musicTracks[p.track].id] = true;
+		}
+	}
+	let next = _musicOrder.length > 0 ? _musicTracks[_musicOrder[0]].id : -1;
+	for (let id in _musicUrls)
+	{
+		if (!keep[id] && id != next && isString(_musicUrls[id]))
+		{
+			URL.revokeObjectURL(_musicUrls[id]);
+			delete _musicUrls[id];
+		}
+	}
+}
+
+// Puts the next track on player i and starts it, rising to the volume in rise seconds. then() when it plays.
+function _musicStartNext(i, rise, then)
+{
+	let index = _musicNextIndex(false);
+	let id = _musicTracks[index].id;
+	_musicFetch(id).then(function(url)
+	{
+		if (!_musicOn)
+		{
+			_musicOrder.unshift(index); // it was not heard: it is the next one still
+			return;
+		}
+		let p = _musicPlayers[i];
+		p.track = index;
+		p.audio.src = url;
+		_musicSetGain(p, 0, 0);
+		let r = p.audio.play();
+		if (r && r.catch)
+		{
+			r.catch(function(e) { console.log('Music: ' + e); });
+		}
+		_musicSetGain(p, _musicVolume, rise);
+		_musicForget();
+		// the next one is taken beforehand
+		_musicFetch(_musicTracks[_musicNextIndex(true)].id).catch(function() {});
+		if (then)
+		{
+			then();
+		}
+	}).catch(function()
+	{
+		// A track that could not be taken is skipped - unless it is the only one.
+		if (_musicOn && _musicTracks.length > 1)
+		{
+			setTimeout(function() { _musicStartNext(i, rise, then); }, 1000);
+		}
+	});
+}
+
+function _musicPlay()
+{
+	if (_musicTracks.length == 0 || _musicPlayers.length == 0)
+	{
+		return;
+	}
+	if (_musicCtx && _musicCtx.state != 'running')
+	{
+		_musicCtx.resume();
+	}
+	_musicOn = true;
+	let p = _musicCur >= 0 ? _musicPlayers[_musicCur] : null;
+	if (p && p.track >= 0 && !p.audio.ended && p.audio.currentTime > 0)
+	{
+		// the track of the night before, from where it stopped
+		_musicSetGain(p, 0, 0);
+		let r = p.audio.play();
+		if (r && r.catch)
+		{
+			r.catch(function(e) { console.log('Music: ' + e); });
+		}
+		_musicSetGain(p, _musicVolume, _MUSIC_STOP);
+		return;
+	}
+	let i = _musicCur >= 0 ? _musicCur : 0;
+	_musicCur = i;
+	_musicStartNext(i, _MUSIC_STOP);
+}
+
+function _musicStop()
+{
+	if (!_musicOn)
+	{
+		return;
+	}
+	_musicOn = false;
+	for (let i = 0; i < _musicPlayers.length; ++i)
+	{
+		let p = _musicPlayers[i];
+		if (p.audio.paused)
+		{
+			continue;
+		}
+		if (_musicXfading && i != _musicCur)
+		{
+			// the one fading out in a crossover is done with
+			p.audio.pause();
+			p.track = -1;
+			continue;
+		}
+		_musicSetGain(p, 0, _MUSIC_STOP);
+		setTimeout(function()
+		{
+			if (!_musicOn)
+			{
+				p.audio.pause();
+			}
+		}, _MUSIC_STOP * 1000 + 30);
+	}
+	_musicXfading = false;
+}
+
+// The track playing is about to end: the next one starts on the other player, and the two cross over.
+function _musicTimeUpdate(e)
+{
+	if (!_musicOn || _musicXfading || _musicCur < 0)
+	{
+		return;
+	}
+	let p = _musicPlayers[_musicCur];
+	if (e.target !== p.audio || !isFinite(p.audio.duration) || p.audio.duration - p.audio.currentTime > _MUSIC_XFADE)
+	{
+		return;
+	}
+	_musicCrossOver();
+}
+
+// The track ended with no crossover - the next one was not there in time: it starts now.
+function _musicEnded(e)
+{
+	if (_musicOn && !_musicXfading && _musicCur >= 0 && e.target === _musicPlayers[_musicCur].audio)
+	{
+		_musicCrossOver();
+	}
+}
+
+function _musicCrossOver()
+{
+	_musicXfading = true;
+	let from = _musicCur;
+	let to = 1 - from;
+	_musicStartNext(to, _MUSIC_XFADE, function()
+	{
+		let old = _musicPlayers[from];
+		_musicSetGain(old, 0, _MUSIC_XFADE);
+		_musicCur = to;
+		setTimeout(function()
+		{
+			if (_musicCur == to)
+			{
+				old.audio.pause();
+				old.track = -1;
+				_musicForget();
+			}
+			_musicXfading = false;
+		}, _MUSIC_XFADE * 1000 + 100);
+	});
+}
+
+// Whether the game is in a phase of the night the music plays in.
+function _musicIsNight()
+{
+	return isSet(game) && game != null && isSet(game.time) && game.time != null &&
+		_MUSIC_NIGHT.indexOf(game.time.time) >= 0 && !gameIsPaused();
+}
+
+// The timer has started (timer.start() in game-ui.js): at night it starts the music.
+function musicOnTimerStart()
+{
+	if (!_musicOn && _musicIsNight())
+	{
+		_musicPlay();
+	}
+}
+
+// Called every time the game is drawn - see _uiRender(). The music stops as soon as the night is over, and when the
+// game is paused or over.
+function musicOnChange()
+{
+	if (_musicOn && !_musicIsNight())
+	{
+		_musicStop();
+	}
+}
+
+// The settings dialog (form/game_settings.php): how loud it is, kept on this device.
+function musicSettingsShow()
+{
+	$('#form-music-volume').val(String(_musicVolume));
+	if ($('#form-music-volume').val() == null)
+	{
+		$('#form-music-volume').val('0.75');
+	}
+	return true;
+}
+
+function musicSettingsSave()
+{
+	let v = parseFloat($('#form-music-volume').val());
+	if (v > 0 && v <= 1)
+	{
+		_musicVolume = v;
+		try
+		{
+			localStorage['musicVolume'] = String(v);
+		}
+		catch (e)
+		{
+		}
+		if (_musicOn && _musicCur >= 0)
+		{
+			_musicSetGain(_musicPlayers[_musicCur], v, 0.2);
+		}
+	}
+}

@@ -35,6 +35,10 @@ echo 13 game-editor.js
 java -jar compiler.jar --js game-editor.js --js_output_file ..\game-editor.js
 echo 14 game-voice.js
 java -jar compiler.jar --js game-voice.js --js_output_file ..\game-voice.js
+echo 15 game-music.js
+java -jar compiler.jar --js game-music.js --js_output_file ..\game-music.js
+echo 16 music.js
+java -jar compiler.jar --js music.js --js_output_file ..\music.js
 copy labels_*.js ..
 copy game_*.js .. 
 copy seating_*.js ..

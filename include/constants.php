@@ -168,6 +168,9 @@ define('SERIES_PICS_DIR', 'pics/series/');
 // rather than something anybody uploads, which is why they sit in images and not in pics.
 define('FLAGS_DIR', 'images/flags/');
 define('SOUNDS_DIR', 'sounds/');
+// The music the game plays at night: music/<user_id>/<track_id>.<ext>, music/0/ for the common collections. Not
+// for the web (music/.htaccess): a track is given out by api/get/music_track.php to those who may hear it.
+define('MUSIC_DIR', 'music/');
 
 define('TNAILS_DIR', 'tnails/');
 define('ICONS_DIR', 'icons/');
@@ -600,6 +603,12 @@ function set_flag($flags, $flag, $value)
 define('UPLOAD_LOGO_MAX_SIZE', 2097152);
 define('UPLOAD_SOUND_MAX_SIZE', 2097152);
 define('UPLOAD_PHOTO_MAX_SIZE', 2097152);
+// The music of the night - see include/music.php. A track goes up in pieces of MUSIC_CHUNK_SIZE, whatever the
+// limits of PHP on the server; a user has MUSIC_USER_QUOTA for all of their collections. The common collections
+// of the administrators have no quota.
+define('MUSIC_TRACK_MAX_SIZE', 31457280); // 30 MB
+define('MUSIC_USER_QUOTA', 314572800); // 300 MB
+define('MUSIC_CHUNK_SIZE', 1048576); // 1 MB
 
 define('ROLE_CIVILIAN', 0);
 define('ROLE_SHERIFF', 1);

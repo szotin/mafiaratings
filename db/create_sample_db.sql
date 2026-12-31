@@ -381,7 +381,8 @@ CREATE TABLE `game_settings` (
   `flags` int(11) NOT NULL,
   `prompt_sound_id` int(11) DEFAULT NULL,
   `end_sound_id` int(11) DEFAULT NULL,
-  `feature_flags` int(11) NOT NULL
+  `feature_flags` int(11) NOT NULL,
+  `music_collection_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `gate_sessions`;
@@ -496,6 +497,24 @@ CREATE TABLE `maintenance_tasks` (
   `last_items_count` bigint(20) NOT NULL,
   `current_run_items` int(11) NOT NULL,
   `vars` text NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+DROP TABLE IF EXISTS `music_tracks`;
+DROP TABLE IF EXISTS `music_collections`;
+CREATE TABLE `music_collections` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
+  `name` varchar(128) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+CREATE TABLE `music_tracks` (
+  `id` int(11) NOT NULL,
+  `collection_id` int(11) NOT NULL,
+  `name` varchar(256) NOT NULL,
+  `ext` varchar(8) NOT NULL,
+  `size` int(11) NOT NULL,
+  `duration` int(11) NOT NULL DEFAULT '0',
+  `position` int(11) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 DROP TABLE IF EXISTS `mr_bonus_stats`;
@@ -1917,7 +1936,8 @@ ALTER TABLE `game_issues`
 ALTER TABLE `game_settings`
   ADD PRIMARY KEY (`user_id`),
   ADD KEY `prompt_sound_id` (`prompt_sound_id`),
-  ADD KEY `end_sound_id` (`end_sound_id`);
+  ADD KEY `end_sound_id` (`end_sound_id`),
+  ADD KEY `music_collection_id` (`music_collection_id`);
 
 --
 -- Indexes for table `gate_sessions`
@@ -1999,6 +2019,20 @@ ALTER TABLE `maintenance_scripts`
 --
 ALTER TABLE `maintenance_tasks`
   ADD PRIMARY KEY (`script_name`,`name`);
+
+--
+-- Indexes for table `music_collections`
+--
+ALTER TABLE `music_collections`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`);
+
+--
+-- Indexes for table `music_tracks`
+--
+ALTER TABLE `music_tracks`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `collection_id` (`collection_id`,`position`);
 
 --
 -- Indexes for table `mr_bonus_stats`
@@ -2500,6 +2534,18 @@ ALTER TABLE `mwt_games`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `music_collections`
+--
+ALTER TABLE `music_collections`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `music_tracks`
+--
+ALTER TABLE `music_tracks`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `names`
 --
 ALTER TABLE `names`
@@ -2855,7 +2901,8 @@ ALTER TABLE `game_issues`
 ALTER TABLE `game_settings`
   ADD CONSTRAINT `game_settings_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   ADD CONSTRAINT `user_end_sound` FOREIGN KEY (`end_sound_id`) REFERENCES `sounds` (`id`),
-  ADD CONSTRAINT `user_prompt_sound` FOREIGN KEY (`prompt_sound_id`) REFERENCES `sounds` (`id`);
+  ADD CONSTRAINT `user_prompt_sound` FOREIGN KEY (`prompt_sound_id`) REFERENCES `sounds` (`id`),
+  ADD CONSTRAINT `game_settings_music` FOREIGN KEY (`music_collection_id`) REFERENCES `music_collections` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `gate_sessions`
@@ -2930,6 +2977,18 @@ ALTER TABLE `maintenance_tasks`
 --
 ALTER TABLE `mr_bonus_stats`
   ADD CONSTRAINT `mr_bonus_game` FOREIGN KEY (`game_id`) REFERENCES `games` (`id`);
+
+--
+-- Constraints for table `music_collections`
+--
+ALTER TABLE `music_collections`
+  ADD CONSTRAINT `music_collection_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+--
+-- Constraints for table `music_tracks`
+--
+ALTER TABLE `music_tracks`
+  ADD CONSTRAINT `music_track_collection` FOREIGN KEY (`collection_id`) REFERENCES `music_collections` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `mwt_games`

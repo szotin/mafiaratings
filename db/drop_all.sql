@@ -100,6 +100,8 @@ DROP TABLE IF EXISTS `gainings`;
 DROP TABLE IF EXISTS `names`;
 DROP TABLE IF EXISTS `maintenance_tasks`;
 DROP TABLE IF EXISTS `maintenance_scripts`;
+DROP TABLE IF EXISTS `music_tracks`;
+DROP TABLE IF EXISTS `music_collections`;
 DROP TABLE IF EXISTS `profiling_ips`;
 DROP TABLE IF EXISTS `profiling_pages`;
 DROP TABLE IF EXISTS `seatings`;

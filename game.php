@@ -33,6 +33,8 @@ class Page extends PageBase
 		echo '<script src="' . versioned_asset('js/voice_ru.js') . '"></script>';
 		echo '<script src="' . versioned_asset('js/voice_ua.js') . '"></script>';
 		echo '<script>var _voicePageLang = "' . get_lang_code($_lang) . '";</script>';
+		// The music of the night, if the referee picked a collection in the settings of the game.
+		echo '<script src="' . versioned_asset('js/game-music.js') . '"></script>';
 	}
 	
 	// The game itself is drawn by js/game-ui.js and has a look of its own (game.css). The screens

@@ -178,6 +178,7 @@ function _uiFitWidth()
 function _uiRender(resetTimer)
 {
 	voiceOnChange(); // says aloud what has just happened, if the voice is on - see game-voice.js
+	musicOnChange(); // the music of the night stops as soon as the night is over - see game-music.js
 
 	let timerTime = 60;
 	let timerNeeded = true;
@@ -1550,6 +1551,7 @@ var timer = new function()
 	{
 		if (_start <= 0)
 		{
+			musicOnTimerStart(); // at night the timer starts the music - see game-music.js
 			// The voice says what the game came to - see js/src/game-voice.js - and the timer starts when it
 			// is said: the speech is not eaten by the phrase that gives the floor. Even with nothing on the
 			// timer, so that a missed speech is said this way too. The button is Pause from the moment the
@@ -1704,6 +1706,7 @@ function uiStart(eventId, tableNum, roundNum)
 		document.getElementById('end-snd').load();
 		_sndWaitForGesture();
 		_settingsFlags = data.flags;
+		musicInit(data.music);
 	});
 }
 	

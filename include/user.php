@@ -253,6 +253,7 @@ class UserPageBase extends PageBase
 			(
 				new MenuItem('user_albums.php?id=' . $this->id, get_label('Photo albums'), get_label('Photo albums of [0]', $this->title), NULL, false, 'photo'),
 				new MenuItem('user_sounds.php?id=' . $this->id, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'), NULL, false, 'sound'),
+				new MenuItem('user_music.php?id=' . $this->id, get_label('Music'), get_label('The music the game plays at night.'), NULL, false, 'sound'),
 			));
 		}
 
