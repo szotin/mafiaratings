@@ -2,19 +2,23 @@
 // of the game (form/game_settings.php); its tracks come with the game - the music field of get_current in
 // api/ops/game.php - and each is given out by api/get/music_track.php.
 //
-// Starting the timer at night starts it (musicOnTimerStart() from timer.start() in game-ui.js), and it goes on
-// through the night from one phase to the next. It stops as soon as the night is over - the end of the night on a
-// stream, or the morning - and when the game is paused or over (musicOnChange(), called every time the game is
-// drawn). The next night goes on with the track where it stopped. The voice of the game speaks over it: the music
-// is there to cover the mafia, so it is not made quieter for anything.
+// It starts by itself when the night comes and goes on through the night from one phase to the next. It stops as
+// soon as the night is over - the end of the night on a stream, or the morning - and when the game is paused or
+// over. Both are decided in musicOnChange(), called every time the game is drawn. The next night goes on with the
+// track where it stopped. The voice of the game speaks over it: the music is there to cover the mafia, so it is
+// not made quieter for anything.
+//
+// On a table whose OBS scenes the game switches, the scene of the night is the one without the microphone, and the
+// music must never be on while the microphone is. So at the start of the night the music waits until OBS has said
+// it is on the scene of the night (sceneWhenReady() in game.php), and at the end it goes off first and the game is
+// saved - which is what moves the scenes on - only once it is quiet (musicHoldsSave()).
 //
 // There is no gap between two tracks. The tracks play in turn on two <audio>, each through a GainNode of its own:
 // the volume of an <audio> itself can not be changed on an iPad. The next track is taken whole beforehand
 // (fetch into a Blob), so that nothing has to come over the network when it is needed, and it starts
 // _MUSIC_XFADE seconds before the one playing ends, the two crossing over. No more than two tracks are kept at a
 // time. An iPad lets a page play sound only after a touch; the first touch anywhere unlocks both players and the
-// AudioContext (_musicUnlock()), so that the music can start later by itself - when the timer is started by the
-// voice having said its phrase.
+// AudioContext (_musicUnlock()), so that the music can start later by itself, when nobody is touching anything.
 
 var _MUSIC_XFADE = 1.5; // seconds the two tracks cross over
 var _MUSIC_STOP = 0.1; // seconds of fading when the night is over: just enough for the speaker not to click
@@ -30,6 +34,8 @@ var _musicCtx = null;
 var _musicPlayers = []; // two of { audio, gain, track (index in _musicTracks or -1) }
 var _musicCur = -1; // the index in _musicPlayers of the one playing, or of the one that played last
 var _musicOn = false; // whether it should be playing
+var _musicWaiting = false; // whether it is waiting for the scene of the night - see _musicWant()
+var _musicUnlocked = false; // whether the page has been touched, so that it may play - see _musicUnlock()
 var _musicXfading = false;
 var _musicVolume = 0.75;
 
@@ -136,6 +142,10 @@ function _musicUnlock()
 			}
 		}
 	}
+	// A game opened in the middle of the night: the music could not start until now. After whatever the touch
+	// itself does - it may be the very press that ends the night.
+	_musicUnlocked = true;
+	setTimeout(musicOnChange, 0);
 }
 
 // The index in _musicTracks of the track to play next: the tracks are shuffled, none played twice before all have
@@ -376,23 +386,62 @@ function _musicIsNight()
 		_MUSIC_NIGHT.indexOf(game.time.time) >= 0 && !gameIsPaused();
 }
 
-// The timer has started (timer.start() in game-ui.js): at night it starts the music.
-function musicOnTimerStart()
+// The night has come, or the game has come back to it: the music starts - but on a table whose OBS scenes the game
+// switches, only once OBS is on the scene of the night (sceneWhenReady() in game.php). Before the first touch of the
+// page it can not start at all; _musicUnlock() comes back here when there is one.
+function _musicWant()
 {
-	if (!_musicOn && _musicIsNight())
+	if (_musicOn || _musicWaiting || !_musicUnlocked || _musicTracks.length == 0 || !_musicIsNight())
 	{
-		_musicPlay();
+		return;
 	}
+	if (gameIsStreaming() && typeof sceneWhenReady == 'function')
+	{
+		_musicWaiting = true;
+		sceneWhenReady(_musicIsNight, function(ready)
+		{
+			_musicWaiting = false;
+			if (ready && !_musicOn && _musicIsNight())
+			{
+				_musicPlay();
+			}
+		});
+		return;
+	}
+	_musicPlay();
 }
 
-// Called every time the game is drawn - see _uiRender(). The music stops as soon as the night is over, and when the
-// game is paused or over.
+// Called every time the game is drawn - see _uiRender(). The music starts at night and stops as soon as the night
+// is over, and when the game is paused or over.
 function musicOnChange()
 {
 	if (_musicOn && !_musicIsNight())
 	{
 		_musicStop();
 	}
+	else
+	{
+		_musicWant();
+	}
+}
+
+// Whether the game is to wait with saving itself (gameSave() in game.js): the night is over and the music is still
+// fading. What the game saves is what moves the OBS scenes on, and the music must be off before the scene of the
+// day - the one with the microphone - comes up. It is a tenth of a second, and the game is saved every second.
+function musicHoldsSave()
+{
+	if (_musicOn)
+	{
+		return false;
+	}
+	for (let p of _musicPlayers)
+	{
+		if (p.track >= 0 && !p.audio.paused)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 // The settings dialog (form/game_settings.php): how loud it is, kept on this device.

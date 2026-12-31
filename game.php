@@ -1065,6 +1065,53 @@ class Page extends PageBase
 				catch(function(error) { console.log('scenes: ' + error); });
 		}
 
+		// The music of the night waits for the scene of the night: a scene that has the microphone of the table
+		// in it would put the music on the air - see js/src/game-music.js. The site is asked which scene the
+		// state of the game on this screen asks for - it may not have been saved yet - and which one OBS last said
+		// it was on, and done(true) is called when the two are the same. Nothing is waited for where there is
+		// nothing to switch: no scene against this phase, an OBS that has not said anything for a while or has
+		// no such scene. done(false) as soon as stillWanted() says no - the night is over or paused meanwhile.
+		//
+		// viewer=1, because this is asked often while it waits, and the moderator's own poll above is what keeps
+		// the broadcasts of the table fresh.
+		function sceneWhenReady(stillWanted, done)
+		{
+			if (!stillWanted())
+			{
+				done(false);
+				return;
+			}
+			let state = { time: game.time };
+			if (isSet(game.pause))
+			{
+				state.pause = game.pause;
+			}
+			let again = function() { setTimeout(function() { sceneWhenReady(stillWanted, done); }, 700); };
+			fetch('api/get/stream.php?op=settings&viewer=1&event_id=' + _sceneEvent + '&table_num=' + _sceneTable +
+				'&game=' + encodeURIComponent(JSON.stringify(state))).
+				then(function(response) { return response.ok ? response.json() : Promise.reject(response.status); }).
+				then(function(answer)
+				{
+					let scene = answer && answer.stream && answer.stream.scene ? answer.stream.scene : {};
+					let wanted = scene.wanted ? scene.wanted : '';
+					let now = scene.now ? scene.now : '';
+					let names = scene.names ? scene.names : [];
+					if (!stillWanted())
+					{
+						done(false);
+					}
+					else if (wanted == '' || now == '' || names.indexOf(wanted) < 0 || now == wanted)
+					{
+						done(true);
+					}
+					else
+					{
+						again();
+					}
+				}).
+				catch(function(error) { console.log('scenes: ' + error); again(); });
+		}
+
 		// Offered whether or not the game is switching by itself - a scene put up by hand in a
 		// pause is useful, and the game takes it back at the next phase anyway. Nothing at all
 		// where the OBS at this table has not said what scenes it has.

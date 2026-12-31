@@ -152,6 +152,20 @@ class ApiPage extends GetApiPageBase
 		$stream->scene->tuned = ($obs && stream_scene_events_set($settings)) ? 1 : 0;
 		$stream->scene->events = $settings->scene_events;
 
+		// The game screen holding the music of the night back until OBS has gone over to the scene of the night -
+		// see sceneWhenReady() in game.php. It says what state the game is in on its screen, which may not have
+		// been saved yet, and is told which scene that state asks for and which one OBS last said it was on, while
+		// that word is still fresh. Either is empty where there is nothing to wait for.
+		$state = get_optional_param('game', NULL);
+		if (!is_null($state))
+		{
+			$state = json_decode($state);
+			$switching = $obs && ($settings->flags & STREAM_FLAG_NO_AUTO_SCENE) == 0;
+			$stream->scene->wanted = ($switching && is_object($state) && isset($state->time) && isset($state->time->time)) ?
+				stream_game_scene($settings->scene_events, $state) : '';
+			$stream->scene->now = ($obs && stream_obs_is_fresh($settings)) ? $settings->obs_scene : '';
+		}
+
 		$this->response['stream'] = $stream;
 	}
 
@@ -167,6 +181,7 @@ class ApiPage extends GetApiPageBase
 		$help->request_param('seen', 'What OBS has been saying about its stream, as a comma separated list of &lt;started&gt;-&lt;ended&gt;:&lt;on the air&gt;, where the first two are ages in seconds and the last is 1 or 0. Sent together with obs=1, and carrying whatever could not be delivered earlier.', 'nothing is known beyond the request itself.');
 		$help->request_param('now', 'The name of the scene OBS says it is on. Sent together with obs=1. It is what the table is showing, which is not the same as the scene somebody asked it to show.', 'the scene last reported is left as it is.');
 		$help->request_param('live', '1 when OBS is streaming at this moment, 0 when it is not. Sent together with obs=1.', 'what was last reported is left as it is.');
+		$help->request_param('game', 'The state of the game on the moderator\'s screen, as JSON with "time" and "pause" as the game has them. Sent by the game screen waiting for OBS to go over to the scene of the night before it starts the music.', 'scene.wanted and scene.now are not returned.');
 		$param = $help->response_param('stream', 'How the screens at this table are set up.');
 			$param->sub_param('screens', 'The screens to show, in the order they are shown, as the pages they are fetched from.');
 			$param->sub_param('fallback', 'The page to put up when every screen had nothing to say.');
@@ -178,7 +193,7 @@ class ApiPage extends GetApiPageBase
 			$param->sub_param('hideGlyphs', '1 when the sources carrying the cards over the game are to show nothing at all, 0 otherwise.');
 			$param->sub_param('hideBetween', '1 when the source filling the time between games is to show nothing at all, 0 otherwise.');
 			$param->sub_param('show', 'Which parts of the overlay are drawn, each 1 or 0. "top" is the strip along the top and "cards" the players along the bottom; under top stand phase, game, judge, donChecks, sheriffChecks and nominees, and under cards stand votes, warnings, bestMove and speaker. A half that is off takes its parts with it whatever they say.');
-			$param->sub_param('scene', 'Which OBS scene the table should be showing. "auto" is what the game being played is asking for, "manual" what somebody asked for by hand, and "manualTime" when they asked. A browser source follows the manual one when its time is newer than the last it carried out, and the automatic one whenever that changes. "shown" is what that OBS says it is on, falling back to the order where it has said nothing. "names" are all the scenes the OBS at this table reported, "switching" is 1 when the scenes are changed by the phase of the game and 0 when they are left to be changed by hand, and "obs" is 0 when this table has been taken off OBS altogether - the sources then draw their pages and change nothing, and "auto" and "manual" come back empty. "tuned" is 1 when there is anything at all set against the phases of the game, and "events" is what is set - a list of {"scene", "event"} pairs.');
+			$param->sub_param('scene', 'Which OBS scene the table should be showing. "auto" is what the game being played is asking for, "manual" what somebody asked for by hand, and "manualTime" when they asked. A browser source follows the manual one when its time is newer than the last it carried out, and the automatic one whenever that changes. "shown" is what that OBS says it is on, falling back to the order where it has said nothing. "names" are all the scenes the OBS at this table reported, "switching" is 1 when the scenes are changed by the phase of the game and 0 when they are left to be changed by hand, and "obs" is 0 when this table has been taken off OBS altogether - the sources then draw their pages and change nothing, and "auto" and "manual" come back empty. "tuned" is 1 when there is anything at all set against the phases of the game, and "events" is what is set - a list of {"scene", "event"} pairs. Asked with "game", it also has "wanted" - the scene that state of the game asks for, empty where the game does not switch the scenes or nothing is set against that phase - and "now" - the scene that OBS last said it was on, empty where it has not said or not for a while.');
 		return $help;
 	}
 }

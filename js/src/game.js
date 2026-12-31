@@ -181,6 +181,16 @@ function gameInit(eventId, tableNum, gameNum, gameOnChange, errorListener, conne
 
 function gameSave(onSuccess)
 {
+	// The music of the night goes off before the scene of the day - the one with the microphone - comes up, and it
+	// is what is saved here that moves the scenes on. See musicHoldsSave() in game-music.js.
+	if (typeof musicHoldsSave == 'function' && musicHoldsSave())
+	{
+		if (onSuccess)
+		{
+			setTimeout(function() { gameSave(onSuccess); }, 200); // somebody is waiting for this one
+		}
+		return;
+	}
 	if (_isDirty && _runSaving)
 	{
 		let gameStr = JSON.stringify(game);
