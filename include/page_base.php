@@ -796,6 +796,9 @@ class PageBase
 		case 'play':
 			$path = '<path d="M7 5v14l11-7z"/>';
 			break;
+		case 'pause':
+			$path = '<path d="M8 5v14M16 5v14"/>';
+			break;
 		case 'user':
 			$path = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>';
 			break;

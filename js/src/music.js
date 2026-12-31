@@ -77,9 +77,30 @@ var music = new function()
 		});
 	}
 
+	// The button of the track that is playing is its stop button, and the rest are play buttons. id - the track
+	// playing, or null for none.
+	function _showPlaying(id)
+	{
+		$('button[id^="music-play-"]').html(_musicSettings.icons.play).attr('title', _l('listen'));
+		if (id)
+		{
+			$('#music-play-' + id).html(_musicSettings.icons.pause).attr('title', _l('stop'));
+		}
+	}
+
+	let _hooked = false;
+
 	this.play = function(id)
 	{
 		let snd = document.getElementById('music-snd');
+		if (!_hooked)
+		{
+			_hooked = true;
+			snd.addEventListener('playing', function() { _showPlaying(snd.dataset.track); });
+			snd.addEventListener('pause', function() { _showPlaying(null); });
+			snd.addEventListener('ended', function() { _showPlaying(null); });
+			snd.addEventListener('error', function() { _showPlaying(null); });
+		}
 		if (snd.dataset.track == id && !snd.paused)
 		{
 			snd.pause();
@@ -87,7 +108,12 @@ var music = new function()
 		}
 		snd.dataset.track = id;
 		snd.src = 'api/get/music_track.php?id=' + id;
-		snd.play();
+		_showPlaying(id); // at once: a song can take a moment to start
+		let r = snd.play();
+		if (r && r.catch)
+		{
+			r.catch(function() { _showPlaying(null); });
+		}
 	}
 
 	this.upload = function(id)

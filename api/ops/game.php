@@ -1224,6 +1224,7 @@ class ApiPage extends OpsApiPageBase
 		$param = $help->response_param('music', 'The tracks of the music the game plays at night, in the order of the collection; empty - no music. A track is given out by api/get/music_track.php?id=<id>.');
 			$param->sub_param('id', 'Track id.');
 			$param->sub_param('duration', 'How long it plays in seconds; 0 - unknown.');
+			$param->sub_param('name', 'The name of the track, as the referee may pick it.');
 		return $help;
 	}
 	

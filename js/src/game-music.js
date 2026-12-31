@@ -71,6 +71,7 @@ function musicInit(tracks)
 	document.addEventListener('touchend', _musicUnlock, true);
 	document.addEventListener('click', _musicUnlock, true);
 	document.addEventListener('keydown', _musicUnlock, true);
+	_musicShow();
 }
 
 // The volume of a player, slowly or at once. In a browser without Web Audio the <audio> itself is turned.
@@ -260,6 +261,7 @@ function _musicStartNext(i, rise, then)
 		{
 			then();
 		}
+		_musicShow();
 	}).catch(function()
 	{
 		// A track that could not be taken is skipped - unless it is the only one.
@@ -442,6 +444,114 @@ function musicHoldsSave()
 		}
 	}
 	return false;
+}
+
+// The track that is playing, or that the next night goes on with: index in _musicTracks, -1 where none is known.
+function _musicNowIndex()
+{
+	if (_musicCur >= 0 && _musicPlayers[_musicCur].track >= 0)
+	{
+		return _musicPlayers[_musicCur].track;
+	}
+	return _musicOrder.length > 0 ? _musicOrder[0] : -1;
+}
+
+// The buttons beside Pause (#music-box in game.php): the track, which opens the list to pick another from, and
+// the next one. There all through the game, so that the next night can be given its song in the day.
+function _musicShow()
+{
+	let box = $('#music-box');
+	if (_musicTracks.length == 0)
+	{
+		box.html('');
+		return;
+	}
+	let now = _musicNowIndex();
+	let name = now >= 0 ? _musicTracks[now].name : '';
+	box.html('<button class="scene-btn music-btn" onclick="musicChoose()" title="' + l('Music') + '"></button>' +
+		'<button class="scene-btn music-next" onclick="musicNext()" title="' + l('NextTrack') + '">&#9654;&#9654;</button>');
+	box.find('.music-btn').text('\u266A ' + name);
+}
+
+// Another song, now: the one picked - index in _musicTracks - or the next of the shuffled ones. It comes in the
+// way the next track always does, the two crossing over. In the day it is the song the next night begins with,
+// and the track that stopped in the morning is let go.
+function musicNext(index)
+{
+	if (_musicTracks.length == 0)
+	{
+		return;
+	}
+	if (isSet(index))
+	{
+		let k = _musicOrder.indexOf(index);
+		if (k >= 0)
+		{
+			_musicOrder.splice(k, 1);
+		}
+		_musicOrder.unshift(index);
+	}
+	else if (_musicOrder.length == 0)
+	{
+		_musicNextIndex(true); // shuffled again
+	}
+
+	if (_musicOn)
+	{
+		let p = _musicCur >= 0 ? _musicPlayers[_musicCur] : null;
+		if (_musicXfading)
+		{
+			// The two are crossing over already: the one asked for comes in when they are done.
+			setTimeout(function() { musicNext(); }, _MUSIC_XFADE * 1000 + 150);
+		}
+		else if (p && p.track >= 0)
+		{
+			_musicCrossOver();
+		}
+		// else the first track of the night is still being taken; the one asked for is next after it
+	}
+	else
+	{
+		if (_musicCur >= 0)
+		{
+			let p = _musicPlayers[_musicCur];
+			p.audio.pause();
+			p.track = -1;
+		}
+		_musicFetch(_musicTracks[_musicOrder[0]].id).catch(function() {});
+		_musicForget();
+	}
+	_musicShow();
+}
+
+// The list of the songs of the collection, to pick the one to play now.
+function musicChoose()
+{
+	if (_musicTracks.length == 0)
+	{
+		return;
+	}
+	let now = _musicNowIndex();
+	let html = '<div class="music-list">';
+	for (let i = 0; i < _musicTracks.length; ++i)
+	{
+		html += '<button class="music-item' + (i == now ? ' current' : '') + '" data-index="' + i + '"></button>';
+	}
+	html += '</div>';
+	let box = dlg.custom(html, l('Music'), 420, {}, undefined, 'form');
+	box.find('.music-item').each(function()
+	{
+		let i = parseInt($(this).attr('data-index'));
+		$(this).text(_musicTracks[i].name + (i == now ? ' - ' + l('MusicNow') : ''));
+	}).click(function()
+	{
+		let i = parseInt($(this).attr('data-index'));
+		box.dialog('close');
+		if (i != _musicNowIndex() || !_musicOn)
+		{
+			musicNext(i);
+		}
+	});
 }
 
 // The settings dialog (form/game_settings.php): how loud it is, kept on this device.

@@ -284,7 +284,7 @@ body.game-full img.role-icon { opacity: .7; }
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; row-gap: 6px; }
   /* the pause and the scenes are in two boxes of their own, which would each hold a line: the
      buttons themselves are what wraps, so the boxes are made to stand for nothing */
-  body.game-full .btn-panel #pause-box, body.game-full .btn-panel #scene-btns { display: contents; }
+  body.game-full .btn-panel #music-box, body.game-full .btn-panel #pause-box, body.game-full .btn-panel #scene-btns { display: contents; }
   body.game-full .btn-panel button.pause-btn { margin-right: 12px; }
 }
 
@@ -319,6 +319,22 @@ body.game-full button.scene-btn.pause-btn.current::before, body.game-full button
 body.game-full button.scene-btn.auto-btn.current::before { background: var(--ink); }
 /* a game standing still is marked in red, so that it is not taken for one being played */
 body.game-full button.scene-btn.pause-btn.current::before { background: var(--red); }
+
+/* the music of the night (js/src/game-music.js): the song, which opens the list of them, and the next one */
+body.game-full button.scene-btn.music-btn { max-width: 240px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--slate); }
+body.game-full button.scene-btn.music-next { padding: 0 12px !important; font-size: 11px; letter-spacing: -2px; color: var(--slate); }
+body.game-full .music-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; }
+body.game-full .music-list button.music-item { padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--frost); color: var(--ink); font: 500 15px var(--font); text-align: left; cursor: pointer; }
+body.game-full .music-list button.music-item:hover { filter: brightness(.96); }
+body.game-full .music-list button.music-item.current { background: var(--ink); color: #fff; }
+/* Beside the scenes of OBS the songs take a line of their own, over the scenes and Pause: in one row the two
+   kinds of buttons ran into each other. The panel grows by that line, and the rows of the players give it up. */
+:root:has(body.game-full #music-box:not(:empty)):has(body.game-full #scene-btns:not(:empty)) { --g-panel: calc(var(--g-panel-row) + var(--g-ctl) + 6px); }
+body.game-full:has(#scene-btns:not(:empty)) .btn-panel #music-box:not(:empty) { display: block; margin: 0 0 6px; }
+@media (max-width: 780px) {
+  :root:has(body.game-full #music-box:not(:empty)):has(body.game-full #scene-btns:not(:empty)) { --g-panel: calc(var(--g-panel-row) + 2 * (var(--g-ctl) + 6px)); }
+  body.game-full:has(#scene-btns:not(:empty)) .btn-panel #music-box:not(:empty) { display: flex; width: 100%; justify-content: center; margin: 0; }
+}
 
 /* the word over the demo */
 /* the word "Demo" over the table, never wider than the window: a phone browser widens the whole page

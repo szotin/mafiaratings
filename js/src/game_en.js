@@ -109,3 +109,6 @@ _l["PauseWhy"] = "Why is the game paused? The stream shows it over the picture."
 _l["Pause_video"] = "Video review";
 _l["Pause_tech"] = "Technical problems";
 _l["PauseNoReason"] = "No explanation";
+_l["Music"] = "Music";
+_l["NextTrack"] = "Next track";
+_l["MusicNow"] = "Playing now";

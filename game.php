@@ -781,7 +781,7 @@ class Page extends PageBase
 		
 		echo '<div class="btn-panel"><table class="transp" width="100%"><tr>';
 		echo '<td><button class="game-btn" id="game-back" onclick="uiBack()" title="' . get_label('Back') . '">' . PageBase::icon('chev-l') . '</button></td>';
-		echo '<td align="center"><span id="pause-box"></span><div id="scene-btns"></div></td>';
+		echo '<td align="center"><span id="music-box"></span><span id="pause-box"></span><div id="scene-btns"></div></td>';
 		echo '<td align="right"><button class="game-btn" id="game-next" onclick="uiNext()" title="' . get_label('Next') . '">' . PageBase::icon('chev-r') . '</button></td>';
 		echo '</tr></table></div>';
 		echo '<span id="sound"></span>';

@@ -91,12 +91,13 @@ function music_tracks_for_game($collection_id)
 	{
 		return $tracks;
 	}
-	$query = new DbQuery('SELECT id, duration FROM music_tracks WHERE collection_id = ? ORDER BY position, id', $collection_id);
+	$query = new DbQuery('SELECT id, duration, name FROM music_tracks WHERE collection_id = ? ORDER BY position, id', $collection_id);
 	while ($row = $query->next())
 	{
 		$track = new stdClass();
 		$track->id = (int)$row[0];
 		$track->duration = (int)$row[1];
+		$track->name = $row[2]; // the referee can pick the next one - see musicChoose() in js/src/game-music.js
 		$tracks[] = $track;
 	}
 	return $tracks;
@@ -163,7 +164,7 @@ function show_music_collections($user_id)
 			list ($track_id, $track_name, $size, $duration) = $t;
 			echo '<tr class="light">';
 			echo '<td width="84">';
-			echo '<button class="icon" onclick="music.play(' . $track_id . ')" title="' . get_label('Listen') . '">' . PageBase::icon('play') . '</button>';
+			echo '<button class="icon" id="music-play-' . $track_id . '" onclick="music.play(' . $track_id . ')" title="' . get_label('Listen') . '">' . PageBase::icon('play') . '</button>';
 			echo '<button class="icon" onclick="music.renameTrack(' . $track_id . ')" title="' . get_label('Edit [0]', get_label('track')) . '">' . PageBase::icon('edit') . '</button>';
 			echo '<button class="icon" onclick="music.deleteTrack(' . $track_id . ')" title="' . get_label('Delete [0]', get_label('track')) . '">' . PageBase::icon('trash') . '</button>';
 			echo '</td>';
@@ -201,11 +202,16 @@ function music_js_settings()
 		'done' => get_label('done'),
 		// [0] and [1] are put in by js/src/music.js
 		'uploading' => get_label('Uploading [0] of [1]'),
-		'failed' => get_label('Not uploaded: [0]'));
+		'failed' => get_label('Not uploaded: [0]'),
+		'listen' => get_label('Listen'),
+		'stop' => get_label('Stop'));
+	// The button of a track that is playing stops it, and shows it - see music.play()
+	$icons = array('play' => PageBase::icon('play'), 'pause' => PageBase::icon('pause'));
 	return 'var _musicSettings = ' . json_encode(array(
 		'chunk' => MUSIC_CHUNK_SIZE,
 		'maxSize' => MUSIC_TRACK_MAX_SIZE,
 		'types' => array_keys(music_types()),
+		'icons' => $icons,
 		'l' => $labels), JSON_UNESCAPED_UNICODE) . ';';
 }
 
