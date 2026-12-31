@@ -1,6 +1,7 @@
 <?php
 
 require_once 'include/user.php';
+require_once 'include/game.php'; // GAME_NO_SOUND
 
 class Page extends UserPageBase
 {
