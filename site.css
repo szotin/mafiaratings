@@ -1862,6 +1862,18 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 #loading h4 { margin: 0; padding: 0; font: 500 14px var(--font); color: var(--ink-soft); }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 
+/* The upload of music (js/src/music.js): a panel at the bottom of the screen says which file goes up and how far
+   all of them have got. It stands for "Please wait..": a request for every piece would only make that blink. */
+.music-uploading #loading { display: none !important; }
+.music-upload { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: calc(100% - 24px); max-width: 480px;
+  box-sizing: border-box; padding: 12px 16px; border-radius: 14px; background: var(--paper); box-shadow: 0 24px 60px -20px rgba(19,35,58,.5);
+  z-index: 10000; font: 400 14px var(--font); color: var(--ink); }
+.music-upload-what { font-weight: 600; }
+.music-upload-name { margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); }
+.music-upload-bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.music-upload-bar > div { width: 0; height: 100%; background: var(--red); transition: width .3s; }
+.music-upload-failed:not(:empty) { margin-top: 6px; }
+
 .ui-tabs { padding: 0; border: 0; background: transparent; }
 .ui-tabs .ui-tabs-nav { padding: 0; border: 0; border-bottom: 1px solid var(--rule-strong); border-radius: 0; background: transparent; }
 .ui-tabs .ui-tabs-nav li { margin: 0 2px -1px 0; border: 0; background: transparent; }

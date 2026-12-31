@@ -2834,6 +2834,8 @@ $labelMenu = array (
 'Sheriff\'s checks' => 'Проверки шерифа', // game_edit.php, streams.php
 'don\'s check~phase' => 'проверка дона', // game_edit.php
 'sheriff\'s check~phase' => 'проверка шерифа', // game_edit.php
+'Uploading [0] of [1]' => 'Загружается [0] из [1]', // include/music.php
+'Not uploaded: [0]' => 'Не загрузилось: [0]', // include/music.php
 );
 $labelMenu['~lang'] = 'ru'; // whose words.php get_label() takes the forms of words from
 

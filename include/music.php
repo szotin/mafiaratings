@@ -198,7 +198,10 @@ function music_js_settings()
 		'notAudio' => get_label('This is not a music file.'),
 		'cantPlay' => get_label('Uploaded, but this browser can not play it - it may stay silent on this device.'),
 		'waiting' => get_label('waiting'),
-		'done' => get_label('done'));
+		'done' => get_label('done'),
+		// [0] and [1] are put in by js/src/music.js
+		'uploading' => get_label('Uploading [0] of [1]'),
+		'failed' => get_label('Not uploaded: [0]'));
 	return 'var _musicSettings = ' . json_encode(array(
 		'chunk' => MUSIC_CHUNK_SIZE,
 		'maxSize' => MUSIC_TRACK_MAX_SIZE,

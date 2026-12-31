@@ -5,7 +5,9 @@
 // Several files can be chosen at once. They go up one after another, each in pieces of _musicSettings.chunk
 // (api/ops/music.php: upload_start, upload_chunk, upload_finish), so that neither the limits of PHP on the server
 // nor the size of a song stand in the way. Each file has a line of its own saying how far it has got; a file that
-// fails says why on its line, and the others go on. The page is drawn anew when all of them are done.
+// fails says why on its line, and the others go on. The page is drawn anew when all of them are done. A panel at the
+// bottom of the screen says which file is going up and how far all of them have got - on a phone the lines are below
+// the screen - and the screen is kept on meanwhile.
 var music = new function()
 {
 	let _busy = false;
@@ -96,6 +98,36 @@ var music = new function()
 		}
 	}
 
+	// The panel at the bottom of the screen saying how far the upload has got: on a phone the lines of the files are
+	// below the screen. The bar counts the bytes of all the files chosen; a file that failed counts as done.
+	let _panel = null;
+	let _total = 0; // bytes
+	let _done = 0; // bytes of the files done with
+	let _failed = 0;
+	let _wakeLock = null;
+
+	function _showPanel(index, count, name, bytes)
+	{
+		if (_panel == null)
+		{
+			_panel = $('<div class="music-upload"><div class="music-upload-what"></div><div class="music-upload-name"></div>' +
+				'<div class="music-upload-bar"><div></div></div><div class="music-upload-failed error"></div></div>');
+			$('body').append(_panel).addClass('music-uploading');
+		}
+		let percent = _total > 0 ? Math.min(100, Math.floor((_done + bytes) * 100 / _total)) : 0;
+		_panel.find('.music-upload-what').text(_l('uploading').replace('[0]', index + 1).replace('[1]', count) + ' - ' + percent + '%');
+		_panel.find('.music-upload-name').text(name);
+		_panel.find('.music-upload-bar > div').css('width', percent + '%');
+		_panel.find('.music-upload-failed').text(_failed > 0 ? _l('failed').replace('[0]', _failed) : '');
+	}
+
+	function _leaving(e)
+	{
+		e.preventDefault();
+		e.returnValue = '';
+		return '';
+	}
+
 	this.filesChosen = function(id)
 	{
 		let files = Array.from(document.getElementById('music-file-' + id).files);
@@ -104,6 +136,9 @@ var music = new function()
 			return;
 		}
 		_busy = true;
+		_total = 0;
+		_done = 0;
+		_failed = 0;
 		let rows = [];
 		let body = $('#music-progress-' + id);
 		for (let i = 0; i < files.length; ++i)
@@ -113,6 +148,14 @@ var music = new function()
 			row.children().eq(3).text(_l('waiting'));
 			body.append(row);
 			rows.push(row);
+			_total += files[i].size;
+		}
+
+		// Leaving the page would stop it, and so would the screen going dark on a phone.
+		window.addEventListener('beforeunload', _leaving);
+		if (navigator.wakeLock)
+		{
+			navigator.wakeLock.request('screen').then(function(lock) { _wakeLock = lock; }).catch(function() {});
 		}
 
 		let next = function(i)
@@ -120,10 +163,26 @@ var music = new function()
 			if (i >= files.length)
 			{
 				_busy = false;
+				window.removeEventListener('beforeunload', _leaving);
+				if (_wakeLock)
+				{
+					_wakeLock.release();
+					_wakeLock = null;
+				}
 				refr();
 				return;
 			}
-			_uploadFile(id, files[i], rows[i], function() { next(i + 1); });
+			let progress = function(bytes) { _showPanel(i, files.length, files[i].name, bytes); };
+			progress(0);
+			_uploadFile(id, files[i], rows[i], progress, function(ok)
+			{
+				_done += files[i].size;
+				if (!ok)
+				{
+					++_failed;
+				}
+				next(i + 1);
+			});
 		};
 		next(0);
 	}
@@ -161,27 +220,28 @@ var music = new function()
 		audio.src = url;
 	}
 
-	function _uploadFile(id, file, row, then)
+	// progress(bytes) - how much of the file has gone up; then(ok) when it is done with.
+	function _uploadFile(id, file, row, progress, then)
 	{
 		let dot = file.name.lastIndexOf('.');
 		let ext = dot >= 0 ? file.name.substring(dot + 1).toLowerCase() : '';
 		if (_musicSettings.types.indexOf(ext) < 0)
 		{
 			_say(row, _l('notAudio'), true);
-			then();
+			then(false);
 			return;
 		}
 		if (file.size > _musicSettings.maxSize)
 		{
 			_say(row, _l('tooBig'), true);
-			then();
+			then(false);
 			return;
 		}
 
 		let failed = function(message)
 		{
 			_say(row, message, true);
-			then();
+			then(false);
 			return true; // said on its line - no dialog over the page
 		};
 
@@ -197,11 +257,12 @@ var music = new function()
 						json.post('api/ops/music.php', { op: 'upload_finish', token: token, duration: duration }, function()
 						{
 							_say(row, duration > 0 ? _l('done') : _l('cantPlay'), duration <= 0);
-							then();
+							then(true);
 						}, failed);
 						return;
 					}
 					_say(row, Math.floor(offset * 100 / file.size) + '%');
+					progress(offset);
 					let chunk = file.slice(offset, Math.min(file.size, offset + _musicSettings.chunk));
 					json.upload('api/ops/music.php', { op: 'upload_chunk', token: token, offset: offset, chunk: chunk }, 0, function(r)
 					{
@@ -217,6 +278,14 @@ var music = new function()
 							return true;
 						}
 						return failed(message);
+					},
+					function(e)
+					{
+						// how much of the piece has gone - on a slow phone network a piece takes a while
+						if (e.lengthComputable && e.total > 0)
+						{
+							progress(offset + Math.min(chunk.size, chunk.size * e.loaded / e.total));
+						}
 					});
 				};
 				sendChunk(0, 0);
