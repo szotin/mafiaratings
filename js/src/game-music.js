@@ -10,6 +10,7 @@
 // - the game is paused: it starts, to fill the break;
 // - the pause is over and it is the day: it stops.
 // Nothing else touches it: from one speaker, one phase of the night, to the next it plays or is silent as it was.
+// Without the checkbox "turn the music on by itself" in the settings of the game, not even these: the referee alone.
 // The next start goes on with the track where it stopped. The voice of the game speaks over it: the music is there
 // to cover the mafia, so it is not made quieter for anything.
 //
@@ -45,7 +46,7 @@ var _musicStarting = 0; // > 0 while the game is about to start the music by its
 var _musicStartId = 0; // counts the starts and stops, so that a start that waits knows it is no longer wanted
 var _musicUnlocked = false; // whether the page has been touched, so that it may play - see _musicUnlock()
 var _musicXfading = false;
-var _musicVolume = 0.75;
+var _musicVolume = 1; // until the settings of this device say otherwise
 var _musicHistory = []; // the indexes in _musicTracks of the tracks that have played, the last one last - see musicPrev()
 
 // Called when the game has come from the site, with the tracks of the collection picked.
@@ -467,9 +468,15 @@ function _musicAutoStart(id)
 
 // Called every time the game is drawn - see _uiRender(). The game turns the music on or off only when it goes from
 // the night, the day or a pause to another of them; see the top of the file.
+// Nothing of it where the referee has said in the settings that the music is theirs alone
+// (GAME_SETTINGS_MUSIC_BY_HAND in include/constants.php).
 function musicOnChange()
 {
 	let state = _musicGameState();
+	if ((_settingsFlags & 64/*GAME_SETTINGS_MUSIC_BY_HAND*/) != 0)
+	{
+		state = null;
+	}
 	if (state != null && state != _musicState)
 	{
 		let was = _musicState;
@@ -687,11 +694,21 @@ function musicChoose()
 function musicSettingsShow()
 {
 	$('#form-music-volume').val(String(_musicVolume));
-	if ($('#form-music-volume').val() == null)
-	{
-		$('#form-music-volume').val('0.75');
-	}
 	return true;
+}
+
+// The slider of the settings is being moved: the music playing is heard at v at once. With no v, it goes back to the
+// volume kept - the dialog is closed.
+function musicVolumeTry(v)
+{
+	if (!isSet(v) || !(v > 0 && v <= 1))
+	{
+		v = _musicVolume;
+	}
+	if (_musicOn && _musicCur >= 0 && !_musicXfading)
+	{
+		_musicSetGain(_musicPlayers[_musicCur], v, 0.1);
+	}
 }
 
 function musicSettingsSave()

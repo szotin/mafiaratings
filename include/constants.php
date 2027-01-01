@@ -660,7 +660,11 @@ define('GAME_SETTINGS_RANDOMIZE_SEATING', 0x10);
 // that is stored, and every referee who has never opened the settings keeps it. Some old rows had
 // this bit set from long before it meant anything - db/alter235.sql clears them.
 define('GAME_SETTINGS_SINGLE_VOTE_DAY0', 0x20);
-define('GAME_SETTINGS_EDITABLE_MASK', 0x3e); // GAME_SETTINGS_START_TIMER | GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT | GAME_SETTINGS_NO_BLINKING | GAME_SETTINGS_RANDOMIZE_SEATING | GAME_SETTINGS_SINGLE_VOTE_DAY0
+// The music of the night is started and stopped by the referee only: the game does not turn it on when the night or
+// a pause comes, nor off when it is over - see js/src/game-music.js. Stored as the refusal for the same reason as
+// GAME_SETTINGS_SINGLE_VOTE_DAY0: the game has always done it by itself.
+define('GAME_SETTINGS_MUSIC_BY_HAND', 0x40);
+define('GAME_SETTINGS_EDITABLE_MASK', 0x7e); // GAME_SETTINGS_START_TIMER | GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT | GAME_SETTINGS_NO_BLINKING | GAME_SETTINGS_RANDOMIZE_SEATING | GAME_SETTINGS_SINGLE_VOTE_DAY0 | GAME_SETTINGS_MUSIC_BY_HAND
 
 define('UPDATE_FLAG_EVENT', 1);
 define('UPDATE_FLAG_TOURNAMENT', 2);

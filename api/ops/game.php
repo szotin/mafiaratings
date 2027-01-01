@@ -1696,7 +1696,7 @@ class ApiPage extends OpsApiPageBase
 		$help->request_param('club_id', 'Club id to set default game settings for.', 'the default settings are set for the current user.');
 		$help->request_param('prompt_sound_id', 'Sound id for the ten second prompt before the end of the speech.', 'remains the same');
 		$help->request_param('end_sound_id', 'Sound id for the the end of the speech.', 'remains the same');
-		$help->request_param('flags', 'Game settings flags: 1 - not used; 2 - start timer on speaches automatically; 4 - can change roles during arrangement; 8 - no timer blinking.', 'remains the same');
+		$help->request_param('flags', 'Game settings flags: 1 - not used; 2 - start timer on speaches automatically; 4 - can change roles during arrangement; 8 - no timer blinking; 16 - ability to randomize seating; 32 - in the voting of day 0 the first vote marks only the voter; 64 - the music of the night is turned on and off by the referee only.', 'remains the same');
 		$help->request_param('music_collection_id', 'The collection of music the game of the user plays at night: one of theirs or a common one. 0 - no music. Not for a club.', 'remains the same');
 		return $help;
 	}

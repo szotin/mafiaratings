@@ -1756,6 +1756,9 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
 .ui-dialog table.dialog_form > tbody > tr > td:last-child { padding-right: 0; }
 .ui-dialog table.dialog_form > tbody > tr + tr > td, .ui-dialog table.dialog_form > tbody > tr + tr > th { border-top: 1px solid var(--rule-soft) !important; }
 .ui-dialog table.dialog_form table.dialog_form > tbody > tr > td { border-top: 0 !important; padding: 3px 6px 3px 0; }
+/* a row that goes on the group of the one over it - the music, the voice in form/game_settings.php: no line between
+   them, and closer, so that they are read as one */
+.ui-dialog table.dialog_form > tbody > tr.grp > td { border-top: 0 !important; padding-top: 2px; }
 .ui-dialog table.dialog_form .dark, .ui-dialog table.dialog_form .darker, .ui-dialog table.dialog_form .light, .ui-dialog table.dialog_form .lighter { background: transparent !important; }
 .ui-dialog table.bordered { border-collapse: separate; border-spacing: 0; border: 1px solid var(--rule) !important; border-radius: 10px; overflow: hidden; }
 .ui-dialog table.bordered td, .ui-dialog table.bordered th, .ui-dialog table.bordered tr { border: 0 !important; border-top: 1px solid var(--rule-soft) !important; padding: 6px 8px; }
@@ -1854,6 +1857,10 @@ body.scr input[type=submit] { height: 40px; padding: 0 22px; border: 0; border-r
    form/game_settings.php; the box is lowered to stand by the first line of them */
 .ui-dialog label.check-line { display: flex; align-items: flex-start; margin: 3px 0; cursor: pointer; }
 .ui-dialog label.check-line input[type=checkbox] { flex: none; margin: 2px 8px 0 0; vertical-align: 0; }
+/* a volume - form/game_settings.php: the slider takes the line, how much it is stands at its right */
+.ui-dialog .vol-line { display: flex; align-items: center; gap: 10px; }
+.ui-dialog input.vol-range { flex: 1; min-width: 0; margin: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; accent-color: var(--ink); cursor: pointer; }
+.ui-dialog .vol-val { flex: none; width: 40px; text-align: right; font: 500 13px var(--font); color: var(--slate); font-variant-numeric: tabular-nums; }
 .ui-dialog input[type=file] { max-width: 100%; font: 400 13px var(--font); color: var(--slate); }
 .ui-dialog input[type=file]::file-selector-button, .site-look input[type=file]::file-selector-button { margin-right: 10px; height: 34px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 9px; background: var(--paper); color: var(--ink); font: 500 13.5px var(--font); cursor: pointer; }
 .ui-dialog input[disabled], .ui-dialog select[disabled], .ui-dialog textarea[disabled] { background-color: var(--frost) !important; color: var(--slate); cursor: not-allowed; }

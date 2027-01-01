@@ -156,6 +156,13 @@ function _voiceRate()
 	return isNaN(r) || r <= 0 ? 1 : r;
 }
 
+// How loud it speaks: 1 is the full volume of the device. A browser may not let it be turned (Safari on an iPad).
+function _voiceVolume()
+{
+	let v = typeof localStorage == "object" ? parseFloat(localStorage['voice-volume']) : NaN;
+	return isNaN(v) || v <= 0 || v > 1 ? 1 : v;
+}
+
 // Puts a phrase at the end of the queue. It starts when the one before it is over, and not earlier than
 // afterStart ms after that one started and afterEnd ms after it ended - this is what keeps the night count
 // even.
@@ -255,6 +262,7 @@ function _voiceNext()
 	let u = new SpeechSynthesisUtterance(item.text);
 	u.lang = item.lang == 'uk' ? 'uk-UA' : (item.lang == 'ru' ? 'ru-RU' : 'en-US');
 	u.rate = isSet(item.rate) && !isNaN(item.rate) ? item.rate : _voiceRate();
+	u.volume = isSet(item.volume) && item.volume > 0 && item.volume <= 1 ? item.volume : _voiceVolume();
 	let v = isSet(item.voice) ? item.voice : _voiceFind(item.lang, item.local);
 	if (v != null)
 	{
@@ -391,17 +399,17 @@ function _voicePicked()
 	return null;
 }
 
-// The button in the settings: says a phrase of the game by the voice and at the speed picked there, before
-// they are kept.
+// The button in the settings: says a phrase of the game by the voice, at the speed and the volume picked there,
+// before they are kept.
 function voiceTry()
 {
 	_voiceClear();
-	_voiceQueue.push({ text: _voiceText('voteFor', 7), lang: _voiceLang(), afterStart: 0, afterEnd: 0, voice: _voicePicked(), rate: parseFloat($('#form-voice-rate').val()) });
+	_voiceQueue.push({ text: _voiceText('voteFor', 7), lang: _voiceLang(), afterStart: 0, afterEnd: 0, voice: _voicePicked(), rate: parseFloat($('#form-voice-rate').val()), volume: parseFloat($('#form-voice-volume').val()) });
 	_voiceNext();
 }
 
-// The voice in the settings of the game - form/game_settings.php: on or off, the voice, the speed. All of it
-// is on this device, the voice for each language of its own. False if the browser can not speak - then the
+// The voice in the settings of the game - form/game_settings.php: on or off, the voice, the speed, the volume. All
+// of it is on this device, the voice for each language of its own. False if the browser can not speak - then the
 // settings do not show it.
 function voiceSettingsShow()
 {
@@ -424,6 +432,7 @@ function voiceSettingsShow()
 	{
 		$('#form-voice-rate').val(best.value);
 	}
+	$('#form-voice-volume').val(String(_voiceVolume()));
 	_voiceFillVoices();
 	window.speechSynthesis.onvoiceschanged = _voiceFillVoices;
 	return true;
@@ -445,6 +454,10 @@ function voiceSettingsSave()
 		localStorage['voice-' + _voiceLang()] = v.voiceURI;
 	}
 	localStorage['voice-rate'] = $('#form-voice-rate').val();
+	if ($('#form-voice-volume').length > 0)
+	{
+		localStorage['voice-volume'] = $('#form-voice-volume').val();
+	}
 	_voiceClear();
 	if (_voiceOn && !wasOn)
 	{

@@ -11,6 +11,14 @@ function show_check_line($id, $checked, $text)
 	echo '<label class="check-line"><input type="checkbox" id="' . $id . '"' . ($checked ? ' checked' : '') . '><span>' . $text . '</span></label>';
 }
 
+// A volume from $min percent to 100, with how much it is beside it. The value is a share of the full volume (0.05 -
+// 1); the one kept on the device is put in by musicSettingsShow() / voiceSettingsShow(), and the words beside it
+// follow the slider - see showVolume() below.
+function show_volume_slider($id, $min)
+{
+	echo '<span class="vol-line"><input type="range" class="vol-range" id="' . $id . '" min="' . ($min / 100) . '" max="1" step="0.05" value="1" oninput="showVolume(this)"><span class="vol-val" id="' . $id . '-val"></span></span>';
+}
+
 try
 {
 	if ($_profile == NULL)
@@ -129,12 +137,33 @@ try
 		echo '</optgroup>';
 	}
 	echo '</select></td></tr>';
-	echo '<tr class="form-music-volume"><td><label for="form-music-volume">' . get_label('Volume of the music') . ':</label></td><td><select id="form-music-volume">';
-	foreach (array(25, 50, 75, 100) as $percent)
+	// Checked is what the game has always done, which is the flag not being set - see GAME_SETTINGS_MUSIC_BY_HAND.
+	// The rows that go on a group - the music, the voice - have no line over them (tr.grp in site.css).
+	echo '<tr class="form-music-on grp"><td></td><td>';
+	show_check_line('form-music-auto', ($flags & GAME_SETTINGS_MUSIC_BY_HAND) == 0, get_label('turn the music on by itself at night and in a pause'));
+	echo '</td></tr>';
+	echo '<tr class="form-music-volume form-music-on grp"><td><label for="form-music-volume">' . get_label('Volume of the music') . ':</label></td><td>';
+	show_volume_slider('form-music-volume', 5);
+	echo '</td></tr>';
+
+	// The voice of the game. Kept on this device, not in the account: which voices there are depends on the
+	// device. What is checked and picked is put in by voiceSettingsShow() - see js/src/game-voice.js.
+	echo '<tr class="form-voice"><td colspan="2">';
+	show_check_line('form-voice-on', false, get_label('say aloud what the referee says'));
+	echo '</td></tr>';
+	echo '<tr class="form-voice grp"><td><label for="form-voice">'.get_label('Voice').':</label></td><td><table class="transp" width="100%"><tr>';
+	echo '<td width="32"><button class="icon snd-play" onclick="voiceTry()" title="' . get_label('Listen') . '">' . PageBase::icon('play') . '</button></td>';
+	echo '<td><select id="form-voice"></select></td></tr></table></td></tr>';
+	echo '<tr class="form-voice grp" id="form-voice-none"><td colspan="2"><p>' . get_label('This device has no voice for the language of the game. The browser will speak with whatever voice it has, or say nothing.') . '</p></td></tr>';
+	echo '<tr class="form-voice grp"><td><label for="form-voice-rate">'.get_label('Speed of the voice').':</label></td><td><select id="form-voice-rate">';
+	foreach (array(80, 90, 100, 110, 125) as $percent)
 	{
 		echo '<option value="' . ($percent / 100) . '">' . $percent . '%</option>';
 	}
 	echo '</select></td></tr>';
+	echo '<tr class="form-voice grp"><td><label for="form-voice-volume">' . get_label('Volume of the voice') . ':</label></td><td>';
+	show_volume_slider('form-voice-volume', 10);
+	echo '</td></tr>';
 
 	// One checkbox to a line, its words wrapping under themselves rather than under the box -
 	// see label.check-line in site.css.
@@ -147,22 +176,6 @@ try
 	// which is the flag not being set. See GAME_SETTINGS_SINGLE_VOTE_DAY0.
 	show_check_line('form-votes-day0', ($flags & GAME_SETTINGS_SINGLE_VOTE_DAY0) == 0, get_label('in the voting of day 0, the first vote also marks the next four players'));
 	echo '</td></tr>';
-
-	// The voice of the game. Kept on this device, not in the account: which voices there are depends on the
-	// device. What is checked and picked is put in by voiceSettingsShow() - see js/src/game-voice.js.
-	echo '<tr class="form-voice"><td colspan="2">';
-	show_check_line('form-voice-on', false, get_label('say aloud what the referee says'));
-	echo '</td></tr>';
-	echo '<tr class="form-voice"><td><label for="form-voice">'.get_label('Voice').':</label></td><td><table class="transp" width="100%"><tr>';
-	echo '<td width="32"><button class="icon snd-play" onclick="voiceTry()" title="' . get_label('Listen') . '">' . PageBase::icon('play') . '</button></td>';
-	echo '<td><select id="form-voice"></select></td></tr></table></td></tr>';
-	echo '<tr class="form-voice" id="form-voice-none"><td colspan="2"><p>' . get_label('This device has no voice for the language of the game. The browser will speak with whatever voice it has, or say nothing.') . '</p></td></tr>';
-	echo '<tr class="form-voice"><td><label for="form-voice-rate">'.get_label('Speed of the voice').':</label></td><td><select id="form-voice-rate">';
-	foreach (array(80, 90, 100, 110, 125) as $percent)
-	{
-		echo '<option value="' . ($percent / 100) . '">' . $percent . '%</option>';
-	}
-	echo '</select></td></tr>';
 
 	// The same settings, with the user's own sounds and music to add, on the tab Game of the settings of the account -
 	// in another tab, not to leave the game.
@@ -206,11 +219,38 @@ try
 		$('.form-voice').hide();
 	}
 
-	// How loud the music is: on the page of the game only, where it plays.
-	if (typeof musicSettingsShow != "function" || !musicSettingsShow())
+	// How much a volume slider is, beside it. The music is heard at it at once, if it is playing - and at the volume
+	// kept again when the dialog is closed: the one picked, after Ok, or the one before it.
+	function showVolume(input)
 	{
-		$('.form-music-volume').hide();
+		$('#' + input.id + '-val').text(Math.round(parseFloat(input.value) * 100) + '%');
+		if (input.id == 'form-music-volume' && typeof musicVolumeTry == "function")
+		{
+			musicVolumeTry(parseFloat(input.value));
+		}
 	}
+
+	// What is said of the music is there only when there is music. How loud it is: on the page of the game only,
+	// where it plays.
+	var musicVolumeShown = (typeof musicSettingsShow == "function" && musicSettingsShow());
+	if (musicVolumeShown)
+	{
+		setTimeout(function()
+		{
+			$('#form-music-volume').closest('.ui-dialog-content').on('dialogclose', function() { musicVolumeTry(); });
+		}, 0);
+	}
+	$('.vol-range').each(function() { $('#' + this.id + '-val').text(Math.round(parseFloat(this.value) * 100) + '%'); });
+	function showMusicRows()
+	{
+		$('.form-music-on').toggle($('#form-music').val() != '0');
+		if (!musicVolumeShown)
+		{
+			$('.form-music-volume').hide();
+		}
+	}
+	$('#form-music').change(showMusicRows);
+	showMusicRows();
 
 	function commit(onSuccess)
 	{
@@ -235,6 +275,10 @@ try
 			flags |= <?php echo GAME_SETTINGS_RANDOMIZE_SEATING; ?>;
 		if (!$("#form-votes-day0").attr('checked'))
 			flags |= <?php echo GAME_SETTINGS_SINGLE_VOTE_DAY0; ?>;
+		if (!$("#form-music-auto").attr('checked'))
+		{
+			flags |= <?php echo GAME_SETTINGS_MUSIC_BY_HAND; ?>;
+		}
 
 		let request =
 		{

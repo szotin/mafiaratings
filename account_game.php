@@ -104,8 +104,10 @@ class Page extends AccountPageBase
 			echo '</select>';
 		}), 'form-music');
 
-		// As in the game: checked is what the flag does, except the votes of day 0, where it is the old way - the flag not set.
+		// As in the game: checked is what the flag does, except the votes of day 0 and the music, where it is the old way -
+		// the flag not set.
 		$flags = $this->flags;
+		AccountPageBase::row('', Page::check_line('form-music-auto', ($flags & GAME_SETTINGS_MUSIC_BY_HAND) == 0, get_label('turn the music on by itself at night and in a pause')));
 		AccountPageBase::row('',
 			Page::check_line('form-start-timer', ($flags & GAME_SETTINGS_START_TIMER) != 0, get_label('start timer automaticaly')) .
 			Page::check_line('form-change-roles', ($flags & GAME_SETTINGS_CHANGE_ROLES_IN_ARRANGEMENT) != 0, get_label('roles can be changed during arrangement')) .
@@ -174,6 +176,7 @@ class Page extends AccountPageBase
 			if ($("#form-no-blink").prop('checked')) flags |= <?php echo GAME_SETTINGS_NO_BLINKING; ?>;
 			if ($("#form-rand-seating").prop('checked')) flags |= <?php echo GAME_SETTINGS_RANDOMIZE_SEATING; ?>;
 			if (!$("#form-votes-day0").prop('checked')) flags |= <?php echo GAME_SETTINGS_SINGLE_VOTE_DAY0; ?>;
+			if (!$("#form-music-auto").prop('checked')) flags |= <?php echo GAME_SETTINGS_MUSIC_BY_HAND; ?>;
 			json.post("api/ops/game.php",
 			{
 				op: 'settings'
