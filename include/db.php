@@ -428,6 +428,41 @@ class Db
 		}
 	}
 
+	// Connects again when the server has dropped the connection - MySQL closes one that has been idle
+	// for its wait_timeout. A script that works on files for minutes and only then writes down what it
+	// has done (GarbageCollector.sessions in an Updater) would otherwise lose that with "MySQL server has
+	// gone away". Costs one SELECT 1. Never in the middle of a transaction: what it has done so far is
+	// gone with the connection, and going on with a new one would commit only the rest.
+	static function ensure_connected()
+	{
+		if (!Db::$connected || Db::$trans_count > 0)
+		{
+			Db::connect();
+			return;
+		}
+		if (Db::$use_mysqli)
+		{
+			$result = @mysqli_query(Db::$link, 'SELECT 1');
+			if ($result)
+			{
+				mysqli_free_result($result);
+				return;
+			}
+			@mysqli_close(Db::$link);
+			Db::$link = NULL;
+		}
+		else
+		{
+			if (@mysql_query('SELECT 1'))
+			{
+				return;
+			}
+			@mysql_close();
+		}
+		Db::$connected = false;
+		Db::connect();
+	}
+
 	static function disconnect()
 	{
 		if (Db::$connected)

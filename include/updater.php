@@ -311,6 +311,12 @@ class Updater
 		{
 			return;
 		}
+		if ((error_reporting() & $errno) == 0)
+		{
+			// Silenced with @ where it is expected and dealt with: @filemtime() on a session file another
+			// request has just deleted (GarbageCollector.sessions) was logged dozens of times a month.
+			return;
+		}
 		$this->error($errno . ': ' . $errstr);
 		$this->error($errfile . ': ' . $errline);
 	}
@@ -390,6 +396,13 @@ class Updater
 			Db::rollback();
 			Exc::log($e, true);
 			$this->error($e->getMessage());
+			// The message alone says "Unable to create script" and not why; the why (the query and the
+			// error of the database) goes to the log table, which cannot be written when the database
+			// is what failed. So it is written into the log of the script too.
+			if (method_exists($e, 'get_details') && !empty($e->get_details()))
+			{
+				$this->error(strip_tags(str_replace('<br>', ' | ', $e->get_details())));
+			}
 		}
 		
 		if (!is_null($this->logFile))
@@ -721,6 +734,7 @@ class Updater
 			return;
 		}
 		
+		Db::ensure_connected(); // the task before may have kept the connection idle for long (onTaskEnd())
 		$query = new DbQuery('SELECT batches, items, times, items_times, items_items, last_items_count, current_run_items, vars FROM maintenance_tasks WHERE name = ? AND script_name = ?', $this->task, get_class($this));
 		if ($row = $query->next())
 		{
@@ -770,6 +784,10 @@ class Updater
 		
 		$vars = json_encode($this->vars);
 		$script_name = get_class($this);
+		// A task that works on files only (GarbageCollector.sessions) keeps the connection idle for minutes,
+		// and the server drops it; what the task has done would be lost with "Unable to create script" -
+		// and the next run would do the same part again, and lose it again.
+		Db::ensure_connected();
 		Db::exec('script', 'INSERT IGNORE INTO maintenance_scripts (name, filename) VALUES (?, ?)', $script_name, $this->name);
 		Db::exec('task',
 			'INSERT INTO maintenance_tasks(script_name, name, num, batches, runs, items, times, items_times, items_items, last_items_count, current_run_items, vars) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)'.

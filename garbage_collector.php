@@ -182,7 +182,15 @@ class GarbageCollector extends Updater
 	//
 	// The folder is read in one pass across the runs: vars->position is how many of its entries have
 	// been gone through, and the pass starts again from the top once it reaches the end.
+	//
+	// Within a run the folder stays open from one batch to the next ($sessions_handle), and the entries
+	// already gone through are skipped only once, when a run opens it. Opened and skipped to the position
+	// anew for every batch, as it was, a folder of a million and a half files was read a million and a
+	// half entries deep again for each batch of a few thousand, the run ended before it got far, and the
+	// folder only grew (December 2026).
 	//-------------------------------------------------------------------------------------------------------
+	private $sessions_handle = false;
+
 	function sessions_task($items_count)
 	{
 		if (!isset($this->vars->position))
@@ -192,28 +200,45 @@ class GarbageCollector extends Updater
 		}
 
 		$dir = get_session_dir();
-		$handle = opendir($dir);
-		if ($handle === false)
+		if ($this->sessions_handle === false)
 		{
-			$this->error('Unable to open the session folder ' . $dir);
-			return 0;
-		}
-		for ($i = 0; $i < $this->vars->position; ++$i)
-		{
-			if (readdir($handle) === false)
+			$this->sessions_handle = opendir($dir);
+			if ($this->sessions_handle === false)
 			{
-				break;
+				$this->error('Unable to open the session folder ' . $dir);
+				return 0;
+			}
+			// What this pass has deleted is no longer in the folder: skipping all of position would skip as
+			// many files that have not been looked at yet - half the folder on a pass that deletes half.
+			$skip = $this->vars->position - $this->vars->deleted;
+			for ($i = 0; $i < $skip; ++$i)
+			{
+				if (readdir($this->sessions_handle) === false)
+				{
+					break;
+				}
 			}
 		}
+		$handle = $this->sessions_handle;
 
 		$too_old = time() - SESSION_EMPTY_LIFETIME;
 		$keep = session_convenience_keys();
 		$count = 0;
+		$end = false;
 		while ($count < $items_count)
 		{
+			// The batch is cut short when the run is out of time. The size of a batch is guessed from how
+			// long the files took before, and a disk slower than then made a batch outlast the run: the
+			// run was killed in the middle of it and its position never written down, so the next one
+			// began from the same place again.
+			if (($count & 1023) == 1023 && $this->timeLeft() <= 0)
+			{
+				break;
+			}
 			$name = readdir($handle);
 			if ($name === false)
 			{
+				$end = true;
 				break;
 			}
 			++$this->vars->position;
@@ -242,16 +267,24 @@ class GarbageCollector extends Updater
 				++$this->vars->deleted;
 			}
 		}
-		closedir($handle);
-
-		if ($count < $items_count)
+		if ($end)
 		{
 			// The end of the folder: the pass is over, and so is the task until the next run.
 			$this->log('Deleted ' . $this->vars->deleted . ' empty sessions.');
 			unset($this->vars->position);
+			$this->sessions_run_end();
 			return 0;
 		}
 		return $count;
+	}
+
+	function sessions_run_end()
+	{
+		if ($this->sessions_handle !== false)
+		{
+			closedir($this->sessions_handle);
+			$this->sessions_handle = false;
+		}
 	}
 	
 	//-------------------------------------------------------------------------------------------------------
