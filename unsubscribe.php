@@ -29,12 +29,10 @@ try
 		// The links of the older emails: unsubscribe.php?user_id=N ("a" before the id was the link of the
 		// administrative emails, which are notifications now, like everything else). They change nothing:
 		// there is no code in them, anybody can write one, and a form posted by another site to the
-		// session of the user - its cookie goes with it - would turn the email off or on. The user is told
-		// where the switch is: in the dialog "My account", opened from the menu under their picture in the
-		// header (include/page_base.php). There is no page of its own to send them to.
-		echo '<h2>' . get_label('This link is from an older email and does not unsubscribe any more. Sign in to [0], click your picture at the top of the page, choose [1] and turn the daily email off there.',
-			'<a href="' . get_server_url() . '">' . PRODUCT_NAME . '</a>',
-			'<b>' . get_label('My account') . '</b>') . '</h2>';
+		// session of the user - its cookie goes with it - would turn the email off or on. The user is sent
+		// where the switch is: the tab Notifications of the settings of the account (account_notifications.php).
+		echo '<h2>' . get_label('This link is from an older email and does not unsubscribe any more. You can turn the daily email off in [0].',
+			'<a href="' . get_server_url() . '/account_notifications.php">' . get_label('the settings of your notifications') . '</a>') . '</h2>';
 		echo '</body></html>';
 		exit();
 	}

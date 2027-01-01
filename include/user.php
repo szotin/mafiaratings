@@ -241,21 +241,16 @@ class UserPageBase extends PageBase
 			new MenuItem('#resources', get_label('Resources'), NULL, array
 			(
 				new MenuItem('user_photos.php?id=' . $this->id, get_label('Photos'), get_label('Photos of [0]', $this->title)),
+				// Anybody's albums are seen by everybody: what the player has shown, not a setting of theirs.
+				new MenuItem('user_albums.php?id=' . $this->id, get_label('Photo albums'), get_label('Photo albums of [0]', $this->title)),
 				new MenuItem('user_videos.php?id=' . $this->id, get_label('Videos'), get_label('Videos with [0].', $this->title)),
 				// new MenuItem('club_tasks.php?id=' . $this->id, get_label('Tasks'), get_label('Learning tasks and puzzles.')),
 				// new MenuItem('club_articles.php?id=' . $this->id, get_label('Articles'), get_label('Books and articles.')),
 				// new MenuItem('club_links.php?id=' . $this->id, get_label('Links'), get_label('Links to custom mafia web sites.')),
 			))
 		);
-		if ($_profile != NULL && $_profile->user_id == $this->id)
-		{
-			$menu[] = new MenuItem('#site', get_label('Management'), NULL, array
-			(
-				new MenuItem('user_albums.php?id=' . $this->id, get_label('Photo albums'), get_label('Photo albums of [0]', $this->title), NULL, false, 'photo'),
-				new MenuItem('user_sounds.php?id=' . $this->id, get_label('Game sounds'), get_label('Sounds in the game for prompting players on speech end.'), NULL, false, 'sound'),
-				new MenuItem('user_music.php?id=' . $this->id, get_label('Music'), get_label('The music the game plays at night.'), NULL, false, 'sound'),
-			));
-		}
+		// No menu "Management" on one's own page any more: the sounds and the music of the game are on the tab Game
+		// of the settings (account_game.php), the albums among the resources above.
 
 		$h = new EntityHeader($this->title, get_label('Ratings'), 'ratings.php');
 		$h->round = true;
@@ -263,7 +258,14 @@ class UserPageBase extends PageBase
 		$user_pic = new Picture(USER_PICTURE);
 		$user_pic->set($this->id, $this->name, $this->flags, $this->icon);
 		$h->art = card_art($user_pic, $this->name);
-		if (is_permitted(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $this->id, $this->club_id))
+		// One's own account is set up on the page of the settings (account.php) - a button of its own, the only thing to
+		// do there: as an icon it would be the one item of a menu "≡" (PageBase::manage_menu() folds the icons into it).
+		// A manager of the player's club edits theirs in the dialog.
+		if ($_profile != NULL && $_profile->user_id == $this->id)
+		{
+			$h->side = '<button class="eh-cta ghost" onclick="location.href=\'account.php\'">' . get_label('Settings') . '</button>';
+		}
+		else if (is_permitted(PERMISSION_OWNER | PERMISSION_CLUB_MANAGER, $this->id, $this->club_id))
 		{
 			$h->actions = '<button class="icon" onclick="mr.editUser(' . $this->id . ')" title="' . get_label('Account settings') . '">' . PageBase::icon('edit') . '</button>';
 		}
@@ -297,7 +299,8 @@ class UserPageBase extends PageBase
 				'SELECT count(*) FROM users WHERE games > 0 AND (rating > ? OR (rating = ? AND (games < ? OR (games = ? AND (games_won > ? OR (games_won = ? AND id < ?))))))',
 				$rating, $rating, $games, $games, $won, $won, $this->id);
 			// The rating is kept less the 1000 everybody starts with, as everywhere: shown with it.
-			$h->side = '<a class="bignum" href="ratings.php?bck=1&page=-' . $this->id . '"><b>#' . ($pos + 1) . '</b><span>' . get_label('Rating') . ' <strong>' . number_format(USER_INITIAL_RATING + $rating) . '</strong></span></a>';
+			// Before the button of the settings of one's own page, if there is one.
+			$h->side = '<a class="bignum" href="ratings.php?bck=1&page=-' . $this->id . '"><b>#' . ($pos + 1) . '</b><span>' . get_label('Rating') . ' <strong>' . number_format(USER_INITIAL_RATING + $rating) . '</strong></span></a>' . $h->side;
 		}
 
 		$this->show_entity_header($h, $menu);

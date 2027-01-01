@@ -1,4 +1,4 @@
-// The page of the collections of music the game plays at night - user_music.php for the collections of a user,
+// The page of the collections of music the game plays at night - account_game.php (the tab Game of the settings) for the collections of a user,
 // music.php for the common ones (see show_music_collections() in include/music.php). What it needs to know is in
 // _musicSettings: the size of a piece of a file, the limits, the extensions and the words of the page.
 //

@@ -125,12 +125,10 @@ try
 		refr();
 	}
 
+	// What has come of it is the message of the response, shown by json.post itself - not a second time here.
 	function testNotification(urgent)
 	{
-		json.post("api/ops/notification.php", { op: "test", urgent: urgent ? 1 : 0 }, function(obj)
-		{
-			dlg.info(obj.message);
-		});
+		json.post("api/ops/notification.php", { op: "test", urgent: urgent ? 1 : 0 });
 	}
 
 	function setMainClub()

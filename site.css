@@ -1584,6 +1584,35 @@ label.ntf-switch { display: inline-flex; align-items: center; gap: 6px; margin: 
 .ntf-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .toolbar .tb-field.join-club { gap: 8px; }
 
+/* the settings of the account (include/account_page.php): sections one under another, each a heading, the rows of
+   what is set - the caption on the left, the control on the right - and the button that saves it under them; on the
+   tab Profile the picture stands to the left of the sections */
+.acc-profile { display: flex; gap: 28px; align-items: flex-start; }
+.acc-pic { flex: 0 0 auto; }
+.acc-pic button.upload img, .acc-pic button.upload .art-ini { width: 120px !important; height: 120px !important; border-radius: 999px; }
+.acc-main { flex: 1 1 auto; min-width: 0; }
+.acc-sec { max-width: 720px; margin: 0 0 30px; }
+.acc-sec h2 { font-size: 19px; margin: 0 0 8px; }
+.site-look table.acc-form { width: 100%; table-layout: fixed; }
+.site-look table.acc-form td { vertical-align: middle; }
+.site-look table.acc-form td.acc-cap { width: 210px; color: var(--slate); }
+.acc-form input:not([type=checkbox]):not([type=radio]) { width: min(380px, 100%); }
+.acc-form table.name-ctl .nc-field > input { width: min(340px, 62vw); }
+.site-look table.acc-form td.acc-btns { padding-top: 12px; }
+.acc-note { font-size: 13.5px; color: var(--slate); }
+.acc-more { margin: 0; }
+.acc-sec.acc-wide { max-width: none; }
+.acc-snd { display: flex; align-items: center; gap: 6px; }
+.acc-snd select { width: min(340px, 100%); }
+.acc-form label.check-line { display: flex; align-items: flex-start; margin: 3px 0; cursor: pointer; }
+.acc-form label.check-line input[type=checkbox] { flex: none; margin: 2px 8px 0 0; }
+@media (max-width: 700px) {
+  .acc-profile { flex-direction: column; gap: 12px; }
+  .site-look table.acc-form, .site-look table.acc-form > tbody, .site-look table.acc-form > tbody > tr, .site-look table.acc-form > tbody > tr > td { display: block; width: auto; }
+  .site-look table.acc-form > tbody > tr > td.acc-cap { padding-bottom: 0; }
+  .site-look table.acc-form > tbody > tr > td.acc-cap:empty { display: none; }
+}
+
 /* the next and the previous video over their pictures */
 a.vid-step { position: relative; display: inline-block; line-height: 0; }
 a.vid-step > img { border-radius: 6px; }

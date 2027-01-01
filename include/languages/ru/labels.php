@@ -2836,6 +2836,27 @@ $labelMenu = array (
 'Sheriff\'s checks' => 'Проверки шерифа', // game_edit.php, streams.php
 'don\'s check~phase' => 'проверка дона', // game_edit.php
 'sheriff\'s check~phase' => 'проверка шерифа', // game_edit.php
+'Profile' => 'Профиль', // include/account_page.php
+'Sign-in' => 'Вход', // include/account_page.php, account_login.php, account_notifications.php
+'What the other players see about you.' => 'Что видят о вас другие игроки.', // include/account_page.php
+'Your email, your password.' => 'Ваш email и пароль.', // include/account_page.php
+'How the site lets you know: the daily email, Telegram.' => 'Как сайт сообщает вам новости: ежедневное письмо, Telegram.', // include/account_page.php
+'Join a club or leave one on the tab Clubs of your page.' => 'Вступить в клуб или выйти из него можно на вкладке «Клубы» вашей страницы.', // account.php
+'A link is sent to the new address. The email changes when you follow it.' => 'На новый адрес придёт ссылка. Адрес сменится, когда вы по ней перейдёте.', // account_login.php
+'Change email' => 'Сменить email', // account_login.php
+'Your account has no password yet: you sign in with Google or by a link sent to your email. Set one to sign in with it as well.' => 'У вашего аккаунта пока нет пароля: вы входите через Google или по ссылке из письма. Задайте пароль, чтобы входить и с ним.', // account_login.php
+'Set password' => 'Задать пароль', // account_login.php
+'You have [0] accounts with this email.' => 'Аккаунтов с этим адресом: [0].', // account_login.php
+'By email' => 'По email', // account_notifications.php
+'Your account has no email. Enter it on the tab [0].' => 'У вашего аккаунта нет email. Укажите его на вкладке «[0]».', // account_notifications.php
+'A notification you have read on the site is not sent any more. After the test, do not open the bell until it comes.' => 'Уведомление, прочитанное на сайте, больше не отправляется. После теста не открывайте колокольчик, пока оно не придёт.', // account_notifications.php
+'This link is from an older email and does not unsubscribe any more. You can turn the daily email off in [0].' => 'Эта ссылка из старого письма и больше не отписывает. Отключить ежедневное письмо можно в [0].', // unsubscribe.php
+'the settings of your notifications' => 'настройках уведомлений', // unsubscribe.php
+'The sounds and the music of the game, and how it goes for you as a referee.' => 'Звуки и музыка игры и то, как она идёт у вас как у судьи.', // include/account_page.php
+'In the game' => 'В игре', // account_game.php
+'How loud the music is and the voice are set in the settings of the game on each device: they depend on it.' => 'Громкость музыки и голос настраиваются в настройках игры на каждом устройстве: они зависят от него.', // account_game.php
+'My sounds' => 'Мои звуки', // account_game.php
+'All settings: your sounds and music' => 'Все настройки: ваши звуки и музыка', // form/game_settings.php
 );
 $labelMenu['~lang'] = 'ru'; // whose words.php get_label() takes the forms of words from
 

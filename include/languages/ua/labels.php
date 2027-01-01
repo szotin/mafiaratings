@@ -2836,6 +2836,27 @@ $labelMenu = array (
 'Sheriff\'s checks' => 'Перевірки шерифа', // game_edit.php, streams.php, game_edit.php, streams.php
 'don\'s check~phase' => 'перевірка дона', // game_edit.php, game_edit.php
 'sheriff\'s check~phase' => 'перевірка шерифа', // game_edit.php, game_edit.php
+'Profile' => 'Профіль', // include/account_page.php
+'Sign-in' => 'Вхід', // include/account_page.php, account_login.php, account_notifications.php
+'What the other players see about you.' => 'Що бачать про вас інші гравці.', // include/account_page.php
+'Your email, your password.' => 'Ваш email і пароль.', // include/account_page.php
+'How the site lets you know: the daily email, Telegram.' => 'Як сайт повідомляє вам новини: щоденний лист, Telegram.', // include/account_page.php
+'Join a club or leave one on the tab Clubs of your page.' => 'Вступити до клубу або вийти з нього можна на вкладці «Клуби» вашої сторінки.', // account.php
+'A link is sent to the new address. The email changes when you follow it.' => 'На нову адресу прийде посилання. Адреса зміниться, коли ви за ним перейдете.', // account_login.php
+'Change email' => 'Змінити email', // account_login.php
+'Your account has no password yet: you sign in with Google or by a link sent to your email. Set one to sign in with it as well.' => 'У вашого облікового запису ще немає пароля: ви входите через Google або за посиланням з листа. Задайте пароль, щоб входити і з ним.', // account_login.php
+'Set password' => 'Задати пароль', // account_login.php
+'You have [0] accounts with this email.' => 'Облікових записів з цією адресою: [0].', // account_login.php
+'By email' => 'Поштою', // account_notifications.php
+'Your account has no email. Enter it on the tab [0].' => 'У вашого облікового запису немає email. Вкажіть його на вкладці «[0]».', // account_notifications.php
+'A notification you have read on the site is not sent any more. After the test, do not open the bell until it comes.' => 'Сповіщення, прочитане на сайті, більше не надсилається. Після тесту не відкривайте дзвіночок, доки воно не прийде.', // account_notifications.php
+'This link is from an older email and does not unsubscribe any more. You can turn the daily email off in [0].' => 'Це посилання зі старого листа і більше не відписує. Вимкнути щоденний лист можна в [0].', // unsubscribe.php
+'the settings of your notifications' => 'налаштуваннях сповіщень', // unsubscribe.php
+'The sounds and the music of the game, and how it goes for you as a referee.' => 'Звуки й музика гри та те, як вона йде у вас як у судді.', // include/account_page.php
+'In the game' => 'У грі', // account_game.php
+'How loud the music is and the voice are set in the settings of the game on each device: they depend on it.' => 'Гучність музики та голос налаштовуються в налаштуваннях гри на кожному пристрої: вони залежать від нього.', // account_game.php
+'My sounds' => 'Мої звуки', // account_game.php
+'All settings: your sounds and music' => 'Усі налаштування: ваші звуки й музика', // form/game_settings.php
 );
 $labelMenu['~lang'] = 'ua'; // whose words.php get_label() takes the forms of words from
 

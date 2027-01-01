@@ -413,12 +413,9 @@ class PageBase
 			PageBase::show_lang_switch();
 			echo '</div>';
 			echo '<a href="user_info.php?id=' . $_profile->user_id . '">' . PageBase::icon('user') . '<span>' . get_label('My page') . '</span></a>';
-			echo '<a href="javascript:mr.editUser(' . $_profile->user_id . ')">' . PageBase::icon('edit') . '<span>' . get_label('My account') . '</span></a>';
-			echo '<a href="javascript:mr.changePassword()">' . PageBase::icon('lock') . '<span>' . get_label('Change password') . '</span></a>';
-			if ($_profile->user_accounts_count > 1)
-			{
-				echo '<a href="merge_user.php?id=' . $_profile->user_id . '" title="' . get_label('Merge accounts with the same email to current account.') . '">' . PageBase::icon('merge') . '<span>' . get_label('Merge my accounts') . '</span></a>';
-			}
+			// All the settings of the account on one page with tabs (include/account_page.php): the profile, the
+			// password and the email, the notifications - and merging the accounts.
+			echo '<a href="account.php">' . PageBase::icon('edit') . '<span>' . get_label('Settings') . '</span></a>';
 			// Logging out with the account, over the clubs: under them it went as far down as a player had clubs.
 			echo '<div class="menu-sep"></div>';
 			echo '<a href="javascript:logout()">' . PageBase::icon('exit') . '<span>' . get_label('Log out') . '</span></a>';

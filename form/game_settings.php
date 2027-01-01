@@ -164,6 +164,10 @@ try
 	}
 	echo '</select></td></tr>';
 
+	// The same settings, with the user's own sounds and music to add, on the tab Game of the settings of the account -
+	// in another tab, not to leave the game.
+	echo '<tr><td colspan="2"><a href="account_game.php" target="_blank">' . get_label('All settings: your sounds and music') . '</a></td></tr>';
+
 	echo '</table>';
 	echo '<audio id="snd" preload></audio>';
 	

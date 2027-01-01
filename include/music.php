@@ -117,7 +117,7 @@ function music_duration_text($seconds)
 	return floor($seconds / 60) . ':' . sprintf('%02d', $seconds % 60);
 }
 
-// The page of the collections of $user_id - NULL for the common ones (music.php), a user for theirs (user_music.php).
+// The page of the collections of $user_id - NULL for the common ones (music.php), a user for theirs (the tab Game of the settings, account_game.php).
 // What is done on it is done by js/src/music.js.
 function show_music_collections($user_id)
 {
