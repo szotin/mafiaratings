@@ -950,6 +950,25 @@ button.dropdown-btn .ic { width: 16px; height: 16px; }
 .rdot-red { background: var(--red-hi); box-shadow: 0 0 6px rgba(224,52,60,.5); }
 .rdot-black { background: #05080F; }
 .rgroup a[aria-current] .rdot-black { box-shadow: 0 0 0 1.5px rgba(255,255,255,.6); }
+/* The stats of a player in an event, a tournament, a series (.roles-bar, the toolbar with the roles alone):
+   on a phone the roles stay under the header while the cards scroll, so another role is a touch away
+   wherever one is; and, being on two lines there anyway, they are laid out the way the comparison of
+   players has them - all the roles beside the two groups, the reds over the blacks, a column each (a
+   subgrid): Reds over Blacks, Civilians over Mafiosi, Sheriff over Don. */
+@media (max-width: 719px) {
+  /* the page scrolls what is too wide inside itself (.site-look below), which makes it the box a sticky
+     thing sticks in, and it never scrolls up and down: clip cuts the same way without being a box that scrolls */
+  .site-look:has(> .roles-bar) { overflow-x: clip; }
+  .roles-bar { position: sticky; top: var(--hd-h); z-index: 5; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); padding: 8px var(--gutter); background: var(--sky); box-shadow: 0 10px 12px -12px rgba(11,20,34,.3); }
+  .roles-bar .rgroups { display: grid; grid-template-columns: auto repeat(3, auto); justify-content: start; align-items: center; gap: 6px 0; }
+  .roles-bar .rgroup-all { grid-column: 1; grid-row: 1 / span 2; margin-right: 8px; }
+  .roles-bar .rgroup-red, .roles-bar .rgroup-black { grid-column: 2 / span 3; display: grid; grid-template-columns: subgrid; }
+  .roles-bar .rgroup-red { grid-row: 1; }
+  .roles-bar .rgroup-black { grid-row: 2; }
+}
+@media (max-width: 399px) {
+  .roles-bar .rgroup a, .site-look .roles-bar .rgroup a:link, .site-look .roles-bar .rgroup a:visited { padding: 0 9px; font-size: 13px; }
+}
 
 /* A setting that takes effect the moment it is touched is a switch, not a box: the knob slides
    from one end of the track to the other, so which way the thing was just turned is plain without

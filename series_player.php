@@ -831,7 +831,7 @@ class Page extends SeriesPageBase
 			$roles = (int)$_REQUEST['roles'];
 		}
 		
-		echo '<div class="toolbar">';
+		echo '<div class="toolbar roles-bar">';
 		show_role_groups($roles, role_urls(), get_label('Use stats of a specific role.'));
 		echo '</div>';
 		
