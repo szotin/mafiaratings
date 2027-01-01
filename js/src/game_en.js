@@ -111,4 +111,7 @@ _l["Pause_tech"] = "Technical problems";
 _l["PauseNoReason"] = "No explanation";
 _l["Music"] = "Music";
 _l["NextTrack"] = "Next track";
+_l["PrevTrack"] = "Previous track";
+_l["PauseMusic"] = "Pause the music";
+_l["ResumeMusic"] = "Resume the music";
 _l["MusicNow"] = "Playing now";

@@ -2,16 +2,22 @@
 // of the game (form/game_settings.php); its tracks come with the game - the music field of get_current in
 // api/ops/game.php - and each is given out by api/get/music_track.php.
 //
-// It starts by itself when the night comes and goes on through the night from one phase to the next. It stops as
-// soon as the night is over - the end of the night on a stream, or the morning - and when the game is paused or
-// over. Both are decided in musicOnChange(), called every time the game is drawn. The next night goes on with the
-// track where it stopped. The voice of the game speaks over it: the music is there to cover the mafia, so it is
-// not made quieter for anything.
+// The music is the referee's: it plays from the moment they start it until they stop it (musicPause()), the day
+// too. The game itself turns it on or off only when it goes from one of three states to another - the night, the
+// day, a pause (see _musicState()); musicOnChange(), called every time the game is drawn, sees that:
+// - the night comes, or the game comes back to it from a pause: the music starts;
+// - the night is over - the end of the night on a stream, the morning, the end of the game: it stops;
+// - the game is paused: it starts, to fill the break;
+// - the pause is over and it is the day: it stops.
+// Nothing else touches it: from one speaker, one phase of the night, to the next it plays or is silent as it was.
+// The next start goes on with the track where it stopped. The voice of the game speaks over it: the music is there
+// to cover the mafia, so it is not made quieter for anything.
 //
 // On a table whose OBS scenes the game switches, the scene of the night is the one without the microphone, and the
-// music must never be on while the microphone is. So at the start of the night the music waits until OBS has said
-// it is on the scene of the night (sceneWhenReady() in game.php), and at the end it goes off first and the game is
-// saved - which is what moves the scenes on - only once it is quiet (musicHoldsSave()).
+// music must never be on while the microphone is. So when the game starts it by itself, it waits until OBS has said
+// it is on the scene asked for (sceneWhenReady() in game.php), and when the game stops it, it goes off first and the
+// game is saved - which is what moves the scenes on - only once it is quiet (musicHoldsSave()). When the referee
+// starts it by hand it plays at once: they have asked for it.
 //
 // There is no gap between two tracks. The tracks play in turn on two <audio>, each through a GainNode of its own:
 // the volume of an <audio> itself can not be changed on an iPad. The next track is taken whole beforehand
@@ -34,10 +40,13 @@ var _musicCtx = null;
 var _musicPlayers = []; // two of { audio, gain, track (index in _musicTracks or -1) }
 var _musicCur = -1; // the index in _musicPlayers of the one playing, or of the one that played last
 var _musicOn = false; // whether it should be playing
-var _musicWaiting = false; // whether it is waiting for the scene of the night - see _musicWant()
+var _musicState = null; // 'night', 'day' or 'pause' - the state of the game the last time it was drawn; null before
+var _musicStarting = 0; // > 0 while the game is about to start the music by itself - see _musicAutoStart()
+var _musicStartId = 0; // counts the starts and stops, so that a start that waits knows it is no longer wanted
 var _musicUnlocked = false; // whether the page has been touched, so that it may play - see _musicUnlock()
 var _musicXfading = false;
 var _musicVolume = 0.75;
+var _musicHistory = []; // the indexes in _musicTracks of the tracks that have played, the last one last - see musicPrev()
 
 // Called when the game has come from the site, with the tracks of the collection picked.
 function musicInit(tracks)
@@ -144,9 +153,13 @@ function _musicUnlock()
 		}
 	}
 	// A game opened in the middle of the night: the music could not start until now. After whatever the touch
-	// itself does - it may be the very press that ends the night.
+	// itself does - it may be the very press that ends the night, which takes the start back.
 	_musicUnlocked = true;
-	setTimeout(musicOnChange, 0);
+	if (_musicStarting > 0)
+	{
+		let id = _musicStarting;
+		setTimeout(function() { _musicAutoStart(id); }, 0);
+	}
 }
 
 // The index in _musicTracks of the track to play next: the tracks are shuffled, none played twice before all have
@@ -254,6 +267,11 @@ function _musicStartNext(i, rise, then)
 			r.catch(function(e) { console.log('Music: ' + e); });
 		}
 		_musicSetGain(p, _musicVolume, rise);
+		_musicHistory.push(index);
+		if (_musicHistory.length > 100)
+		{
+			_musicHistory.shift();
+		}
 		_musicForget();
 		// the next one is taken beforehand
 		_musicFetch(_musicTracks[_musicNextIndex(true)].id).catch(function() {});
@@ -294,11 +312,13 @@ function _musicPlay()
 			r.catch(function(e) { console.log('Music: ' + e); });
 		}
 		_musicSetGain(p, _musicVolume, _MUSIC_STOP);
+		_musicShow();
 		return;
 	}
 	let i = _musicCur >= 0 ? _musicCur : 0;
 	_musicCur = i;
 	_musicStartNext(i, _MUSIC_STOP);
+	_musicShow();
 }
 
 function _musicStop()
@@ -332,6 +352,7 @@ function _musicStop()
 		}, _MUSIC_STOP * 1000 + 30);
 	}
 	_musicXfading = false;
+	_musicShow();
 }
 
 // The track playing is about to end: the next one starts on the other player, and the two cross over.
@@ -381,55 +402,94 @@ function _musicCrossOver()
 	});
 }
 
-// Whether the game is in a phase of the night the music plays in.
-function _musicIsNight()
+// The state of the game as far as the music is concerned: 'pause' while it is paused, else 'night' or 'day' (the end
+// of the game is a day too). null before there is a game.
+function _musicGameState()
 {
-	return isSet(game) && game != null && isSet(game.time) && game.time != null &&
-		_MUSIC_NIGHT.indexOf(game.time.time) >= 0 && !gameIsPaused();
+	if (!isSet(game) || game == null || !isSet(game.time) || game.time == null)
+	{
+		return null;
+	}
+	if (gameIsPaused())
+	{
+		return 'pause';
+	}
+	return _MUSIC_NIGHT.indexOf(game.time.time) >= 0 ? 'night' : 'day';
 }
 
-// The night has come, or the game has come back to it: the music starts - but on a table whose OBS scenes the game
-// switches, only once OBS is on the scene of the night (sceneWhenReady() in game.php). Before the first touch of the
-// page it can not start at all; _musicUnlock() comes back here when there is one.
-function _musicWant()
+// The game starts the music by itself: the night or a pause has come. On a table whose OBS scenes the game switches,
+// only once OBS is on the scene asked for (sceneWhenReady() in game.php). Before the first touch of the page it can
+// not start at all; _musicUnlock() comes back here when there is one. It is taken back if the state changes
+// meanwhile, or the referee presses the button. id - 0 for a new start, or the one that is waiting.
+function _musicAutoStart(id)
 {
-	if (_musicOn || _musicWaiting || !_musicUnlocked || _musicTracks.length == 0 || !_musicIsNight())
+	if (id == 0)
+	{
+		_musicStarting = ++_musicStartId;
+	}
+	else if (id != _musicStarting)
 	{
 		return;
 	}
+	if (_musicOn || _musicTracks.length == 0)
+	{
+		_musicStarting = 0;
+		return;
+	}
+	if (!_musicUnlocked)
+	{
+		return;
+	}
+	let me = _musicStarting;
+	let state = _musicGameState();
+	let stillWanted = function() { return _musicStarting == me && _musicGameState() == state; };
+	let start = function()
+	{
+		_musicStarting = 0;
+		if (!_musicOn)
+		{
+			_musicPlay();
+		}
+	};
 	if (gameIsStreaming() && typeof sceneWhenReady == 'function')
 	{
-		_musicWaiting = true;
-		sceneWhenReady(_musicIsNight, function(ready)
+		sceneWhenReady(stillWanted, function(ready)
 		{
-			_musicWaiting = false;
-			if (ready && !_musicOn && _musicIsNight())
+			if (ready && stillWanted())
 			{
-				_musicPlay();
+				start();
 			}
 		});
 		return;
 	}
-	_musicPlay();
+	start();
 }
 
-// Called every time the game is drawn - see _uiRender(). The music starts at night and stops as soon as the night
-// is over, and when the game is paused or over.
+// Called every time the game is drawn - see _uiRender(). The game turns the music on or off only when it goes from
+// the night, the day or a pause to another of them; see the top of the file.
 function musicOnChange()
 {
-	if (_musicOn && !_musicIsNight())
+	let state = _musicGameState();
+	if (state != null && state != _musicState)
 	{
-		_musicStop();
+		let was = _musicState;
+		_musicState = state;
+		if (state != 'day')
+		{
+			_musicAutoStart(0); // the night, a pause - or a game opened in one of them
+		}
+		else if (was != null)
+		{
+			_musicStarting = 0;
+			_musicStop();
+		}
 	}
-	else
-	{
-		_musicWant();
-	}
+	_musicShow();
 }
 
-// Whether the game is to wait with saving itself (gameSave() in game.js): the night is over and the music is still
-// fading. What the game saves is what moves the OBS scenes on, and the music must be off before the scene of the
-// day - the one with the microphone - comes up. It is a tenth of a second, and the game is saved every second.
+// Whether the game is to wait with saving itself (gameSave() in game.js): the night or a pause is over and the music
+// is still fading. What the game saves is what moves the OBS scenes on, and the music must be off before the scene
+// of the day - the one with the microphone - comes up. It is a tenth of a second, and the game is saved every second.
 function musicHoldsSave()
 {
 	if (_musicOn)
@@ -456,26 +516,95 @@ function _musicNowIndex()
 	return _musicOrder.length > 0 ? _musicOrder[0] : -1;
 }
 
-// The buttons beside Pause (#music-box in game.php): the track, which opens the list to pick another from, and
-// the next one. There all through the game, so that the next night can be given its song in the day.
+var _musicShown = null; // what _musicShow() drew last, so that it is not drawn again every time the game is
+
+// The buttons beside Pause (#music-box in game.php): the track, which opens the list to pick another from, the one
+// before, pause or play, and the next one. There all through the game, so that the next night can be given its
+// song in the day. The middle one tells what the music is doing: playing - the pause; silent - the play.
 function _musicShow()
 {
 	let box = $('#music-box');
 	if (_musicTracks.length == 0)
 	{
-		box.html('');
+		if (_musicShown !== '')
+		{
+			box.html('');
+			_musicShown = '';
+		}
 		return;
 	}
 	let now = _musicNowIndex();
 	let name = now >= 0 ? _musicTracks[now].name : '';
-	box.html('<button class="scene-btn music-btn" onclick="musicChoose()" title="' + l('Music') + '"></button>' +
-		'<button class="scene-btn music-next" onclick="musicNext()" title="' + l('NextTrack') + '">&#9654;&#9654;</button>');
+	let pause = _musicOn ?
+		'title="' + l('PauseMusic') + '">&#10074;&#10074;' :
+		'title="' + l('ResumeMusic') + '">&#9654;';
+	let html = '<button class="scene-btn music-btn" onclick="musicChoose()" title="' + l('Music') + '"></button>' +
+		'<button class="scene-btn music-skip" onclick="musicPrev()" title="' + l('PrevTrack') + '">&#9664;&#9664;</button>' +
+		'<button class="scene-btn music-pause" onclick="musicPause()" ' + pause + '</button>' +
+		'<button class="scene-btn music-skip" onclick="musicNext()" title="' + l('NextTrack') + '">&#9654;&#9654;</button>';
+	if (_musicShown === html + name)
+	{
+		return;
+	}
+	_musicShown = html + name;
+	box.html(html);
 	box.find('.music-btn').text('\u266A ' + name);
 }
 
+// The middle button: the referee stops the music, or starts it - at once, where it stopped: on a table with OBS it
+// does not wait for any scene, they have asked for it. Either way it stays so until they press it again, or the game
+// goes from the day to the night or the other way, or is paused or goes on (see the top of the file). A start the
+// game was about to make by itself is taken back.
+function musicPause()
+{
+	_musicStarting = 0;
+	if (_musicOn)
+	{
+		_musicStop();
+	}
+	else
+	{
+		_musicPlay(); // the press itself is the touch a tablet waits for - see _musicUnlock()
+	}
+	_musicShow();
+}
+
+// The song before, now - the way musicNext() brings in any other one. The one it goes back from is the next one
+// after it again. With nothing before it, the song playing starts from its beginning.
+function musicPrev()
+{
+	if (_musicTracks.length == 0 || _musicXfading)
+	{
+		return;
+	}
+	let p = _musicCur >= 0 ? _musicPlayers[_musicCur] : null;
+	let onPlayer = p != null && p.track >= 0; // the song is playing, or stopped to go on at the next start
+	if (_musicOn && !onPlayer)
+	{
+		return; // the first track is still being taken
+	}
+	let h = _musicHistory.length;
+	let back = onPlayer && h > 0 && _musicHistory[h - 1] == p.track ? 2 : 1;
+	if (h < back)
+	{
+		if (onPlayer)
+		{
+			p.audio.currentTime = 0;
+		}
+		return;
+	}
+	let prev = _musicHistory[h - back];
+	_musicHistory.length = h - back;
+	if (onPlayer)
+	{
+		_musicOrder.unshift(p.track);
+	}
+	musicNext(prev);
+}
+
 // Another song, now: the one picked - index in _musicTracks - or the next of the shuffled ones. It comes in the
-// way the next track always does, the two crossing over. In the day it is the song the next night begins with,
-// and the track that stopped in the morning is let go.
+// way the next track always does, the two crossing over. While the music is off it is the song the next start
+// begins with, and the track that stopped is let go.
 function musicNext(index)
 {
 	if (_musicTracks.length == 0)

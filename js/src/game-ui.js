@@ -178,7 +178,7 @@ function _uiFitWidth()
 function _uiRender(resetTimer)
 {
 	voiceOnChange(); // says aloud what has just happened, if the voice is on - see game-voice.js
-	musicOnChange(); // the music of the night starts and stops with the night - see game-music.js
+	musicOnChange(); // the music starts and stops with the night and the pauses - see game-music.js
 
 	let timerTime = 60;
 	let timerNeeded = true;
