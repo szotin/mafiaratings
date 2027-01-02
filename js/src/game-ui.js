@@ -102,8 +102,9 @@ function _uiIcon(name)
 // The button of a warning or of a technical foul, with what the player was given on it: the marks, then
 // the picture. There is a place for each mark that can be given, so the button is as wide with none as
 // with all of them, and the marks stand against the picture. They turn red when one more takes the
-// player away from the table - the third warning, the first technical foul.
-function _uiFoulButton(index, given, max, action, icon, title, atTable, any)
+// player away from the table - the third warning, the first technical foul. Away from the table it can not
+// be pressed, but it is there all the same, with marks or without: every player who left looks the same.
+function _uiFoulButton(index, given, max, action, icon, title, atTable)
 {
 	let count = isSet(given) ? given.length : 0;
 	let marks = '';
@@ -111,7 +112,7 @@ function _uiFoulButton(index, given, max, action, icon, title, atTable, any)
 	{
 		marks += '<span>' + (i >= max - count ? '✔' : '') + '</span>';
 	}
-	let attrs = atTable ? ' onclick="' + action + '(' + index + ')"' : ' disabled' + (any ? '' : ' style="visibility:hidden"');
+	let attrs = atTable ? ' onclick="' + action + '(' + index + ')"' : ' disabled';
 	return '<button class="icon foul foul-' + icon + (count >= max - 1 ? ' last' : '') + '"' + attrs + ' title="' + title + '"><b>' + marks + '</b>' + _uiIcon(icon) + '</button>';
 }
 
@@ -206,20 +207,16 @@ function _uiRender(resetTimer)
 		
 		let atTable = gameIsPlayerAtTheTable(i);
 		let techRule = gameGetRule(/*RULES_TECH_FAUL*/12) == /*RULES_TECH_FAUL_YES*/1;
-		let warned = isSet(player.warnings) && player.warnings.length > 0;
 		let fouled = isSet(player.techFouls) && player.techFouls.length > 0;
-		let btnsHtml = '';
 		// Somebody who left the table keeps what they were given in sight, on buttons that cannot be
-		// pressed; the places of the other buttons stay, so that the marks stand in their columns.
-		if (atTable || warned || fouled)
+		// pressed - everybody who left, with marks on them or none; the place of the button of the other
+		// actions stays, so that the marks stand in their columns.
+		let btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable);
+		if (techRule || fouled)
 		{
-			btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable, warned);
-			if (techRule || fouled)
-			{
-				btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech-foul', l('TechFoul'), atTable, fouled);
-			}
-			btnsHtml += '<button class="icon more"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '>' + _uiIcon('dots') + '</button>';
+			btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech-foul', l('TechFoul'), atTable);
 		}
+		btnsHtml += '<button class="icon more"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '>' + _uiIcon('dots') + '</button>';
 		$('#btns-' + i).html(btnsHtml);
 	}
 
