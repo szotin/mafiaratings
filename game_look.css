@@ -321,12 +321,13 @@ body.game-full button.scene-btn.auto-btn.current::before { background: var(--ink
 body.game-full button.scene-btn.pause-btn.current::before { background: var(--red); }
 
 /* the music of the night (js/src/game-music.js): the song, which opens the list of them, the one before, pause
-   or play, and the next one */
-body.game-full button.scene-btn.music-btn { max-width: 240px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--slate); }
+   or play, and the next one. Each as wide whatever it says: the song changes with every press of the buttons beside
+   it, and a button as wide as its song made those buttons jump from under the finger. */
+body.game-full button.scene-btn.music-btn { width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; color: var(--slate); }
 body.game-full button.scene-btn.music-skip { padding: 0 12px !important; font-size: 11px; letter-spacing: -2px; color: var(--slate); }
-body.game-full button.scene-btn.music-pause { min-width: 40px; padding: 0 12px !important; font-size: 11px; letter-spacing: -1px; color: var(--slate); }
+body.game-full button.scene-btn.music-pause { width: 40px; padding: 0 !important; font-size: 11px; letter-spacing: -1px; color: var(--slate); }
 @media (max-width: 480px) {
-  body.game-full button.scene-btn.music-btn { max-width: 38vw; }
+  body.game-full button.scene-btn.music-btn { width: 38vw; }
 }
 body.game-full .music-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; }
 body.game-full .music-list button.music-item { padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--frost); color: var(--ink); font: 500 15px var(--font); text-align: left; cursor: pointer; }
