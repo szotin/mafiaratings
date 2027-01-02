@@ -2835,6 +2835,7 @@ $labelMenu = array (
 'My sounds' => 'Мои звуки', // account_game.php
 'All settings: your sounds and music' => 'Все настройки: ваши звуки и музыка', // form/game_settings.php
 'Only the referees of the clubs can upload music.' => 'Загружать музыку могут только судьи клубов.', // include/music.php, include/music.php
+'Set password' => 'Задать пароль', // account_login.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Игрока, которого нет в рассадке раунда, можно поставить на чьё-то место только во всех турах сразу. Чтобы поменять в одном туре, поменяйте игрока прямо в игре.', // api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Игровой день еще не начался. Текущие рейтинги:', // event_screen.php
 'Edit calculator \'[0]\'.' => 'Редактировать калькулятор статистик \'[0]\'.', // stats_calculator.php
@@ -2856,7 +2857,7 @@ $labelMenu = array (
 'Sheriff\'s checks' => 'Проверки шерифа', // game_edit.php, streams.php
 'don\'s check~phase' => 'проверка дона', // game_edit.php
 'sheriff\'s check~phase' => 'проверка шерифа', // game_edit.php
-'Set password' => 'Задать пароль', // account_login.php
+'Volume of the sounds' => 'Громкость звуков', // form/game_settings.php
 );
 $labelMenu['~lang'] = 'ru'; // whose words.php get_label() takes the forms of words from
 

@@ -262,7 +262,8 @@ function _voiceNext()
 	let u = new SpeechSynthesisUtterance(item.text);
 	u.lang = item.lang == 'uk' ? 'uk-UA' : (item.lang == 'ru' ? 'ru-RU' : 'en-US');
 	u.rate = isSet(item.rate) && !isNaN(item.rate) ? item.rate : _voiceRate();
-	u.volume = isSet(item.volume) && item.volume > 0 && item.volume <= 1 ? item.volume : _voiceVolume();
+	// times the volume of the whole game - see uiVolume() in game-ui.js
+	u.volume = (isSet(item.volume) && item.volume > 0 && item.volume <= 1 ? item.volume : _voiceVolume()) * uiVolume();
 	let v = isSet(item.voice) ? item.voice : _voiceFind(item.lang, item.local);
 	if (v != null)
 	{
@@ -400,7 +401,7 @@ function _voicePicked()
 }
 
 // The button in the settings: says a phrase of the game by the voice, at the speed and the volume picked there,
-// before they are kept.
+// before they are kept - the volume times that of the whole game, as it will be heard in the game.
 function voiceTry()
 {
 	_voiceClear();

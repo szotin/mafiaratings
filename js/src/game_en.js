@@ -115,3 +115,4 @@ _l["PrevTrack"] = "Previous track";
 _l["PauseMusic"] = "Pause the music";
 _l["ResumeMusic"] = "Resume the music";
 _l["MusicNow"] = "Playing now";
+_l["VolumeAll"] = "Overall volume";

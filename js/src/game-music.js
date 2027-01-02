@@ -271,7 +271,7 @@ function _musicStartNext(i, rise, then)
 		{
 			r.catch(function(e) { console.log('Music: ' + e); });
 		}
-		_musicSetGain(p, _musicVolume, rise);
+		_musicSetGain(p, _musicLevel(), rise);
 		_musicHistory.push(index);
 		if (_musicHistory.length > 100)
 		{
@@ -316,7 +316,7 @@ function _musicPlay()
 		{
 			r.catch(function(e) { console.log('Music: ' + e); });
 		}
-		_musicSetGain(p, _musicVolume, _MUSIC_STOP);
+		_musicSetGain(p, _musicLevel(), _MUSIC_STOP);
 		_musicShow();
 		return;
 	}
@@ -530,36 +530,74 @@ function _musicNowIndex()
 var _musicShown = null; // what _musicShow() drew last, so that it is not drawn again every time the game is
 
 // The buttons beside Pause (#music-box in game.php): the track, which opens the list to pick another from, the one
-// before, pause or play, and the next one. There all through the game, so that the next night can be given its
-// song in the day. The middle one tells what the music is doing: playing - the pause; silent - the play.
+// before, pause or play, the next one - and after them the volume of the whole game (uiVolume() in game-ui.js), which
+// is there without any music too. There all through the game, so that the next night can be given its song in the day.
+// The middle one tells what the music is doing: playing - the pause; silent - the play.
 function _musicShow()
 {
 	let box = $('#music-box');
-	if (_musicTracks.length == 0)
+	// The slider is made once and never drawn again: the song changes by itself at the end of a track, and a slider
+	// drawn anew would slip from under the finger dragging it.
+	let vol = box.find('.vol-all');
+	if (vol.length == 0)
 	{
-		if (_musicShown !== '')
+		box.html('<input type="range" class="vol-all" min="0.05" max="1" step="0.05">');
+		vol = box.find('.vol-all');
+		vol.val(String(uiVolume()));
+		_musicVolTitle(vol);
+		vol.on('input', function()
 		{
-			box.html('');
-			_musicShown = '';
-		}
-		return;
+			uiSetVolume(parseFloat(this.value));
+			_musicVolTitle(vol);
+		}).on('change', function()
+		{
+			this.blur(); // so that the keys of the game are the game's again, not the slider's
+		});
 	}
-	let now = _musicNowIndex();
-	let name = now >= 0 ? _musicTracks[now].name : '';
-	let pause = _musicOn ?
-		'title="' + l('PauseMusic') + '">&#10074;&#10074;' :
-		'title="' + l('ResumeMusic') + '">&#9654;';
-	let html = '<button class="scene-btn music-btn" onclick="musicChoose()" title="' + l('Music') + '"></button>' +
-		'<button class="scene-btn music-skip" onclick="musicPrev()" title="' + l('PrevTrack') + '">&#9664;&#9664;</button>' +
-		'<button class="scene-btn music-pause" onclick="musicPause()" ' + pause + '</button>' +
-		'<button class="scene-btn music-skip" onclick="musicNext()" title="' + l('NextTrack') + '">&#9654;&#9654;</button>';
+
+	let html = '';
+	let name = '';
+	if (_musicTracks.length > 0)
+	{
+		let now = _musicNowIndex();
+		name = now >= 0 ? _musicTracks[now].name : '';
+		let pause = _musicOn ?
+			'title="' + l('PauseMusic') + '">&#10074;&#10074;' :
+			'title="' + l('ResumeMusic') + '">&#9654;';
+		html = '<button class="scene-btn music-btn" onclick="musicChoose()" title="' + l('Music') + '"></button>' +
+			'<button class="scene-btn music-skip" onclick="musicPrev()" title="' + l('PrevTrack') + '">&#9664;&#9664;</button>' +
+			'<button class="scene-btn music-pause" onclick="musicPause()" ' + pause + '</button>' +
+			'<button class="scene-btn music-skip" onclick="musicNext()" title="' + l('NextTrack') + '">&#9654;&#9654;</button>';
+	}
 	if (_musicShown === html + name)
 	{
 		return;
 	}
 	_musicShown = html + name;
-	box.html(html);
+	box.find('button').remove();
+	box.prepend(html);
 	box.find('.music-btn').text('\u266A ' + name);
+}
+
+function _musicVolTitle(vol)
+{
+	vol.attr('title', l('VolumeAll') + ': ' + Math.round(uiVolume() * 100) + '%');
+}
+
+// How loud the music is heard: its volume in the settings times that of the whole game.
+function _musicLevel()
+{
+	return _musicVolume * uiVolume();
+}
+
+// The volume of the whole game has changed (uiSetVolume()): the track playing goes to it in seconds - in a crossover
+// the one coming in, which gets there sooner than it would have; the one going out goes on fading.
+function musicLevelChanged(seconds)
+{
+	if (_musicOn && _musicCur >= 0 && _musicPlayers[_musicCur].track >= 0)
+	{
+		_musicSetGain(_musicPlayers[_musicCur], _musicLevel(), seconds);
+	}
 }
 
 // The middle button: the referee stops the music, or starts it - at once, where it stopped: on a table with OBS it
@@ -720,8 +758,8 @@ function musicSettingsShow()
 	return true;
 }
 
-// The slider of the settings is being moved: the music playing is heard at v at once. With no v, it goes back to the
-// volume kept - the dialog is closed.
+// The slider of the settings is being moved: the music playing is heard at v (times the volume of the whole game) at
+// once. With no v, it goes back to the volume kept - the dialog is closed.
 function musicVolumeTry(v)
 {
 	if (!isSet(v) || !(v > 0 && v <= 1))
@@ -730,26 +768,25 @@ function musicVolumeTry(v)
 	}
 	if (_musicOn && _musicCur >= 0 && !_musicXfading)
 	{
-		_musicSetGain(_musicPlayers[_musicCur], v, 0.1);
+		_musicSetGain(_musicPlayers[_musicCur], v * uiVolume(), 0.1);
 	}
 }
 
+// Ok of the settings: the volume from now on, kept on this device.
 function musicSettingsSave()
 {
 	let v = parseFloat($('#form-music-volume').val());
-	if (v > 0 && v <= 1)
+	if (!(v > 0 && v <= 1))
 	{
-		_musicVolume = v;
-		try
-		{
-			localStorage['musicVolume'] = String(v);
-		}
-		catch (e)
-		{
-		}
-		if (_musicOn && _musicCur >= 0)
-		{
-			_musicSetGain(_musicPlayers[_musicCur], v, 0.2);
-		}
+		return;
 	}
+	_musicVolume = v;
+	try
+	{
+		localStorage['musicVolume'] = String(v);
+	}
+	catch (e)
+	{
+	}
+	musicLevelChanged(0.2);
 }

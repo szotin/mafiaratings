@@ -329,17 +329,24 @@ body.game-full button.scene-btn.music-pause { width: 40px; padding: 0 !important
 @media (max-width: 480px) {
   body.game-full button.scene-btn.music-btn { width: 38vw; }
 }
+/* the volume of the whole game, after the next song - or alone, with no music: the music, the voice and the sounds of
+   the timer, each at its own volume from the settings times this one (uiVolume() in js/src/game-ui.js) */
+body.game-full #music-box input.vol-all { width: 110px; margin: 0 6px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; accent-color: var(--ink); vertical-align: middle; cursor: pointer; }
+@media (max-width: 480px) {
+  body.game-full #music-box input.vol-all { width: 22vw; }
+}
 body.game-full .music-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; }
 body.game-full .music-list button.music-item { padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--frost); color: var(--ink); font: 500 15px var(--font); text-align: left; cursor: pointer; }
 body.game-full .music-list button.music-item:hover { filter: brightness(.96); }
 body.game-full .music-list button.music-item.current { background: var(--ink); color: #fff; }
 /* Beside the scenes of OBS the songs take a line of their own, over the scenes and Pause: in one row the two
-   kinds of buttons ran into each other. The panel grows by that line, and the rows of the players give it up. */
-:root:has(body.game-full #music-box:not(:empty)):has(body.game-full #scene-btns:not(:empty)) { --g-panel: calc(var(--g-panel-row) + var(--g-ctl) + 6px); }
-body.game-full:has(#scene-btns:not(:empty)) .btn-panel #music-box:not(:empty) { display: block; margin: 0 0 6px; }
+   kinds of buttons ran into each other. The panel grows by that line, and the rows of the players give it up.
+   The volume alone, with no songs, needs no line of its own. */
+:root:has(body.game-full #music-box:has(.music-btn)):has(body.game-full #scene-btns:not(:empty)) { --g-panel: calc(var(--g-panel-row) + var(--g-ctl) + 6px); }
+body.game-full:has(#scene-btns:not(:empty)) .btn-panel #music-box:has(.music-btn) { display: block; margin: 0 0 6px; }
 @media (max-width: 780px) {
-  :root:has(body.game-full #music-box:not(:empty)):has(body.game-full #scene-btns:not(:empty)) { --g-panel: calc(var(--g-panel-row) + 2 * (var(--g-ctl) + 6px)); }
-  body.game-full:has(#scene-btns:not(:empty)) .btn-panel #music-box:not(:empty) { display: flex; width: 100%; justify-content: center; margin: 0; }
+  :root:has(body.game-full #music-box:has(.music-btn)):has(body.game-full #scene-btns:not(:empty)) { --g-panel: calc(var(--g-panel-row) + 2 * (var(--g-ctl) + 6px)); }
+  body.game-full:has(#scene-btns:not(:empty)) .btn-panel #music-box:has(.music-btn) { display: flex; width: 100%; justify-content: center; margin: 0; }
 }
 
 /* the word over the demo */

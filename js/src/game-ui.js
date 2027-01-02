@@ -207,16 +207,22 @@ function _uiRender(resetTimer)
 		
 		let atTable = gameIsPlayerAtTheTable(i);
 		let techRule = gameGetRule(/*RULES_TECH_FAUL*/12) == /*RULES_TECH_FAUL_YES*/1;
+		let warned = isSet(player.warnings) && player.warnings.length > 0;
 		let fouled = isSet(player.techFouls) && player.techFouls.length > 0;
+		let btnsHtml = '';
 		// Somebody who left the table keeps what they were given in sight, on buttons that cannot be
 		// pressed - everybody who left, with marks on them or none; the place of the button of the other
-		// actions stays, so that the marks stand in their columns.
-		let btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable);
-		if (techRule || fouled)
+		// actions stays, so that the marks stand in their columns. Before the game nobody is at the table
+		// (gameIsPlayerAtTheTable()), and nobody has left it either: no buttons then, unless given something.
+		if (isSet(game.time) || warned || fouled)
 		{
-			btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech-foul', l('TechFoul'), atTable);
+			btnsHtml = _uiFoulButton(i, player.warnings, 4, 'gamePlayerWarning', 'warn', l('Warn'), atTable);
+			if (techRule || fouled)
+			{
+				btnsHtml += _uiFoulButton(i, player.techFouls, 2, 'gamePlayerTechFoul', 'tech-foul', l('TechFoul'), atTable);
+			}
+			btnsHtml += '<button class="icon more"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '>' + _uiIcon('dots') + '</button>';
 		}
-		btnsHtml += '<button class="icon more"' + (atTable ? ' onclick="uiPlayerActions(' + i + ')"' : ' style="visibility:hidden" disabled') + '>' + _uiIcon('dots') + '</button>';
 		$('#btns-' + i).html(btnsHtml);
 	}
 
@@ -1277,6 +1283,64 @@ function _uiOnKey(e)
 var _sndUnlocking = {}; // the sounds that are being played silently by _sndUnlock() right now
 var _sndUnlocked = {}; // the sounds that have been played from a gesture of the user
 
+// A volume kept on this device: a share of the full one, over 0 and up to 1; 1 if none is kept.
+function _uiKeptVolume(key)
+{
+	let v = NaN;
+	try
+	{
+		v = parseFloat(localStorage[key]);
+	}
+	catch (e)
+	{
+	}
+	return v > 0 && v <= 1 ? v : 1;
+}
+
+// The volume of everything the game plays - the music, the voice, the sounds of the timer - the slider beside the
+// songs (_musicShow() in game-music.js). Each of them is heard at the volume the settings of the game give it, times
+// this one: turning it down turns them all down together, keeping how loud each is against the others.
+function uiVolume()
+{
+	return _uiKeptVolume('game-volume');
+}
+
+function uiSetVolume(v)
+{
+	if (!(v > 0 && v <= 1))
+	{
+		return;
+	}
+	try
+	{
+		localStorage['game-volume'] = String(v);
+	}
+	catch (e)
+	{
+	}
+	musicLevelChanged(0.1); // the music playing follows at once; the voice, from its next phrase
+}
+
+// How loud the sounds of the timer are in the settings of the game (form/game_settings.php), on this device.
+function sndVolume()
+{
+	return _uiKeptVolume('sound-volume');
+}
+
+function sndSetVolume(v)
+{
+	if (v > 0 && v <= 1)
+	{
+		try
+		{
+			localStorage['sound-volume'] = String(v);
+		}
+		catch (e)
+		{
+		}
+	}
+}
+
 function _sndStop(id)
 {
 	let snd = document.getElementById(id);
@@ -1298,6 +1362,7 @@ function _sndPlay(id, secondTry)
 	// If _sndUnlock() is playing it silently, this takes the sound over.
 	_sndUnlocking[id] = false;
 	snd.muted = false;
+	snd.volume = sndVolume() * uiVolume(); // an iPad does not let it be changed: there it is always the full one
 	snd.currentTime = 0;
 	let p = snd.play();
 	if (p && p.catch)

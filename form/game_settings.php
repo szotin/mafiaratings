@@ -112,6 +112,10 @@ try
 		show_option((int)$id, $end_sound, $name);
 	}
 	echo '</select></td></tr></table></td></tr>';
+	// How loud the two sounds are: on this device, on the page of the game only - see sndVolume() in js/src/game-ui.js.
+	echo '<tr class="form-sound-volume grp"><td><label for="form-sound-volume">' . get_label('Volume of the sounds') . ':</label></td><td>';
+	show_volume_slider('form-sound-volume', 5);
+	echo '</td></tr>';
 
 	// The music of the night: the collections of the one logged in, then the common ones - see include/music.php.
 	// Which one is kept in the account; how loud, on this device (see musicSettingsShow() in js/src/game-music.js).
@@ -193,6 +197,11 @@ try
 			var sound = document.getElementById('snd').cloneNode(true);
 			var time = new Date();
 			sound.src = "<?php echo SOUNDS_DIR; ?>" + id + ".mp3?" + time.getTime();
+			// as loud as it will be in the game: the volume picked here times that of the whole game
+			if (typeof uiVolume == "function")
+			{
+				sound.volume = parseFloat($('#form-sound-volume').val()) * uiVolume();
+			}
 			sound.play();
 		}
 	}
@@ -240,6 +249,15 @@ try
 			$('#form-music-volume').closest('.ui-dialog-content').on('dialogclose', function() { musicVolumeTry(); });
 		}, 0);
 	}
+	// How loud the sounds are: on the page of the game only, where they are played.
+	if (typeof sndVolume == "function")
+	{
+		$('#form-sound-volume').val(String(sndVolume()));
+	}
+	else
+	{
+		$('.form-sound-volume').hide();
+	}
 	$('.vol-range').each(function() { $('#' + this.id + '-val').text(Math.round(parseFloat(this.value) * 100) + '%'); });
 	function showMusicRows()
 	{
@@ -262,6 +280,10 @@ try
 		if (typeof musicSettingsSave == "function")
 		{
 			musicSettingsSave();
+		}
+		if (typeof sndSetVolume == "function")
+		{
+			sndSetVolume(parseFloat($('#form-sound-volume').val()));
 		}
 
 		let flags = 0;

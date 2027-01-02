@@ -2835,6 +2835,7 @@ $labelMenu = array (
 'My sounds' => 'Мої звуки', // account_game.php, account_game.php
 'All settings: your sounds and music' => 'Усі налаштування: ваші звуки й музика', // form/game_settings.php, form/game_settings.php
 'Only the referees of the clubs can upload music.' => 'Завантажувати музику можуть лише судді клубів.', // include/music.php, include/music.php, include/music.php, include/music.php
+'Set password' => 'Задати пароль', // account_login.php, account_login.php
 'A player who is not in this round\'s seating can only take somebody\'s place in every game of the round. To change one game only, change the player in the game itself.' => 'Гравця, якого немає в розсадці раунду, можна поставити на чиєсь місце лише в усіх турах одразу. Щоб поміняти в одному турі, поміняйте гравця просто в грі.', // api/ops/event.php, form/seating_edit.php, api/ops/event.php, form/seating_edit.php
 'The event hasn\'t started yet. Current ratings:' => 'Ігровий день ще не розпочався. Поточні рейтинги:', // event_screen.php, event_screen.php
 'clear loosing (all day-kills were from the player\'s team)' => 'чисту поразку (вдень ішли лише члени команди)', // scoring.php, include/scoring.php, scoring.php, include/scoring.php
@@ -2856,7 +2857,7 @@ $labelMenu = array (
 'Sheriff\'s checks' => 'Перевірки шерифа', // game_edit.php, streams.php, game_edit.php, streams.php
 'don\'s check~phase' => 'перевірка дона', // game_edit.php, game_edit.php
 'sheriff\'s check~phase' => 'перевірка шерифа', // game_edit.php, game_edit.php
-'Set password' => 'Задати пароль', // account_login.php
+'Volume of the sounds' => 'Гучність звуків', // form/game_settings.php
 );
 $labelMenu['~lang'] = 'ua'; // whose words.php get_label() takes the forms of words from
 
