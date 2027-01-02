@@ -194,14 +194,22 @@ try
 	{
 		if (id != <?php echo GAME_NO_SOUND; ?>)
 		{
-			var sound = document.getElementById('snd').cloneNode(true);
 			var time = new Date();
-			sound.src = "<?php echo SOUNDS_DIR; ?>" + id + ".mp3?" + time.getTime();
-			// as loud as it will be in the game: the volume picked here times that of the whole game
+			var url = "<?php echo SOUNDS_DIR; ?>" + id + ".mp3?" + time.getTime();
+			// As loud as it will be in the game: the volume picked here times that of the whole game. On the page of
+			// the game it is played the way the timer plays it, through Web Audio - an iPad turns nothing else down.
+			var volume = 1;
 			if (typeof uiVolume == "function")
 			{
-				sound.volume = parseFloat($('#form-sound-volume').val()) * uiVolume();
+				volume = parseFloat($('#form-sound-volume').val()) * uiVolume();
 			}
+			if (typeof sndTry == "function" && sndTry(url, volume))
+			{
+				return;
+			}
+			var sound = document.getElementById('snd').cloneNode(true);
+			sound.src = url;
+			sound.volume = volume;
 			sound.play();
 		}
 	}

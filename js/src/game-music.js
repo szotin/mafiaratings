@@ -116,10 +116,9 @@ function _musicUnlock()
 	document.removeEventListener('keydown', _musicUnlock, true);
 	try
 	{
-		let Ctx = window.AudioContext || window.webkitAudioContext;
-		if (Ctx)
+		_musicCtx = uiAudioContext(); // the one of the sounds of the timer too - see game-ui.js
+		if (_musicCtx)
 		{
-			_musicCtx = new Ctx();
 			for (let p of _musicPlayers)
 			{
 				let source = _musicCtx.createMediaElementSource(p.audio);

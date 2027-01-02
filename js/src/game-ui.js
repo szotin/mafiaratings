@@ -1341,8 +1341,186 @@ function sndSetVolume(v)
 	}
 }
 
+// The AudioContext of the game, one for the music and the sounds of the timer. It is made, or woken up, from a touch
+// of the page: before one a tablet keeps it silent. null where the browser has no Web Audio.
+var _uiAudio = null;
+var _uiAudioTried = false;
+
+function uiAudioContext()
+{
+	if (!_uiAudioTried)
+	{
+		_uiAudioTried = true;
+		try
+		{
+			let Ctx = window.AudioContext || window.webkitAudioContext;
+			if (Ctx)
+			{
+				_uiAudio = new Ctx();
+			}
+		}
+		catch (e)
+		{
+			console.log('No Web Audio - ' + e);
+			_uiAudio = null;
+		}
+		// An iPad silences Web Audio with the switch of its sound, where an <audio> went on playing: the game is heard
+		// as a player of music is, and not as the sounds of a game that a silent device keeps quiet.
+		try
+		{
+			if (_uiAudio && navigator.audioSession && navigator.audioSession.type == 'auto')
+			{
+				navigator.audioSession.type = 'playback';
+			}
+		}
+		catch (e)
+		{
+		}
+	}
+	if (_uiAudio && _uiAudio.state != 'running')
+	{
+		let r = _uiAudio.resume();
+		if (r && r.catch)
+		{
+			r.catch(function() {});
+		}
+	}
+	return _uiAudio;
+}
+
+// The sounds of the timer through Web Audio, each at its volume times that of the whole game: an iPad does not let the
+// volume of an <audio> be changed, and there they were always at the full one. Each is taken whole and decoded once,
+// after the first touch of the page (_sndUnlock()). Until it is, or when the AudioContext is not running, the sound is
+// played by its <audio> as it always was.
+var _sndBuffers = {}; // id -> the AudioBuffer of the sound; true while it is being taken, 'failed' if it can not be decoded
+var _sndSources = {}; // id -> the AudioBufferSourceNode playing it
+
+function _sndLoad(id)
+{
+	let ctx = _uiAudio;
+	let snd = document.getElementById(id);
+	if (!ctx || !snd || !snd.src || _sndBuffers[id] || typeof fetch != 'function')
+	{
+		return;
+	}
+	_sndBuffers[id] = true;
+	fetch(snd.src, { credentials: 'same-origin' }).then(function(r)
+	{
+		if (!r.ok)
+		{
+			throw new Error('HTTP ' + r.status);
+		}
+		return r.arrayBuffer();
+	}).then(function(data)
+	{
+		// the form with the two functions: an older Safari returns no Promise
+		ctx.decodeAudioData(data, function(buffer)
+		{
+			_sndBuffers[id] = buffer;
+		}, function(e)
+		{
+			console.log('Sound ' + id + ' could not be decoded - ' + e);
+			_sndBuffers[id] = 'failed'; // not taken again: its <audio> plays it
+		});
+	}).catch(function(e)
+	{
+		console.log('Sound ' + id + ' - ' + e);
+		delete _sndBuffers[id]; // taken again at the next touch
+	});
+}
+
+// Plays a decoded sound at the volume v. Returns its source, or null if it can not be played so now.
+function _sndPlayBuffer(buffer, v)
+{
+	let ctx = _uiAudio;
+	if (!ctx || !buffer || typeof buffer != 'object')
+	{
+		return null;
+	}
+	if (ctx.state != 'running')
+	{
+		uiAudioContext(); // woken up for the next time; this time it is the <audio>
+		return null;
+	}
+	let source = ctx.createBufferSource();
+	source.buffer = buffer;
+	let gain = ctx.createGain();
+	gain.gain.value = v;
+	source.connect(gain);
+	gain.connect(ctx.destination);
+	source.start(0);
+	return source;
+}
+
+// The button of a sound in the settings of the game (form/game_settings.php): plays it the way the timer will, at the
+// volume v. False where there is no Web Audio, and the settings play it themselves.
+var _sndTrySource = null;
+
+function sndTry(url, v)
+{
+	let ctx = uiAudioContext(); // the press is a touch: it wakes the AudioContext up
+	if (!ctx || typeof fetch != 'function')
+	{
+		return false;
+	}
+	let audio = function()
+	{
+		let a = new Audio(url);
+		a.volume = v;
+		let r = a.play();
+		if (r && r.catch)
+		{
+			r.catch(function() {});
+		}
+	};
+	fetch(url, { credentials: 'same-origin' }).then(function(r)
+	{
+		if (!r.ok)
+		{
+			throw new Error('HTTP ' + r.status);
+		}
+		return r.arrayBuffer();
+	}).then(function(data)
+	{
+		ctx.decodeAudioData(data, function(buffer)
+		{
+			if (_sndTrySource)
+			{
+				try
+				{
+					_sndTrySource.stop(0);
+				}
+				catch (e)
+				{
+				}
+			}
+			_sndTrySource = _sndPlayBuffer(buffer, v);
+			if (!_sndTrySource)
+			{
+				audio();
+			}
+		}, audio);
+	}).catch(function(e)
+	{
+		console.log('Sound ' + url + ' - ' + e);
+	});
+	return true;
+}
+
 function _sndStop(id)
 {
+	let source = _sndSources[id];
+	if (source)
+	{
+		delete _sndSources[id];
+		try
+		{
+			source.stop(0);
+		}
+		catch (e)
+		{
+		}
+	}
 	let snd = document.getElementById(id);
 	if (snd)
 	{
@@ -1359,10 +1537,29 @@ function _sndPlay(id, secondTry)
 		return;
 	}
 
+	let v = sndVolume() * uiVolume();
+	if (!secondTry)
+	{
+		_sndStop(id);
+		let source = _sndPlayBuffer(_sndBuffers[id], v);
+		if (source)
+		{
+			_sndSources[id] = source;
+			source.onended = function()
+			{
+				if (_sndSources[id] === source)
+				{
+					delete _sndSources[id];
+				}
+			};
+			return;
+		}
+	}
+
 	// If _sndUnlock() is playing it silently, this takes the sound over.
 	_sndUnlocking[id] = false;
 	snd.muted = false;
-	snd.volume = sndVolume() * uiVolume(); // an iPad does not let it be changed: there it is always the full one
+	snd.volume = v; // an iPad does not let it be changed: there it is always the full one
 	snd.currentTime = 0;
 	let p = snd.play();
 	if (p && p.catch)
@@ -1390,6 +1587,31 @@ function _sndPlay(id, secondTry)
 function _sndUnlock()
 {
 	let left = 0;
+	// Web Audio: the AudioContext is woken up by the touch - an older Safari wants something played in it too, a
+	// moment of silence - and the sounds are taken for it. Asked again at every touch until both are there.
+	let ctx = uiAudioContext();
+	if (ctx)
+	{
+		try
+		{
+			let silence = ctx.createBufferSource();
+			silence.buffer = ctx.createBuffer(1, 1, 22050);
+			silence.connect(ctx.destination);
+			silence.start(0);
+		}
+		catch (e)
+		{
+		}
+		['prompt-snd', 'end-snd'].forEach(function(id)
+		{
+			_sndLoad(id);
+			if (typeof _sndBuffers[id] != 'object' && _sndBuffers[id] !== 'failed')
+			{
+				++left;
+			}
+		});
+	}
+
 	['prompt-snd', 'end-snd'].forEach(function(id)
 	{
 		if (_sndUnlocked[id])
