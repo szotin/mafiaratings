@@ -180,8 +180,12 @@ function _musicNextIndex(peek)
 			_musicOrder[i] = _musicOrder[j];
 			_musicOrder[j] = t;
 		}
-		// not the one that has just played, when there is a choice
+		// not the one that has just played, when there is a choice - or the one just skipped while it was silent
 		let cur = _musicCur >= 0 ? _musicPlayers[_musicCur].track : -1;
+		if (cur < 0 && _musicHistory.length > 0)
+		{
+			cur = _musicHistory[_musicHistory.length - 1];
+		}
 		if (_musicOrder.length > 1 && _musicOrder[0] == cur)
 		{
 			_musicOrder.push(_musicOrder.shift());
@@ -580,8 +584,14 @@ function musicPause()
 // after it again. With nothing before it, the song playing starts from its beginning.
 function musicPrev()
 {
-	if (_musicTracks.length == 0 || _musicXfading)
+	if (_musicTracks.length == 0)
 	{
+		return;
+	}
+	if (_musicXfading)
+	{
+		// The two are crossing over: it goes back when they are done, as musicNext() goes on.
+		setTimeout(musicPrev, _MUSIC_XFADE * 1000 + 150);
 		return;
 	}
 	let p = _musicCur >= 0 ? _musicPlayers[_musicCur] : null;
@@ -648,11 +658,24 @@ function musicNext(index)
 	}
 	else
 	{
-		if (_musicCur >= 0)
+		let p = _musicCur >= 0 ? _musicPlayers[_musicCur] : null;
+		if (p && p.track >= 0)
 		{
-			let p = _musicPlayers[_musicCur];
+			// the song that stopped is let go: the one shown now is the first of the order
 			p.audio.pause();
 			p.track = -1;
+		}
+		else if (!isSet(index))
+		{
+			// Nothing on the player: the song shown is the one the next start begins with, and it is skipped -
+			// into the history, so that musicPrev() brings it back. Without this, a second press in the day, or
+			// any before the first night, did nothing.
+			_musicHistory.push(_musicOrder.shift());
+			if (_musicHistory.length > 100)
+			{
+				_musicHistory.shift();
+			}
+			_musicNextIndex(true); // shuffled again when that was the last
 		}
 		_musicFetch(_musicTracks[_musicOrder[0]].id).catch(function() {});
 		_musicForget();
