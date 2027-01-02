@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/security.php';
 
 // The music the game plays at night - see js/src/game-music.js and db/alter254.sql. A collection belongs to a user,
 // who alone hears it, or to nobody: a common collection of the administrators, which everybody logged in can pick.
@@ -48,6 +49,23 @@ function music_check_owner($user_id)
 	else
 	{
 		check_permissions(PERMISSION_OWNER, (int)$user_id);
+	}
+}
+
+// Whether the one logged in may add music of their own: a referee of a club (an administrator too). The music takes much
+// room on the disk of the site, and it is for the one who runs games; the others pick a common collection.
+function music_may_add()
+{
+	return is_permitted(PERMISSION_CLUB_REFEREE, ANY_ID);
+}
+
+// A new collection or a new track of $user_id - NULL for the common ones, which music_check_owner() leaves to the
+// administrators. Deleting and renaming are not checked: one who is not a referee any more can still clear their music.
+function music_check_may_add($user_id)
+{
+	if (!is_null($user_id) && !music_may_add())
+	{
+		throw new Exc(get_label('Only the referees of the clubs can upload music.'));
 	}
 }
 
@@ -145,15 +163,28 @@ function show_music_collections($user_id)
 	}
 	unset($c);
 
+	// One who is not a referee of a club any more keeps what they have uploaded - to listen to, to rename, to delete.
+	$may_add = is_null($user_id) || music_may_add();
+
 	echo '<audio id="music-snd"></audio>';
-	echo '<p><button class="icon" onclick="music.createCollection(' . $owner . ')" title="' . get_label('Create [0]', get_label('music collection')) . '">' . PageBase::icon('plus') . '</button> ' . get_label('Create [0]', get_label('music collection')) . '</p>';
+	if ($may_add)
+	{
+		echo '<p><button class="icon" onclick="music.createCollection(' . $owner . ')" title="' . get_label('Create [0]', get_label('music collection')) . '">' . PageBase::icon('plus') . '</button> ' . get_label('Create [0]', get_label('music collection')) . '</p>';
+	}
+	else
+	{
+		echo '<p>' . get_label('Only the referees of the clubs can upload music.') . '</p>';
+	}
 
 	foreach ($collections as $c)
 	{
 		list ($collection_id, $name, $tracks) = $c;
 		echo '<table class="bordered" width="100%" id="music-' . $collection_id . '">';
 		echo '<tr class="darker"><th width="84" align="left">';
-		echo '<button class="icon" onclick="music.upload(' . $collection_id . ')" title="' . get_label('Upload music') . '">' . PageBase::icon('upload') . '</button>';
+		if ($may_add)
+		{
+			echo '<button class="icon" onclick="music.upload(' . $collection_id . ')" title="' . get_label('Upload music') . '">' . PageBase::icon('upload') . '</button>';
+		}
 		echo '<button class="icon" onclick="music.renameCollection(' . $collection_id . ')" title="' . get_label('Edit [0]', get_label('music collection')) . '">' . PageBase::icon('edit') . '</button>';
 		echo '<button class="icon" onclick="music.deleteCollection(' . $collection_id . ')" title="' . get_label('Delete [0]', get_label('music collection')) . '">' . PageBase::icon('trash') . '</button>';
 		echo '</th><th align="left" colspan="3"><span id="music-name-' . $collection_id . '">' . htmlspecialchars($name, ENT_QUOTES) . '</span>';
@@ -173,7 +204,7 @@ function show_music_collections($user_id)
 			echo '<td width="80" align="right">' . music_size_text((int)$size) . '</td>';
 			echo '</tr>';
 		}
-		if (count($tracks) == 0)
+		if (count($tracks) == 0 && $may_add)
 		{
 			echo '<tr class="light"><td colspan="4">' . get_label('No music here yet. Upload some - several files at once can be chosen.') . '</td></tr>';
 		}

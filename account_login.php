@@ -32,7 +32,7 @@ class Page extends AccountPageBase
 		}
 		AccountPageBase::row(get_label('Enter new password'), '<input type="password" id="pwd1" autocomplete="new-password">', 'pwd1');
 		AccountPageBase::row(get_label('Confirm new password'), '<input type="password" id="pwd2" autocomplete="new-password">', 'pwd2');
-		AccountPageBase::end_section('<button onclick="changePassword(' . ($no_password ? 'true' : 'false') . ')">' . get_label($no_password ? 'Set password' : 'Change password') . '</button>');
+		AccountPageBase::end_section('<button onclick="changePassword(' . ($no_password ? 'true' : 'false') . ')">' . ($no_password ? get_label('Set password') : get_label('Change password')) . '</button>');
 
 		if ($_profile->user_accounts_count > 1)
 		{

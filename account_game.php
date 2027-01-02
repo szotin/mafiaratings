@@ -135,10 +135,15 @@ class Page extends AccountPageBase
 		}
 		echo '</table></section>';
 
-		// The user's own collections of music - see include/music.php and js/src/music.js.
-		echo '<section class="acc-sec acc-wide"><h2>' . get_label('My music') . '</h2>';
-		show_music_collections($this->user_id);
-		echo '</section>';
+		// The user's own collections of music - see include/music.php and js/src/music.js. Only a referee of a club uploads
+		// music (music_may_add()); the others do not see the section at all, unless they have music left from before.
+		list ($own_collections) = Db::record(get_label('music collection'), 'SELECT count(*) FROM music_collections WHERE user_id = ?', $this->user_id);
+		if (music_may_add() || $own_collections > 0)
+		{
+			echo '<section class="acc-sec acc-wide"><h2>' . get_label('My music') . '</h2>';
+			show_music_collections($this->user_id);
+			echo '</section>';
+		}
 	}
 
 	protected function add_headers()

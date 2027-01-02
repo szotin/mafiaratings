@@ -80,6 +80,7 @@ class ApiPage extends OpsApiPageBase
 		$user_id = get_optional_param('user_id', NULL);
 		$user_id = is_null($user_id) || (int)$user_id <= 0 ? NULL : (int)$user_id;
 		music_check_owner($user_id);
+		music_check_may_add($user_id);
 		$name = ApiPage::collection_name(get_required_param('name'));
 
 		Db::exec(get_label('music collection'), 'INSERT INTO music_collections (user_id, name) VALUES (?, ?)', $user_id, $name);
@@ -90,7 +91,7 @@ class ApiPage extends OpsApiPageBase
 	function create_collection_op_help()
 	{
 		$help = new ApiHelp(PERMISSION_OWNER, 'Create a collection of music the game plays at night.');
-		$help->request_param('user_id', 'The user the collection is for: the one logged in. Only they hear it.', 'a common collection everybody can pick - admin permission is required.');
+		$help->request_param('user_id', 'The user the collection is for: the one logged in, who must be a referee of a club. Only they hear it.', 'a common collection everybody can pick - admin permission is required.');
 		$help->request_param('name', 'Name of the collection.');
 		$help->response_param('collection_id', 'Id of the new collection.');
 		return $help;
@@ -155,6 +156,7 @@ class ApiPage extends OpsApiPageBase
 	{
 		$collection_id = (int)get_required_param('collection_id');
 		$user_id = music_check_collection($collection_id);
+		music_check_may_add($user_id); // upload_chunk and upload_finish go on only what this started
 		$file_name = get_required_param('name');
 		$size = (int)get_required_param('size');
 
