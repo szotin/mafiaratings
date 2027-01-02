@@ -806,18 +806,32 @@ function initiate_session($lang_code = NULL)
 		// read out of the database again rather than believed - see Profile::VERSION.
 		if (!isset($_profile->version) || $_profile->version !== Profile::VERSION)
 		{
-			// The refresh reads the player's own language out of the database, and names the clubs in
-			// it. The language of this request has already been decided and stays as it is.
-			$lang = $_lang;
-			$_profile->update();
-			$_lang = $lang;
-			$_profile->update_clubs();
-			$_SESSION['profile'] = $_profile;
+			// A session of an account that has been deleted since (merged into another one, say): the refresh
+			// would not find the user, and every page of that session died with "Unable to find user"
+			// until the session expired (eight times in a few minutes on December 9, 2026). It goes on
+			// without anybody in it, as a canceled claim below.
+			list($user_exists) = Db::record(get_label('user'), 'SELECT count(*) FROM users WHERE id = ?', $_profile->user_id);
+			if ($user_exists == 0)
+			{
+				set_auth_key_cookie('', time() - 3600);
+				unset($_SESSION['profile']);
+				$_profile = NULL;
+			}
+			else
+			{
+				// The refresh reads the player's own language out of the database, and names the clubs in
+				// it. The language of this request has already been decided and stays as it is.
+				$lang = $_lang;
+				$_profile->update();
+				$_lang = $lang;
+				$_profile->update_clubs();
+				$_SESSION['profile'] = $_profile;
+			}
 		}
 		// Whoever got this account by asking for it is out of it once the request is canceled - see
 		// Profile::$claim_id. Not logout(): the session goes on, without anybody in it; the key that
 		// kept them signed in is gone from the account already (account_claim_cancel()).
-		if ($_profile->is_claim_canceled())
+		if (!is_null($_profile) && $_profile->is_claim_canceled())
 		{
 			set_auth_key_cookie('', time() - 3600);
 			unset($_SESSION['profile']);

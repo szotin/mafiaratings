@@ -732,7 +732,10 @@ class SeatingOptimization extends Updater
 
 		$counter_reached = ($players_skip_runs + 1 >= SEATING_PLAYERS_SKIP_RUNS);
 		$improved = ($score - $this->vars->score >= SEATING_SCORE_MIN_IMPROVEMENT);
-		$save_seating = ($this->vars->score <= 0) || ($improved && ($is_full_scan || $counter_reached));
+		// A perfect seating is stored even when it is better by less than SEATING_SCORE_MIN_IMPROVEMENT -
+		// but not over one that is perfect already: that rewrote 10_1_17_1 a hundred times in twenty
+		// seconds (December 15, 2026), each time throwing away what the numbers and tables had done.
+		$save_seating = ($this->vars->score <= 0 && (is_null($score) || $score > 0)) || ($improved && ($is_full_scan || $counter_reached));
 		$reset_counter = $is_full_scan || $counter_reached;
 
 		if ($save_seating)
@@ -773,7 +776,7 @@ class SeatingOptimization extends Updater
 				' WHERE hash = ?', $state, $players_full_runs, $this->vars->hash);
 		}
 		Db::commit();
-		// A perfect seating is stored whether it is better or not; only a better one is news.
+		// A perfect seating is stored over an imperfect one even if it is not better by enough; only a better one is news.
 		if ($save_seating && $improved)
 		{
 			$this->_tell_about_better_seating();
@@ -1170,7 +1173,8 @@ class SeatingOptimization extends Updater
 
 		$counter_reached = ($numbers_skip_runs + 1 >= SEATING_NUMBERS_SKIP_RUNS);
 		$improved = ($score - $this->vars->score >= SEATING_SCORE_MIN_IMPROVEMENT);
-		$save_seating = ($this->vars->score <= 0) || ($improved && ($is_full_scan || $counter_reached));
+		// As in players_task_end(): a perfect seating, but not over a perfect one.
+		$save_seating = ($this->vars->score <= 0 && (is_null($score) || $score > 0)) || ($improved && ($is_full_scan || $counter_reached));
 		$reset_counter = $is_full_scan || $counter_reached;
 
 		if ($save_seating)
@@ -1189,7 +1193,7 @@ class SeatingOptimization extends Updater
 				' WHERE hash = ?', $state, $numbers_full_runs, $this->vars->hash);
 		}
 		Db::commit();
-		// A perfect seating is stored whether it is better or not; only a better one is news.
+		// A perfect seating is stored over an imperfect one even if it is not better by enough; only a better one is news.
 		if ($save_seating && $improved)
 		{
 			$this->_tell_about_better_seating();
@@ -1227,6 +1231,12 @@ class SeatingOptimization extends Updater
 
 	function extract_seatings_task($items_count)
 	{
+		// A run that goes on with the task finds the variables it saved - and none when the task was
+		// named in the task file before it had ever saved any: the first run of it, on December 20, 2026.
+		if (!isset($this->vars->last_id))
+		{
+			$this->vars->last_id = 0;
+		}
 		$count = 0;
 		// Only process finished tournaments that have not yet been visited.
 		$mask = TOURNAMENT_FLAG_FINISHED | TOURNAMENT_FLAG_SEATING_EXTRACTED;

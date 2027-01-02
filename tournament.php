@@ -2,6 +2,7 @@
 
 require_once 'include/db.php';
 require_once 'include/constants.php';
+require_once 'include/localization.php'; // Db says "Can not connect to the database" with get_label()
 
 $id = isset($_REQUEST['id']) ? (int)$_REQUEST['id'] : 0;
 
